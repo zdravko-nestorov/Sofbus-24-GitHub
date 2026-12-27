@@ -54,6 +54,7 @@
     <!-- ANDROID AMOLED THEME -->
     <style name="AppThemeAmoled" parent="android:Theme.Holo">
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyleAmoled</item>
+        <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyleAmoled</item>
         <item name="android:windowBackground">@color/app_amoled_theme_background</item>
         <item name="appThemeBackground">@color/app_amoled_theme_background</item>
         <item name="appThemeText">@color/app_amoled_theme_text</item>
@@ -74,6 +75,11 @@
     <style name="MyTheme.ActionBarStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">
         <item name="android:background">@color/app_amoled_theme_background</item>
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+    </style>
+
+    <!-- The bottom action bar of the map includes the navigation bar on Android 15+, so its maximum height has to be bigger -->
+    <style name="MyTheme.ActionBarSplitStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">
+        <item name="android:height">150dp</item>
     </style>
 
     <!-- HOME SCREEN SELECT THEMES -->
