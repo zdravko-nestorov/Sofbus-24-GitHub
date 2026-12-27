@@ -10,11 +10,17 @@
     <style name="AppBaseThemeLight" parent="android:Theme.Holo.Light" />
 
     <style name="AppThemeLight" parent="AppBaseThemeLight">
+        <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyle</item>
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyle</item>
     </style>
 
     <style name="MyTheme.ActionBarStyle" parent="@android:style/Widget.Holo.Light.ActionBar">
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+    </style>
+
+    <!-- The bottom action bar of the map includes the navigation bar on Android 15+, so its maximum height has to be bigger -->
+    <style name="MyTheme.ActionBarSplitStyle" parent="@android:style/Widget.Holo.Light.ActionBar">
+        <item name="android:height">150dp</item>
     </style>
 
     <style name="MyTheme.ActionBar.TitleTextStyle" parent="@android:style/TextAppearance">
@@ -27,6 +33,7 @@
 
     <style name="AppThemeDark" parent="AppBaseThemeDark">
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyleDark</item>
+        <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyle</item>
         <item name="android:windowBackground">@color/app_dark_theme_background</item>
     </style>
 
