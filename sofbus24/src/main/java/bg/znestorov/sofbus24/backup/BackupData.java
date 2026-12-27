@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -251,6 +252,9 @@ class BackupData {
 
             // Copy the newly created directory (after extracting the ZipFile) with the current DBs into the Android data folder
             Utils.copyAndReplaceFileOrDirectory(zipExtractLocation, sofbus24Path);
+
+            // The saved version of the stations DB is from the other phone, so force a new check
+            new File(sofbus24Path + "shared_prefs/" + Constants.CHECK_FOR_UPDATES_PREFERENCES_NAME + ".xml").delete();
 
         } finally {
             // Delete the newly created ZipFile (located in the same directory as the Backup)

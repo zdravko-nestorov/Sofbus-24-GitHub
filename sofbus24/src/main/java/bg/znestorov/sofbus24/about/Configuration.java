@@ -45,18 +45,13 @@ public class Configuration {
                 .contains(Constants.CONFIGURATION_PREF_SCHEDULE_VISIBILITY_KEY);
         boolean isSchedulePositionExists = sharedPreferences
                 .contains(Constants.CONFIGURATION_PREF_SCHEDULE_POSITION_KEY);
-        boolean isMetroVisibleExists = sharedPreferences
-                .contains(Constants.CONFIGURATION_PREF_METRO_VISIBILITY_KEY);
-        boolean isMetroPositionExists = sharedPreferences
-                .contains(Constants.CONFIGURATION_PREF_METRO_POSITION_KEY);
         boolean isSofbus24DbVersionExists = sharedPreferences
                 .contains(Constants.CONFIGURATION_PREF_SOFBUS24_KEY);
 
         boolean isConfigurationCorrect = isFavouritesVisibleExists
                 && isFavouritesPositionExists && isSearchVisibleExists
                 && isSearchPositionExists && isScheduleVisibleExists
-                && isSchedulePositionExists && isMetroVisibleExists
-                && isMetroPositionExists && isSofbus24DbVersionExists;
+                && isSchedulePositionExists && isSofbus24DbVersionExists;
 
         return isConfigurationCorrect;
     }

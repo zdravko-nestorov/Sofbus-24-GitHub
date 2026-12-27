@@ -1161,13 +1161,11 @@ public class Utils {
 
                 break;
             default:
-                daysForUpdate = DAYS_FOR_DB_UPDATE
-                        .toArray(new Integer[DAYS_FOR_DB_UPDATE.size()]);
-
-                if (currentDay >= daysForUpdate[1]) {
-                    closestDateForUpdate = daysForUpdate[1] + "";
-                } else {
-                    closestDateForUpdate = daysForUpdate[0] + "";
+                closestDateForUpdate = "1";
+                for (Integer dayForUpdate : DAYS_FOR_DB_UPDATE) {
+                    if (currentDay >= dayForUpdate) {
+                        closestDateForUpdate = dayForUpdate + "";
+                    }
                 }
 
                 break;

@@ -107,8 +107,6 @@ public class Constants {
     public static final String CONFIGURATION_PREF_SEARCH_POSITION_KEY = "SearchTabPosition";
     public static final String CONFIGURATION_PREF_SCHEDULE_VISIBILITY_KEY = "ScheduleTabVisibility";
     public static final String CONFIGURATION_PREF_SCHEDULE_POSITION_KEY = "ScheduleTabPosition";
-    public static final String CONFIGURATION_PREF_METRO_VISIBILITY_KEY = "MetroTabVisibility";
-    public static final String CONFIGURATION_PREF_METRO_POSITION_KEY = "MetroTabPosition";
 
     /**
      * About
@@ -204,7 +202,7 @@ public class Constants {
      */
     public static final String CHECK_FOR_UPDATES_PREFERENCES_NAME = "application_update";
     public static final String CHECK_FOR_UPDATES_PREFERENCES_APP_LAST_CHECK = "app_last_check";
-    public static final String CHECK_FOR_UPDATES_PREFERENCES_DB_LAST_CHECK = "db_last_check";
+    public static final String CHECK_FOR_UPDATES_PREFERENCES_DB_LAST_CHECK = "db_last_successful_check";
 
     /**
      * Route Changes
