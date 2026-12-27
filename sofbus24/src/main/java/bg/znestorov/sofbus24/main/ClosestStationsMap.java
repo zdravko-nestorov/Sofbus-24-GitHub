@@ -324,6 +324,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     @Override
     public void onMapReady(GoogleMap map) {
         csMap = map;
+        MapUtils.applyTheme(this, csMap);
 
         // Enabling MyLocation Layer of the map and the corresponding
         // buttons
@@ -984,7 +985,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                         .add(new LatLng(src.latitude, src.longitude),
                                 new LatLng(dest.latitude, dest.longitude))
                         .width(getResources().getInteger(R.integer.google_map_route_line_width))
-                        .color(Color.BLUE).geodesic(true));
+                        .color(Color.parseColor("#2B8FD9")).geodesic(true));
 
                 // Add the point to the route list
                 routePolylineList.add(polyline);
