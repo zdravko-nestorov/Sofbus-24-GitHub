@@ -37,6 +37,7 @@ import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
@@ -92,8 +93,11 @@ public class HomeScreenSelect extends FragmentActivity implements
 
                     switch (result.getResultCode()) {
                         case RESULT_CODE_ACTIVITY_NEW:
-                        case RESULT_CODE_ACTIVITY_RESTART:
                             processAppStartUp(null, false);
+                            break;
+                        case RESULT_CODE_ACTIVITY_RESTART:
+                            // The theme of the application may be changed
+                            ActivityUtils.recreateActivity(context, false);
                             break;
                         case RESULT_CODE_ACTIVITY_FINISH:
                             finish();
@@ -104,6 +108,7 @@ public class HomeScreenSelect extends FragmentActivity implements
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeChange.selectLauncherTheme(this);
         super.onCreate(savedInstanceState);
         initApplicationHssContext();
 

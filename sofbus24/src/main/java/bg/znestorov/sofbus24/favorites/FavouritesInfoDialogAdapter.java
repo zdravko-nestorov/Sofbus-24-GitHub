@@ -12,6 +12,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 
 /**
  * Dialog showing an information about a favorite station
@@ -59,6 +60,8 @@ class FavouritesInfoDialogAdapter extends ArrayAdapter<String> {
         rowView.setOnClickListener(null);
         rowView.setOnLongClickListener(null);
         rowView.setLongClickable(false);
+
+        viewHolder.favouritesInfoImg.setImageTintList(ThemeChange.getIconTint(context));
 
         String favouritesInfo = favouritesInfoList.get(position);
         switch (position) {

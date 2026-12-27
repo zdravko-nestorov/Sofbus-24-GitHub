@@ -162,6 +162,8 @@ public class WebPage extends Activity {
         webPageLoading = (ProgressBar) findViewById(R.id.web_page_loading);
         webPageError = findViewById(R.id.web_page_error);
         webPageErrorText = (TextView) findViewById(R.id.web_page_error_text);
+        webPageErrorText.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
     }
 
     /**

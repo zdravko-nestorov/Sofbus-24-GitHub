@@ -10,6 +10,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -147,6 +148,8 @@ public class RouteChanges extends ListActivity {
     private void initLayoutFields() {
         loadingRouteChanges = (ProgressBar) findViewById(R.id.route_changes_loading);
         routeChangesContent = findViewById(R.id.route_changes_content);
+        ((TextView) findViewById(R.id.route_changes_list_empty_text))
+                .setTextColor(ThemeChange.getColor(context, R.attr.appThemeText));
 
         // Configure the SwipeRefresh layout
         routeChangesSwipeRefresh = findViewById(R.id.route_changes_swipe_refresh);

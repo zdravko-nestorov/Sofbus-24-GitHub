@@ -32,6 +32,7 @@ import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -149,6 +150,8 @@ public class VirtualBoardsFragment extends ListFragment implements
         emptyView = myFragmentView.findViewById(R.id.vb_list_empty_view);
         emptyTextView = (TextView) myFragmentView
                 .findViewById(R.id.vb_list_empty_text);
+        emptyTextView.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
 
         // Set on click listener over the grid view (if exists)
         gridViewVirtualBoards = (GridView) myFragmentView

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -140,6 +141,8 @@ public class ScheduleVehicleFragment extends ListFragment implements
                 .findViewById(R.id.schedule_vehicle_list_empty_view);
         emptyTextView = (TextView) fragmentView
                 .findViewById(R.id.schedule_vehicle_list_empty_text);
+        emptyTextView.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
 
         // Set on click listener over the grid view and hide the empty view in
         // the beginning (if the ListFragment uses a GridView)

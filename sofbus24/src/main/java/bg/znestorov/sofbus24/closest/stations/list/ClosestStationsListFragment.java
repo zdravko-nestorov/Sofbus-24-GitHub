@@ -17,6 +17,7 @@ import android.widget.AbsListView;
 import android.widget.AbsListView.OnScrollListener;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import androidx.fragment.app.ListFragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -34,6 +35,7 @@ import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -142,6 +144,8 @@ public class ClosestStationsListFragment extends ListFragment implements
 
         // Set the context (activity) associated with this fragment
         context = getActivity();
+        ((TextView) myFragmentView.findViewById(R.id.cs_list_empty_text))
+                .setTextColor(ThemeChange.getColor(context, R.attr.appThemeText));
 
         // Configure the SwipeRefresh layout
         csListSwipeRefresh = myFragmentView.findViewById(R.id.cs_list_swipe_refresh);

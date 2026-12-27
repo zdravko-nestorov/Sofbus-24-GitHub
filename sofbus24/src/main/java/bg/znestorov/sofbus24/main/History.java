@@ -13,6 +13,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.DialogFragment;
@@ -210,6 +211,8 @@ public class History extends ListActivity implements
     private void initLayoutFields() {
         loadingHistory = (ProgressBar) findViewById(R.id.history_loading);
         historyContent = findViewById(R.id.history_content);
+        ((TextView) findViewById(R.id.history_list_empty_text))
+                .setTextColor(ThemeChange.getColor(context, R.attr.appThemeText));
     }
 
     /**

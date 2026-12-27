@@ -18,6 +18,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -77,6 +78,8 @@ public class VirtualBoardsTimeFragment extends ListFragment implements
         // Get the empty list TextView
         vbListEmptyTextView = (TextView) myFragmentView
                 .findViewById(R.id.vb_list_empty_text);
+        vbListEmptyTextView.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
 
         // Get the VirtualBoardsStation object and the empty list text from the Bundle
         vbTimeStation = (VirtualBoardsStationEntity) getArguments()

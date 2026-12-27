@@ -42,6 +42,7 @@ import bg.znestorov.sofbus24.favorites.FavouritesSortTypeDialog.OnSortTypeChoice
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -430,6 +431,8 @@ public class FavouritesStationFragment extends ListFragment implements
                 .findViewById(R.id.favourites_list_empty_view);
         emptyTextView = (TextView) myFragmentView
                 .findViewById(R.id.favourites_list_empty_text);
+        emptyTextView.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
     }
 
     /**

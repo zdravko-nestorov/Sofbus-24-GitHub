@@ -25,6 +25,7 @@ import bg.znestorov.sofbus24.entity.PublicTransportStationEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -87,6 +88,8 @@ public class PublicTransportFragment extends ListFragment {
                 .findViewById(R.id.pt_search);
         TextView emptyList = (TextView) myFragmentView
                 .findViewById(R.id.pt_list_empty_text);
+        emptyList.setTextColor(ThemeChange.getColor(context,
+                R.attr.appThemeText));
         actionsOverSearchEditText(searchEditText, emptyList);
 
         // Create the ListAdapter
