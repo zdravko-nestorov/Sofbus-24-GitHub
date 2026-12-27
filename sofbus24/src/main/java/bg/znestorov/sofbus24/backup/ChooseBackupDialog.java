@@ -60,7 +60,9 @@ public class ChooseBackupDialog extends DialogFragment {
             boolean isImport = choice.getInt(BACKUP_CHOICE) == 0;
             try {
                 if (isImport) {
-                    importLauncher.launch(new String[]{"*/*"});
+                    // The pickers can't filter by extension. The backup has an unknown type, but as it contains
+                    // only text, some cloud storages may recognize it as a text file
+                    importLauncher.launch(new String[]{"application/octet-stream", "text/plain"});
                 } else {
                     exportLauncher.launch("sofbus24_backup.sofbus24");
                 }
