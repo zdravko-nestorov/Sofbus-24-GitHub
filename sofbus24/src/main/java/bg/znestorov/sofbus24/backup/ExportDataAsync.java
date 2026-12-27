@@ -11,29 +11,22 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
- * An asynchronous class used to export the sofbus24 data (save the user
- * settings, favorites and etc.).
- *
- * <p>As of the SAF migration, the destination location is no longer a
- * {@link String} file path but an {@link Uri} returned by the Storage Access
- * Framework picker.</p>
+ * An asynchronous class used to export the sofbus24 data (save the user settings, favorites and etc.)
  *
  * @author Zdravko Nestorov
- * @version 2.0
+ * @version 1.0
  */
 @SuppressLint("StaticFieldLeak")
 public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
     private final FragmentActivity context;
-    private final Uri targetUri;
-    private final String targetName;
+    private final Uri sourceLocation;
     private final ProgressDialog progressDialog;
 
-    public ExportDataAsync(FragmentActivity context, Uri targetUri, String targetName) {
+    public ExportDataAsync(FragmentActivity context, Uri sourceLocation) {
 
         this.context = context;
-        this.targetUri = targetUri;
-        this.targetName = targetName;
+        this.sourceLocation = sourceLocation;
         this.progressDialog = new ProgressDialog(context);
     }
 
@@ -45,7 +38,7 @@ public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
     @Override
     protected Boolean doInBackground(Void... params) {
-        return new BackupData(context).exportSofbus24Data(targetUri);
+        return new BackupData(context).exportSofbus24Data(sourceLocation);
     }
 
     @Override
@@ -55,9 +48,9 @@ public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
         // Check what is the status of importing the data and show the appropriate message
         if (isExportSuccessful) {
+
             // Show a toast
-            ActivityUtils.showMiddleToast(context,
-                    String.format(context.getString(R.string.backup_export_success), targetName));
+            ActivityUtils.showMiddleToast(context, String.format(context.getString(R.string.backup_export_success), ChooseBackupDialog.getFileName(context, sourceLocation)));
         } else {
             // Show a toast
             ActivityUtils.showMiddleToast(context, context.getString(R.string.backup_export_failed));
@@ -94,7 +87,7 @@ public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
                 progressDialog.dismiss();
             }
         } catch (Exception e) {
-            /*
+            /**
              * Fixing a strange error that is happening sometimes when the
              * dialog is dismissed. I guess sometimes activity gets finished
              * before the dialog successfully dismisses.

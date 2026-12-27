@@ -471,24 +471,16 @@
     <!-- Google Cloud Messages -->
     <string name="gcm_dialog_message_rate">Ако приложението Ви харесва, моля отделете минутка, за да го оцените (извинете, ако вече сте го направили). За мен вашият глас е от съществено значение. Благодаря Ви за подкрепата!</string>
 
-    <!-- File Explorer -->
-
     <!-- Backup -->
     <string name="backup_import_export_choice">Избор на бекъп</string>
     <string name="backup_import_loading" formatted="false"><![CDATA[Възстановяване на потребителските настройки…]]></string>
     <string name="backup_import_success">Вашите настройки бяха възстановени успешно. Приложението ще се рестартира автоматично, за да има резултат от направените промени.</string>
     <string name="backup_import_failed">Възникна проблем при възстановяването на вашите настройки. Моля опитайте отново.</string>
-    <string name="backup_import_invalid_extension">Невалиден файл. Моля изберете архив с разширение .sofbus24.</string>
     <string name="backup_import_confirm_title">Потвърждение</string>
     <string name="backup_import_confirm_msg" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Сигурни ли сте, че искате да презапишете потребителските си настройки с тези от файла <b><i>%s</i></b>?]]></string>
     <string name="backup_export_loading" formatted="false"><![CDATA[Запазване на потребителските настройки…]]></string>
     <string name="backup_export_success" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Вашите настройки бяха запазени успешно - <b>%s</b>. Те могат да бъдат възстановени по всяко време.]]></string>
     <string name="backup_export_failed">Възникна проблем при запазването на вашите настройки. Моля опитайте отново.</string>
-    <string name="backup_export_backup_name">Името на файла не може да е празно.</string>
-    <string name="backup_export_write_permission">Нямате права за запис в тази директория!</string>
-    <string name="backup_export_file_size">Файлът, който се опитвате да запишете е по-голям от наличното прострсранство. Моля освободете място и опитайте отново.</string>
-    <string name="backup_export_duplicate_title">Дублиращ се файл</string>
-    <string name="backup_export_duplicate_msg" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Файлът <b><i>%s</i></b> вече съществува. Бихте ли желали да го презапишете?]]></string>
 
     <!-- Application or Database Update -->
     <string name="update_db_app_choice">Актуализация</string>

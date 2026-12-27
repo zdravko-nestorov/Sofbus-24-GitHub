@@ -58,7 +58,7 @@ public class NavDrawerHelper {
         this.navigationItems = navigationItems;
 
         this.drawerItemClickListener = new DrawerItemClickListener();
-        ChooseBackupDialog.registerPickers(context);
+        ChooseBackupDialog.registerFilePickers(context);
     }
 
     /**
@@ -150,7 +150,7 @@ public class NavDrawerHelper {
                 }
                 break;
             case 9:
-                startChooseBackupDialog();
+                ChooseBackupDialog.newInstance().show(context.getSupportFragmentManager(), "dialogFragment");
                 break;
             case 10:
                 context.setResult(HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH);
@@ -235,15 +235,6 @@ public class NavDrawerHelper {
         // Start the "Choose Backup Dialog"
         DialogFragment chooseUpdateDialog = ChooseUpdateDialog.newInstance();
         chooseUpdateDialog.show(fragmentManager, "dialogFragment");
-    }
-
-    /**
-     * Start the ChooseBackupDialog dialog
-     */
-    private void startChooseBackupDialog() {
-        // Use the activity fragment manager, as the dialog result is delivered to the activity
-        DialogFragment chooseBackupDialog = ChooseBackupDialog.newInstance();
-        chooseBackupDialog.show(context.getSupportFragmentManager(), "dialogFragment");
     }
 
     public DrawerItemClickListener getDrawerItemClickListener() {
