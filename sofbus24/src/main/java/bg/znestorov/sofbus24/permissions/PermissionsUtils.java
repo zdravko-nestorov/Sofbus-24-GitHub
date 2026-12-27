@@ -81,7 +81,7 @@ public class PermissionsUtils {
      *
      * @param activity       current activity
      * @param appPermissions permissions to grant
-     * @param action         action to execute after the permissions are granted
+     * @param action         action to execute after the permissions are granted (or after any answer for the location)
      * @return {@link ActivityResultLauncher}
      */
     public static ActivityResultLauncher<String[]> createPermissionLauncher(
@@ -91,11 +91,10 @@ public class PermissionsUtils {
         return activity.registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 permissions -> {
-                    // Check if the desired permissions are granted
-                    if (checkPermissions(appPermissions.getPermissions(), permissions)) {
+                    // Check if the desired permissions are granted (the location is not mandatory)
+                    if (appPermissions == AppPermissions.HOME_SCREEN || appPermissions == AppPermissions.MAP
+                            || checkPermissions(appPermissions.getPermissions(), permissions)) {
                         onPermissionGranted(action);
-                    } else {
-                        onPermissionDenied(activity, appPermissions);
                     }
                 });
     }
@@ -174,16 +173,6 @@ public class PermissionsUtils {
         // Execute the desired user action (if provided)
         if (action != null) {
             action.run();
-        }
-    }
-
-    private static void onPermissionDenied(ComponentActivity activity,
-                                           AppPermissions appPermissions) {
-
-        // In case of denied "HOME_SCREEN" permissions, finish this activity as well as all
-        // activities immediately below it
-        if (appPermissions == AppPermissions.HOME_SCREEN) {
-            activity.finishAffinity();
         }
     }
 }
