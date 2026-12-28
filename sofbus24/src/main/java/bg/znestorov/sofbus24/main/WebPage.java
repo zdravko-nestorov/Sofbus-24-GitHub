@@ -214,7 +214,7 @@ public class WebPage extends Activity {
 
         // Cache properties valid for all Android versions
         webPage.getSettings().setAllowFileAccess(true);
-        webPage.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        webPage.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
 
         // If the device is in landscape mode and the size of the screen is 4
         // inch or more - scale the content to fit the whole screen
