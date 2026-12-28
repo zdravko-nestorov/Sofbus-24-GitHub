@@ -97,6 +97,12 @@ public class VirtualBoardsTimeTest {
             assertTrue("line " + line, layout.getLineRight(line) <= caption.getWidth());
         }
 
+        // The date and the time of the information are not cut too
+        Layout currentTime = ((TextView) activity.findViewById(R.id.vb_time_current_time)).getLayout();
+        for (int line = 0; line < currentTime.getLineCount(); line++) {
+            assertEquals("the time, line " + line, 0, currentTime.getEllipsisCount(line));
+        }
+
         // The whole view is inside the picture and does not go under the button
         Rect visible = new Rect();
         assertTrue(caption.getLocalVisibleRect(visible));
