@@ -121,14 +121,25 @@ public class ActivityUtils {
      * @param isHomeScreen if the current activity is a home screen
      */
     public static void recreateActivity(Activity context, boolean isHomeScreen) {
+        if (isHomeScreen) {
+            HomeScreenSelect hssContext = ((GlobalEntity) context.getApplicationContext())
+                    .getHssContext();
+
+            // The start screen is missing after the system has stopped the application, so it
+            // can't open a new home screen
+            if (hssContext == null || hssContext.isDestroyed()) {
+                context.recreate();
+                return;
+            }
+        }
+
         context.finish();
         context.overridePendingTransition(0, 0);
         if (isHomeScreen) {
             try {
                 getHomeScreenLauncher(context).launch(context.getIntent());
             } catch (Exception e) {
-                // Do nothing, the HomeScreenSelect is NULL in the global context
-                // It should not happen, as the context MUST be initialized during "HSS#onResume"
+                // Do nothing, it should not happen, as the HomeScreenSelect is checked above
             }
         } else {
             context.startActivity(context.getIntent());
