@@ -10,7 +10,9 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.location.LocationManager;
+import android.os.Bundle;
 import android.os.Looper;
 
 import androidx.fragment.app.Fragment;
@@ -138,6 +140,28 @@ public class UpdateCheckTest {
         runAllTasks();
 
         assertEquals(ONE_CHECK, FakeUpdateSite.CHECKS);
+    }
+
+    @Test
+    public void userIsAwayWhenTheSiteAnswers_theMessageIsShownOnTheNextStart() {
+        FakeUpdateSite.answer = newVersion();
+        ActivityController<? extends FragmentActivity> away = Robolectric.buildActivity(
+                Sofbus24.class, homeScreenIntent(Sofbus24.class)).setup();
+        away.pause().stop().saveInstanceState(new Bundle());
+        runAllTasks();
+        assertNull(findMessage(away));
+
+        ActivityController<? extends FragmentActivity> next = open(Sofbus24.class, homeScreenIntent(Sofbus24.class));
+
+        assertTrue(findMessage(next) instanceof UpdateApplicationDialog);
+    }
+
+    @Test
+    public void waitingForTheSite_theScreenCanRotate() {
+        ActivityController<? extends FragmentActivity> controller = Robolectric.buildActivity(
+                Sofbus24.class, homeScreenIntent(Sofbus24.class)).setup();
+
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, controller.get().getRequestedOrientation());
     }
 
     private void assertNewVersionIsShown(int userChoice, Class<? extends FragmentActivity> homeScreen) {

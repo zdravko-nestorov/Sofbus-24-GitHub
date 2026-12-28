@@ -20,7 +20,6 @@ import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
-import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Asynchronous class used for checking for updates from a URL address and parse
@@ -40,12 +39,6 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
 
         this.context = context;
         this.updateType = updateType;
-    }
-
-    @Override
-    protected void onPreExecute() {
-        super.onPreExecute();
-        ActivityUtils.lockScreenOrientation(context);
     }
 
     @Override
@@ -78,7 +71,6 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
     @Override
     protected void onPostExecute(ConfigEntity newConfig) {
         super.onPostExecute(newConfig);
-        ActivityUtils.unlockScreenOrientation(context);
 
         // If the check failed, try again on the next start of the application
         if (newConfig == null || !newConfig.isValidConfig()) {
@@ -89,8 +81,10 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
             try {
                 updateApp(newConfig);
             } catch (Exception e) {
-                // Do nothing
+                // The screen is closed or not visible, so the message can't be shown. Try again
+                // on the next start of the application
                 // https://stackoverflow.com/a/35431196/7794942
+                return;
             }
         }
 
@@ -103,8 +97,6 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
         super.onCancelled();
 
         CheckForUpdatesPreferences.clearLastCheckDate(context, updateType);
-
-        ActivityUtils.unlockScreenOrientation(context);
     }
 
     /**
