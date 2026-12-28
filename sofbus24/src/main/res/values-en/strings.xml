@@ -261,7 +261,7 @@
     <string name="about_update_db_last">There is no available stations update. Please try again later.</string>
     <string name="about_update_db_new">A station update is available. Would you like to add the new stops?</string>
     <string name="about_update_db_copy" formatted="false"><![CDATA[Updating the public transport stations…]]></string>
-    <string name="about_update_db_restart" formatted="false"><![CDATA[The new stations were added successfully. You have to restart the application for the changes to take effect. Do you want to restart </b>Sofbus 24<b> now?]]></string>
+    <string name="about_update_db_restart" formatted="false"><![CDATA[The new stations were added successfully. You have to restart the application for the changes to take effect. Do you want to restart <b>Sofbus 24</b> now?]]></string>
 
     <!-- Favourites Fragment -->
     <string name="fav_search_hint">Search by name or number</string>
@@ -444,7 +444,7 @@
 
     <!-- Home Screen Select -->
     <string name="home_screen_copyright">Copyright © Sofbus 24 2012. All rights reserved</string>
-    <string name="home_screen_choice">Please choose а start screen (it can be changed anytime from the left menu):</string>
+    <string name="home_screen_choice">Please choose a start screen (it can be changed anytime from the left menu):</string>
     <string name="home_screen_summary">Find your easiest way around Sofia.</string>
 
     <!-- Web Page -->
