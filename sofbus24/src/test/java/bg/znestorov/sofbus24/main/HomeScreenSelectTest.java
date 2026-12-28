@@ -1,6 +1,8 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -9,6 +11,7 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.location.LocationManager;
 import android.os.Looper;
+import android.view.View;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -85,12 +88,41 @@ public class HomeScreenSelectTest {
         assertEquals(homeScreens(DroidTrans.class), finishStart(startScreen()));
     }
 
+    @Test
+    public void question_staysWhenTheUserComesBack() {
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertTrue(isQuestionVisible(controller));
+
+        leave(controller);
+        comeBack(controller);
+
+        assertEquals(homeScreens(), finishStart(controller));
+        assertTrue(isQuestionVisible(controller));
+        assertFalse(NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(controller.get()));
+    }
+
     private void chooseHomeScreen(int homeScreen) {
         NavDrawerHomeScreenPreferences.setUserChoice(TestSupport.createActivity(), homeScreen);
     }
 
     private ActivityController<HomeScreenSelect> startScreen() {
         return Robolectric.buildActivity(HomeScreenSelect.class).setup();
+    }
+
+    /**
+     * Another application is in front, or the screen is locked
+     */
+    private void leave(ActivityController<HomeScreenSelect> controller) {
+        controller.pause().stop();
+    }
+
+    private void comeBack(ActivityController<HomeScreenSelect> controller) {
+        controller.restart().resume();
+        runDelayed();
+    }
+
+    private boolean isQuestionVisible(ActivityController<HomeScreenSelect> controller) {
+        return controller.get().findViewById(R.id.sofbus24_home_screen).getVisibility() == View.VISIBLE;
     }
 
     /**

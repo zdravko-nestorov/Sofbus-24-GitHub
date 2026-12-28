@@ -136,10 +136,10 @@ public class HomeScreenSelect extends FragmentActivity implements
         super.onResume();
         initApplicationHssContext();
 
-        if (shouldExecuteOnResume) {
-            processAppStartUp(null, false);
-        } else {
+        if (!shouldExecuteOnResume) {
             shouldExecuteOnResume = true;
+        } else if (NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
+            processAppStartUp(null, false);
         }
     }
 
