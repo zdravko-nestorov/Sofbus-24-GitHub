@@ -88,6 +88,8 @@ class EditTabsAdapter extends ArrayAdapter<HomeTabEntity> {
             viewHolder.tabVisibility.setEnabled(true);
         }
 
+        // The row is reused, so its listener is still for another tab
+        viewHolder.tabVisibility.setOnCheckedChangeListener(null);
         viewHolder.tabVisibility.setChecked(editTabsList.get(position)
                 .isTabVisible());
         viewHolder.tabVisibility

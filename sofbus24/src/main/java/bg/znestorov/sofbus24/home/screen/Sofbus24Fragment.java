@@ -541,6 +541,9 @@ public class Sofbus24Fragment extends Fragment implements
                 // tab to the ActionBar
                 initTabs();
 
+                // Another tab can be on the same position now
+                setActionBarSubtitle(fragmentsList.get(mViewPager.getCurrentItem()));
+
                 // Show a message that the home screen is changed
                 Toast.makeText(context, getString(R.string.edit_tabs_toast),
                         Toast.LENGTH_SHORT).show();
@@ -583,23 +586,7 @@ public class Sofbus24Fragment extends Fragment implements
                 fakeFragment = fragmentsList.get(tabPosition);
             }
 
-            if (fakeFragment instanceof FavouritesStationFragment) {
-                ActivityUtils.setHomeScreenActionBarSubtitle(context,
-                        actionBar, getString(R.string.edit_tabs_favourites),
-                        getString(R.string.edit_tabs_favourites_pre_honeycomb));
-            } else if (fakeFragment instanceof VirtualBoardsFragment) {
-                ActivityUtils.setHomeScreenActionBarSubtitle(context,
-                        actionBar, getString(R.string.edit_tabs_search),
-                        getString(R.string.edit_tabs_search_pre_honeycomb));
-            } else if (fakeFragment instanceof ScheduleFragment) {
-                ActivityUtils.setHomeScreenActionBarSubtitle(context,
-                        actionBar, getString(R.string.edit_tabs_schedule),
-                        getString(R.string.edit_tabs_schedule_pre_honeycomb));
-            } else {
-                ActivityUtils.setHomeScreenActionBarSubtitle(context,
-                        actionBar, getString(R.string.edit_tabs_metro),
-                        getString(R.string.edit_tabs_metro_pre_honeycomb));
-            }
+            setActionBarSubtitle(fakeFragment);
 
             // Check if the FragmentManager is created and proceed with actions
             // for each fragment (updates)
@@ -635,6 +622,31 @@ public class Sofbus24Fragment extends Fragment implements
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Set the name of the tab in the action bar
+     *
+     * @param fragment the fragment set on this tab
+     */
+    private void setActionBarSubtitle(Fragment fragment) {
+        if (fragment instanceof FavouritesStationFragment) {
+            ActivityUtils.setHomeScreenActionBarSubtitle(context,
+                    actionBar, getString(R.string.edit_tabs_favourites),
+                    getString(R.string.edit_tabs_favourites_pre_honeycomb));
+        } else if (fragment instanceof VirtualBoardsFragment) {
+            ActivityUtils.setHomeScreenActionBarSubtitle(context,
+                    actionBar, getString(R.string.edit_tabs_search),
+                    getString(R.string.edit_tabs_search_pre_honeycomb));
+        } else if (fragment instanceof ScheduleFragment) {
+            ActivityUtils.setHomeScreenActionBarSubtitle(context,
+                    actionBar, getString(R.string.edit_tabs_schedule),
+                    getString(R.string.edit_tabs_schedule_pre_honeycomb));
+        } else {
+            ActivityUtils.setHomeScreenActionBarSubtitle(context,
+                    actionBar, getString(R.string.edit_tabs_metro),
+                    getString(R.string.edit_tabs_metro_pre_honeycomb));
         }
     }
 
