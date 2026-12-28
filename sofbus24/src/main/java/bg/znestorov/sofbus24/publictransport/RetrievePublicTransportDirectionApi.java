@@ -119,6 +119,14 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
     protected void onPostExecute(final DirectionsEntity ptDirectionsEntity) {
         super.onPostExecute(ptDirectionsEntity);
 
+        // The user can close the screen before the end of the task, so there is no place for the
+        // result
+        if (callerInstance instanceof ScheduleVehicleFragment
+                && !((ScheduleVehicleFragment) callerInstance).isAdded()) {
+            dismissLoadingView();
+            return;
+        }
+
         // Check if the information is correctly retrieved from SKGT site
         if (ptDirectionsEntity.isDirectionSet()) {
 
