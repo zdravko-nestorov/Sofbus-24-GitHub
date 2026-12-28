@@ -42,10 +42,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/cs_list_street_view"
-        android:layout_marginTop="2sp"
+        android:layout_marginTop="2dp"
         android:drawableLeft="@drawable/ic_menu_search"
         android:drawableRight="@drawable/ic_menu_close_clear_cancel"
-        android:drawablePadding="5sp"
+        android:drawablePadding="5dp"
         android:hint="@string/cs_list_search_hint"
         android:maxLines="1" />
 

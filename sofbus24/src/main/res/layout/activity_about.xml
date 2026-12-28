@@ -9,7 +9,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingTop="10sp">
+        android:paddingTop="10dp">
 
         <TextView
             android:id="@+id/about_name"
@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_margin="15sp"
+            android:layout_margin="15dp"
             android:contentDescription="@string/app_empty_content"
             android:minWidth="@dimen/about_image_width"
             android:minHeight="@dimen/about_image_height"
@@ -36,9 +36,9 @@
             android:id="@+id/about_information"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="15sp"
-            android:layout_marginRight="15sp"
-            android:layout_marginBottom="15sp"
+            android:layout_marginLeft="15dp"
+            android:layout_marginRight="15dp"
+            android:layout_marginBottom="15dp"
             android:gravity="center_horizontal"
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textSize="14sp" />
