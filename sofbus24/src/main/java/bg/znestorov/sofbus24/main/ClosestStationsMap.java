@@ -240,6 +240,12 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                // Close only the side menu, if it is open
+                if (mDrawerLayout != null && mDrawerLayout.isDrawerVisible(mDrawerList)) {
+                    mDrawerLayout.closeDrawer(mDrawerList);
+                    return;
+                }
+
                 setResult(HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH, new Intent());
                 finish();
             }
