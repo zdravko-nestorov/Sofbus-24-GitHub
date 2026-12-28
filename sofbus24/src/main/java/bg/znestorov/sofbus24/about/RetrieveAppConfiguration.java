@@ -70,7 +70,8 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
             // Create a configuration object from the Document
             appConfig = new ConfigEntity(doc);
         } catch (Exception e) {
-            appConfig = new ConfigEntity(context);
+            // Not a valid configuration, so the user sees that the check has failed
+            appConfig = new ConfigEntity();
         }
 
         return appConfig;
