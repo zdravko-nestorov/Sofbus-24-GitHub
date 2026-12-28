@@ -116,14 +116,12 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
         if (CheckForUpdatesPreferences.getDbVersion(context) < newConfig
                 .getSofbus24DbVersion()) {
             dialogFragment = UpdateDatabaseDialog.newInstance(newConfig);
-            dialogFragment.show(context.getSupportFragmentManager(),
-                    "dialogFragment");
         } else {
             dialogFragment = UpdateInformationDialog.newInstance(context
                     .getString(R.string.about_update_db_last));
-            dialogFragment.show(context.getSupportFragmentManager(),
-                    "dialogFragment");
         }
+
+        showDialog(context.getSupportFragmentManager(), dialogFragment);
     }
 
     /**
@@ -133,6 +131,12 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
      * @param newConfig     the new application configuration
      */
     private void updateApp(ConfigEntity currentConfig, ConfigEntity newConfig) {
+
+        // The user can close the tab before the end of the check, so there is no place for the
+        // result
+        if (fragment != null && !fragment.isAdded()) {
+            return;
+        }
 
         // Check if new application version is available
         DialogFragment dialogFragment;
@@ -147,14 +151,25 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
             dialogFragment = UpdateApplicationDialog.newInstance(String.format(
                     context.getString(R.string.about_update_app_new),
                     newConfig.getVersionName()));
-            dialogFragment.show(fragmentManager,
-                    "dialogFragment");
         } else {
             dialogFragment = UpdateInformationDialog.newInstance(String.format(
                     context.getString(R.string.about_update_app_last),
                     currentConfig.getVersionName()));
-            dialogFragment.show(fragmentManager,
-                    "dialogFragment");
+        }
+
+        showDialog(fragmentManager, dialogFragment);
+    }
+
+    /**
+     * Show the result of the check. It is skipped if the screen is not active anymore, because the
+     * user can leave it before the end of the check
+     *
+     * @param fragmentManager the fragment manager of the screen
+     * @param dialogFragment  the dialog with the result
+     */
+    private void showDialog(FragmentManager fragmentManager, DialogFragment dialogFragment) {
+        if (!fragmentManager.isStateSaved()) {
+            dialogFragment.show(fragmentManager, "dialogFragment");
         }
     }
 

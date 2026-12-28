@@ -60,10 +60,14 @@ class RetrieveDatabases extends AsyncTask<Void, Void, Boolean> {
             // Check if the information is successfully retrieved or an Internet
             // error occurred
             if (isDownloaded) {
-                DialogFragment dialogFragment = RestartApplicationDialog
-                        .newInstance();
-                dialogFragment.show(context.getSupportFragmentManager(),
-                        "dialog");
+                // The user can leave the screen before the end of the download. The new stations
+                // are installed on the next start
+                if (!context.getSupportFragmentManager().isStateSaved()) {
+                    DialogFragment dialogFragment = RestartApplicationDialog
+                            .newInstance();
+                    dialogFragment.show(context.getSupportFragmentManager(),
+                            "dialog");
+                }
             } else {
                 ActivityUtils.showNoInternetToast(context);
             }
@@ -103,7 +107,11 @@ class RetrieveDatabases extends AsyncTask<Void, Void, Boolean> {
      */
     private void dismissLoadingView() {
         if (progressDialog != null) {
-            progressDialog.dismiss();
+            try {
+                progressDialog.dismiss();
+            } catch (Exception e) {
+                // The screen is closed before the end of the download, so there is no window
+            }
 
             ActivityUtils.unlockScreenOrientation(context);
         }
