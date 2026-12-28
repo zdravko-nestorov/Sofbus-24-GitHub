@@ -70,8 +70,8 @@ public class NavDrawerArrayAdapter extends ArrayAdapter<String> {
             View rowView = convertView;
             ViewHolder viewHolder;
 
-            // Reuse views
-            if (rowView == null) {
+            // Reuse views (the empty view of the DroidTrans has no view holder)
+            if (rowView == null || rowView.getTag() == null) {
 
                 /*
                  * Just a workaround because of a exception in the GooglePlay
