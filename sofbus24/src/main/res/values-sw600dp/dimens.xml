@@ -1,22 +1,22 @@
 <resources>
 
     <!-- Favourites -->
-    <dimen name="favourites_item_height">185sp</dimen>
-    <dimen name="favourites_item_height_dialog">140sp</dimen>
+    <dimen name="favourites_item_height">185dp</dimen>
+    <dimen name="favourites_item_height_dialog">140dp</dimen>
 
     <!-- Closest Stations List -->
-    <dimen name="cs_list_image_street_view_height">135sp</dimen>
+    <dimen name="cs_list_image_street_view_height">135dp</dimen>
 
     <!-- Virtual Boards Time -->
-    <dimen name="vb_time_image_street_view_height">135sp</dimen>
+    <dimen name="vb_time_image_street_view_height">135dp</dimen>
     <dimen name="vb_time_legend_size">10sp</dimen>
 
     <!-- Schedule (the rows of the grid need the same height, so each one has a place for two lines) -->
     <integer name="schedule_direction_min_lines">2</integer>
 
     <!-- Home Screen -->
-    <dimen name="home_screen_layout_width">360sp</dimen>
-    <dimen name="home_screen_copyright_txt_padding">6sp</dimen>
+    <dimen name="home_screen_layout_width">360dp</dimen>
+    <dimen name="home_screen_copyright_txt_padding">6dp</dimen>
     <dimen name="home_screen_copyright_txt_size">14sp</dimen>
     <dimen name="home_screen_subtitle_txt_size">16sp</dimen>
 

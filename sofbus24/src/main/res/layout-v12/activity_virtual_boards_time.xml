@@ -37,8 +37,8 @@
             android:gravity="bottom"
             android:minHeight="@dimen/vb_time_image_street_view_height"
             android:orientation="vertical"
-            android:paddingLeft="9sp"
-            android:paddingBottom="12sp">
+            android:paddingLeft="9dp"
+            android:paddingBottom="12dp">
 
             <TextView
                 android:id="@+id/vb_time_station_caption"
@@ -105,8 +105,8 @@
             android:layout_alignParentBottom="true"
             android:background="@drawable/vb_time_border"
             android:gravity="center"
-            android:paddingTop="3sp"
-            android:paddingBottom="3sp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:textSize="@dimen/vb_time_legend_size"
             android:textStyle="bold"
             android:visibility="gone"
