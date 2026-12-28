@@ -162,8 +162,11 @@ public class ClosestStationsListFragment extends ListFragment implements
         SearchEditText searchEditText = (SearchEditText) context
                 .findViewById(R.id.cs_list_search);
 
-        // Get Bundle arguments
-        Bundle bundle = getArguments();
+        // The refresh changes the location, so the saved one is newer (if any)
+        Bundle bundle = savedInstanceState;
+        if (bundle == null || !bundle.containsKey(Constants.BUNDLE_CLOSEST_STATIONS_LIST)) {
+            bundle = getArguments();
+        }
         currentLocation = (LatLng) bundle.get(Constants.BUNDLE_CLOSEST_STATIONS_LIST);
 
         // Get the already loaded stations (in case of orientation change)
@@ -215,6 +218,8 @@ public class ClosestStationsListFragment extends ListFragment implements
     public void onSaveInstanceState(Bundle savedInstanceState) {
         super.onSaveInstanceState(savedInstanceState);
 
+        savedInstanceState.putParcelable(
+                Constants.BUNDLE_CLOSEST_STATIONS_LIST, currentLocation);
         savedInstanceState.putInt(SAVED_STATE_STATIONS_COUNT_KEY,
                 closestStationsCount);
         savedInstanceState.putString(SAVED_STATE_SEARCH_TEXT_KEY,

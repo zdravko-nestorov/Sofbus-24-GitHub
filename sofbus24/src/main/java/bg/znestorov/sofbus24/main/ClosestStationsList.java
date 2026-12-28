@@ -69,6 +69,14 @@ public class ClosestStationsList extends FragmentActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+
+        outState.putParcelable(Constants.BUNDLE_CLOSEST_STATIONS_LIST,
+                currentLocation);
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         // Inflate the menu; this adds items to the action bar if it is present
         getMenuInflater().inflate(R.menu.activity_closest_stations_list_actions, menu);
@@ -134,7 +142,11 @@ public class ClosestStationsList extends FragmentActivity {
      * Get the current location coordinates from the Bundle object
      */
     private void initBundleInfo() {
-        Bundle extras = getIntent().getExtras();
+        // The refresh changes the location, so the saved one is newer (if any)
+        Bundle extras = savedInstanceState;
+        if (extras == null || !extras.containsKey(Constants.BUNDLE_CLOSEST_STATIONS_LIST)) {
+            extras = getIntent().getExtras();
+        }
         currentLocation = (LatLng) extras.get(Constants.BUNDLE_CLOSEST_STATIONS_LIST);
     }
 
