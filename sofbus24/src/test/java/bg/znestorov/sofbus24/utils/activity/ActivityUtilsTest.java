@@ -24,6 +24,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.permissions.AppPermissions;
 
 /**
  * Tests with the common actions of the screens
@@ -36,6 +37,9 @@ public class ActivityUtilsTest {
     @Before
     public void setUp() {
         application = (GlobalEntity) RuntimeEnvironment.getApplication();
+
+        // The map asks for the location when it is not allowed
+        shadowOf(application).grantPermissions(AppPermissions.MAP.getPermissions());
 
         // The background tasks are not needed here
         ShadowPausedAsyncTask.overrideExecutor(task -> {

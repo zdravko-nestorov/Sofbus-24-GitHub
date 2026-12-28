@@ -114,12 +114,10 @@ public class PermissionsUtils {
         // Check if the permission launcher is already running
         ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
         List<ActivityManager.RunningTaskInfo> runningTasks = am.getRunningTasks(1);
-        if (Utils.isEmpty(runningTasks)) {
-            return;
-        }
 
-        ComponentName cn = runningTasks.get(0).topActivity;
-        if (Constants.GLOBAL_GRANT_PERMISSION_ACTIVITY.equals(cn.getClassName())) {
+        // The system doesn't always say which screen is on top
+        ComponentName cn = Utils.isEmpty(runningTasks) ? null : runningTasks.get(0).topActivity;
+        if (cn != null && Constants.GLOBAL_GRANT_PERMISSION_ACTIVITY.equals(cn.getClassName())) {
             return;
         }
 
