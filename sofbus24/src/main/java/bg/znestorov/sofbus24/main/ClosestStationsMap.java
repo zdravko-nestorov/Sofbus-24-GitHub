@@ -5,10 +5,10 @@ import android.app.ActionBar;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -46,19 +46,12 @@ import com.google.android.gms.maps.model.CameraPosition;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.gms.maps.model.Polyline;
-import com.google.android.gms.maps.model.PolylineOptions;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import bg.znestorov.sofbus24.closest.stations.map.GoogleMapsRoute;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.databases.VehiclesDataSource;
@@ -95,7 +88,6 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     public static final String BUNDLE_IS_CS_MAP_HOME_SCREEN = "IS CLOSEST STATIONS MAP HOME SCREEN";
     private static final String GPS_PROVIDER = LocationManager.GPS_PROVIDER;
     private static final String NETWORK_PROVIDER = LocationManager.NETWORK_PROVIDER;
-    private final List<Polyline> routePolylineList = new ArrayList<Polyline>();
     /**
      * Connect each point over the map with the appropriate station
      */
@@ -603,15 +595,10 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
                 return true;
             case R.id.action_gm_map_route:
-                deleteRoute();
-
                 if (previousLocation != null
                         && MapUtils.isNotDefaultMapLocation(previousLocation.getLatitude(), previousLocation.getLongitude())) {
                     if (selectedMarkerLatLng != null) {
-                        GoogleMapsRoute googleMapsRoute = new GoogleMapsRoute(
-                                context, this, previousLocation,
-                                selectedMarkerLatLng);
-                        googleMapsRoute.execute();
+                        openDirections();
                     } else {
                         Toast.makeText(context,
                                 getString(R.string.cs_map_route_error),
@@ -951,96 +938,54 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     }
 
     /**
-     * Visualize the route between a map location and selected station
+     * Open the directions to the selected station in GoogleMaps, PetalMaps or a browser. Do not
+     * check first if there is such an application, because Android 11+ hides them from this one
      */
-    public void visualizeRoute(String result) {
+    private void openDirections() {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(createDirectionsUrl(selectedMarkerLatLng)));
         try {
-            // Transform the string into a json object
-            JSONObject json = new JSONObject(result);
-            JSONArray routeArray = json.getJSONArray("routes");
-            JSONObject routes = routeArray.getJSONObject(0);
-            JSONObject overviewPolylines = routes
-                    .getJSONObject("overview_polyline");
+            startActivity(intent);
 
-            // Decode the points from the JSON object
-            String encodedString = overviewPolylines.getString("points");
-            List<LatLng> routePointsList = decodePoly(encodedString);
-
-            // Clear the route list
-            routePolylineList.clear();
-
-            // Iterate over the route points and visualize them on the map
-            for (int z = 0; z < routePointsList.size() - 1; z++) {
-                LatLng src = routePointsList.get(z);
-                LatLng dest = routePointsList.get(z + 1);
-
-                // Add the point to the map
-                Polyline polyline = csMap.addPolyline(new PolylineOptions()
-                        .add(new LatLng(src.latitude, src.longitude),
-                                new LatLng(dest.latitude, dest.longitude))
-                        .width(getResources().getInteger(R.integer.google_map_route_line_width))
-                        .color(Color.BLUE).geodesic(true));
-
-                // Add the point to the route list
-                routePolylineList.add(polyline);
-            }
-        } catch (JSONException e) {
+            String distance = MapUtils.getMapDistance(context,
+                    new LatLng(previousLocation.getLatitude(), previousLocation.getLongitude()),
+                    selectedMarkerLatLng);
+            Toast.makeText(context,
+                    String.format(getString(R.string.app_distance), distance),
+                    Toast.LENGTH_SHORT).show();
+        } catch (ActivityNotFoundException e) {
             Toast.makeText(context,
                     getString(R.string.cs_map_fetch_route_error),
-                    Toast.LENGTH_SHORT).show();
+                    Toast.LENGTH_LONG).show();
         }
     }
 
     /**
-     * Clear the drawn route over the map
-     */
-    private void deleteRoute() {
-        for (Polyline polyline : routePolylineList) {
-            polyline.remove();
-        }
-
-        routePolylineList.clear();
-    }
-
-    /**
-     * Create a list with the route map points using the JSON object
+     * Create the url with the directions to a station (the application that opens it finds the
+     * current location by itself)
      *
-     * @param jsonRoutePoints the points from the JSON object
-     * @return a list with the route map points
+     * @param latLng the location of the station
+     * @return the url with the directions
      */
-    private List<LatLng> decodePoly(String jsonRoutePoints) {
-        List<LatLng> routePoints = new ArrayList<LatLng>();
-        int index = 0, len = jsonRoutePoints.length();
-        int lat = 0, lng = 0;
-
-        while (index < len) {
-            int b, shift = 0, result = 0;
-            do {
-                b = jsonRoutePoints.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-            } while (b >= 0x20);
-
-            int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-            lat += dlat;
-
-            shift = 0;
-            result = 0;
-            do {
-                b = jsonRoutePoints.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-            } while (b >= 0x20);
-
-            int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-            lng += dlng;
-
-            LatLng p = new LatLng((((double) lat / 1E5)),
-                    (((double) lng / 1E5)));
-            routePoints.add(p);
+    private String createDirectionsUrl(LatLng latLng) {
+        if (HmsUtils.isGms()) {
+            // GoogleMaps Navigation:
+            // https://developers.google.com/maps/documentation/urls/get-started#directions-action
+            return "https://www.google.com/maps/dir/?api=1" +
+                    "&destination=" + // to
+                    latLng.latitude +
+                    "," +
+                    latLng.longitude +
+                    "&travelmode=walking";
+        } else {
+            // MapKit Navigation:
+            // https://developer.huawei.com/consumer/en/doc/development/HMSCore-Guides/petal-maps-application-navigation-0000001060038018
+            return "mapapp://navigation" +
+                    "?daddr=" + // to
+                    latLng.latitude +
+                    "," +
+                    latLng.longitude +
+                    "&type=walk";
         }
-
-        return routePoints;
     }
 
     /**
