@@ -14,7 +14,6 @@ android {
         applicationId "bg.znestorov.sofbus24.main"
         minSdkVersion 24
         targetSdkVersion 36
-        multiDexEnabled true
         resourceConfigurations += ['bg', 'en', 'en-rGB']
     }
 
@@ -59,8 +58,7 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.13.1'
     implementation 'net.lingala.zip4j:zip4j:2.11.5'
 
-    // Multidex libraries
-    implementation 'com.android.support:multidex:2.0.1'
+    // Java 8+ APIs for the old Android versions
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     // GMS libraries
@@ -69,10 +67,10 @@ dependencies {
     implementation 'com.google.android.gms:play-services-gcm:17.0.0'
     implementation 'com.google.android.gms:play-services-location:21.3.0'
     implementation 'com.google.android.gms:play-services-maps:19.2.0'
-    implementation 'com.google.android.material:material:1.12.0'
 
     // AndroidX libraries
     implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.drawerlayout:drawerlayout:1.1.1'
     implementation 'androidx.lifecycle:lifecycle-process:2.9.1'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 
