@@ -1175,10 +1175,17 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     }
 
     /**
-     * Check if any of the location services is available, in case this is the home screen.
+     * Check if the location is allowed and if any of the location services is available. The map
+     * works also without them, so if it is not the home screen, the user is informed only once.
      */
     private void checkForLocationServicesAvailable() {
-        if (isCSMapHomeScreen && HmsUtils.isGms() && !MapUtils.areLocationServicesAvailable(context)) {
+        if (!isCSMapHomeScreen && bundle != null) {
+            return;
+        }
+
+        if (!isCSMapHomeScreen && !MapUtils.isLocationAllowed(context)) {
+            ActivityUtils.showLongToast(context, getString(R.string.app_location_permission_error));
+        } else if (HmsUtils.isGms() && !MapUtils.areLocationServicesAvailable(context)) {
             MapUtils.showLocationSourceDialog(context.getSupportFragmentManager());
         }
     }

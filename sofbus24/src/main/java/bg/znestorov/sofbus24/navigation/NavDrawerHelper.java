@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -28,6 +29,8 @@ import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.PreferencesDialog;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.route.changes.RetrieveRouteChangesApi;
 import bg.znestorov.sofbus24.updates.check.ChooseUpdateDialog;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -44,6 +47,7 @@ public class NavDrawerHelper {
     private final ArrayList<String> navigationItems;
 
     private final DrawerItemClickListener drawerItemClickListener;
+    private final ActivityResultLauncher<String[]> permissionLauncher;
 
     public NavDrawerHelper(FragmentActivity context, Fragment fragment,
                            DrawerLayout mDrawerLayout, ListView mDrawerList,
@@ -59,6 +63,8 @@ public class NavDrawerHelper {
 
         this.drawerItemClickListener = new DrawerItemClickListener();
         ChooseBackupDialog.registerFilePickers(context);
+        this.permissionLauncher = PermissionsUtils.createPermissionLauncher(context,
+                AppPermissions.MAP, this::startClosestStationsList);
     }
 
     /**
@@ -68,20 +74,13 @@ public class NavDrawerHelper {
      */
     private void selectNavigationDrawerItem(int position) {
 
-        ProgressDialog progressDialog = new ProgressDialog(context);
         int userHomeScreen = NavDrawerHomeScreenPreferences
                 .getUserHomeScreenChoice(context);
 
         mDrawerList.setItemChecked(position, true);
         mDrawerLayout.closeDrawer(mDrawerList);
 
-        // Get the appropriate fragment manager (in case of Activity or a Fragment)
-        FragmentManager fragmentManager;
-        if (fragment == null) {
-            fragmentManager = context.getSupportFragmentManager();
-        } else {
-            fragmentManager = fragment.getChildFragmentManager();
-        }
+        FragmentManager fragmentManager = getFragmentManager();
 
         // Check the user choice
         switch (position) {
@@ -100,7 +99,9 @@ public class NavDrawerHelper {
 
                 break;
             case 4:
-                startClosestStationsList(fragmentManager, progressDialog);
+                // The list is opened after the answer for the location
+                PermissionsUtils.launchPermissionLauncher(context, AppPermissions.MAP,
+                        permissionLauncher);
                 break;
             /* case 5:
                 if (ActivityUtils.haveNetworkConnection(context)) {
@@ -203,15 +204,14 @@ public class NavDrawerHelper {
 
     /**
      * Start the ClosestStationsList activity
-     *
-     * @param progressDialog the progress dialog
      */
-    private void startClosestStationsList(FragmentManager fragmentManager, ProgressDialog progressDialog) {
+    private void startClosestStationsList() {
+        ProgressDialog progressDialog = new ProgressDialog(context);
         progressDialog.setMessage(context
                 .getString(R.string.app_loading_current_location));
 
         RetrieveCurrentLocation retrieveCurrentLocation = new RetrieveCurrentLocation(
-                context, fragmentManager, progressDialog,
+                context, getFragmentManager(), progressDialog,
                 RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
         retrieveCurrentLocation.execute();
         RetrieveCurrentLocationTimeout retrieveCurrentLocationTimeout = new RetrieveCurrentLocationTimeout(
@@ -224,17 +224,19 @@ public class NavDrawerHelper {
      * Start the ChooseUpdateDialog dialog
      */
     private void startChooseUpdateDialog() {
-        // Get the appropriate fragment manager (in case of Activity or a Fragment)
-        FragmentManager fragmentManager;
-        if (fragment == null) {
-            fragmentManager = context.getSupportFragmentManager();
-        } else {
-            fragmentManager = fragment.getChildFragmentManager();
-        }
-
         // Start the "Choose Backup Dialog"
         DialogFragment chooseUpdateDialog = ChooseUpdateDialog.newInstance();
-        chooseUpdateDialog.show(fragmentManager, "dialogFragment");
+        chooseUpdateDialog.show(getFragmentManager(), "dialogFragment");
+    }
+
+    /**
+     * Get the appropriate fragment manager (in case of Activity or a Fragment)
+     *
+     * @return the fragment manager
+     */
+    private FragmentManager getFragmentManager() {
+        return fragment == null ? context.getSupportFragmentManager()
+                : fragment.getChildFragmentManager();
     }
 
     public DrawerItemClickListener getDrawerItemClickListener() {

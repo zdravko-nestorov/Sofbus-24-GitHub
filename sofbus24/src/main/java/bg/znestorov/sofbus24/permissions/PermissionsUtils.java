@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.pm.PackageManager;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
@@ -92,7 +91,7 @@ public class PermissionsUtils {
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 permissions -> {
                     // Check if the desired permissions are granted (the location is not mandatory)
-                    if (appPermissions == AppPermissions.HOME_SCREEN || appPermissions == AppPermissions.MAP
+                    if (appPermissions == AppPermissions.MAP
                             || checkPermissions(appPermissions.getPermissions(), permissions)) {
                         onPermissionGranted(action);
                     }
@@ -127,32 +126,6 @@ public class PermissionsUtils {
         } catch (Exception e) {
             // Swallow the exception, nothing can be done
         }
-    }
-
-    /**
-     * Check if all permissions are granted.
-     *
-     * @param activity       current activity
-     * @param appPermissions permissions to grant
-     * @return if all permissions are granted
-     */
-    public static boolean checkPermissions(
-            ComponentActivity activity, AppPermissions appPermissions) {
-
-        // Check for any requested permissions
-        if (appPermissions == null || Utils.isEmpty(appPermissions.getPermissions())) {
-            return true;
-        }
-
-        // Check all of the requested permissions are granted
-        for (String permission : appPermissions.getPermissions()) {
-            if (activity.checkCallingOrSelfPermission(permission)
-                    != PackageManager.PERMISSION_GRANTED) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static boolean checkPermissions(

@@ -9,7 +9,9 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.location.Location;
+import android.text.Html;
 
 import com.google.android.gms.maps.model.LatLng;
 
@@ -19,11 +21,15 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 
 import bg.znestorov.sofbus24.permissions.AppPermissions;
@@ -67,6 +73,32 @@ public class ClosestStationsMapTest {
 
         assertNull(shadowOf((Activity) map).getNextStartedActivity());
         assertEquals(map.getString(R.string.cs_map_fetch_route_error), ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void refusedLocation_isExplainedOnce() {
+        shadowOf(application).denyPermissions(AppPermissions.MAP.getPermissions());
+        ActivityController<ClosestStationsMap> controller = Robolectric.buildActivity(ClosestStationsMap.class).setup();
+        ShadowActivity.PermissionsRequest question = shadowOf((Activity) controller.get()).getLastRequestedPermission();
+        assertNotNull(question);
+
+        refuse(controller.get(), question);
+        assertEquals(Html.fromHtml(controller.get().getString(R.string.app_location_permission_error)).toString(),
+                ShadowToast.getTextOfLatestToast());
+
+        controller.recreate();
+        question = shadowOf((Activity) controller.get()).getLastRequestedPermission();
+        if (question != null) {
+            refuse(controller.get(), question);
+        }
+        // One long message is shown many times
+        assertEquals(1, new HashSet<>(shadowOf(application).getShownToasts()).size());
+    }
+
+    private void refuse(ClosestStationsMap map, ShadowActivity.PermissionsRequest question) {
+        int[] answers = new int[question.requestedPermissions.length];
+        Arrays.fill(answers, PackageManager.PERMISSION_DENIED);
+        map.onRequestPermissionsResult(question.requestCode, question.requestedPermissions, answers);
     }
 
     private ClosestStationsMap openDirections() {

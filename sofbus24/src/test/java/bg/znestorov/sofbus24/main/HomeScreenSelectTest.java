@@ -2,7 +2,6 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -12,7 +11,6 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.os.Looper;
 import android.view.View;
@@ -32,7 +30,6 @@ import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -65,7 +62,7 @@ public class HomeScreenSelectTest {
     public void setUp() {
         application = (GlobalEntity) RuntimeEnvironment.getApplication();
         application.setServicesAvailable(true);
-        shadowOf((Application) application).grantPermissions(AppPermissions.HOME_SCREEN.getPermissions());
+        shadowOf((Application) application).grantPermissions(AppPermissions.MAP.getPermissions());
 
         ActivityManager.RunningTaskInfo task = new ActivityManager.RunningTaskInfo();
         task.topActivity = new ComponentName(application, HomeScreenSelect.class);
@@ -181,25 +178,34 @@ public class HomeScreenSelectTest {
         assertEquals(homeScreens(), openedHomeScreens(controller.get()));
     }
 
+    /**
+     * Only the screens that need the location ask for it
+     */
     @Test
-    public void recreatedUnderThePermissionQuestion_opensOneHomeScreen() {
-        shadowOf((Application) application).denyPermissions(AppPermissions.HOME_SCREEN.getPermissions());
-        chooseHomeScreen(STANDARD);
-        ActivityController<HomeScreenSelect> controller = startScreen();
-        assertEquals(homeScreens(), finishStart(controller));
-        ShadowActivity.PermissionsRequest request = shadowOf((Activity) controller.get()).getLastRequestedPermission();
-        assertNotNull(request);
+    public void start_doesNotAskForTheLocation() {
+        shadowOf((Application) application).denyPermissions(AppPermissions.MAP.getPermissions());
 
-        controller.recreate();
-        assertTrue(tasks.isEmpty());
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = startScreen();
 
-        controller.pause();
-        int[] answers = new int[request.requestedPermissions.length];
-        Arrays.fill(answers, PackageManager.PERMISSION_DENIED);
-        controller.get().onRequestPermissionsResult(request.requestCode, request.requestedPermissions, answers);
-        controller.resume();
+            assertEquals(1, finishStart(controller).size());
+            assertNull(shadowOf((Activity) controller.get()).getLastRequestedPermission());
+        }
+    }
 
-        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    @Test
+    public void loadedWhileTheUserIsAway_opensOneHomeScreenOnReturn() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            leave(controller);
+            assertEquals(homeScreens(), finishStart(controller));
+
+            comeBack(controller);
+
+            assertEquals(1, finishStart(controller).size());
+        }
     }
 
     @Test

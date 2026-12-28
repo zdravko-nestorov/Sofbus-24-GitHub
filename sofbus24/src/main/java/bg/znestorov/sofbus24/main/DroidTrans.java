@@ -17,6 +17,7 @@ import android.widget.ListView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -44,6 +45,8 @@ import bg.znestorov.sofbus24.entity.WheelStateEntity;
 import bg.znestorov.sofbus24.gcm.GcmUtils;
 import bg.znestorov.sofbus24.navigation.NavDrawerArrayAdapter;
 import bg.znestorov.sofbus24.navigation.NavDrawerHelper;
+import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -113,7 +116,6 @@ public class DroidTrans extends FragmentActivity {
         initBundleInfo(savedInstanceState);
         initActionBar();
         initLayoutFields();
-        checkForLocationServicesAvailable();
 
         if (isDroidTransHomeScreen) {
             initNavigationDrawer();
@@ -140,6 +142,15 @@ public class DroidTrans extends FragmentActivity {
                 finish();
             }
         });
+
+        // Ask for the location here, because the closest station is chosen by it
+        ActivityResultLauncher<String[]> permissionLauncher = PermissionsUtils.createPermissionLauncher(
+                context, AppPermissions.MAP, this::onLocationAnswer);
+        if (savedInstanceState == null && !MapUtils.isLocationAllowed(context)) {
+            PermissionsUtils.launchPermissionLauncher(context, AppPermissions.MAP, permissionLauncher);
+        } else {
+            checkForLocationServicesAvailable();
+        }
     }
 
     @Override
@@ -278,6 +289,20 @@ public class DroidTrans extends FragmentActivity {
     private void checkForLocationServicesAvailable() {
         if (isDroidTransHomeScreen && !MapUtils.areLocationServicesAvailable(context)) {
             MapUtils.showLocationSourceDialog(context.getSupportFragmentManager());
+        }
+    }
+
+    /**
+     * Choose the closest station, if the location is allowed now. If not, the closest station to
+     * the center of Sofia is already chosen
+     */
+    private void onLocationAnswer() {
+        if (MapUtils.isLocationAllowed(context)) {
+            refresh();
+        } else if (isDroidTransHomeScreen) {
+            checkForLocationServicesAvailable();
+        } else {
+            ActivityUtils.showLongToast(context, getString(R.string.app_nearest_station_init_error));
         }
     }
 

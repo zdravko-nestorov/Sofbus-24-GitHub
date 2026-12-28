@@ -70,7 +70,7 @@ public class UpdateCheckTest {
 
         GlobalEntity application = (GlobalEntity) RuntimeEnvironment.getApplication();
         application.setServicesAvailable(true);
-        shadowOf((Application) application).grantPermissions(AppPermissions.HOME_SCREEN.getPermissions());
+        shadowOf((Application) application).grantPermissions(AppPermissions.MAP.getPermissions());
 
         ActivityManager.RunningTaskInfo task = new ActivityManager.RunningTaskInfo();
         task.topActivity = new ComponentName(application, HomeScreenSelect.class);

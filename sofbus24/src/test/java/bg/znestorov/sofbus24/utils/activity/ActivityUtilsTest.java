@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.utils.activity;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -10,6 +11,8 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
+
+import androidx.fragment.app.FragmentActivity;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -22,9 +25,11 @@ import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
+import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the common actions of the screens
@@ -73,6 +78,27 @@ public class ActivityUtilsTest {
 
         assertMapIsCreatedAgain();
         assertNull(shadowOf((Activity) start.get()).getNextStartedActivityForResult());
+    }
+
+    /**
+     * These screens ask for the location, so they are opened at once and not after a search for it
+     */
+    @Test
+    public void screensWithLocation_areOpenedBeforeTheQuestion() {
+        shadowOf(application).denyPermissions(AppPermissions.MAP.getPermissions());
+        application.setServicesAvailable(true);
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class).setup().get();
+
+        ActivityUtils.startClosestStationsMap(activity, activity.getSupportFragmentManager(), false);
+        Intent map = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(map);
+        assertEquals(ClosestStationsMap.class.getName(), map.getComponent().getClassName());
+
+        ActivityUtils.startDroidTrans(activity, activity.getSupportFragmentManager(), false);
+        Intent droidTrans = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(droidTrans);
+        assertEquals(DroidTrans.class.getName(), droidTrans.getComponent().getClassName());
+        assertNotNull(droidTrans.getParcelableExtra(Constants.BUNDLE_DROID_TRANS));
     }
 
     private void assertMapIsCreatedAgain() {

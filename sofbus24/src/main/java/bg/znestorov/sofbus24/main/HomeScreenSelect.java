@@ -17,6 +17,7 @@ import androidx.activity.result.ActivityResultCaller;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.Lifecycle;
 
 import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
@@ -28,8 +29,6 @@ import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog.OnRecreateDatabaseListener;
 import bg.znestorov.sofbus24.metro.MetroLoadStations;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
-import bg.znestorov.sofbus24.permissions.AppPermissions;
-import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -73,7 +72,8 @@ public class HomeScreenSelect extends FragmentActivity implements
     private boolean shouldExecuteOnResume;
     // Indicates if the start data is loading (a recreated screen has to load it again)
     private boolean isStartDataLoading;
-    private ActivityResultLauncher<String[]> permissionLauncher;
+    // Indicates if the start data is loaded while the user is away (the home screen is opened in "onResume")
+    private boolean isHomeScreenPostponed;
 
     /**
      * Make a launcher for a previously-{@link ActivityResultCaller#registerForActivityResult}
@@ -134,10 +134,6 @@ public class HomeScreenSelect extends FragmentActivity implements
                 ActivityUtils.closeApplication(context);
             }
         });
-
-        // Create a permission launcher to request permissions
-        this.permissionLauncher = PermissionsUtils.createPermissionLauncher(context,
-                AppPermissions.HOME_SCREEN, this::startHomeScreen);
     }
 
     @Override
@@ -145,7 +141,9 @@ public class HomeScreenSelect extends FragmentActivity implements
         super.onResume();
         initApplicationHssContext();
 
-        if (!shouldExecuteOnResume) {
+        if (isHomeScreenPostponed) {
+            startHomeScreen();
+        } else if (!shouldExecuteOnResume) {
             shouldExecuteOnResume = true;
         } else if (!isStartDataLoading
                 && NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
@@ -378,6 +376,7 @@ public class HomeScreenSelect extends FragmentActivity implements
 
         // The home screen is opened now, so do not open it once more in "onResume"
         isStartDataLoading = false;
+        isHomeScreenPostponed = false;
         shouldExecuteOnResume = false;
 
         int userHomeScreenChoice;
@@ -606,19 +605,12 @@ public class HomeScreenSelect extends FragmentActivity implements
                 return;
             }
 
-            // Check if request permissions dialog will be shown (disable "onResume" actions)
-            // The "onResume" actions will be triggered as the permissions dialog is shown on top
-            // of the current activity. This will open multiple (two) startup screens
-            if (!PermissionsUtils.checkPermissions(context, AppPermissions.HOME_SCREEN)) {
-                shouldExecuteOnResume = false;
-
-                // A recreated screen also receives the answer, so it should not load again
-                isStartDataLoading = false;
+            // The system may not open a screen while the user is away
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                startHomeScreen();
+            } else {
+                isHomeScreenPostponed = true;
             }
-
-            // Launch the already registered permission launcher
-            PermissionsUtils.launchPermissionLauncher(context, AppPermissions.HOME_SCREEN,
-                    permissionLauncher);
         }
 
         @Override
