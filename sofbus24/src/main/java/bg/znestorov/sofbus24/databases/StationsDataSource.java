@@ -158,7 +158,8 @@ public class StationsDataSource {
     }
 
     /**
-     * Check if a station exists in the DB
+     * Check if a station exists in the DB. The site uses several ids for one station (A0682 and
+     * TB0682), but only one of them is in the DB, so check also the number inside the id
      *
      * @param skgtExtId the SGKT ext_id
      * @return the station if it is found in the DB and null otherwise
@@ -177,6 +178,8 @@ public class StationsDataSource {
 
                 // Creating station object
                 return cursorToStation(cursor);
+            } else if (skgtExtId.matches("(A|TB|TM)\\d{4}")) {
+                return getStation(Utils.getOnlyDigits(skgtExtId));
             } else {
                 return null;
             }

@@ -83,6 +83,15 @@ public class StationsDataSourceTest {
     }
 
     @Test
+    public void getStation_byAnotherExtIdOfTheSameStation() {
+        assertEquals("A0682", stations.getStationViaExtId("TB0682").getSkgtExtId());
+        assertEquals("TB0610", stations.getStationViaExtId("A0610").getSkgtExtId());
+        assertNull(stations.getStationViaExtId("TM9999"));
+        assertNull(stations.getStationViaExtId("M0682"));
+        assertNull(stations.getStationViaExtId(""));
+    }
+
+    @Test
     public void search_byNumber() {
         assertEquals(Arrays.asList("0682", "1682", "6824"), getNumbers(stations.getStationsViaSearch("682")));
         assertEquals(Arrays.asList("1287"), getNumbers(stations.getStationsViaSearch("1287")));
