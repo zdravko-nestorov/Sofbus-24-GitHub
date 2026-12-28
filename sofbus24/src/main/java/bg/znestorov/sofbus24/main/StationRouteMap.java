@@ -126,7 +126,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
         // Get the current context
         context = StationRouteMap.this;
         bundle = savedInstanceState;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
 
         // Set up the action bar
         actionBar = getActionBar();

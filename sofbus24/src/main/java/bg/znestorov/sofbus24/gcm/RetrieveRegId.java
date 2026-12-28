@@ -10,6 +10,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Devices;
 import bg.znestorov.sofbus24.utils.Utils;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * The first step a client app must do is register with GCM. This class is used
@@ -31,7 +32,7 @@ public class RetrieveRegId extends AsyncTask<Void, Void, String> {
 
     public RetrieveRegId(Activity context, Integer gcmRegistrationAttempt) {
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.gcmRegistrationAttempt = gcmRegistrationAttempt;
     }
 

@@ -20,6 +20,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 public class EditTabs extends FragmentActivity {
 
@@ -42,7 +43,7 @@ public class EditTabs extends FragmentActivity {
         // Get the application and current activity context and create a
         // SavedInstanceState object
         context = EditTabs.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         this.savedInstanceState = savedInstanceState;
 
         initLayoutFields();

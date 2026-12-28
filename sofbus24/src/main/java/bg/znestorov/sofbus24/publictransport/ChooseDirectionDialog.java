@@ -16,6 +16,7 @@ import bg.znestorov.sofbus24.main.PublicTransport;
 import bg.znestorov.sofbus24.main.PublicTransportDialog;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Dialog informing the user about the public transport directions
@@ -44,7 +45,7 @@ public class ChooseDirectionDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         context = getActivity();
-        globalContext = (GlobalEntity) context.getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(context);
 
         String title = getString(R.string.sch_item_direction_choice);
         ptDirectionsEntity = (DirectionsEntity) getArguments().getSerializable(

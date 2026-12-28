@@ -71,7 +71,7 @@ public class RetrieveVirtualBoardsApi {
         // Set the current activity context and the object that created an instance
         // of this class
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.callerInstance = callerInstance;
 
         // Set the selected station and vehicle (if any)

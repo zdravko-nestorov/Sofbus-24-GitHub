@@ -48,7 +48,7 @@ public class PreferencesPreHoneycomb extends PreferenceActivity
 
         // Get the application and current activity context
         context = PreferencesPreHoneycomb.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         preferencesScreen = getPreferenceScreen();
 
         initActionBar();

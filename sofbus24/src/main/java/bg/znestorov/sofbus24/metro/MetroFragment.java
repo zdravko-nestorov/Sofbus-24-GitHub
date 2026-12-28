@@ -18,11 +18,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import bg.znestorov.sofbus24.databases.VehiclesDataSource;
-import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.TabTypeEnum;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.NonSwipeableViewPager;
 
 /**
@@ -56,7 +56,7 @@ public class MetroFragment extends Fragment {
         // Get the type of the device
         Activity context = getActivity();
         vehiclesDataSource = new VehiclesDataSource(context);
-        isPhoneDevice = ((GlobalEntity) context.getApplicationContext())
+        isPhoneDevice = ActivityUtils.getGlobalContext(context)
                 .isPhoneDevice();
 
         // Activate the option menu

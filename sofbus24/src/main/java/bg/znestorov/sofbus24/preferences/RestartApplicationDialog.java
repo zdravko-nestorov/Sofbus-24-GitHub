@@ -11,9 +11,9 @@ import android.text.Spanned;
 
 import androidx.fragment.app.DialogFragment;
 
-import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Dialog alerting the user about application restart
@@ -60,7 +60,7 @@ public class RestartApplicationDialog extends DialogFragment {
                         ((Preferences) context).restoreLanguage();
                     }
 
-                    ((GlobalEntity) context.getApplicationContext())
+                    ActivityUtils.getGlobalContext(context)
                             .setHasToRestart(false);
                     context.finish();
                 }
