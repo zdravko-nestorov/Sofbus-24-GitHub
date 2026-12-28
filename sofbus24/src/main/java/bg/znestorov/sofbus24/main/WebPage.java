@@ -11,6 +11,7 @@ import android.util.DisplayMetrics;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebSettings;
 import android.webkit.WebSettings.RenderPriority;
 import android.webkit.WebView;
@@ -90,7 +91,12 @@ public class WebPage extends Activity {
         if (webPage == null) {
             webPage = (WebView) findViewById(R.id.web_page);
         }
-        webPage.restoreState(savedInstanceState);
+        WebBackForwardList restoredPages = webPage.restoreState(savedInstanceState);
+
+        // Nothing is restored, when the rotation is before the first page
+        if (restoredPages == null || restoredPages.getSize() == 0) {
+            loadWebPage(createStationUrlAddress());
+        }
     }
 
     @Override
