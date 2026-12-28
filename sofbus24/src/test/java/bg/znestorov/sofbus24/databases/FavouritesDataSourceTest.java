@@ -260,7 +260,6 @@ public class FavouritesDataSourceTest {
         assertEquals(Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
     }
 
-    @Ignore("known defect: a crash when a favourite is moved and there is no favourite on the next position")
     @Test
     public void reorder_missingNeighbour() {
         addThree();
@@ -270,6 +269,24 @@ public class FavouritesDataSourceTest {
 
         // The positions are 1, 3 and 5
         favourites.reorderStations(favourites.getStation("1"), OrderTypeEnum.DOWN);
+        assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+    }
+
+    @Test
+    public void reorder_gapsInThePositions() {
+        addThree();
+        setPositions(2, 5, 9);
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.UP);
+        assertEquals(Arrays.asList("ПЪРВА", "ТРЕТА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.UP);
+        assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+
+        // It is the first one, although its position is not 1
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.UP);
+        assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+
+        favourites.reorderStations(favourites.getStation("2"), OrderTypeEnum.DOWN);
         assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
     }
 
@@ -327,6 +344,17 @@ public class FavouritesDataSourceTest {
         add("1", "ПЪРВА");
         add("2", "ВТОРА");
         add("3", "ТРЕТА");
+    }
+
+    /**
+     * Change the positions of the first favourites
+     */
+    private void setPositions(int... positions) {
+        for (int i = 0; i < positions.length; i++) {
+            StationEntity station = favourites.getStation(String.valueOf(i + 1));
+            station.setPosition(positions[i]);
+            favourites.updateStation(station);
+        }
     }
 
     private void addNamesOfTheUser() {

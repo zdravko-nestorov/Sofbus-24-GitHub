@@ -396,17 +396,21 @@ public class FavouritesDataSource {
     }
 
     /**
-     * Check if a station exists in the DB (according to its position)
+     * Get the next station in the desired direction. There can be a gap between the positions
      *
-     * @param position the input station position
+     * @param position  the position of the current station
+     * @param orderType the desired direction (UP or DOWN)
      * @return the station if it is found in the DB and null otherwise
      */
-    private StationEntity getStation(int position) {
+    private StationEntity getNextStation(int position, OrderTypeEnum orderType) {
+        boolean isDown = orderType == OrderTypeEnum.DOWN;
+
         // Selecting the row that contains the station data
         try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,
                 allColumns,
-                FavouritesSQLite.COLUMN_POSITION + " = " + position, null,
-                null, null, null)) {
+                FavouritesSQLite.COLUMN_POSITION + (isDown ? " > " : " < ") + position,
+                null, null, null,
+                FavouritesSQLite.COLUMN_POSITION + (isDown ? " ASC" : " DESC"), "1")) {
 
             if (cursor.getCount() > 0) {
                 // Moving the cursor to the first column of the selected row
@@ -650,7 +654,6 @@ public class FavouritesDataSource {
         }
 
         int oldPosition = oldStation.getPosition();
-        int maxPosition = getLastPosition();
 
         ArrayList<StationEntity> stations = getAllStationsSortedWithExcludes(
                 SortTypeEnum.CUSTOM, station);
@@ -665,14 +668,11 @@ public class FavouritesDataSource {
                 updateStations(stations);
                 break;
             default:
-                int newPosition = orderType == OrderTypeEnum.DOWN ? oldPosition + 1
-                        : oldPosition - 1;
-                if (newPosition >= 1 && newPosition <= maxPosition) {
-                    // Get the station on the desired position
-                    StationEntity newStation = getStation(newPosition);
-
+                // Get the station on the desired position
+                StationEntity newStation = getNextStation(oldPosition, orderType);
+                if (newStation != null) {
                     // Change the order of both stations
-                    oldStation.setPosition(newPosition);
+                    oldStation.setPosition(newStation.getPosition());
                     newStation.setPosition(oldPosition);
 
                     // Update the DB with the new stations
