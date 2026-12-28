@@ -10,6 +10,9 @@ import android.os.AsyncTask;
 import android.text.Html;
 import android.text.Spanned;
 
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -27,6 +30,7 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
 import bg.znestorov.sofbus24.main.VirtualBoardsTimeDialog;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -48,6 +52,11 @@ public class RetrieveVirtualBoardsApi {
     private StationEntity station;
     private VehicleEntity vehicle;
     private HtmlResultCodesEnum htmlResultCode;
+
+    /**
+     * Shows that there is a network, but the site does not send a good answer
+     */
+    private boolean isSiteError;
 
     public RetrieveVirtualBoardsApi(Activity context, Object callerInstance, StationEntity station,
                                     VehicleEntity vehicle, HtmlRequestCodesEnum htmlRequestCode) {
@@ -261,7 +270,8 @@ public class RetrieveVirtualBoardsApi {
 
                 break;
             default:
-                errorDialogMsg = context.getString(R.string.app_internet_error);
+                errorDialogMsg = context.getString(
+                        isSiteError ? R.string.app_site_error : R.string.app_internet_error);
                 break;
         }
 
@@ -336,23 +346,14 @@ public class RetrieveVirtualBoardsApi {
                 // the database for the stations
                 if (htmlRequestCode != HtmlRequestCodesEnum.MULTIPLE_RESULTS) {
 
-                    String jsonResult = Utils.readVirtualBoardsUrl(station);
+                    VirtualBoardsStationEntity vbTimeStation = retrieveArrivals();
 
-                    // Check what is the status of the JSON result
-                    if (Utils.isEmpty(jsonResult)) {
-                        throw new Exception();
+                    // Check if there are any vehicles for this station
+                    if (vbTimeStation.getVehiclesList().isEmpty()) {
+                        htmlResultCode = HtmlResultCodesEnum.NO_INFORMATION;
                     } else {
-                        ProcessVirtualBoardsApi processVirtualBoardsApi =
-                                new ProcessVirtualBoardsApi(context, station, vehicle, jsonResult);
-                        StationEntity vbTimeStation = processVirtualBoardsApi.getStationVehiclesFromJson();
-
-                        // There is no station if the answer can't be read
-                        if (vbTimeStation == null) {
-                            htmlResultCode = HtmlResultCodesEnum.NO_INFORMATION;
-                        } else {
-                            stations.add(vbTimeStation);
-                            htmlResultCode = HtmlResultCodesEnum.SINGLE_RESULT;
-                        }
+                        stations.add(vbTimeStation);
+                        htmlResultCode = HtmlResultCodesEnum.SINGLE_RESULT;
                     }
 
                 } else {
@@ -372,9 +373,51 @@ public class RetrieveVirtualBoardsApi {
 
             } catch (Exception e) {
                 htmlResultCode = HtmlResultCodesEnum.NO_INTERNET;
+                isSiteError = htmlRequestCode != HtmlRequestCodesEnum.MULTIPLE_RESULTS
+                        && !(e instanceof UnknownHostException)
+                        && Utils.haveNetworkConnection(context);
             }
 
             return stations;
+        }
+
+        /**
+         * Retrieve the arrivals from the site. The site refuses old cookies, so after an error
+         * take new ones and try once more
+         *
+         * @return the station with its vehicles
+         * @throws Exception if there is no good answer from the site
+         */
+        private VirtualBoardsStationEntity retrieveArrivals() throws Exception {
+            try {
+                return readArrivals();
+            } catch (Exception e) {
+                SkgtCookiesCacheUtils.clearCookiesCache();
+
+                // Do not make the user wait twice for a site that does not answer
+                if (isCancelled() || e instanceof SocketTimeoutException) {
+                    throw e;
+                }
+
+                return readArrivals();
+            }
+        }
+
+        private VirtualBoardsStationEntity readArrivals() throws Exception {
+            String jsonResult = Utils.readVirtualBoardsUrl(station);
+
+            // The site can send an empty list in place of an empty object
+            if ("[]".equals(jsonResult.trim())) {
+                jsonResult = "{}";
+            }
+
+            StationEntity vbTimeStation = new ProcessVirtualBoardsApi(
+                    context, station, vehicle, jsonResult).getStationVehiclesFromJson();
+            if (vbTimeStation == null) {
+                throw new IOException("The answer of the site can't be read");
+            }
+
+            return (VirtualBoardsStationEntity) vbTimeStation;
         }
 
         @Override
