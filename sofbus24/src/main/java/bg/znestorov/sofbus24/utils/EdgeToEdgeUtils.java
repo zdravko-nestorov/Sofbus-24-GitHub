@@ -24,9 +24,10 @@ public class EdgeToEdgeUtils {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Inset representing the action bars for displaying status (top).
                 Insets statusBarInsets = insets.getInsets(WindowInsets.Type.statusBars());
-                // Inset representing all system bars (bottom).
+                // Inset representing all system bars (bottom, or left and right in landscape).
                 Insets systemBarInsets = insets.getInsets(WindowInsets.Type.systemBars());
-                view.setPadding(0, statusBarInsets.top, 0, systemBarInsets.bottom);
+                view.setPadding(systemBarInsets.left, statusBarInsets.top,
+                        systemBarInsets.right, systemBarInsets.bottom);
             }
             return insets;
         });
