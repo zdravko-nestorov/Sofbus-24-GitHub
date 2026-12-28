@@ -76,11 +76,12 @@ public class HistoryOfSearches {
 
     /**
      * Change the next search number in the History object and put the new value
-     * in the shared preferences file
+     * in the editor of the shared preferences file
      *
+     * @param editor           the editor of the preferences
      * @param nextSearchNumber the next search number
      */
-    private void putNextSearchNumberInPreferences(int nextSearchNumber) {
+    private void putNextSearchNumberInPreferences(Editor editor, int nextSearchNumber) {
         if (nextSearchNumber > Constants.TOTAL_HISTORY_COUNT) {
             nextSearchNumber = nextSearchNumber % Constants.TOTAL_HISTORY_COUNT;
         }
@@ -88,25 +89,23 @@ public class HistoryOfSearches {
         this.nextSearchNumber = nextSearchNumber;
 
         // Put the value in the shared preferences
-        Editor editor = historyPreferences.edit();
         editor.putInt(Constants.HISTORY_PREFERENCES_NEXT_SEARCH_NUMBER,
                 nextSearchNumber);
-        editor.apply();
     }
 
     /**
-     * Create a new Editor for these preferences, through which you can make
-     * modifications to the data in the preferences and put an String value
-     * inside
+     * Put a String value in the editor of the preferences. The caller saves all
+     * values together, because each save writes the whole file
      *
      * @param context          the current Activity context
+     * @param editor           the editor of the preferences
      * @param preferenceKey    the name of the preference to modify
      * @param preferenceNumber the number of the item to add
      * @param preferenceValue  The new value for the preference
      * @param hasToTranslate   indicates if the value should be translated according to the
      *                         app language
      */
-    private void putFiledInPreferences(Activity context, String preferenceKey,
+    private void putFiledInPreferences(Activity context, Editor editor, String preferenceKey,
                                        int preferenceNumber, String preferenceValue, boolean hasToTranslate) {
         if (preferenceNumber > Constants.TOTAL_HISTORY_COUNT) {
             preferenceNumber = preferenceNumber % Constants.TOTAL_HISTORY_COUNT;
@@ -125,29 +124,29 @@ public class HistoryOfSearches {
             preferenceValue = String.format("%s (%s)", preferenceValueBase, preferenceValueNumber);
         }
 
-        Editor editor = historyPreferences.edit();
         editor.putString(
                 preferenceKey + preferenceNumber,
                 preferenceValue);
-        editor.apply();
 
         // Check if the value is not already set (it will be set if a field for
         // this search is set - value or date). This way we prevent to increase
         // the next search number multiple times
         if (nextSearchNumber == preferenceNumber) {
-            putNextSearchNumberInPreferences(preferenceNumber + 1);
+            putNextSearchNumberInPreferences(editor, preferenceNumber + 1);
         }
     }
 
     public void putHistoryEntityInPreferences(Activity context, int preferenceNumber,
                                               HistoryEntity historyEntity) {
 
-        putFiledInPreferences(context, Constants.HISTORY_PREFERENCES_SEARCH_VALUE, preferenceNumber,
+        Editor editor = historyPreferences.edit();
+        putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_VALUE, preferenceNumber,
                 historyEntity.getHistoryValue(), true);
-        putFiledInPreferences(context, Constants.HISTORY_PREFERENCES_SEARCH_DATE, preferenceNumber,
+        putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_DATE, preferenceNumber,
                 historyEntity.getHistoryDate(), true);
-        putFiledInPreferences(context, Constants.HISTORY_PREFERENCES_SEARCH_TYPE, preferenceNumber,
+        putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_TYPE, preferenceNumber,
                 historyEntity.getHistoryType().name(), false);
+        editor.apply();
     }
 
     /**
@@ -156,10 +155,10 @@ public class HistoryOfSearches {
     public void clearHistoryOfSearches() {
         Editor editor = historyPreferences.edit();
         editor.clear();
-        editor.apply();
 
         // Set the nextSearchNumber to the default value
-        putNextSearchNumberInPreferences(1);
+        putNextSearchNumberInPreferences(editor, 1);
+        editor.apply();
     }
 
     /**
