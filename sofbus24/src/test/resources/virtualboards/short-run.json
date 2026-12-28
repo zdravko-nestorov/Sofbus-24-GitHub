@@ -1,0 +1,37 @@
+{
+  "TB0682_TB39": {
+    "id": 64,
+    "name": "73",
+    "ext_id": "TB39",
+    "type": 1,
+    "color": "#BD202E",
+    "icon": "/images/transport_types/bus.png",
+    "route_name": "Ж.К. МЛАДОСТ-1 - Ж.К. ГОРНА БАНЯ",
+    "route_id": 14,
+    "route_ext_id": "TB1006",
+    "st_name": "Ж.К. ОВЧА КУПЕЛ-2",
+    "st_name_en": "Ovcha kupel II",
+    "st_code": "0682",
+    "details": [
+      {
+        "t": 12,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 32,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 54,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      }
+    ],
+    "last_stop": "TB0682"
+  }
+}

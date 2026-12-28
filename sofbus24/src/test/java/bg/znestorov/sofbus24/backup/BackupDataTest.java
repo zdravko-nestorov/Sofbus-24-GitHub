@@ -1,0 +1,175 @@
+package bg.znestorov.sofbus24.backup;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.net.Uri;
+import android.util.Base64;
+
+import net.lingala.zip4j.ZipFile;
+import net.lingala.zip4j.model.FileHeader;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.FavouritesDataSource;
+import bg.znestorov.sofbus24.databases.StationsDataSource;
+import bg.znestorov.sofbus24.entity.SortTypeEnum;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Constants;
+
+/**
+ * The backup file is a normal file here. On a device it comes from the system file picker, which
+ * can't be tested without a device
+ */
+@RunWith(RobolectricTestRunner.class)
+public class BackupDataTest {
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    private Activity activity;
+    private BackupData backupData;
+    private File backupFile;
+
+    @Before
+    public void setUp() {
+        activity = TestSupport.createActivityWithStationsDb();
+        backupData = new BackupData(activity);
+        backupFile = new File(folder.getRoot(), "test.sofbus24");
+
+        addFavourite("1287", "ПЛ. ОРЛОВ МОСТ");
+        savePreference("settings", "first");
+        savePreference("application_gcm", "id of the device");
+    }
+
+    @Test
+    public void export_isAnEncryptedZipInBase64WithOnlyTheUserData() throws Exception {
+        assertTrue(backupData.exportSofbus24Data(Uri.fromFile(backupFile)));
+
+        List<String> names = new ArrayList<>();
+        for (FileHeader header : openBackupZip().getFileHeaders()) {
+            if (!header.isDirectory()) {
+                assertTrue(header.getFileName() + " is not encrypted", header.isEncrypted());
+                names.add(header.getFileName());
+            }
+        }
+
+        assertTrue("Files: " + names, names.containsAll(
+                Arrays.asList("databases/favourites.db", "shared_prefs/settings.xml")));
+        assertFalse("Files: " + names, names.contains("databases/sofbus24.db"));
+        assertFalse("Files: " + names, names.contains("shared_prefs/application_gcm.xml"));
+    }
+
+    @Test
+    public void exportAndImport_bringBackTheUserData() throws Exception {
+        assertTrue(backupData.exportSofbus24Data(Uri.fromFile(backupFile)));
+
+        addFavourite("0682", "Ж.К. ОВЧА КУПЕЛ-2");
+        savePreference("settings", "second");
+        savePreference(Constants.CHECK_FOR_UPDATES_PREFERENCES_NAME, "136");
+        assertTrue(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+
+        assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getFavourites());
+        assertTrue(readPreferences("settings").contains("first"));
+
+        // The stations database is not in the backup, so the current one stays
+        assertEquals(2748, getStationsCount());
+
+        // The saved version of the stations database is removed, so it is checked again
+        assertFalse(getPreferencesFile(Constants.CHECK_FOR_UPDATES_PREFERENCES_NAME).exists());
+    }
+
+    @Test
+    public void import_brokenFileChangesNothing() throws Exception {
+        Files.write(backupFile.toPath(), "this is not a backup".getBytes(StandardCharsets.UTF_8));
+
+        assertFalse(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+        assertUserDataIsNotChanged();
+    }
+
+    @Test
+    public void import_cutFileChangesNothing() throws Exception {
+        assertTrue(backupData.exportSofbus24Data(Uri.fromFile(backupFile)));
+        byte[] backup = Files.readAllBytes(backupFile.toPath());
+        Files.write(backupFile.toPath(), Arrays.copyOf(backup, backup.length / 2));
+
+        assertFalse(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+        assertUserDataIsNotChanged();
+    }
+
+    @Test
+    public void import_missingFileChangesNothing() throws Exception {
+        assertFalse(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+        assertUserDataIsNotChanged();
+    }
+
+    private void assertUserDataIsNotChanged() throws Exception {
+        assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getFavourites());
+        assertTrue(readPreferences("settings").contains("first"));
+        assertEquals(2748, getStationsCount());
+        assertFalse(new File(activity.getCacheDir(), "backup").exists());
+        assertFalse(new File(activity.getCacheDir(), "backup.zip").exists());
+    }
+
+    private ZipFile openBackupZip() throws Exception {
+        File zipFile = folder.newFile("backup.zip");
+        Files.write(zipFile.toPath(), Base64.decode(Files.readAllBytes(backupFile.toPath()), Base64.DEFAULT));
+        return new ZipFile(zipFile);
+    }
+
+    private void addFavourite(String number, String name) {
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        favourites.createStation(new StationEntity("1", number, name, "42.7", "23.3", VehicleTypeEnum.BTT, ""));
+        favourites.close();
+    }
+
+    private List<String> getFavourites() {
+        List<String> names = new ArrayList<>();
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+            names.add(station.getName());
+        }
+        favourites.close();
+        return names;
+    }
+
+    private int getStationsCount() {
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        int count = stations.getAllStations().size();
+        stations.close();
+        return count;
+    }
+
+    private void savePreference(String fileName, String value) {
+        activity.getSharedPreferences(fileName, Context.MODE_PRIVATE).edit().putString("key", value).commit();
+    }
+
+    private String readPreferences(String fileName) throws Exception {
+        return new String(Files.readAllBytes(getPreferencesFile(fileName).toPath()), StandardCharsets.UTF_8);
+    }
+
+    private File getPreferencesFile(String fileName) {
+        return new File(activity.getFilesDir().getParent(), "shared_prefs/" + fileName + ".xml");
+    }
+}

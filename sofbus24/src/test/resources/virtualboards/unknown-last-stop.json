@@ -1,0 +1,37 @@
+{
+  "A9999_A270": {
+    "id": 130,
+    "name": "183",
+    "ext_id": "A270",
+    "type": 1,
+    "color": "#BD202E",
+    "icon": "/images/transport_types/bus.png",
+    "route_name": "УЛ. ГЕН. ГУРКО - СЕЛО ДОЛНИ ПАСАРЕЛ",
+    "route_id": 132,
+    "route_ext_id": "A4110",
+    "st_name": "СЕЛО ДОЛНИ ПАСАРЕЛ",
+    "st_name_en": "SELO DOLNI PASAREL",
+    "st_code": "9999",
+    "details": [
+      {
+        "t": 3,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 62,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 122,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      }
+    ],
+    "last_stop": "A9999"
+  }
+}
