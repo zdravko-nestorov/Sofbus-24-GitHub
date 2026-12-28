@@ -25,6 +25,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.about.Configuration;
+import bg.znestorov.sofbus24.entity.ConfigEntity;
+import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.Sofbus24;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -72,6 +75,24 @@ public class Sofbus24FragmentTest {
         }
 
         assertEquals(Arrays.asList("Любими", "Търсене", "Разписание"), names);
+    }
+
+    @Test
+    public void changedTabs_theTitleIsForTheShownTab() {
+        ActivityController<Sofbus24> controller = openHomeScreen();
+        Sofbus24 activity = controller.get();
+        assertEquals(activity.getString(R.string.edit_tabs_favourites), activity.getActionBar().getSubtitle().toString());
+
+        ConfigEntity config = new ConfigEntity(activity);
+        config.setFavouritesPosition(2);
+        config.setSchedulePosition(0);
+        Configuration.editTabConfigurationFields(activity, config);
+        controller.pause();
+        ((GlobalEntity) activity.getApplication()).setHomeScreenChanged(true);
+        controller.resume();
+
+        assertEquals(activity.getString(R.string.edit_tabs_schedule), activity.getActionBar().getSubtitle().toString());
+        assertEquals(Arrays.asList("Разписание", "Търсене", "Любими"), getTabNames(activity));
     }
 
     private static void savePreference(String key, String value) {

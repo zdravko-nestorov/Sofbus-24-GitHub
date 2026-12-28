@@ -6,9 +6,11 @@
     <FrameLayout
         android:id="@+id/metro_schedule_fragment"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:layout_above="@+id/sofbus_24_edit_tabs_buttons" />
 
     <LinearLayout
+        android:id="@id/sofbus_24_edit_tabs_buttons"
         style="?android:attr/buttonBarStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
