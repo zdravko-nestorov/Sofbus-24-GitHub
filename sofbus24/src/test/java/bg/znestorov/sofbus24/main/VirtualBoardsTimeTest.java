@@ -8,9 +8,13 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.Looper;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.text.Layout;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import com.nostra13.universalimageloader.core.ImageLoader;
@@ -20,21 +24,27 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
- * Tests with the name of the stop on the screen with the arrivals
+ * Tests with the name of the stop and the time of the data on the screen with the arrivals
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,6 +55,9 @@ public class VirtualBoardsTimeTest {
     private static final String SHORT_NAME = "ПЛ. ОРЛОВ МОСТ";
     // The longest name in the database with the stops
     private static final String LONG_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ";
+
+    // The intent as the system has it
+    private static Intent savedIntent;
 
     @Before
     public void setUp() {
@@ -92,6 +105,96 @@ public class VirtualBoardsTimeTest {
         assertEquals("100% ПАРК (2696)", caption.getText().toString());
     }
 
+    @Test
+    public void stoppedProcess_keepsTheTimeOfTheData() throws Exception {
+        ActivityController<VirtualBoardsTime> controller = start(SHORT_NAME);
+        controller.get().refreshVirtualBoardsTimeFragment(createStation(SHORT_NAME, 10, "183"), "");
+        assertEquals("28.12.2026, 10:00", getShownTime(controller.get()));
+
+        controller = startAgain(controller);
+        assertEquals("28.12.2026, 10:00", getShownTime(controller.get()));
+        assertEquals(Collections.singletonList("183"), getShownLines(controller.get()));
+
+        // The next refresh changes the time and the lines together
+        controller.get().refreshVirtualBoardsTimeFragment(createStation(SHORT_NAME, 11, "204"), "");
+        assertEquals("28.12.2026, 11:00", getShownTime(controller.get()));
+        assertEquals(Collections.singletonList("204"), getShownLines(controller.get()));
+
+        controller = startAgain(controller);
+        assertEquals("28.12.2026, 11:00", getShownTime(controller.get()));
+        assertEquals(Collections.singletonList("204"), getShownLines(controller.get()));
+    }
+
+    @Test
+    public void stoppedProcess_failedRefreshKeepsTheTimeOfTheLastData() throws Exception {
+        ActivityController<VirtualBoardsTime> controller = start(SHORT_NAME);
+        controller.get().refreshVirtualBoardsTimeFragment(createStation(SHORT_NAME, 10, "183"), "");
+        controller.get().refreshVirtualBoardsTimeFragment(null, "");
+        assertEquals("28.12.2026, 10:00", getShownTime(controller.get()));
+
+        assertEquals("28.12.2026, 10:00", getShownTime(startAgain(controller).get()));
+    }
+
+    @Test
+    public void stoppedProcess_withoutARefresh() throws Exception {
+        ActivityController<VirtualBoardsTime> controller = start(SHORT_NAME);
+        String time = getShownTime(controller.get());
+
+        controller = startAgain(controller);
+        assertEquals(time, getShownTime(controller.get()));
+        assertEquals(SHORT_NAME + " (2696)",
+                ((TextView) controller.get().findViewById(R.id.vb_time_station_caption)).getText().toString());
+    }
+
+    @Test
+    public void rotation_keepsTheTimeOfTheData() throws Exception {
+        ActivityController<VirtualBoardsTime> controller = start(SHORT_NAME);
+        controller.get().refreshVirtualBoardsTimeFragment(createStation(SHORT_NAME, 10, "183"), "");
+
+        controller.recreate();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("28.12.2026, 10:00", getShownTime(controller.get()));
+        assertEquals(Collections.singletonList("183"), getShownLines(controller.get()));
+    }
+
+    /**
+     * Stop the process and open the screen again. The system has only a copy of the state and of the
+     * first intent
+     */
+    private static ActivityController<VirtualBoardsTime> startAgain(
+            ActivityController<VirtualBoardsTime> controller) {
+        Bundle state = new Bundle();
+        controller.pause().stop().saveInstanceState(state).destroy();
+
+        ActivityController<VirtualBoardsTime> newController = Robolectric
+                .buildActivity(VirtualBoardsTime.class, copy(savedIntent)).setup(copy(state));
+        shadowOf(Looper.getMainLooper()).idle();
+        return newController;
+    }
+
+    private static <T extends Parcelable> T copy(T object) {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeParcelable(object, 0);
+        parcel.setDataPosition(0);
+        T copy = parcel.readParcelable(VirtualBoardsTime.class.getClassLoader());
+        parcel.recycle();
+        return copy;
+    }
+
+    private static String getShownTime(Activity activity) {
+        String text = ((TextView) activity.findViewById(R.id.vb_time_current_time)).getText().toString();
+        return text.substring(text.length() - "28.12.2026, 10:00".length());
+    }
+
+    private static List<String> getShownLines(Activity activity) {
+        ListView list = activity.findViewById(android.R.id.list);
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < list.getCount(); i++) {
+            lines.add(((VehicleEntity) list.getItemAtPosition(i)).getNumber());
+        }
+        return lines;
+    }
+
     private static void assertWholeCaptionIsVisible(Activity activity) {
         View picture = activity.findViewById(R.id.vb_time_street_view);
         TextView caption = activity.findViewById(R.id.vb_time_station_caption);
@@ -120,19 +223,40 @@ public class VirtualBoardsTimeTest {
     }
 
     private static Activity open(String name) throws Exception {
-        StationEntity station = new StationEntity("2220", "2696", name, "42.6199401895",
-                "23.2973613422", VehicleTypeEnum.BTT, "");
+        return start(name).get();
+    }
+
+    private static ActivityController<VirtualBoardsTime> start(String name) throws Exception {
         Intent intent = new Intent().putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION,
-                new VirtualBoardsStationEntity(station, new Date(0), new Date(0), new ArrayList<>()));
-        Activity activity = Robolectric.buildActivity(VirtualBoardsTime.class, intent).setup().get();
+                createStation(name, 9));
+        savedIntent = copy(intent);
+        ActivityController<VirtualBoardsTime> controller = Robolectric.buildActivity(VirtualBoardsTime.class,
+                intent).setup();
 
         // The name is shown after the end of the download of the picture
-        View bar = activity.findViewById(R.id.vb_time_bar);
+        View bar = controller.get().findViewById(R.id.vb_time_bar);
         for (int i = 0; i < 100 && bar.getVisibility() != View.VISIBLE; i++) {
             Thread.sleep(50);
             shadowOf(Looper.getMainLooper()).idle();
         }
         assertEquals(View.VISIBLE, bar.getVisibility());
-        return activity;
+        return controller;
+    }
+
+    /**
+     * Create a stop with data from 28.12.2026 at the given hour
+     */
+    private static VirtualBoardsStationEntity createStation(String name, int hour, String... lines) {
+        StationEntity station = new StationEntity("2220", "2696", name, "42.6199401895",
+                "23.2973613422", VehicleTypeEnum.BTT, "");
+        ArrayList<VehicleEntity> vehicles = new ArrayList<>();
+        for (String line : lines) {
+            VehicleEntity vehicle = new VehicleEntity(line, VehicleTypeEnum.BUS, "");
+            vehicle.setArrivalTimes(new ArrayList<>(Collections.singletonList(hour + ":05")));
+            vehicles.add(vehicle);
+        }
+
+        Date time = new GregorianCalendar(2026, Calendar.DECEMBER, 28, hour, 0).getTime();
+        return new VirtualBoardsStationEntity(station, time, time, vehicles);
     }
 }
