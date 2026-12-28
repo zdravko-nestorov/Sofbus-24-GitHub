@@ -7,7 +7,6 @@ import android.view.View;
 import android.widget.TextView;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -51,10 +50,10 @@ public class VirtualBoardsTimeAdapterTest {
         assertEquals("---", getDirectionText("---"));
     }
 
-    @Ignore("known defect: a direction with \" -\" inside the name of the stop is cut to its last word")
     @Test
     public void direction_separatorInsideTheNameOfTheLastStop() {
         assertEquals("⮕ СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА", getDirectionText("⮕ СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА"));
+        assertEquals("⮕ Ж.К. ЛЮЛИН-3 - УХО", getDirectionText("⮕ Ж.К. ЛЮЛИН-3 - УХО"));
     }
 
     /**

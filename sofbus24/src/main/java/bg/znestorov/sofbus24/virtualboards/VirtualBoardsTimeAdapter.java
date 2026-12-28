@@ -177,7 +177,13 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
      */
     private static Spanned getDirection(VehicleEntity stationVehicle) {
         String direction = stationVehicle.getDirection();
-        direction = direction.replaceAll(".* -", "⮕");
+
+        // Leave only the last stop of the route name. After the arrow there is already only one
+        // stop, and its own name can contain the separator
+        if (!direction.startsWith("⮕")) {
+            direction = direction.replaceAll(".* -", "⮕");
+        }
+
         return Html.fromHtml(direction);
     }
 
