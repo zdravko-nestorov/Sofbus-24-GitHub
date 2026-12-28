@@ -100,6 +100,27 @@ public class TextViewWithImages extends AppCompatTextView {
     }
 
     /**
+     * Replace the code of the images with their names, because TalkBack reads the text aloud.
+     *
+     * @param context the Android context
+     * @param text    the provided text to be shown to the user
+     * @return the text with the names of the images, or null when the text has no images
+     */
+    private static CharSequence getTextWithWords(Context context, CharSequence text) {
+        final Matcher matcher = Pattern.compile(PATTERN).matcher(text);
+        if (!matcher.find()) {
+            return null;
+        }
+
+        final StringBuffer words = new StringBuffer();
+        do {
+            final int nameId = context.getResources().getIdentifier(matcher.group(2), STRING, context.getPackageName());
+            matcher.appendReplacement(words, Matcher.quoteReplacement(context.getString(nameId)));
+        } while (matcher.find());
+        return matcher.appendTail(words).toString();
+    }
+
+    /**
      * Create an ImageSpan for the given icon drawable. This also sets the image size and colour.
      * Works best with a white, square icon because of the colouring and resizing.
      *
@@ -133,5 +154,6 @@ public class TextViewWithImages extends AppCompatTextView {
     public void setText(CharSequence text, BufferType type) {
         final Spannable spannable = getTextWithImages(getContext(), text, getLineHeight(), getCurrentTextColor());
         super.setText(spannable, BufferType.SPANNABLE);
+        setContentDescription(getTextWithWords(getContext(), text));
     }
 }

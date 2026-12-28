@@ -350,6 +350,9 @@ public class Sofbus24Fragment extends Fragment implements
             actionBar.removeAllTabs();
         }
 
+        // The tabs below the action bar - for example phone in portrait mode
+        ViewGroup slidingTabs = (ViewGroup) mPagerSlidingTabs.getChildAt(0);
+
         // Used when the tabs are shown in the action bar (not below) - for
         // example phone in landscape mode
         for (int i = 0; i < mSectionsPagerAdapter.getCount(); i++) {
@@ -361,6 +364,12 @@ public class Sofbus24Fragment extends Fragment implements
                     .getPageTitle(i));
             if (pageTitle != null) {
                 actionBarTab.setText(pageTitle);
+            } else {
+                // The tab is only an icon, so TalkBack needs its name
+                CharSequence tabName = mSectionsPagerAdapter
+                        .getPageTitleByTagName(fragmentsList.get(i));
+                actionBarTab.setContentDescription(tabName);
+                slidingTabs.getChildAt(i).setContentDescription(tabName);
             }
 
             // Check the page icon res id that has to be set to the tab
