@@ -14,7 +14,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -40,7 +39,7 @@ public class NavDrawerArrayAdapter extends ArrayAdapter<String> {
                 navigationItems);
 
         this.context = context;
-        this.isPhoneDevice = ((GlobalEntity) context.getApplicationContext())
+        this.isPhoneDevice = ActivityUtils.getGlobalContext(context)
                 .isPhoneDevice();
         this.navigationItems = navigationItems;
         this.navigationItemsImgs = List.of(

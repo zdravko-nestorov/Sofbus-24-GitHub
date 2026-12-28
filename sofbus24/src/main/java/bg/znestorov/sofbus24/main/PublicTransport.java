@@ -289,7 +289,7 @@ public class PublicTransport extends FragmentActivity implements
 
         public RetrievePTRoute(Activity context, ProgressDialog progressDialog) {
             this.context = context;
-            this.globalContext = (GlobalEntity) context.getApplicationContext();
+            this.globalContext = ActivityUtils.getGlobalContext(context);
             this.progressDialog = progressDialog;
         }
 

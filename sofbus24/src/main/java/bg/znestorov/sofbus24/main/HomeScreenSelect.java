@@ -555,8 +555,7 @@ public class HomeScreenSelect extends FragmentActivity implements
         @Override
         protected Void doInBackground(Void... params) {
 
-            GlobalEntity globalContext = (GlobalEntity) context
-                    .getApplicationContext();
+            GlobalEntity globalContext = ActivityUtils.getGlobalContext(context);
 
             if (globalContext.isHasToRestart()) {
                 globalContext.setHasToRestart(false);
@@ -634,7 +633,7 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void initApplicationHssContext() {
         try {
             if (globalContext == null) {
-                globalContext = (GlobalEntity) getApplicationContext();
+                globalContext = ActivityUtils.getGlobalContext(this);
             }
             globalContext.setHssContext(this);
         } catch (Exception e) {

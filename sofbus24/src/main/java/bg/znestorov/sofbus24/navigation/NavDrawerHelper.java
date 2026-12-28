@@ -55,7 +55,7 @@ public class NavDrawerHelper {
 
         this.context = context;
         this.fragment = fragment;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
 
         this.mDrawerLayout = mDrawerLayout;
         this.mDrawerList = mDrawerList;

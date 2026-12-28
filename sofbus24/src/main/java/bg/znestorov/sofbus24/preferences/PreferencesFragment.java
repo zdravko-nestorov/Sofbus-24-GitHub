@@ -48,7 +48,7 @@ public class PreferencesFragment extends PreferenceFragment implements
 
         // Get the application and current activity context
         context = getActivity();
-        globalContext = (GlobalEntity) context.getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(context);
         preferencesScreen = getPreferenceScreen();
 
         initTabletVersionPreferences();

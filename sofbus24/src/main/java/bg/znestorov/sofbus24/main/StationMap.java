@@ -72,7 +72,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
         // Get the current activity context
         context = StationMap.this;
         bundle = savedInstanceState;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         vehiclesDatasource = new VehiclesDataSource(context);
 
         // Set up the action bar

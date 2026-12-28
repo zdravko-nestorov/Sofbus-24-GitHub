@@ -23,6 +23,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 public class Preferences extends FragmentActivity implements
         OnResetSettingsListener {
@@ -46,7 +47,7 @@ public class Preferences extends FragmentActivity implements
 
         // Get the application and current activity context
         context = Preferences.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         openedLanguage = savedInstanceState == null
                 ? LanguageChange.getUserLocale(context)
                 : savedInstanceState.getString(BUNDLE_OPENED_LANGUAGE);

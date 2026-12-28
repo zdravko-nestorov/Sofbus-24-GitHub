@@ -50,7 +50,7 @@ public class RetrieveMetroSchedule extends AsyncTask<Void, Void, MetroScheduleEn
     public RetrieveMetroSchedule(Activity context,
                                  ProgressDialog progressDialog, StationEntity station) {
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.progressDialog = progressDialog;
         this.station = station;
     }

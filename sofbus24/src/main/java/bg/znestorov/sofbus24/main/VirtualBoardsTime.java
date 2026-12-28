@@ -72,7 +72,7 @@ public class VirtualBoardsTime extends FragmentActivity {
 
         // Get the current context and create a SavedInstanceState objects
         context = VirtualBoardsTime.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         favouritesDatasource = new FavouritesDataSource(context);
         this.savedInstanceState = savedInstanceState;
 

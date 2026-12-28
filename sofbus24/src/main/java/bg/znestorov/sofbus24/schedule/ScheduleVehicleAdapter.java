@@ -15,7 +15,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -47,7 +46,7 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
         super(context, R.layout.activity_schedule_vehicle_list_item, vehicles);
 
         this.context = context;
-        this.isPhoneDevice = ((GlobalEntity) context.getApplicationContext())
+        this.isPhoneDevice = ActivityUtils.getGlobalContext(context)
                 .isPhoneDevice();
         this.language = LanguageChange.getUserLocale(context);
 

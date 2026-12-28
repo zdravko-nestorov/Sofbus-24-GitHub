@@ -82,7 +82,7 @@ public class MetroScheduleWrapperFragment extends Fragment {
         // Get the current context and create a FavouritesDatasource and
         // a SavedInstanceState objects
         context = getActivity();
-        globalContext = (GlobalEntity) context.getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(context);
         favouritesDatasource = new FavouritesDataSource(context);
         this.savedInstanceState = savedInstanceState;
 

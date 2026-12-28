@@ -48,7 +48,7 @@ public class RetrieveRouteChangesApi extends
                                    ProgressDialog progressDialog, LoadTypeEnum loadType) {
 
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
 
         this.progressDialog = progressDialog;
         this.loadType = loadType;

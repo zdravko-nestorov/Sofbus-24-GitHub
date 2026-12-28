@@ -281,7 +281,7 @@ public class DroidTrans extends FragmentActivity {
     private void initGlobalVariables() {
 
         context = DroidTrans.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
 
         droidtransLoadInfo = DroidTransLoadInfo.getInstance(context);
         stationsDatasource = new StationsDataSource(context);

@@ -39,7 +39,7 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
         super(context, R.layout.activity_virtual_boards_list_item, stations);
 
         this.context = context;
-        this.isPhoneDevice = ((GlobalEntity) context.getApplicationContext())
+        this.isPhoneDevice = ActivityUtils.getGlobalContext(context)
                 .isPhoneDevice();
         this.stations = stations;
         this.favouritesDatasource = new FavouritesDataSource(context);
@@ -123,8 +123,7 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
 
                 // No need to update this fragment again (in case return from
                 // other section)
-                GlobalEntity globalContext = (GlobalEntity) context
-                        .getApplicationContext();
+                GlobalEntity globalContext = ActivityUtils.getGlobalContext(context);
                 globalContext.setVbChanged(false);
             }
         });

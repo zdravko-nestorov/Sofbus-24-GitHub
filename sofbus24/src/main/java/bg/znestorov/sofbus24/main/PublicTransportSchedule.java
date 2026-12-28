@@ -73,7 +73,7 @@ public class PublicTransportSchedule extends FragmentActivity {
         // Get the current context and create a FavouritesDatasource and
         // a SavedInstanceState objects
         context = PublicTransportSchedule.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         favouritesDatasource = new FavouritesDataSource(context);
         this.savedInstanceState = savedInstanceState;
 

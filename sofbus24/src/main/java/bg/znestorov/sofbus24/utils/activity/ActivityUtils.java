@@ -101,6 +101,28 @@ import bg.znestorov.sofbus24.utils.Utils;
 @SuppressLint("InlinedApi")
 public class ActivityUtils {
 
+    // Used when the application object is not a GlobalEntity
+    private static GlobalEntity restrictedGlobalContext;
+
+    /**
+     * Get the application object. During a backup or a restore the system starts the process with its
+     * own application class. Then all screens use one GlobalEntity, which is created here.
+     *
+     * @param context the current context
+     * @return the global information of the application
+     */
+    public static synchronized GlobalEntity getGlobalContext(Context context) {
+        Context applicationContext = context.getApplicationContext();
+        if (applicationContext instanceof GlobalEntity) {
+            return (GlobalEntity) applicationContext;
+        }
+
+        if (restrictedGlobalContext == null) {
+            restrictedGlobalContext = new RestrictedGlobalEntity(applicationContext);
+        }
+        return restrictedGlobalContext;
+    }
+
     /**
      * Get a launcher for a previously-{@link ActivityResultCaller#registerForActivityResult}
      * prepared call to start the process of executing an {@link ActivityResultContracts},
@@ -109,7 +131,7 @@ public class ActivityUtils {
      * @return {@link ActivityResultLauncher}, associated with the main screen
      */
     public static ActivityResultLauncher<Intent> getHomeScreenLauncher(Activity context) {
-        HomeScreenSelect hssContext = ((GlobalEntity) context.getApplicationContext())
+        HomeScreenSelect hssContext = getGlobalContext(context)
                 .getHssContext();
         return hssContext.getHomeScreenLauncher();
     }
@@ -124,7 +146,7 @@ public class ActivityUtils {
      */
     public static void recreateActivity(Activity context, boolean isHomeScreen) {
         if (isHomeScreen) {
-            HomeScreenSelect hssContext = ((GlobalEntity) context.getApplicationContext())
+            HomeScreenSelect hssContext = getGlobalContext(context)
                     .getHssContext();
 
             // The start screen is missing after the system has stopped the application, so it
@@ -412,8 +434,7 @@ public class ActivityUtils {
     public static void addToFavourites(Activity context,
                                        FavouritesDataSource favouritesDatasource, StationEntity station) {
         // Get the application context
-        GlobalEntity globalContext = (GlobalEntity) context
-                .getApplicationContext();
+        GlobalEntity globalContext = getGlobalContext(context);
 
         // Declare that the home screen sections are changed
         globalContext.setFavouritesChanged(true);
@@ -445,8 +466,7 @@ public class ActivityUtils {
     public static void removeFromFavourites(Activity context,
                                             FavouritesDataSource favouritesDatasource, StationEntity station) {
         // Get the application context
-        GlobalEntity globalContext = (GlobalEntity) context
-                .getApplicationContext();
+        GlobalEntity globalContext = getGlobalContext(context);
 
         // Declare that the home screen sections are changed
         globalContext.setFavouritesChanged(true);
@@ -912,8 +932,7 @@ public class ActivityUtils {
     public static void startClosestStationsMap(FragmentActivity context,
                                                FragmentManager fragmentManager, boolean isDirectStart) {
 
-        GlobalEntity globalContext = (GlobalEntity) context
-                .getApplicationContext();
+        GlobalEntity globalContext = getGlobalContext(context);
 
         if (!globalContext.areServicesAvailable()) {
             GooglePlayServicesErrorDialog googlePlayServicesErrorDialog = GooglePlayServicesErrorDialog
@@ -971,7 +990,7 @@ public class ActivityUtils {
 
         // DroidTrans itself asks for the location, so there is nothing to wait for
         if (!isHomeScreen && !MapUtils.isLocationAllowed(context)) {
-            GlobalEntity globalContext = (GlobalEntity) context.getApplicationContext();
+            GlobalEntity globalContext = getGlobalContext(context);
             Intent droidTransIntent = new Intent(context, globalContext.isPhoneDevice()
                     ? DroidTrans.class : DroidTransDialog.class);
             droidTransIntent.putExtra(Constants.BUNDLE_DROID_TRANS, new LatLng(
@@ -1040,7 +1059,7 @@ public class ActivityUtils {
                                                     String homeScreenName) {
         GlobalEntity globalContext;
         try {
-            globalContext = (GlobalEntity) context.getApplicationContext();
+            globalContext = getGlobalContext(context);
         } catch (Exception e) {
             return;
         }
@@ -1182,4 +1201,14 @@ public class ActivityUtils {
         }
     }
 
+    /**
+     * A GlobalEntity that is not created by the system
+     */
+    private static class RestrictedGlobalEntity extends GlobalEntity {
+
+        RestrictedGlobalEntity(Context applicationContext) {
+            attachBaseContext(applicationContext);
+            onCreate();
+        }
+    }
 }

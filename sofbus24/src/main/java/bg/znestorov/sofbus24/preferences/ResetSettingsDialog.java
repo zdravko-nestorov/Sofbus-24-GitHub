@@ -11,9 +11,9 @@ import android.preference.PreferenceManager;
 
 import androidx.fragment.app.DialogFragment;
 
-import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.PreferencesPreHoneycomb;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Dialog alerting the user about preferences settings reset
@@ -48,7 +48,7 @@ public class ResetSettingsDialog extends DialogFragment {
                 editor.apply();
 
                 // Check if the user wants to restart the application
-                ((GlobalEntity) context.getApplicationContext())
+                ActivityUtils.getGlobalContext(context)
                         .setHasToRestart(true);
 
                 if (instance instanceof OnResetSettingsListener) {

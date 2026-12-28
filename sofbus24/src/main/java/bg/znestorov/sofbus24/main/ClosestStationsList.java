@@ -58,7 +58,7 @@ public class ClosestStationsList extends FragmentActivity {
 
         // Get the current context and create a SavedInstanceState objects
         context = ClosestStationsList.this;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         this.savedInstanceState = savedInstanceState;
 
         initBundleInfo();

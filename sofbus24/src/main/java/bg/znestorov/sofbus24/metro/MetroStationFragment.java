@@ -302,7 +302,7 @@ public class MetroStationFragment extends ListFragment implements
         public RetrieveMetroRoute(Activity context,
                                   ProgressDialog progressDialog) {
             this.context = context;
-            this.globalContext = (GlobalEntity) context.getApplicationContext();
+            this.globalContext = ActivityUtils.getGlobalContext(context);
             this.progressDialog = progressDialog;
         }
 

@@ -73,7 +73,7 @@ public class Sofbus24Fragment extends Fragment implements
 
         // Get the application and current context;
         context = getActivity();
-        globalContext = (GlobalEntity) context.getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(context);
         LanguageChange.selectLocale(context);
 
         // Activate the option menu

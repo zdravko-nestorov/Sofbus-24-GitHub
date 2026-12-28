@@ -60,7 +60,7 @@ public class RetrievePublicTransportStation extends
                                           DirectionsEntity ptDirectionsEntity) {
 
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.progressDialog = progressDialog;
 
         this.ptStation = ptStation;

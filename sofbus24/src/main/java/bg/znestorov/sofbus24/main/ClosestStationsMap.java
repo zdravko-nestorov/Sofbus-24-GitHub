@@ -206,7 +206,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // StationsDatasource
         context = ClosestStationsMap.this;
         bundle = savedInstanceState;
-        globalContext = (GlobalEntity) getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(this);
         isCSMapHomeScreen = getIntent().getExtras() != null && getIntent()
                 .getExtras().getBoolean(BUNDLE_IS_CS_MAP_HOME_SCREEN, false);
         stationsDatasource = new StationsDataSource(context);
