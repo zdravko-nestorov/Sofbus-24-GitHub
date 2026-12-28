@@ -9,8 +9,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.content.Intent;
 import android.os.Looper;
+import android.os.Process;
 import android.view.MotionEvent;
 
 import androidx.fragment.app.FragmentActivity;
@@ -24,6 +26,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowProcess;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
@@ -110,6 +113,25 @@ public class ActivityUtilsTest {
         assertNotNull(droidTrans);
         assertEquals(DroidTrans.class.getName(), droidTrans.getComponent().getClassName());
         assertNotNull(droidTrans.getParcelableExtra(Constants.BUNDLE_DROID_TRANS));
+    }
+
+    /**
+     * The system does not open a screen from an alarm when the application is closed
+     */
+    @Test
+    public void restart_opensTheStartScreenAndStopsTheOldProcess() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        ActivityUtils.restartApplication(activity);
+
+        Intent start = shadowOf(activity).getNextStartedActivity();
+        assertNotNull("The start screen is not opened", start);
+        assertEquals(HomeScreenSelect.class.getName(), start.getComponent().getClassName());
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK, start.getFlags());
+        assertTrue(shadowOf(application.getSystemService(AlarmManager.class)).getScheduledAlarms().isEmpty());
+
+        // The old process keeps the old settings and can write them over the restored ones
+        assertTrue(ShadowProcess.wasKilled(Process.myPid()));
     }
 
     private static boolean isClosedWithATapOutside(Class<? extends Activity> popup) {

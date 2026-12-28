@@ -6,14 +6,12 @@ import static bg.znestorov.sofbus24.utils.ImageContent.IMAGE_SRC;
 import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
 import android.app.ProgressDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -297,53 +295,20 @@ public class ActivityUtils {
     }
 
     /**
-     * Restart the application (using PendingIntent to setup launching the
-     * activity in future and than close the application)
+     * Restart the application (open the start screen in a new task and stop
+     * this process)
      *
      * @param context the current Activity context
      */
     public static void restartApplication(Activity context) {
-        try {
-            // Check if the context is given
-            if (context != null) {
-                // Fetch the package manager so we can get the default launch
-                // activity (we can replace this intent with any other activity
-                // if you want)
-                PackageManager pm = context.getPackageManager();
+        if (context != null) {
+            // The system opens the start screen in a new process
+            context.startActivity(Intent.makeRestartActivityTask(
+                    new ComponentName(context, HomeScreenSelect.class)));
 
-                // Check if we got the PackageManager
-                if (pm != null) {
-
-                    // Create the intent with the default start activity for
-                    // your application
-                    Intent mStartActivity = pm
-                            .getLaunchIntentForPackage(context.getPackageName());
-                    if (mStartActivity != null) {
-                        mStartActivity.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                        mStartActivity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        // Create a pending intent so the application is
-                        // restarted after System.exit(0) was called. We use an
-                        // AlarmManager to call this intent in 100ms
-                        int mPendingIntentId = 223344;
-                        int mPendingIntentFlag =  Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                                : PendingIntent.FLAG_UPDATE_CURRENT;
-                        PendingIntent mPendingIntent = PendingIntent
-                                .getActivity(context, mPendingIntentId,
-                                        mStartActivity,
-                                        mPendingIntentFlag);
-                        AlarmManager mgr = (AlarmManager) context
-                                .getSystemService(Context.ALARM_SERVICE);
-                        mgr.set(AlarmManager.RTC,
-                                System.currentTimeMillis() + 100,
-                                mPendingIntent);
-
-                        // Kill the application
-                        closeApplication(context);
-                    }
-                }
-            }
-        } catch (Exception ex) {
+            // Stop the process at once, because it keeps the old settings and
+            // can write them over the restored ones
+            android.os.Process.killProcess(android.os.Process.myPid());
         }
     }
 
