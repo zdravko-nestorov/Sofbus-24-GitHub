@@ -1,11 +1,14 @@
 package bg.znestorov.sofbus24.publictransport;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.ProgressDialog;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Looper;
 
 import androidx.fragment.app.FragmentActivity;
@@ -18,10 +21,17 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.DirectionsEntity;
+import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.schedule.ScheduleVehicleFragment;
@@ -70,6 +80,73 @@ public class RetrievePublicTransportDirectionApiTest {
             assertFalse(progressDialog.isShowing());
             assertNull(ShadowToast.getLatestToast());
         }
+    }
+
+    /**
+     * Each line shows all of its stations, and never two times the same route
+     */
+    @Test
+    public void allLines_haveAllStationsAndNoRouteTwice() {
+        StringBuilder errors = new StringBuilder();
+        int lines = 0;
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                activity.getDatabasePath("sofbus24.db").getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = database.rawQuery("SELECT PK_VEHI_ID, VEHI_TYPE, VEHI_NUMBER FROM SOF_VEHI", null)) {
+            while (cursor.moveToNext()) {
+                VehicleTypeEnum type = VehicleTypeEnum.valueOf(cursor.getString(1));
+                DirectionsEntity directions = getDirections(type, cursor.getString(2));
+                List<ArrayList<StationEntity>> tabs = directions.getDirectionsList();
+
+                Set<String> shown = new TreeSet<>();
+                Set<String> routes = new HashSet<>();
+                for (ArrayList<StationEntity> tab : tabs) {
+                    StringBuilder route = new StringBuilder();
+                    for (StationEntity station : tab) {
+                        shown.add(station.getNumber());
+                        route.append(station.getNumber()).append(',');
+                    }
+                    routes.add(route.toString());
+                }
+
+                Set<String> expected = new TreeSet<>();
+                try (Cursor stations = database.rawQuery("SELECT DISTINCT STAT_NUMBER FROM SOF_VEST JOIN SOF_STAT"
+                        + " ON PK_STAT_ID = FK_VEST_STAT_ID WHERE FK_VEST_VEHI_ID = " + cursor.getInt(0), null)) {
+                    while (stations.moveToNext()) {
+                        expected.add(new DecimalFormat("0000").format(stations.getInt(0)));
+                    }
+                }
+
+                lines++;
+                if (!expected.equals(shown) || routes.size() != tabs.size() || routes.contains("")
+                        || directions.getDirectionsNames().size() != tabs.size()) {
+                    errors.append(type).append(' ').append(cursor.getString(2)).append(": ").append(shown.size())
+                            .append(" of ").append(expected.size()).append(" stations in ").append(tabs.size())
+                            .append(" tabs\n");
+                }
+            }
+        }
+
+        assertEquals("", errors.toString());
+        assertEquals(131, lines);
+    }
+
+    @Test
+    public void linesWithOtherRoutes_haveATabForEachOne() {
+        assertEquals(6, getDirections(VehicleTypeEnum.TRAM, "22").getDirectionsNames().size());
+        assertEquals(3, getDirections(VehicleTypeEnum.TRAM, "21").getDirectionsNames().size());
+        assertEquals(2, getDirections(VehicleTypeEnum.BUS, "61").getDirectionsNames().size());
+        assertEquals(1, getDirections(VehicleTypeEnum.BUS, "802").getDirectionsNames().size());
+    }
+
+    @Test
+    public void normalLine_hasTheTwoDirections() {
+        assertEquals(Arrays.asList("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", "Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ"),
+                getDirections(VehicleTypeEnum.BUS, "204").getDirectionsNames());
+    }
+
+    private DirectionsEntity getDirections(VehicleTypeEnum type, String line) {
+        return new RetrievePublicTransportDirectionApi(activity, fragment, null,
+                new VehicleEntity(line, type, "")).doInBackground();
     }
 
     private ProgressDialog retrieve(String line) {

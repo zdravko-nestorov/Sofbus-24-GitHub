@@ -97,6 +97,7 @@ public class DroidTrans extends FragmentActivity {
     private ArrayList<VehicleTypeEnum> vehicleTypes;
     private ArrayList<String> vehicleNumbers;
     private ArrayList<String> vehicleDirections;
+    private ArrayList<Integer> vehicleRoutes;
     private ArrayList<StationEntity> vehicleStations;
     private DrawerLayout mDrawerLayout;
     private ListView mDrawerList;
@@ -553,6 +554,18 @@ public class DroidTrans extends FragmentActivity {
                     .getVehicleNumbersPosition(
                             getVehicleType(closestVehicle.getType()),
                             closestVehicle.getNumber());
+
+            // The route is not shown, when a longer one has all of its stations
+            ArrayList<Integer> routes = droidtransDatasource.getVehicleRoutes(
+                    getVehicleType(closestVehicle.getType()), closestVehicle.getNumber());
+            for (int i = 0; i < routes.size() && !routes.contains(vehiclesDirectionWheelPosition); i++) {
+                for (StationEntity station : droidtransDatasource.getVehicleStations(
+                        getVehicleType(closestVehicle.getType()), closestVehicle.getNumber(), routes.get(i))) {
+                    if (station.getNumber().equals(closestStation.getNumber())) {
+                        vehiclesDirectionWheelPosition = routes.get(i);
+                    }
+                }
+            }
             stationsNumbersWheelPosition = droidtransDatasource
                     .getVehicleStationPosition(
                             getVehicleType(closestVehicle.getType()),
@@ -564,7 +577,7 @@ public class DroidTrans extends FragmentActivity {
             // Set the values into the WheelState object
             wheelState = new WheelStateEntity(vehiclesTypeWheelPosition,
                     vehiclesNumberWheelPosition,
-                    vehiclesDirectionWheelPosition - 1,
+                    routes.indexOf(vehiclesDirectionWheelPosition),
                     stationsNumbersWheelPosition);
         } catch (Exception e) {
             // Just in case when no vehicle is passing through this station
@@ -751,6 +764,8 @@ public class DroidTrans extends FragmentActivity {
         droidtransDatasource.open();
         vehicleDirections = droidtransDatasource.getVehicleDirections(
                 vehicleType, vehicleNumber);
+        vehicleRoutes = droidtransDatasource.getVehicleRoutes(
+                vehicleType, vehicleNumber);
         droidtransDatasource.close();
     }
 
@@ -835,7 +850,8 @@ public class DroidTrans extends FragmentActivity {
      * @return the current vehicle direction
      */
     private Integer getCurrentVehicleDirection() {
-        return vehicleDirectionsWheel.getCurrentItem() + 1;
+        int position = vehicleDirectionsWheel.getCurrentItem();
+        return position < vehicleRoutes.size() ? vehicleRoutes.get(position) : position + 1;
     }
 
     /**

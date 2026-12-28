@@ -32,6 +32,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.DroidTransDataSource;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
 
@@ -127,6 +129,27 @@ public class DroidTransTest {
         controller.recreate();
         controller.get().refreshDroidTransActivity(location);
         assertEquals(closest, getChoice(controller.get()));
+    }
+
+    /**
+     * The first route of bus 61 is not shown, because the third one has all of its stations
+     */
+    @Test
+    public void closestStation_isOnTheWheelsAlsoForARouteThatIsNotShown() {
+        assertClosestStation("0268", new LatLng(42.6794921396, 23.3037295677));
+        assertClosestStation("0290", new LatLng(42.6726206184, 23.2937000861));
+    }
+
+    private void assertClosestStation(String number, LatLng location) {
+        DroidTrans droidTrans = createDroidTrans(location).get();
+        List<Integer> choice = getChoice(droidTrans);
+
+        DroidTransDataSource dataSource = new DroidTransDataSource(droidTrans);
+        dataSource.open();
+        assertEquals("61", dataSource.getVehicleNumbers(VehicleTypeEnum.BUS).get(choice.get(1)));
+        assertEquals(number, dataSource.getVehicleStations(VehicleTypeEnum.BUS, "61",
+                dataSource.getVehicleRoutes(VehicleTypeEnum.BUS, "61").get(choice.get(2))).get(choice.get(3)).getNumber());
+        dataSource.close();
     }
 
     private void assertChoiceIsKept(LatLng location) {
