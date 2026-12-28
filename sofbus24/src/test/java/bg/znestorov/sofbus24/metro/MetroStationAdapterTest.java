@@ -59,12 +59,14 @@ public class MetroStationAdapterTest {
         assertEquals("Station of line 2", R.drawable.ic_metro_2, getIcon("100211"));
     }
 
-    @Ignore("known defect: a crash when the number of a metro station is not a number")
     @Test
     public void row_numberIsNotANumber() {
-        View row = getRow("M7", "МЕТРОСТАНЦИЯ СЕРДИКА");
+        for (String number : new String[]{"M7", "", " ", "12345678901"}) {
+            View row = getRow(number, "МЕТРОСТАНЦИЯ СЕРДИКА");
 
-        assertEquals("СЕРДИКА", getText(row, R.id.metro_item_station_name));
+            assertEquals("СЕРДИКА", getText(row, R.id.metro_item_station_name));
+            assertEquals(R.drawable.ic_metro_1, getIcon(number));
+        }
     }
 
     private View getRow(String number, String name) {

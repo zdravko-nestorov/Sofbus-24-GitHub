@@ -237,6 +237,11 @@ class MetroStationAdapter extends ArrayAdapter<StationEntity> {
      */
     @SuppressWarnings({"ConstantConditions", "IfStatementWithIdenticalBranches"})
     private Integer getMetroImage(StationEntity station) {
+        // Default image (RED)
+        if (!Utils.isInteger(station.getNumber())) {
+            return R.drawable.ic_metro_1;
+        }
+
         Integer stationNumber = Integer.parseInt(station.getNumber());
 
         // Metro line 1 (RED) & 4 (YELLOW)
