@@ -1,7 +1,6 @@
 package bg.znestorov.sofbus24.updates.check;
 
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.os.AsyncTask;
 
 import androidx.fragment.app.DialogFragment;
@@ -9,16 +8,13 @@ import androidx.fragment.app.FragmentActivity;
 
 import org.w3c.dom.Document;
 
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.net.URL;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.about.UpdateApplicationDialog;
-import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
+import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.main.R;
@@ -66,12 +62,12 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
 
             // Create a configuration object from the Document
             appConfig = new ConfigEntity(doc);
-        } catch (Exception e) {
-            appConfig = new ConfigEntity(context);
-        }
 
-        if (updateType == UpdateTypeEnum.DB) {
-            updateDb(appConfig);
+            if (updateType == UpdateTypeEnum.DB) {
+                updateDb(appConfig);
+            }
+        } catch (Exception e) {
+            return null;
         }
 
         return appConfig;
@@ -80,6 +76,12 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
     @Override
     protected void onPostExecute(ConfigEntity newConfig) {
         super.onPostExecute(newConfig);
+        ActivityUtils.unlockScreenOrientation(context);
+
+        // If the check failed, try again on the next start of the application
+        if (newConfig == null || !newConfig.isValidConfig()) {
+            return;
+        }
 
         if (updateType == UpdateTypeEnum.APP) {
             try {
@@ -92,8 +94,6 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
 
         CheckForUpdatesPreferences.setLastCheckDate(context,
                 Utils.getCurrentDate(), updateType);
-
-        ActivityUtils.unlockScreenOrientation(context);
     }
 
     @Override
@@ -131,51 +131,12 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
      *
      * @param newConfig the new application configuration
      */
-    private void updateDb(ConfigEntity newConfig) {
-
-        ConfigEntity currentConfig = new ConfigEntity(context);
+    private void updateDb(ConfigEntity newConfig) throws Exception {
 
         if (newConfig.isValidConfig()
-                && currentConfig.getSofbus24DbVersion() < newConfig
+                && CheckForUpdatesPreferences.getDbVersion(context) < newConfig
                 .getSofbus24DbVersion()) {
-
-            Configuration.editDbConfigurationVersionField(context, newConfig);
-
-            try {
-                InputStream dbInputStream = new URL(
-                        Constants.CONFIGURATION_SOFBUS_24_DB_URL).openStream();
-                if (dbInputStream != null) {
-                    createSofbusDbInFiles(dbInputStream);
-                }
-            } catch (Exception e) {
-            }
-        }
-    }
-
-    /**
-     * Replace the existing Sofbus 24 DB in files folder with the one that was
-     * download from the URL address
-     *
-     * @param dbInputStream the stations DB input stream
-     * @throws Exception
-     */
-    private void createSofbusDbInFiles(InputStream dbInputStream)
-            throws Exception {
-
-        context.deleteFile(Sofbus24SQLite.DB_NAME);
-
-        FileOutputStream dbOutputStream = null;
-        try {
-            dbOutputStream = context.openFileOutput(Sofbus24SQLite.DB_NAME,
-                    Context.MODE_PRIVATE);
-            byte[] buf = new byte[1024];
-            int len;
-            while ((len = dbInputStream.read(buf)) > 0) {
-                dbOutputStream.write(buf, 0, len);
-            }
-        } finally {
-            dbOutputStream.close();
-            dbInputStream.close();
+            Sofbus24DatabaseUtils.downloadSofbus24Database(context, newConfig);
         }
     }
 }

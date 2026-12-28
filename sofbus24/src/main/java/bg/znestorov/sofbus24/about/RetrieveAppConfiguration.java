@@ -19,6 +19,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.updates.check.CheckForUpdatesPreferences;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -84,7 +85,7 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
             if (updateApp) {
                 updateApp(currentConfig, newConfig);
             } else {
-                updateDb(currentConfig, newConfig);
+                updateDb(newConfig);
             }
         } else {
             ActivityUtils.showNoInternetToast(context);
@@ -102,15 +103,13 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
     /**
      * Update the current DB if needed
      *
-     * @param currentConfig the current application configuration
-     * @param newConfig     the new application configuration
+     * @param newConfig the new application configuration
      */
-    private void updateDb(ConfigEntity currentConfig,
-                          final ConfigEntity newConfig) {
+    private void updateDb(final ConfigEntity newConfig) {
 
         // Check if new DB is available
         DialogFragment dialogFragment;
-        if (currentConfig.getSofbus24DbVersion() < newConfig
+        if (CheckForUpdatesPreferences.getDbVersion(context) < newConfig
                 .getSofbus24DbVersion()) {
             dialogFragment = UpdateDatabaseDialog.newInstance(newConfig);
             dialogFragment.show(context.getSupportFragmentManager(),

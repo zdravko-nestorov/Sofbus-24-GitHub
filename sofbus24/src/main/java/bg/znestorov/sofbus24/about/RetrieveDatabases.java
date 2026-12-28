@@ -2,21 +2,14 @@ package bg.znestorov.sofbus24.about;
 
 import android.annotation.SuppressLint;
 import android.app.ProgressDialog;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.os.AsyncTask;
 
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentActivity;
 
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.URL;
-import java.util.HashMap;
-
-import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
+import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
-import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
@@ -27,8 +20,7 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
  * @version 1.0
  */
 @SuppressLint("StaticFieldLeak")
-class RetrieveDatabases extends
-        AsyncTask<Void, Void, HashMap<String, InputStream>> {
+class RetrieveDatabases extends AsyncTask<Void, Void, Boolean> {
 
     private final FragmentActivity context;
     private final ProgressDialog progressDialog;
@@ -49,46 +41,25 @@ class RetrieveDatabases extends
     }
 
     @Override
-    protected HashMap<String, InputStream> doInBackground(Void... params) {
-
-        HashMap<String, InputStream> databases = new HashMap<String, InputStream>();
-
+    protected Boolean doInBackground(Void... params) {
         try {
-            databases.put(Constants.CONFIGURATION_PREF_SOFBUS24_KEY, new URL(
-                    Constants.CONFIGURATION_SOFBUS_24_DB_URL).openStream());
-
-            // Check if DB should be updated
-            if (databases.size() > 0) {
-                InputStream dbInputStream;
-
-                // Check if the STATIONS DB should be updated
-                dbInputStream = databases
-                        .get(Constants.CONFIGURATION_PREF_SOFBUS24_KEY);
-                if (dbInputStream != null) {
-                    createSofbusDbInFiles(dbInputStream);
-                }
-            }
+            Sofbus24DatabaseUtils.downloadSofbus24Database(context, newConfig);
+            return true;
         } catch (Exception e) {
-            databases.clear();
+            return false;
         }
-
-        return databases;
     }
 
     @Override
-    protected void onPostExecute(HashMap<String, InputStream> databases) {
-        super.onPostExecute(databases);
-
-        if (databases.size() > 0) {
-            Configuration.editDbConfigurationVersionField(context, newConfig);
-        }
+    protected void onPostExecute(Boolean isDownloaded) {
+        super.onPostExecute(isDownloaded);
 
         // Check if this is an user update (progressDialog is not null)
         if (progressDialog != null) {
 
             // Check if the information is successfully retrieved or an Internet
             // error occurred
-            if (databases.size() > 0) {
+            if (isDownloaded) {
                 DialogFragment dialogFragment = RestartApplicationDialog
                         .newInstance();
                 dialogFragment.show(context.getSupportFragmentManager(),
@@ -105,33 +76,6 @@ class RetrieveDatabases extends
     protected void onCancelled() {
         super.onCancelled();
         dismissLoadingView();
-    }
-
-    /**
-     * Replace the existing Sofbus 24 DB in files folder with the one that was
-     * download from the URL address
-     *
-     * @param dbInputStream the stations DB input stream
-     * @throws Exception
-     */
-    private void createSofbusDbInFiles(InputStream dbInputStream)
-            throws Exception {
-
-        context.deleteFile(Sofbus24SQLite.DB_NAME);
-
-        FileOutputStream dbOutputStream = null;
-        try {
-            dbOutputStream = context.openFileOutput(Sofbus24SQLite.DB_NAME,
-                    Context.MODE_PRIVATE);
-            byte[] buf = new byte[1024];
-            int len;
-            while ((len = dbInputStream.read(buf)) > 0) {
-                dbOutputStream.write(buf, 0, len);
-            }
-        } finally {
-            dbOutputStream.close();
-            dbInputStream.close();
-        }
     }
 
     /**
