@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.preference.PreferenceManager;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -93,13 +92,25 @@ public class ProcessVirtualBoardsApiTest {
                 getVehicle(result, "84").getArrivalTimes());
     }
 
-    @Ignore("known defect: the arrivals after 01:00 are missing when they are seen before midnight")
     @Test
     public void goodAnswer_arrivalsAfterOneOClockSeenBeforeMidnight() throws Exception {
         VirtualBoardsStationEntity result = processResource("station-1287.json", 23, 30);
 
         assertEquals(Arrays.asList("00:15", "01:15", "02:13"),
                 getVehicle(result, "304").getArrivalTimes());
+        assertEquals(Arrays.asList("05:57", "06:57", "07:57"),
+                getVehicle(result, "N1").getArrivalTimes());
+    }
+
+    @Test
+    public void lateVehicle_isNotShown() {
+        for (int hour : new int[]{0, 1, 10}) {
+            VirtualBoardsStationEntity result = process("{\"1\":{\"name\":\"183\",\"ext_id\":\"A270\",\"type\":1,"
+                    + "\"details\":[{\"t\":-2},{\"t\":-1},{\"t\":0},{\"t\":5}]}}", hour, 0);
+
+            assertEquals(Arrays.asList(String.format("%02d:00", hour), String.format("%02d:05", hour)),
+                    getVehicle(result, "183").getArrivalTimes());
+        }
     }
 
     @Test

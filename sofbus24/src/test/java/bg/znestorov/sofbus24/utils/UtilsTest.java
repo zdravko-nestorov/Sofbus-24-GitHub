@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.preference.PreferenceManager;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -64,10 +63,50 @@ public class UtilsTest {
         assertEquals(15000, connection.getReadTimeout());
     }
 
-    @Ignore("known defect: an arrival after 01:00 is shown as passed when it is seen before midnight")
     @Test
     public void getTimeDifference_overMidnightAfterOneOClock() {
         assertEquals("~1ч 40м", Utils.getTimeDifference(activity, "01:10", "23:30"));
+        assertEquals("~1ч 20м", Utils.getTimeDifference(activity, "01:10", "23:50"));
+        assertEquals("~1ч 20м", Utils.getTimeDifference(activity, "1:10", "23:50"));
+        assertEquals("~2ч 43м", Utils.getTimeDifference(activity, "02:13", "23:30"));
+    }
+
+    /**
+     * The next arrival can be the first vehicle in the morning
+     */
+    @Test
+    public void getTimeDifference_overMidnightInTheMorning() {
+        assertEquals("~5ч 20м", Utils.getTimeDifference(activity, "05:10", "23:50"));
+        assertEquals("~8ч 27м", Utils.getTimeDifference(activity, "07:57", "23:30"));
+        assertEquals("~10ч 30м", Utils.getTimeDifference(activity, "04:30", "18:00"));
+    }
+
+    /**
+     * The next arrival of a night bus is known during the whole day
+     */
+    @Test
+    public void getTimeDifference_nightBusSeenDuringTheDay() {
+        assertEquals("~16ч 16м", Utils.getTimeDifference(activity, "00:16", "08:00"));
+        assertEquals("~17ч 16м", Utils.getTimeDifference(activity, "01:16", "08:00"));
+        assertEquals("~18ч 16м", Utils.getTimeDifference(activity, "02:16", "08:00"));
+    }
+
+    @Test
+    public void getTimeDifference_lateVehicleIsInThePast() {
+        assertEquals("---", Utils.getTimeDifference(activity, "23:49", "23:50"));
+        assertEquals("---", Utils.getTimeDifference(activity, "00:59", "01:00"));
+        assertEquals("---", Utils.getTimeDifference(activity, "01:08", "01:10"));
+        assertEquals("---", Utils.getTimeDifference(activity, "00:08", "00:10"));
+        assertEquals("---", Utils.getTimeDifference(activity, "23:59", "00:01"));
+        assertEquals("---", Utils.getTimeDifference(activity, "23:59", "0:01"));
+    }
+
+    @Test
+    public void getTimeDifference_limitBetweenALateVehicleAndTheNextDay() {
+        assertEquals("---", Utils.getTimeDifference(activity, "13:00", "14:00"));
+        assertEquals("~22ч 59м", Utils.getTimeDifference(activity, "12:59", "14:00"));
+        assertEquals("---", Utils.getTimeDifference(activity, "23:30", "00:29"));
+        assertEquals("~23ч 0м", Utils.getTimeDifference(activity, "23:30", "00:30"));
     }
 
     @Test

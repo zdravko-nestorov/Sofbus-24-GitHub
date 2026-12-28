@@ -386,7 +386,7 @@ public class Utils {
     }
 
     /**
-     * Get the difference between two hours in format HH:MM
+     * Get the difference between two hours in format HH:MM. The first one can be on the next day
      *
      * @param context   Context of the current activity
      * @param afterTime a time after the current moment in format HH:MM
@@ -404,24 +404,24 @@ public class Utils {
         afterTime = getValueBefore(afterTime, "|");
         currTime = getValueBefore(currTime, "|");
 
-        // In cases when it is after midnight
-        if ((afterTime.startsWith("0:") || afterTime.startsWith("00:"))
-                && !currTime.startsWith("00:")) {
-            afterTime = afterTime.replaceAll("0?0:", "24:");
-        }
-
         try {
             afterTimeMillis = new BigDecimal(afterTime.split(":")[0]).intValue()
                     * 60 + new BigDecimal(afterTime.split(":")[1]).intValue();
             currTimeMillis = new BigDecimal(currTime.split(":")[0]).intValue()
                     * 60 + new BigDecimal(currTime.split(":")[1]).intValue();
 
-            diff = (afterTimeMillis - currTimeMillis) + "";
+            int difference = afterTimeMillis - currTimeMillis;
 
-            if (!diff.contains("-")) {
-                diff = (new BigDecimal(diff).intValue() / 60) + ":"
-                        + (new BigDecimal(diff).intValue() % 60);
-                diff = formatTime(context, diff);
+            // A time that is more than an hour back is on the next day. A smaller difference is a
+            // vehicle that is late, also when the midnight is between both times
+            if (difference < -60) {
+                difference += 24 * 60;
+            } else if (difference > 23 * 60) {
+                difference -= 24 * 60;
+            }
+
+            if (difference >= 0) {
+                diff = formatTime(context, (difference / 60) + ":" + (difference % 60));
             } else {
                 diff = "---";
             }
