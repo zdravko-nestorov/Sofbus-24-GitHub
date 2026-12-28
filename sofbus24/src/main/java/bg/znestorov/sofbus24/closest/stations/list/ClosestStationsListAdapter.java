@@ -81,7 +81,7 @@ class ClosestStationsListAdapter extends ArrayAdapter<StationEntity> {
 
         // Station caption & distance
         viewHolder.stationCaption.setText(Html.fromHtml(String.format(
-                station.getName() + " (%s)", station.getNumber())));
+                "%s (%s)", station.getName(), station.getNumber())));
         viewHolder.stationDistance.setText(String.format(
                 context.getString(R.string.app_distance),
                 MapUtils.getMapDistance(context, currentLocation, station)));

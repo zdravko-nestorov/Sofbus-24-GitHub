@@ -289,7 +289,7 @@ public class VirtualBoardsTime extends FragmentActivity {
         if (vbTimeStation == null) {
             return "--- (---)";
         }
-        return String.format(vbTimeStation.getName() + " (%s)",
+        return String.format("%s (%s)", vbTimeStation.getName(),
                 vbTimeStation.getNumber());
     }
 

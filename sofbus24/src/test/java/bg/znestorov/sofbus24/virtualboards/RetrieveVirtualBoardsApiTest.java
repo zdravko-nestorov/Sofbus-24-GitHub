@@ -213,6 +213,16 @@ public class RetrieveVirtualBoardsApiTest {
         assertOnlyMessage(INTERNET_ERROR);
     }
 
+    @Test
+    public void percentInTheName() {
+        StationEntity station = createStation(OLD_NUMBER);
+        station.setName("100% ПАРК");
+        FakeTransportSite.answer(404, "error");
+        open(HtmlRequestCodesEnum.FAVOURITES, null, station);
+
+        assertOnlyMessage(NUMBER_CHANGED.replace("ПЛ. ОРЛОВ МОСТ", "100% ПАРК"));
+    }
+
     /**
      * The favourites give the type BTT to a metro station that is not in the database
      */
