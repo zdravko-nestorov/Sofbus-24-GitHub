@@ -1,11 +1,13 @@
 package bg.znestorov.sofbus24.databases;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import android.app.Activity;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.preference.PreferenceManager;
 
 import org.junit.After;
@@ -27,6 +29,8 @@ import bg.znestorov.sofbus24.entity.SortTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
+import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 
 @RunWith(RobolectricTestRunner.class)
 public class FavouritesDataSourceTest {
@@ -324,20 +328,164 @@ public class FavouritesDataSourceTest {
         assertEquals(1, favourites.getStation("2").getUsageCount());
     }
 
-    @Ignore("known defect: moving a favourite in the English app rewrites the saved names of all favourites")
     @Test
     public void savedNames_areNotChangedByMovingInTheEnglishApp() {
         addNamesOfTheUser();
-
-        PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
-        FavouritesDataSource englishFavourites = new FavouritesDataSource(activity);
-        englishFavourites.open();
-        englishFavourites.reorderStations(englishFavourites.getStation("4"), OrderTypeEnum.FIRST);
-        englishFavourites.close();
+        openEnglishFavourites();
+        favourites.reorderStations(favourites.getStation("4"), OrderTypeEnum.FIRST);
 
         assertEquals(Arrays.asList("ЧЕТВЪРТА", "БУЛ. КРЪСТЬО ПАСТУХОВ", "Вкъщи (до \"Пирогов\")", "Office 5"),
                 getSavedNames());
+    }
+
+    /**
+     * Both applications use one file, so the names must be the same after each action
+     */
+    @Test
+    public void savedNames_areTheSameAfterEachActionInBothLanguages() {
+        String[] names = {"БУЛ. КРЪСТЬО ПАСТУХОВ", "Вкъщи (до \"Пирогов\")", "Office 5", "Йога при Щерьо, ЙЮЯ",
+                "Home sweet home", "МЕТРОСТАНЦИЯ F. J. CURIE", "ъгъл/Ъгъл", "Zhivko <b>&amp;</b> %s", "  до парка  ", "é 日本"};
+        for (int i = 0; i < names.length; i++) {
+            add(String.valueOf(i + 1), names[i]);
+        }
+
+        for (boolean isEnglish : new boolean[]{true, false, true}) {
+            if (isEnglish) {
+                openEnglishFavourites();
+            } else {
+                openBulgarianFavourites();
+            }
+
+            favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.DOWN);
+            favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.UP);
+            favourites.reorderStations(favourites.getStation("10"), OrderTypeEnum.FIRST);
+            favourites.reorderStations(favourites.getStation("10"), OrderTypeEnum.LAST);
+            for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+                favourites.updateStationInfo(station);
+            }
+            add("11", "ЗА ИЗТРИВАНЕ");
+            favourites.deleteStation(favourites.getStation("11"));
+
+            assertEquals(Arrays.asList(names), getSavedNames());
+        }
+        assertEquals(3, favourites.getStation("5").getUsageCount());
+    }
+
+    @Test
+    public void rename_inTheEnglishApp() {
+        add("1", "БУЛ. КРЪСТЬО ПАСТУХОВ");
+        add("2", "Вкъщи");
+        add("3", "ТРЕТА");
+        openEnglishFavourites();
+
+        // The user writes a name with Latin and a name with Cyrillic letters
+        for (String name : new String[]{"My home, y/j", "При Щерьо"}) {
+            StationEntity station = favourites.getStation("2");
+            station.setName(name);
+            favourites.updateStation(station);
+
+            assertEquals(Arrays.asList("БУЛ. КРЪСТЬО ПАСТУХОВ", name, "ТРЕТА"), getSavedNames());
+        }
+
+        // The user presses OK without a change of the name
+        StationEntity station = favourites.getStation("2");
+        assertEquals("Pri Shterjo", station.getName());
+        favourites.updateStation(station);
+
+        assertEquals(Arrays.asList("БУЛ. КРЪСТЬО ПАСТУХОВ", "При Щерьо", "ТРЕТА"), getSavedNames());
+        assertEquals(DATE, favourites.getStation("2").getDateAdded());
+    }
+
+    /**
+     * The window for the new name removes the spaces around it
+     */
+    @Test
+    public void rename_sameNameWithoutTheSpacesAroundIt() {
+        add("1", " Вкъщи ");
+        openEnglishFavourites();
+        StationEntity station = favourites.getStation("1");
+        station.setName(station.getName().trim());
+        favourites.updateStation(station);
+
+        assertEquals("Вкъщи", getSavedNames().get(0).trim());
+    }
+
+    @Test
+    public void createStation_inTheEnglishAppSavesTheOriginalName() {
+        openEnglishFavourites();
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        StationEntity station = stations.getStation("1628");
+        stations.close();
+        assertEquals("BUL. KRYSTJO PASTUHOV", station.getName());
+
+        StationEntity favourite = favourites.createStation(station);
+
+        assertEquals("BUL. KRYSTJO PASTUHOV", favourite.getName());
+        assertEquals(Collections.singletonList("БУЛ. КРЪСТЬО ПАСТУХОВ"), getSavedNames());
+    }
+
+    /**
+     * These names are not the same after a conversion to Latin letters and back
+     */
+    @Test
+    public void createStation_namesThatCannotBeConvertedBack() {
+        openEnglishFavourites();
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        List<String> names = new ArrayList<>();
+        try (Cursor cursor = new Sofbus24SQLite(activity).getReadableDatabase().rawQuery(
+                "SELECT stat_number, stat_name FROM sof_stat", null)) {
+            while (cursor.moveToNext()) {
+                String name = cursor.getString(1);
+                String shownName = TranslatorCyrillicToLatin.translate(activity, name);
+                if (!name.equals(TranslatorLatinToCyrillic.translate(activity, shownName))) {
+                    favourites.createStation(stations.getStation(cursor.getString(0)));
+                    names.add(name);
+                }
+            }
+        }
+        stations.close();
+
+        assertFalse(names.isEmpty());
+        assertEquals(names, getSavedNames());
+    }
+
+    /**
+     * The first versions of the application had only the first columns
+     */
+    @Test
+    public void savedNames_areNotChangedByTheUpgradeOfAnOldDatabase() {
+        for (String language : new String[]{"bg", "en"}) {
+            favourites.close();
+            activity.deleteDatabase("favourites.db");
+            try (SQLiteDatabase oldDatabase = activity.openOrCreateDatabase("favourites.db", 0, null)) {
+                oldDatabase.execSQL("CREATE TABLE favourites(id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+                        + "latitude TEXT NOT NULL, longitude TEXT NOT NULL, codeo TEXT NOT NULL);");
+                oldDatabase.execSQL("INSERT INTO favourites VALUES (1287, 'Вкъщи, Кръстьо', '42.7', '23.3', '')");
+                oldDatabase.execSQL("INSERT INTO favourites VALUES (1628, 'BUL. KRYSTJO PASTUHOV', '42.7', '23.3', '')");
+                oldDatabase.setVersion(2);
+            }
+            openFavourites(language);
+
+            assertEquals(language, Arrays.asList("Вкъщи, Кръстьо", "BUL. KRYSTJO PASTUHOV"), getSavedNames());
+        }
+    }
+
+    private void openEnglishFavourites() {
+        openFavourites("en");
+    }
+
+    private void openBulgarianFavourites() {
+        openFavourites("bg");
+    }
+
+    private void openFavourites(String language) {
+        favourites.close();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+        favourites = new FavouritesDataSource(activity);
+        favourites.open();
     }
 
     private void addThree() {

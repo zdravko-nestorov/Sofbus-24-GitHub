@@ -59,10 +59,14 @@ public class FavouritesDataSource {
         this.language = LanguageChange.getUserLocale(context);
     }
 
-    public FavouritesDataSource(Activity context, SQLiteDatabase database) {
+    /**
+     * Used only to upgrade the db version. The rows are read and saved again, so the names must not
+     * be converted for the English application
+     */
+    FavouritesDataSource(Activity context, SQLiteDatabase database) {
         this.context = context;
         this.database = database;
-        this.language = LanguageChange.getUserLocale(context);
+        this.language = "bg";
     }
 
     public void open() throws SQLException {
@@ -84,17 +88,10 @@ public class FavouritesDataSource {
 
         if (getStation(station) == null) {
 
-            // Check if have to translate the station name
-            String stationName = station.getName();
-            if (!"bg".equals(language)) {
-                stationName = TranslatorLatinToCyrillic.translate(context,
-                        stationName);
-            }
-
             // Creating ContentValues object and insert the station data in it
             ContentValues values = new ContentValues();
             values.put(FavouritesSQLite.COLUMN_NUMBER, station.getNumber());
-            values.put(FavouritesSQLite.COLUMN_NAME, stationName);
+            values.put(FavouritesSQLite.COLUMN_NAME, getNameToSave(station, true));
             values.put(FavouritesSQLite.COLUMN_LAT,
                     getCoordinates(station.getNumber(), station.getLat()));
             values.put(FavouritesSQLite.COLUMN_LON,
@@ -156,6 +153,57 @@ public class FavouritesDataSource {
                 createStation(stationsList.get(i));
             }
         }
+    }
+
+    /**
+     * Get the name to save. The English application shows the names with Latin letters, and they
+     * can't be converted back without a mistake, so take the name from the database if this is the
+     * shown one. A name that is written by the user is saved as it is
+     *
+     * @param station the station with the name from the screen
+     * @param isNew   indicates if the station is not in the favourites yet
+     * @return the name to save
+     */
+    private String getNameToSave(StationEntity station, boolean isNew) {
+        String stationName = station.getName();
+        if ("bg".equals(language) || stationName == null) {
+            return stationName;
+        }
+
+        String dbName = isNew ? getOriginalName(station.getNumber())
+                : getSavedName(station.getNumber());
+        String shownName = TranslatorCyrillicToLatin.translate(context, dbName);
+        return dbName != null && shownName.trim().equals(stationName.trim())
+                ? dbName : stationName;
+    }
+
+    /**
+     * Get the name of a favourite as it is in the database
+     *
+     * @param stationNumber the number of the station
+     * @return the name or null if there is no such favourite
+     */
+    private String getSavedName(String stationNumber) {
+        try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,
+                new String[]{FavouritesSQLite.COLUMN_NAME}, FavouritesSQLite.COLUMN_NUMBER
+                        + " = ?", new String[]{stationNumber}, null, null, null)) {
+            return cursor.moveToFirst() ? cursor.getString(0) : null;
+        }
+    }
+
+    /**
+     * Get the name of a station as it is in the database with all stations
+     *
+     * @param stationNumber the number of the station
+     * @return the name or null if there is no such station
+     */
+    private String getOriginalName(String stationNumber) {
+        StationsDataSource stationsDS = new StationsDataSource(context);
+        stationsDS.open();
+        String originalName = stationsDS.getOriginalName(stationNumber);
+        stationsDS.close();
+
+        return originalName;
     }
 
     /**
@@ -272,15 +320,8 @@ public class FavouritesDataSource {
      */
     public void updateStation(StationEntity station) {
 
-        // Check if have to translate the station name
-        String stationName = station.getName();
-        if (!"bg".equals(language)) {
-            stationName = TranslatorLatinToCyrillic.translate(context,
-                    stationName);
-        }
-
         ContentValues dataToInsert = new ContentValues();
-        dataToInsert.put(FavouritesSQLite.COLUMN_NAME, stationName);
+        dataToInsert.put(FavouritesSQLite.COLUMN_NAME, getNameToSave(station, false));
         dataToInsert.put(FavouritesSQLite.COLUMN_LAT, station.getLat());
         dataToInsert.put(FavouritesSQLite.COLUMN_LON, station.getLon());
         dataToInsert.put(FavouritesSQLite.COLUMN_CUSTOM_FIELD,
