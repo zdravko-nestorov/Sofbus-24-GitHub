@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.text.Html;
 import android.util.DisplayMetrics;
 import android.view.Menu;
@@ -38,6 +39,9 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 public class WebPage extends Activity {
 
     public static final String BUNDLE_VEHICLE = "VEHICLE";
+    private static final String BUNDLE_URL_ADDRESS = "URL_ADDRESS";
+    // The application crashes, when the saved state of a screen is several hundred KB
+    private static final int MAX_STATE_SIZE = 100 * 1024;
     private Activity context;
     private ActionBar actionBar;
     private WebView webPage;
@@ -80,7 +84,29 @@ public class WebPage extends Activity {
         if (webPage == null) {
             webPage = (WebView) findViewById(R.id.web_page);
         }
-        webPage.saveState(outState);
+        outState.putString(BUNDLE_URL_ADDRESS, webPage.getUrl());
+
+        // One page of the site can be larger than the limit, then only its address is saved
+        Bundle webPageState = new Bundle();
+        webPage.saveState(webPageState);
+        if (getSize(webPageState) < MAX_STATE_SIZE) {
+            outState.putAll(webPageState);
+        }
+    }
+
+    /**
+     * Get the size of a bundle, when the system saves it
+     *
+     * @param bundle the bundle
+     * @return the size in bytes
+     */
+    private int getSize(Bundle bundle) {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(bundle);
+        int size = parcel.dataSize();
+        parcel.recycle();
+
+        return size;
     }
 
     @Override
@@ -93,9 +119,11 @@ public class WebPage extends Activity {
         }
         WebBackForwardList restoredPages = webPage.restoreState(savedInstanceState);
 
-        // Nothing is restored, when the rotation is before the first page
+        // Nothing is restored, when the state was too large or the rotation is
+        // before the first page
         if (restoredPages == null || restoredPages.getSize() == 0) {
-            loadWebPage(createStationUrlAddress());
+            String urlAddress = savedInstanceState.getString(BUNDLE_URL_ADDRESS);
+            loadWebPage(urlAddress != null ? urlAddress : createStationUrlAddress());
         }
     }
 
