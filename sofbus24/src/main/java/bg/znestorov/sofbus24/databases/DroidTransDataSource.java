@@ -8,6 +8,7 @@ import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -239,7 +240,80 @@ public class DroidTransDataSource {
     }
 
     /**
-     * Get the directions according a vehicle type and vehicle number
+     * Get the numbers of the different routes of a vehicle. A route is skipped when another one has all
+     * of its stations in the same order.
+     *
+     * @param vehicleType   the type of the vehicle
+     * @param vehicleNumber the number of the vehicle
+     * @return the numbers of the routes (each one is shown in its own tab)
+     */
+    public ArrayList<Integer> getVehicleRoutes(VehicleTypeEnum vehicleType,
+                                               String vehicleNumber) {
+
+        // Get the stations of each route
+        LinkedHashMap<Integer, ArrayList<String>> allRoutes = new LinkedHashMap<Integer, ArrayList<String>>();
+        String query = " SELECT SOF_VEST.VEST_DIRECTION, SOF_VEST.FK_VEST_STAT_ID "
+                + " FROM SOF_VEST "
+                + " JOIN SOF_VEHI ON SOF_VEHI.PK_VEHI_ID = SOF_VEST.FK_VEST_VEHI_ID "
+                + " WHERE SOF_VEHI.VEHI_NUMBER = ? AND SOF_VEHI.VEHI_TYPE LIKE ? "
+                + " ORDER BY SOF_VEST.VEST_DIRECTION, SOF_VEST.PK_VEST_ID ";
+        try (Cursor cursor = database.rawQuery(query, new String[]{vehicleNumber, "%" + vehicleType + "%"})) {
+            while (cursor.moveToNext()) {
+                ArrayList<String> stations = allRoutes.get(cursor.getInt(0));
+                if (stations == null) {
+                    stations = new ArrayList<String>();
+                    allRoutes.put(cursor.getInt(0), stations);
+                }
+                stations.add(cursor.getString(1));
+            }
+        } catch (Exception e) {
+            return new ArrayList<Integer>();
+        }
+
+        ArrayList<Integer> routes = new ArrayList<Integer>();
+        for (Integer route : allRoutes.keySet()) {
+            boolean isShown = false;
+            for (Integer shownRoute : routes) {
+                isShown |= isPartOfRoute(allRoutes.get(route), allRoutes.get(shownRoute));
+            }
+
+            if (!isShown) {
+                // The longer route takes the place of the shorter ones
+                int position = routes.size();
+                for (int i = routes.size() - 1; i >= 0; i--) {
+                    if (isPartOfRoute(allRoutes.get(routes.get(i)), allRoutes.get(route))) {
+                        routes.remove(i);
+                        position = i;
+                    }
+                }
+                routes.add(position, route);
+            }
+        }
+
+        return routes;
+    }
+
+    /**
+     * Check if all stations of a route are in another one, in the same order
+     *
+     * @param stations      the stations of the route
+     * @param otherStations the stations of the other route
+     * @return if the route is a part of the other one
+     */
+    private boolean isPartOfRoute(ArrayList<String> stations, ArrayList<String> otherStations) {
+        int position = 0;
+        for (String otherStation : otherStations) {
+            if (position < stations.size() && stations.get(position).equals(otherStation)) {
+                position++;
+            }
+        }
+
+        return position == stations.size();
+    }
+
+    /**
+     * Get the directions according a vehicle type and vehicle number (one for each route from
+     * {@link #getVehicleRoutes(VehicleTypeEnum, String)})
      *
      * @param vehicleType   the type of the vehicle
      * @param vehicleNumber the number of the vehicle
@@ -289,23 +363,61 @@ public class DroidTransDataSource {
             if (cursor.getCount() > 0) {
                 cursor.moveToFirst();
 
-                String vehicleDirection = cursor.getString(0).toUpperCase(
-                        new Locale(LanguageChange.getUserLocale(context)));
+                String vehicleDirection = formatDirection(cursor.getString(0));
 
-                // Translate to Latin if the language is different from BG
-                if (!"bg".equals(language)) {
-                    vehicleDirection = TranslatorCyrillicToLatin.translate(context,
-                            vehicleDirection);
+                for (Integer route : getVehicleRoutes(vehicleType, vehicleNumber)) {
+                    switch (route) {
+                        case 1:
+                            vehiclesDirections.add(vehicleDirection.replaceAll(" +", " "));
+                            break;
+                        case 2:
+                            vehiclesDirections.add(getOppositeDirection(vehicleDirection).replaceAll(" +", " "));
+                            break;
+                        default:
+                            vehiclesDirections.add(getRouteName(vehicleType, vehicleNumber, route)
+                                    .replaceAll(" +", " "));
+                            break;
+                    }
                 }
-
-                vehiclesDirections.add(vehicleDirection.replaceAll(" +", " "));
-                vehiclesDirections.add(getOppositeDirection(vehicleDirection).replaceAll(" +", " "));
             }
             return vehiclesDirections;
 
         } catch (Exception e) {
             return vehiclesDirections;
         }
+    }
+
+    /**
+     * Get the name of a route, which is not one of the two main ones
+     *
+     * @param vehicleType   the type of the vehicle
+     * @param vehicleNumber the number of the vehicle
+     * @param route         the number of the route
+     * @return the name of the route
+     */
+    private String getRouteName(VehicleTypeEnum vehicleType, String vehicleNumber, Integer route) {
+        String query = " SELECT SOF_VEST.VEST_SKGT_NAME FROM SOF_VEST "
+                + " JOIN SOF_VEHI ON SOF_VEHI.PK_VEHI_ID = SOF_VEST.FK_VEST_VEHI_ID "
+                + " WHERE SOF_VEHI.VEHI_NUMBER = ? AND SOF_VEHI.VEHI_TYPE LIKE ? AND SOF_VEST.VEST_DIRECTION = " + route;
+        try (Cursor cursor = database.rawQuery(query, new String[]{vehicleNumber, "%" + vehicleType + "%"})) {
+            cursor.moveToFirst();
+            return formatDirection(cursor.getString(0));
+        }
+    }
+
+    /**
+     * Write a direction in capital letters, and in Latin when the language is different from BG
+     *
+     * @param direction the direction from the database
+     * @return the direction for the user
+     */
+    private String formatDirection(String direction) {
+        direction = direction.toUpperCase(new Locale(LanguageChange.getUserLocale(context)));
+        if (!"bg".equals(language)) {
+            direction = TranslatorCyrillicToLatin.translate(context, direction);
+        }
+
+        return direction;
     }
 
     /**

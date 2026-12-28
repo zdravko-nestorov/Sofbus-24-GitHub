@@ -217,15 +217,10 @@ public class PublicTransport extends FragmentActivity implements
      * direction
      */
     private void createFragmentsList() {
-        DirectionsEntity ptDirectionsEntity1 = new DirectionsEntity(
-                ptDirectionsEntity, 0);
-        fragmentsList.add(PublicTransportFragment
-                .newInstance(ptDirectionsEntity1));
-
-        DirectionsEntity ptDirectionsEntity2 = new DirectionsEntity(
-                ptDirectionsEntity, 1);
-        fragmentsList.add(PublicTransportFragment
-                .newInstance(ptDirectionsEntity2));
+        for (int i = 0; i < ptDirectionsEntity.getDirectionsNames().size(); i++) {
+            fragmentsList.add(PublicTransportFragment
+                    .newInstance(new DirectionsEntity(ptDirectionsEntity, i)));
+        }
     }
 
     /**
@@ -257,21 +252,7 @@ public class PublicTransport extends FragmentActivity implements
         }
 
         public String getTabName(int i) {
-            String tabName;
-
-            switch (i) {
-                case 0:
-                    tabName = ptDirectionsEntity.getDirectionsNames().get(0);
-                    break;
-                case 1:
-                    tabName = ptDirectionsEntity.getDirectionsNames().get(1);
-                    break;
-                default:
-                    tabName = ptDirectionsEntity.getDirectionsNames().get(0);
-                    break;
-            }
-
-            return tabName;
+            return ptDirectionsEntity.getDirectionsNames().get(i);
         }
     }
 

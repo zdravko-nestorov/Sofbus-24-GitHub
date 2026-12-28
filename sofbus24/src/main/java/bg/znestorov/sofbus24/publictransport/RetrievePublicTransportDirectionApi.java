@@ -74,9 +74,9 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
 
         // In case we have any directions returned from the database, get the associated stations
         if (directionsNames != null && !directionsNames.isEmpty()) {
-            for (int i = 0; i < directionsNames.size(); i++) {
+            for (Integer route : droidTransDataSource.getVehicleRoutes(vehicle.getType(), vehicle.getNumber())) {
                 directionsList.add(droidTransDataSource.getVehicleStations(
-                        vehicle.getType(), vehicle.getNumber(), (i + 1)));
+                        vehicle.getType(), vehicle.getNumber(), route));
             }
         }
         droidTransDataSource.close();
