@@ -412,6 +412,32 @@ public class HomeScreenSelectTest {
         assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
     }
 
+    /**
+     * The loading view is not created before the error of a quick start, and is hidden behind the error of
+     * a slow one
+     */
+    @Test
+    public void restartAfterTheError_showsTheLoading() {
+        for (int waiting : new int[]{0, HomeScreenSelect.LOADING_VIEW_DELAY}) {
+            chooseHomeScreen(STANDARD);
+            application.setHasToRestart(true);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            runNextTask();
+            breakDatabase();
+            waitFor(waiting);
+            runAllTasks();
+            assertTrue(isErrorVisible(controller));
+            assertFalse(isLoadingVisible(controller));
+
+            assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).delete());
+            controller.get().onRecreateDatabaseClicked();
+
+            assertTrue(isLoadingVisible(controller));
+            assertFalse(isQuestionVisible(controller));
+            assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+        }
+    }
+
     @Test
     public void startDataCanNotBeLoadedWhileAway_showsTheError() {
         chooseHomeScreen(STANDARD);

@@ -438,6 +438,7 @@ public class HomeScreenSelect extends FragmentActivity implements
 
     @Override
     public void onRecreateDatabaseClicked() {
+        showLoadingView();
         showHomeScreenBoxView();
         createDatabase();
     }
