@@ -98,19 +98,23 @@ class ProcessVirtualBoardsApi {
         ArrayList<VehicleEntity> stationVehicles = new ArrayList<>();
 
         for (String vehicleExtId : stationVehiclesJsonObject.keySet()) {
-            // Get the vehicle from the DB/SKGT
-            JsonObject vehicleJsonObject = stationVehiclesJsonObject.getAsJsonObject(vehicleExtId);
-            VehicleEntity vehicle = getVehicle(vehicleJsonObject);
+            try {
+                // Get the vehicle from the DB/SKGT
+                JsonObject vehicleJsonObject = stationVehiclesJsonObject.getAsJsonObject(vehicleExtId);
+                VehicleEntity vehicle = getVehicle(vehicleJsonObject);
 
-            // Check if we want to retrieve the information in real time for all vehicles or just
-            // for a selected one (the previous section "Schedule" now will be used to retrieve
-            // information about the times of arrival for a selected vehicle)
-            // NOT NEEDED as it gives misleading information
-            // if (this.vehicle == null || this.vehicle.getNumber().equals(vehicle.getNumber())) {
-            // Add the vehicle details
-            setVehicleInfo(vehicle, vehicleJsonObject);
-            stationVehicles.add(vehicle);
-            // }
+                // Check if we want to retrieve the information in real time for all vehicles or just
+                // for a selected one (the previous section "Schedule" now will be used to retrieve
+                // information about the times of arrival for a selected vehicle)
+                // NOT NEEDED as it gives misleading information
+                // if (this.vehicle == null || this.vehicle.getNumber().equals(vehicle.getNumber())) {
+                // Add the vehicle details
+                setVehicleInfo(vehicle, vehicleJsonObject);
+                stationVehicles.add(vehicle);
+                // }
+            } catch (Exception e) {
+                // The data of this vehicle can't be read, so show only the others
+            }
         }
 
         return stationVehicles;
@@ -151,7 +155,11 @@ class ProcessVirtualBoardsApi {
                     getAsJsonString(vehicleJsonObject, VB_VEHICLE_TYPE_API),
                     getAsJsonString(vehicleJsonObject, VB_VEHICLE_EXT_ID_API));
         } catch (Exception e) {
-            // This case should never been reached as the vehicles always will be BUS, TRAM, TROLLEY
+            type = null;
+        }
+
+        // Show a vehicle of an unknown type as a bus
+        if (type == null) {
             type = VehicleTypeEnum.BUS;
         }
 
@@ -247,7 +255,7 @@ class ProcessVirtualBoardsApi {
      * @return the arrival time if it is after the current hour
      */
     private String formatArrivalTime(String arrivalTimeInterval) {
-        if (arrivalTimeInterval == null || arrivalTimeInterval.isEmpty()) {
+        if (!Utils.isInteger(arrivalTimeInterval)) {
             return null;
         }
 
