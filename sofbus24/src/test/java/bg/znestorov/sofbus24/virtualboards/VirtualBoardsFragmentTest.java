@@ -8,6 +8,7 @@ import android.location.LocationManager;
 import android.os.Looper;
 import android.text.Html;
 import android.view.inputmethod.EditorInfo;
+import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -18,6 +19,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.util.ArrayDeque;
@@ -62,6 +64,28 @@ public class VirtualBoardsFragmentTest {
 
         controller.recreate();
         assertShortText();
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw800dp-w800dp-h1280dp")
+    public void rotationDuringTheSearch_theResultIsShown() {
+        search("орлов");
+        assertEquals(1, tasks.size());
+
+        // The orientation can not be locked on the large screens
+        controller.recreate();
+        runTasks();
+
+        assertTrue(getStationsCount() > 0);
+
+        // The search is ready, so it is not started again
+        controller.recreate();
+        assertEquals(0, tasks.size());
+        assertTrue(getStationsCount() > 0);
+    }
+
+    private int getStationsCount() {
+        return ((AbsListView) controller.get().findViewById(R.id.vb_list_grid_view)).getAdapter().getCount();
     }
 
     private void assertShortText() {

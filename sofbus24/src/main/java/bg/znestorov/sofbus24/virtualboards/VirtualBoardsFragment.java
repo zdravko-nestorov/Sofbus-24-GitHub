@@ -48,6 +48,7 @@ public class VirtualBoardsFragment extends ListFragment implements
     private static final String BUNDLE_VB_SEARCH_TEXT = "VB SEARCH TEXT";
     private static final String BUNDLE_VB_STATIONS_LIST = "VB STATION LIST";
     private static final String BUNDLE_VB_EMPTY_LIST_MSG = "VB EMPTY LIST MESSAGE";
+    private static final String BUNDLE_VB_IS_SEARCHING = "VB IS SEARCHING";
     private final ArrayList<StationEntity> vbList = new ArrayList<StationEntity>();
     private Activity context;
     private GridView gridViewVirtualBoards;
@@ -56,6 +57,7 @@ public class VirtualBoardsFragment extends ListFragment implements
     private SearchEditText searchEditText;
     private String vbSearchText;
     private String emptyListMsg;
+    private boolean isSearching;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -75,6 +77,12 @@ public class VirtualBoardsFragment extends ListFragment implements
         setAdapter();
         setEmptyListView();
 
+        // The screen was rotated during the search, so its result is lost (the
+        // orientation can't be locked on the large screens)
+        if (isSearching) {
+            performSearch();
+        }
+
         return myFragmentView;
     }
 
@@ -90,6 +98,7 @@ public class VirtualBoardsFragment extends ListFragment implements
         savedInstanceState.putString(BUNDLE_VB_SEARCH_TEXT, vbSearchText);
         savedInstanceState.putSerializable(BUNDLE_VB_STATIONS_LIST, vbList);
         savedInstanceState.putString(BUNDLE_VB_EMPTY_LIST_MSG, emptyListMsg);
+        savedInstanceState.putBoolean(BUNDLE_VB_IS_SEARCHING, isSearching);
     }
 
     @Override
@@ -132,6 +141,8 @@ public class VirtualBoardsFragment extends ListFragment implements
                     .getSerializable(BUNDLE_VB_STATIONS_LIST));
             emptyListMsg = savedInstanceState
                     .getString(BUNDLE_VB_EMPTY_LIST_MSG);
+            isSearching = savedInstanceState
+                    .getBoolean(BUNDLE_VB_IS_SEARCHING);
         } else {
             vbSearchText = "";
             emptyListMsg = "";
@@ -261,6 +272,7 @@ public class VirtualBoardsFragment extends ListFragment implements
                                     String emptyListMsg) {
         ActivityUtils.hideKeyboard(context, searchEditText);
 
+        isSearching = false;
         vbList.clear();
         vbList.addAll(stationsList);
 
@@ -315,6 +327,7 @@ public class VirtualBoardsFragment extends ListFragment implements
         if (checkSearchText(vbSearchText)) {
             StationEntity station = new StationEntity();
             station.setNumberUnformatted(vbSearchText);
+            isSearching = true;
 
             RetrieveVirtualBoardsApi retrieveVirtualBoards = new RetrieveVirtualBoardsApi(
                     context, this, station, null,
