@@ -16,7 +16,7 @@
         app:pstsTabPaddingLeftRight="5dp"
         app:pstsUnderlineHeight="3dp" />
 
-    <androidx.viewpager.widget.ViewPager
+    <bg.znestorov.sofbus24.utils.activity.SafeViewPager
         android:id="@+id/sofbus24_pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
