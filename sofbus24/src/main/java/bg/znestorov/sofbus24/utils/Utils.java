@@ -1730,6 +1730,18 @@ public class Utils {
     }
 
     /**
+     * Prepare the name of a station for a text in HTML format. The user can write "<" in the name
+     * of a favourite, and the text after it would be lost as an unknown tag. The other signs stay,
+     * because the first versions of the application saved names with codes like "&quot;"
+     *
+     * @param stationName the name of the station
+     * @return the name as a part of a text in HTML format
+     */
+    public static String getHtmlStationName(String stationName) {
+        return stationName.replace("<", "&lt;");
+    }
+
+    /**
      * Check if the blind view (whole app) is activated via the preferences screen.
      *
      * @param context Context of the current activity
