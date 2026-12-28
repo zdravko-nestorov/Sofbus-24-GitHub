@@ -519,6 +519,12 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                     break;
             }
         } else {
+            // Use the last known location, if no new one is found
+            if (latitude == 0.0 && longitude == 0.0) {
+                latitude = lastKnownLocation.getLatitude();
+                longitude = lastKnownLocation.getLongitude();
+            }
+
             actionsOnLocationFound();
         }
     }

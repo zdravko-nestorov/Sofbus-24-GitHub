@@ -10,6 +10,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
+import android.location.Location;
 import android.location.LocationManager;
 import android.os.Looper;
 import android.widget.ListView;
@@ -45,6 +46,8 @@ public class ClosestStationsListTest {
 
     // The coordinates of stop 1287
     private static final LatLng ORLOV_MOST = new LatLng(42.689337378, 23.3389001392);
+    // The coordinates of stop 0682
+    private static final LatLng OVCHA_KUPEL = new LatLng(42.6826621079, 23.2436037379);
     // The time limit of the refresh and one more second
     private static final Duration TIME_LIMIT = Duration.ofSeconds(9);
 
@@ -101,6 +104,22 @@ public class ClosestStationsListTest {
 
         assertTrue(waitFor(() -> !isWaitingForLocation()));
         assertNull(ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void refresh_usesTheLastKnownLocation() throws Exception {
+        Location lastKnownLocation = new Location(LocationManager.NETWORK_PROVIDER);
+        lastKnownLocation.setLatitude(OVCHA_KUPEL.latitude);
+        lastKnownLocation.setLongitude(OVCHA_KUPEL.longitude);
+        shadowOf(locationManager).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, lastKnownLocation);
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        assertEquals("1287", getFirstStation(activity));
+
+        swipeDown(activity);
+        shadowOf(Looper.getMainLooper()).idleFor(TIME_LIMIT);
+
+        assertTrue(waitFor(() -> !isRefreshing(activity)));
+        assertEquals("0682", getFirstStation(activity));
     }
 
     private void assertRefreshEnds(ClosestStationsList activity) throws Exception {
