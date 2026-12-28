@@ -34,6 +34,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -126,6 +127,46 @@ public class HomeScreenSelectTest {
         PreferenceManager.getDefaultSharedPreferences(application).edit()
                 .putString(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemeDark").commit();
         assertEquals(application.getColor(R.color.app_dark_theme_background), startBackground());
+    }
+
+    /**
+     * For example the first start after an update, when the database is copied
+     */
+    @Test
+    public void slowStart_showsTheLoading() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+
+        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY / 2);
+        assertFalse(isLoadingVisible(controller));
+
+        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY / 2);
+        assertTrue(isLoadingVisible(controller));
+        assertFalse(isQuestionVisible(controller));
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void quickStart_doesNotShowTheLoading() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+
+        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
+
+        assertFalse(isLoadingVisible(controller));
+    }
+
+    @Test
+    public void closedWhileLoading_doesNotShowTheLoading() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        HomeScreenSelect activity = controller.get();
+        controller.pause().stop().destroy();
+
+        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
+
+        assertNull(activity.findViewById(R.id.sofbus24_loading));
     }
 
     @Test
@@ -362,6 +403,8 @@ public class HomeScreenSelectTest {
         assertTrue(tasks.isEmpty());
         assertTrue(isErrorVisible(controller));
         assertEquals(homeScreens(), openedHomeScreens(controller.get()));
+        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
+        assertFalse(isLoadingVisible(controller));
 
         // The button "Restart" of the message starts from the beginning
         assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).delete());
@@ -471,6 +514,11 @@ public class HomeScreenSelectTest {
         return question != null && question.getVisibility() == View.VISIBLE;
     }
 
+    private boolean isLoadingVisible(ActivityController<HomeScreenSelect> controller) {
+        View loading = controller.get().findViewById(R.id.sofbus24_loading);
+        return loading != null && loading.isShown();
+    }
+
     private int startBackground() {
         HomeScreenSelect activity = startScreen().get();
         assertEquals(0, ((ViewGroup) activity.findViewById(android.R.id.content)).getChildCount());
@@ -540,6 +588,10 @@ public class HomeScreenSelectTest {
         // A task that cancels itself interrupts its thread, here this is the thread of the test
         Thread.interrupted();
         runDelayed();
+    }
+
+    private static void waitFor(long milliseconds) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(milliseconds));
     }
 
     private static void runDelayed() {

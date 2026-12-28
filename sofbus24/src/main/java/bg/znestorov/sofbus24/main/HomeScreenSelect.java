@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.ImageButton;
@@ -65,6 +67,9 @@ public class HomeScreenSelect extends FragmentActivity implements
     private static final String BUNDLE_IS_HOME_SCREEN_BOX_VIEW_VISIBLE = "IS HOME SCREEN BOX VIEW VISIBLE";
     private static final String BUNDLE_IS_START_DATA_LOADING = "IS START DATA LOADING";
     private static final Integer MAX_STARTUP_COUNT = 2;
+    // A quick start (in milliseconds) shows only the background and not the loading view
+    static final int LOADING_VIEW_DELAY = 500;
+    private final Handler loadingViewHandler = new Handler(Looper.getMainLooper());
     private FragmentActivity context;
     private GlobalEntity globalContext;
     private int userChoice = -1;
@@ -155,6 +160,12 @@ public class HomeScreenSelect extends FragmentActivity implements
                 && NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
             processAppStartUp(null, false);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        loadingViewHandler.removeCallbacksAndMessages(null);
     }
 
     @Override
@@ -375,6 +386,7 @@ public class HomeScreenSelect extends FragmentActivity implements
      */
     private void createDatabase() {
         isStartDataLoading = true;
+        loadingViewHandler.postDelayed(this::showLoadingView, LOADING_VIEW_DELAY);
 
         CreateDatabases createDatabases = new CreateDatabases(context, 1);
         createDatabases.execute();
@@ -478,6 +490,7 @@ public class HomeScreenSelect extends FragmentActivity implements
      */
     private void showDatabaseErrorDialog() {
         isStartDataLoading = false;
+        loadingViewHandler.removeCallbacksAndMessages(null);
         hideHomeScreenBoxView();
 
         getSupportFragmentManager().beginTransaction()
@@ -637,6 +650,8 @@ public class HomeScreenSelect extends FragmentActivity implements
             if (isClosed()) {
                 return;
             }
+
+            loadingViewHandler.removeCallbacksAndMessages(null);
 
             // The system may not open a screen while the user is away
             if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
