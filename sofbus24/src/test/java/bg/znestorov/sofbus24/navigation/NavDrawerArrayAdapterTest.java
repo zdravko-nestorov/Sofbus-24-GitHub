@@ -48,6 +48,25 @@ public class NavDrawerArrayAdapterTest {
         }
     }
 
+    /**
+     * The chosen home screen is marked only with a picture, so TalkBack needs a word for it
+     */
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp")
+    public void chosenHomeScreen_hasAWord() {
+        Activity activity = TestSupport.createActivity();
+        NavDrawerHomeScreenPreferences.setUserChoice(activity, 1);
+        ArrayList<String> items = Utils.initNavigationDrawerItems(activity);
+        NavDrawerArrayAdapter adapter = new NavDrawerArrayAdapter(activity, items);
+
+        View row = null;
+        for (int i = 0; i < items.size(); i++) {
+            row = adapter.getView(i, row, null);
+            CharSequence word = row.findViewById(R.id.navigation_drawer_list_home_img).getContentDescription();
+            assertEquals("Row " + i, i == 2 ? "Избран" : null, word);
+        }
+    }
+
     private static TextView getText(View row) {
         return row.findViewById(R.id.navigation_drawer_list_text);
     }

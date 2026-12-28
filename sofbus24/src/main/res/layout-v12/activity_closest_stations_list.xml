@@ -14,7 +14,7 @@
             android:id="@+id/cs_list_street_view_image"
             android:layout_width="match_parent"
             android:layout_height="@dimen/cs_list_image_street_view_height"
-            android:contentDescription="@string/app_empty_content"
+            android:importantForAccessibility="no"
             android:cropToPadding="true"
             android:scaleType="centerCrop" />
 

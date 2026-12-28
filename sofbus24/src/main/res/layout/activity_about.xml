@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_margin="15dp"
-            android:contentDescription="@string/app_empty_content"
+            android:importantForAccessibility="no"
             android:minWidth="@dimen/about_image_width"
             android:minHeight="@dimen/about_image_height"
             android:src="@drawable/ic_about" />

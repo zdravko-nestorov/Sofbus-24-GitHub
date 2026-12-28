@@ -26,7 +26,7 @@
             android:id="@+id/navigation_drawer_list_img"
             android:layout_width="27dp"
             android:layout_height="27dp"
-            android:contentDescription="@string/app_empty_content"
+            android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
 
         <TextView
