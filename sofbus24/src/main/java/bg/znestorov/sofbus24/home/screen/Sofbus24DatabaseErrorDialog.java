@@ -98,7 +98,7 @@ public class Sofbus24DatabaseErrorDialog extends DialogFragment {
         Intent emailIntent = new Intent(Intent.ACTION_SEND);
         emailIntent.setType("message/rfc822");
         emailIntent.putExtra(Intent.EXTRA_EMAIL,
-                new String[]{"zdravko.nestorov@gmail.com"});
+                new String[]{"sofbus24@gmail.com"});
         emailIntent.putExtra(Intent.EXTRA_SUBJECT,
                 getString(R.string.app_send_email_subject));
         emailIntent.putExtra(Intent.EXTRA_TEXT,
