@@ -502,11 +502,14 @@ public class DroidTrans extends FragmentActivity {
 
     /**
      * Set the state of the wheels (the current items) - in case of a new
-     * location found change the WheelStateEntity object values
+     * location found change the WheelStateEntity object values. After an
+     * orientation change the choice of the user is kept
      */
     private void setVehicleWheelsState() {
 
-        if (userLocation != null) {
+        if (wheelState.isWheelStateSet()) {
+            changeWheelsStateItemsValues();
+        } else if (userLocation != null) {
             changeWheelsStateEntityValuesByLocation(userLocation);
             changeWheelsStateItemsValues();
         }
