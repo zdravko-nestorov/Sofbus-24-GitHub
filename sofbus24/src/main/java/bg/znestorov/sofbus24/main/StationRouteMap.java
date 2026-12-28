@@ -610,12 +610,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                         PublicTransportStationEntity ptStation = markersAndStations
                                 .get(marker.getId());
 
-                        // Code changes because of the SKGT API (the schedule is now deprecated)
-                        // Getting the PublicTransport schedule from the station URL address
-                        // DialogFragment dialogFragment = ChooseTimeRetrievalDialog.newInstance(directionsEntity, ptStation);
-                        // dialogFragment.show(getSupportFragmentManager(), "chooseTimeRetrievalDialog");
-
-                        // Getting the real time (there is no need of ChooserDialog now)
+                        // Getting the real time
                         RetrieveVirtualBoardsApi retrieveVirtualBoards = new RetrieveVirtualBoardsApi(
                                 context, this, ptStation, null,
                                 HtmlRequestCodesEnum.SINGLE_RESULT);

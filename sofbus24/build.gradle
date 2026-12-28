@@ -74,9 +74,6 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-process:2.9.1'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
 
-    // Deprecated HTTP Client
-    implementation 'org.jbundle.util.osgi.wrapped:org.jbundle.util.osgi.wrapped.org.apache.http.client:4.1.2'
-
     // Image libraries
     implementation files('libs/universal-image-loader-1.9.5.jar')
 

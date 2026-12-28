@@ -139,12 +139,6 @@
             android:theme="@style/PopupTheme"
             android:windowSoftInputMode="stateHidden|adjustPan" />
 
-        <!-- Public Transport Schedule -->
-        <activity android:name="bg.znestorov.sofbus24.main.PublicTransportSchedule" />
-        <activity
-            android:name="bg.znestorov.sofbus24.main.PublicTransportScheduleDialog"
-            android:theme="@style/PopupTheme" />
-
         <!-- Station Map -->
         <activity android:name="bg.znestorov.sofbus24.main.StationMap" />
 
