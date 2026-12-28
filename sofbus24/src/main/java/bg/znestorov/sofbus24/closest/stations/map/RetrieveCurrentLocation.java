@@ -369,9 +369,10 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
         LatLng currentLocation = getCurrentLocation();
         switch (retrieveCurrentLocationType) {
             case DT_HOME_SCREEN:
-                // The start screen is missing or closed, so it can't open a home screen
+                // The start screen is missing or closed, so it can't open a home screen. A new start
+                // screen opens it by itself
                 HomeScreenSelect hssContext = globalContext.getHssContext();
-                if (hssContext == null || hssContext.isDestroyed()) {
+                if (hssContext == null || hssContext.isDestroyed() || context.isDestroyed()) {
                     return;
                 }
 
