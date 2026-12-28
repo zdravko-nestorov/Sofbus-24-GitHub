@@ -52,11 +52,13 @@ public class FavouritesDataSource {
     // Database fields
     private SQLiteDatabase database;
     private FavouritesSQLite dbHelper;
+    private final StationsDataSource stationsDatasource;
 
     public FavouritesDataSource(Activity context) {
         this.context = context;
         this.dbHelper = new FavouritesSQLite(context);
         this.language = LanguageChange.getUserLocale(context);
+        this.stationsDatasource = new StationsDataSource(context);
     }
 
     /**
@@ -67,6 +69,7 @@ public class FavouritesDataSource {
         this.context = context;
         this.database = database;
         this.language = "bg";
+        this.stationsDatasource = new StationsDataSource(context);
     }
 
     public void open() throws SQLException {
@@ -494,12 +497,7 @@ public class FavouritesDataSource {
         try (Cursor cursor = database.rawQuery(query.toString(), null)) {
 
             // Iterating the cursor and fill the empty List<Station>
-            cursor.moveToFirst();
-            while (!cursor.isAfterLast()) {
-                StationEntity station = cursorToStation(cursor);
-                stations.add(station);
-                cursor.moveToNext();
-            }
+            addStations(cursor, stations);
             return stations;
 
         } catch (Exception e) {
@@ -526,12 +524,7 @@ public class FavouritesDataSource {
                 allColumns, null, null, null, null, null)) {
 
             // Iterating the cursor and fill the empty List<Station>
-            cursor.moveToFirst();
-            while (!cursor.isAfterLast()) {
-                StationEntity station = cursorToStation(cursor);
-                stations.add(station);
-                cursor.moveToNext();
-            }
+            addStations(cursor, stations);
             return stations;
 
         } catch (Exception e) {
@@ -556,12 +549,7 @@ public class FavouritesDataSource {
                 allColumns, null, null, null, null, orderBy)) {
 
             // Iterating the cursor and fill the empty List<Station>
-            cursor.moveToFirst();
-            while (!cursor.isAfterLast()) {
-                StationEntity station = cursorToStation(cursor);
-                stations.add(station);
-                cursor.moveToNext();
-            }
+            addStations(cursor, stations);
 
             // The database ignores the case only of the Latin letters
             if (sortType == SortTypeEnum.ALPHABETICAL_ASC
@@ -598,30 +586,10 @@ public class FavouritesDataSource {
      */
     private ArrayList<StationEntity> getAllStationsSortedWithExcludes(
             SortTypeEnum sortType, StationEntity stationToExclude) {
-        ArrayList<StationEntity> stations = new ArrayList<StationEntity>();
+        ArrayList<StationEntity> stations = getAllStationsSorted(sortType);
+        stations.removeIf(station -> station.getNumber().equals(stationToExclude.getNumber()));
 
-        // Selecting all fields of the TABLE_FAVOURITES
-        String orderBy = getOrderBy(sortType);
-
-        // Get all stations from the database in some order
-        try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,
-                allColumns, null, null, null, null, orderBy)) {
-
-            // Iterating the cursor and fill the empty List<Station>
-            cursor.moveToFirst();
-            while (!cursor.isAfterLast()) {
-                StationEntity station = cursorToStation(cursor);
-                if (!station.getNumber().equals(stationToExclude.getNumber())) {
-                    stations.add(station);
-                }
-
-                cursor.moveToNext();
-            }
-            return stations;
-
-        } catch (Exception e) {
-            return stations;
-        }
+        return stations;
     }
 
     /**
@@ -752,6 +720,27 @@ public class FavouritesDataSource {
     }
 
     /**
+     * Add the stations from all rows to the list. The database with all stations is opened once for
+     * the whole list, because this is the slowest part
+     *
+     * @param cursor   the input cursor for interacting with the DB
+     * @param stations the list with the stations
+     */
+    private void addStations(Cursor cursor, List<StationEntity> stations) {
+        try {
+            stationsDatasource.open();
+
+            cursor.moveToFirst();
+            while (!cursor.isAfterLast()) {
+                stations.add(cursorToStation(cursor));
+                cursor.moveToNext();
+            }
+        } finally {
+            stationsDatasource.close();
+        }
+    }
+
+    /**
      * Creating new Station object with the data of the current row of the
      * database
      *
@@ -806,12 +795,11 @@ public class FavouritesDataSource {
     private StationEntity getDbStation(String stationNumber) {
 
         // Open the stations datasource
-        StationsDataSource stationDatasource = new StationsDataSource(context);
-        stationDatasource.open();
+        stationsDatasource.open();
 
         StationEntity dbStation;
         try {
-            dbStation = stationDatasource.getStation(stationNumber);
+            dbStation = stationsDatasource.getStation(stationNumber);
         } catch (Exception e) {
             dbStation = null;
             // Database disk image is malformed (code 11 SQLITE_CORRUPT)
@@ -819,7 +807,7 @@ public class FavouritesDataSource {
         }
 
         // Close the stations datasource
-        stationDatasource.close();
+        stationsDatasource.close();
         return dbStation;
     }
 }
