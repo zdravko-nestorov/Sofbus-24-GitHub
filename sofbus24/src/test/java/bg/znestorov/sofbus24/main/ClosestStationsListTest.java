@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -36,6 +37,7 @@ import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTest;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -122,6 +124,21 @@ public class ClosestStationsListTest {
 
         assertTrue(waitFor(() -> !isRefreshing(activity)));
         assertEquals("0682", getFirstStation(activity));
+    }
+
+    @Test
+    @Config(shadows = RetrieveCurrentLocationTest.RefusedLocationManager.class)
+    public void refresh_refusedPermission() throws Exception {
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        shadowOf((Application) RuntimeEnvironment.getApplication()).denyPermissions(
+                Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
+
+        swipeDown(activity);
+
+        assertTrue(waitFor(() -> !isRefreshing(activity)));
+        assertNotNull(activity.getSupportFragmentManager().findFragmentByTag("dialogFragment"));
+        assertNull(ShadowToast.getTextOfLatestToast());
+        assertEquals("1287", getFirstStation(activity));
     }
 
     @Test

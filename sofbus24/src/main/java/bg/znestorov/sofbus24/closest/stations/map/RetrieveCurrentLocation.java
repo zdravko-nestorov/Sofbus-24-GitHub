@@ -439,6 +439,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
 
         // Check if there is any last known location
         if (lastKnownLocation == null) {
+            boolean isLocationAllowed = MapUtils.isLocationAllowed(context);
 
             switch (retrieveCurrentLocationType) {
                 case CS_MAP_INIT:
@@ -461,7 +462,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                     if (progressDialog.isShowing()) {
 
                         // Check if the location is available
-                        if (areLocationServicesAvailable) {
+                        if (areLocationServicesAvailable && isLocationAllowed) {
                             showLocationErrorToast();
                         } else {
                             MapUtils.showLocationSourceDialog(fragmentManager);
@@ -472,7 +473,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                 case CS_LIST_REFRESH:
 
                     // Check if the location is available
-                    if (areLocationServicesAvailable) {
+                    if (areLocationServicesAvailable && isLocationAllowed) {
                         showLongToast(context
                                 .getString(R.string.app_location_modules_timeout_error));
                     } else {
@@ -508,7 +509,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                     if (progressDialog.isShowing()) {
 
                         // Check if the location is available
-                        if (areLocationServicesAvailable) {
+                        if (areLocationServicesAvailable && isLocationAllowed) {
                             showNearestStationErrorToast();
                             refreshDroidTransActivity();
                         } else {
@@ -530,11 +531,14 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     }
 
     /**
-     * Show location map modules/timeout error toast
+     * Show location map permission/modules/timeout error toast
      */
     private void showLocationMapErrorToast() {
 
-        if (!isAnyProviderEnabled) {
+        if (!MapUtils.isLocationAllowed(context)) {
+            showLongToast(context
+                    .getString(R.string.app_location_permission_error));
+        } else if (!isAnyProviderEnabled) {
             showLongToast(context
                     .getString(R.string.app_location_modules_error));
         } else {
