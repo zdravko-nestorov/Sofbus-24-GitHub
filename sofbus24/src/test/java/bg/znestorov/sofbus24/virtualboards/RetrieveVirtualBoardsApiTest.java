@@ -1,14 +1,15 @@
 package bg.znestorov.sofbus24.virtualboards;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
+import android.text.Html;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -24,12 +25,15 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * What the user sees after each answer of the transport site
@@ -173,15 +177,87 @@ public class RetrieveVirtualBoardsApiTest {
     }
 
     @Test
-    public void oldNumberOfAStation_isToldToTheUser() {
+    public void missingStation_theArrivalsAreOpened() {
         for (HtmlRequestCodesEnum request : new HtmlRequestCodesEnum[]{
                 HtmlRequestCodesEnum.SINGLE_RESULT, HtmlRequestCodesEnum.FAVOURITES}) {
             FakeTransportSite.answer(200, GOOD_ANSWER);
             open(request, null, OLD_NUMBER);
 
-            assertOnlyMessage(NUMBER_CHANGED);
-            assertTrue(FakeTransportSite.REQUESTS.isEmpty());
+            assertEquals(OLD_NUMBER, getOpenedStation().getNumber());
+            assertEquals("{\"stop\":\"9999\"}", FakeTransportSite.lastBody.toString());
         }
+    }
+
+    @Test
+    public void missingStation_noInformationMeansAChangedNumber() {
+        Object[][] answers = {{404, "error"}, {200, "{}"}, {200, "[]"}};
+        for (Object[] answer : answers) {
+            FakeTransportSite.reset();
+            FakeTransportSite.answer((Integer) answer[0], (String) answer[1]);
+            open(HtmlRequestCodesEnum.FAVOURITES, null, OLD_NUMBER);
+
+            assertOnlyMessage(NUMBER_CHANGED);
+            assertEquals(1, Collections.frequency(FakeTransportSite.REQUESTS, "arrivals"));
+        }
+    }
+
+    @Test
+    public void missingStation_errorsKeepTheirText() {
+        FakeTransportSite.answer(500, "error");
+        open(HtmlRequestCodesEnum.FAVOURITES, null, OLD_NUMBER);
+        assertOnlyMessage(SITE_ERROR);
+
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        open(HtmlRequestCodesEnum.FAVOURITES, null, OLD_NUMBER);
+        assertOnlyMessage(INTERNET_ERROR);
+    }
+
+    /**
+     * The favourites give the type BTT to a metro station that is not in the database
+     */
+    @Test
+    public void missingMetroStation_isAskedAsMetro() {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.FAVOURITES, null, "100999");
+
+        assertEquals(VehicleTypeEnum.METRO, getOpenedStation().getType());
+        assertEquals("{\"stop\":\"999\", \"type\":\"3\"}", FakeTransportSite.lastBody.toString());
+    }
+
+    /**
+     * The history knows only the number and the name
+     */
+    @Test
+    public void missingStationFromTheHistory_canBeAddedToTheFavourites() {
+        for (String number : new String[]{OLD_NUMBER, "100999"}) {
+            StationEntity historyStation = new StationEntity();
+            historyStation.setNumber(number);
+            historyStation.setName("ПЛ. ОРЛОВ МОСТ");
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT, null, historyStation);
+
+            VirtualBoardsStationEntity station = getOpenedStation();
+            assertFalse(station.hasCoordinates());
+
+            FavouritesDataSource favourites = new FavouritesDataSource(activity);
+            ActivityUtils.toggleFavouritesStation(activity, favourites, station, null);
+            favourites.open();
+            StationEntity favourite = favourites.getStation(station);
+            favourites.close();
+            assertEquals(number, favourite.getNumber());
+            assertFalse(favourite.hasCoordinates());
+            assertEquals(number.length() == 6, favourite.isMetroStation());
+        }
+    }
+
+    @Test
+    public void refresh_missingStationWithoutVehiclesHasNotAChangedNumber() {
+        FakeTransportSite.answer(200, "{}");
+        ArrivalsScreen screen = new ArrivalsScreen();
+        open(HtmlRequestCodesEnum.REFRESH, screen, OLD_NUMBER);
+
+        assertEquals(NO_INFORMATION.replace("1287", OLD_NUMBER), Html.fromHtml(screen.text).toString());
     }
 
     @Test
@@ -208,8 +284,19 @@ public class RetrieveVirtualBoardsApiTest {
         open(request, null, "1287");
     }
 
+    private VirtualBoardsStationEntity getOpenedStation() {
+        Intent intent = shadowOf(activity).getNextStartedActivity();
+        assertNotNull("The arrivals are not opened: " + ShadowToast.getTextOfLatestToast(), intent);
+        return (VirtualBoardsStationEntity) intent.getSerializableExtra(
+                Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION);
+    }
+
     private void open(HtmlRequestCodesEnum request, ArrivalsScreen screen, String number) {
-        new RetrieveVirtualBoardsApi(activity, screen, createStation(number), null, request)
+        open(request, screen, createStation(number));
+    }
+
+    private void open(HtmlRequestCodesEnum request, ArrivalsScreen screen, StationEntity station) {
+        new RetrieveVirtualBoardsApi(activity, screen, station, null, request)
                 .getSumcInformation();
         shadowOf(Looper.getMainLooper()).idle();
     }

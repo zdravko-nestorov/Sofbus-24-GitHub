@@ -25,6 +25,7 @@ import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.HtmlResultCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
@@ -59,9 +60,10 @@ public class RetrieveVirtualBoardsApi {
     private boolean isSiteError;
 
     /**
-     * Shows that the number of the station is not in the database
+     * Shows that the station is not in the database (its number is old, or the database is made
+     * while no line stops there)
      */
-    private boolean isStationNumberChanged;
+    private boolean isStationMissing;
 
     public RetrieveVirtualBoardsApi(Activity context, Object callerInstance, StationEntity station,
                                     VehicleEntity vehicle, HtmlRequestCodesEnum htmlRequestCode) {
@@ -95,24 +97,21 @@ public class RetrieveVirtualBoardsApi {
 
         // Retrieve the full station information (station taken from Favourites or other place)
         if (htmlRequestCode != HtmlRequestCodesEnum.MULTIPLE_RESULTS && station != null) {
-            StationEntity dbStation;
+            StationEntity dbStation = null;
             try {
                 stationsDatasource.open();
                 dbStation = stationsDatasource.getStation(station);
                 stationsDatasource.close();
+                isStationMissing = dbStation == null;
             } catch (SQLException e) {
-                // The number is enough for the site
-                dbStation = station;
+                // It is not known if the station is in the database
             }
 
             if (dbStation != null) {
                 station = dbStation;
-            } else if (htmlRequestCode != HtmlRequestCodesEnum.REFRESH) {
-                // The station is saved with a number, which does not exist anymore
-                isStationNumberChanged = true;
-                htmlResultCode = HtmlResultCodesEnum.NO_INFORMATION;
-                processJsonResult(new ArrayList<>());
-                return;
+            } else {
+                // The number and the type of the saved station are enough for the site
+                setMissingStationType();
             }
         }
 
@@ -121,6 +120,17 @@ public class RetrieveVirtualBoardsApi {
         RetrieveSumcInformation retrieveSumcInformation = new RetrieveSumcInformation(
                 progressDialog);
         retrieveSumcInformation.execute();
+    }
+
+    /**
+     * Set the type of a station that is not in the database. The history saves no type, and the
+     * favourites take it from the database. Only the metro stations have a number with 6 digits
+     */
+    private void setMissingStationType() {
+        if (!station.isMetroStationByType()) {
+            station.setType(station.getNumber().matches("\\d{6}")
+                    ? VehicleTypeEnum.METRO : VehicleTypeEnum.BTT);
+        }
     }
 
     /**
@@ -278,6 +288,9 @@ public class RetrieveVirtualBoardsApi {
                                 station.getNumber());
                         break;
                     default:
+                        // The site had information for this number before the refresh
+                        boolean isStationNumberChanged = isStationMissing
+                                && htmlRequestCode != HtmlRequestCodesEnum.REFRESH;
                         errorDialogMsg = String.format(
                                 context.getString(isStationNumberChanged
                                         ? R.string.app_station_number_changed : R.string.app_info_error),
