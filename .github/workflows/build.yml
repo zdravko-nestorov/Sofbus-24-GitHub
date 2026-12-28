@@ -1,0 +1,44 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push stops the older run of the same branch or pull request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # The unit tests download the Android system (about 200 MB) from Maven Central
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('sofbus24/build.gradle', 'sofbus24/src/test/resources/robolectric.properties') }}
+
+      - name: Build the debug APK
+        run: ./gradlew :sofbus24:assembleDebug --console=plain
+
+      - name: Lint
+        run: ./gradlew :sofbus24:lintDebug --console=plain
+
+      - name: Unit tests
+        run: ./gradlew :sofbus24:testDebugUnitTest --console=plain
