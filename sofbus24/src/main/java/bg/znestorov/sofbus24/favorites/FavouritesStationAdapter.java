@@ -295,8 +295,8 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                 Utils.getHtmlStationName(getStationName(station))));
         viewHolder.stationNumber.setText(getStationNumber(station));
 
-        // Add the image of the station from the street view asynchronously
-        if (expandedListItem) {
+        // Add the image of the station from the street view asynchronously (not in the blind view)
+        if (expandedListItem && !Utils.isBlindMode(context)) {
             expandListItem(viewHolder, station);
         } else {
             collapseListItem(viewHolder);
