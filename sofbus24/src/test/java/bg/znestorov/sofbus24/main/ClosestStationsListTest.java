@@ -12,6 +12,7 @@ import android.app.Application;
 import android.content.Intent;
 import android.location.Location;
 import android.location.LocationManager;
+import android.os.Bundle;
 import android.os.Looper;
 import android.widget.ListView;
 
@@ -27,6 +28,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -122,6 +124,48 @@ public class ClosestStationsListTest {
         assertEquals("0682", getFirstStation(activity));
     }
 
+    @Test
+    public void rotation_keepsTheRefreshedLocation() {
+        assertRotationKeepsTheRefreshedLocation(ClosestStationsList.class);
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw600dp")
+    public void rotation_keepsTheRefreshedLocationOnTablets() {
+        assertRotationKeepsTheRefreshedLocation(ClosestStationsListDialog.class);
+    }
+
+    @Test
+    public void rotation_stateWithoutLocation() {
+        ActivityController<ClosestStationsList> controller = startList(ORLOV_MOST);
+        Bundle state = new Bundle();
+        controller.pause().stop().saveInstanceState(state).destroy();
+        state.remove(Constants.BUNDLE_CLOSEST_STATIONS_LIST);
+
+        ClosestStationsList activity = Robolectric.buildActivity(ClosestStationsList.class,
+                controller.getIntent()).setup(state).get();
+
+        assertEquals("1287", getFirstStation(activity));
+    }
+
+    private <T extends ClosestStationsList> void assertRotationKeepsTheRefreshedLocation(Class<T> activityClass) {
+        ActivityController<T> controller = startList(activityClass, ORLOV_MOST);
+        controller.get().refreshClosestStationsListFragment(OVCHA_KUPEL);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("0682", getFirstStation(controller.get()));
+
+        controller.recreate();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("0682", getFirstStation(controller.get()));
+
+        // A refresh without a new location keeps the location of the activity
+        controller.get().refreshClosestStationsListFragmentFailed();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("0682", getFirstStation(controller.get()));
+    }
+
     private void assertRefreshEnds(ClosestStationsList activity) throws Exception {
         shadowOf(Looper.getMainLooper()).idleFor(TIME_LIMIT);
 
@@ -131,9 +175,13 @@ public class ClosestStationsListTest {
     }
 
     private ActivityController<ClosestStationsList> startList(LatLng location) {
+        return startList(ClosestStationsList.class, location);
+    }
+
+    private <T extends ClosestStationsList> ActivityController<T> startList(Class<T> activityClass, LatLng location) {
         Intent intent = new Intent();
         intent.putExtra(Constants.BUNDLE_CLOSEST_STATIONS_LIST, location);
-        return Robolectric.buildActivity(ClosestStationsList.class, intent).setup();
+        return Robolectric.buildActivity(activityClass, intent).setup();
     }
 
     private void swipeDown(Activity activity) {
