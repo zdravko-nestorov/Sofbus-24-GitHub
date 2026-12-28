@@ -13,6 +13,7 @@ import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
@@ -175,6 +176,27 @@ public class FavouritesStationFragmentTest {
         shadowOf(Looper.getMainLooper()).idle();
 
         assertEquals("ПЛ. ОРЛОВ МОСТ", getSavedName());
+    }
+
+    @Test
+    public void expandedFavourites_havePictures() {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, true).commit();
+
+        assertEquals(View.VISIBLE, getRow(open(NAME)).findViewById(R.id.favourites_item_bg_image).getVisibility());
+    }
+
+    @Test
+    public void expandedFavourites_haveNoPicturesInBlindView() {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, true)
+                .putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true).commit();
+        View row = getRow(open(NAME));
+
+        assertEquals(View.GONE, row.findViewById(R.id.favourites_item_bg_image).getVisibility());
+        assertEquals(View.GONE, row.findViewById(R.id.favourites_item_progress_bar).getVisibility());
+        assertEquals(View.GONE, row.findViewById(R.id.favourites_item_expand).getVisibility());
+        assertEquals(NAME, ((TextView) row.findViewById(R.id.favourites_item_station_name)).getText().toString());
     }
 
     /**
