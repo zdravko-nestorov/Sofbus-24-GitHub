@@ -19,6 +19,7 @@ import androidx.fragment.app.DialogFragment;
 
 import java.util.ArrayList;
 
+import bg.znestorov.sofbus24.databases.DroidTransDataSource;
 import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -184,7 +185,7 @@ public class History extends ListActivity implements
 
                 break;
             default:
-                VehicleEntity vehicle = new VehicleEntity(searchNumber,
+                VehicleEntity vehicle = new VehicleEntity(getVehicleNumber(historyType, searchNumber),
                         history.getHistoryType(), Utils.getValueBeforeLast(
                         history.getHistoryValue(), "(").trim());
                 new ScheduleVehicleInfo(context, this).onListItemClick(vehicle,
@@ -249,6 +250,29 @@ public class History extends ListActivity implements
                 context,
                 Html.fromHtml(getString(R.string.history_menu_remove_all_toast)),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Get the number of the vehicle as it is written in the database. The
+     * history does not keep if a letter of the number is Latin or Cyrillic
+     *
+     * @param vehicleType  the type of the vehicle
+     * @param searchNumber the number from the history in Latin letters
+     * @return the number from the database or the given one if it is not found
+     */
+    private String getVehicleNumber(VehicleTypeEnum vehicleType, String searchNumber) {
+        DroidTransDataSource droidTransDataSource = new DroidTransDataSource(context);
+        droidTransDataSource.open();
+        ArrayList<String> vehicleNumbers = droidTransDataSource.getVehicleNumbers(vehicleType);
+        droidTransDataSource.close();
+
+        for (String vehicleNumber : vehicleNumbers) {
+            if (searchNumber.equals(TranslatorCyrillicToLatin.translate(context, vehicleNumber))) {
+                return vehicleNumber;
+            }
+        }
+
+        return searchNumber;
     }
 
     /**
