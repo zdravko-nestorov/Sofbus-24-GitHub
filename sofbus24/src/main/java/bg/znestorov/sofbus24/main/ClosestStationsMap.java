@@ -720,7 +720,6 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     private void getMapAsync() {
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
-            mapFragment.getMapAsync(this);
         }
     }
 
