@@ -31,6 +31,7 @@
     <string name="app_internet_error">An error occurred while retrieving the information. Please check your Internet connection and try again.</string>
     <string name="app_site_error">The transport site does not answer at the moment. Please try again later.</string>
     <string name="app_info_error" formatted="false"><![CDATA[Currently, the SKGT site does not provide any information about </b>%s<b>. Please try again later.]]></string>
+    <string name="app_station_number_changed" formatted="false"><![CDATA[The number of the stop <b>%s</b> has changed. Please search for the stop by its name.]]></string>
     <string name="app_captcha_error" formatted="false"><![CDATA[You have to enter the characters from the image (</b>captcha code<b>) to pass the <b>SKGT</b> site security test and retrieve the needed information.]]></string>
     <string name="app_internet_or_info_error">No information is found at the moment. Please check your Internet connection or try again later.</string>
     <string name="app_loading_current_location" formatted="false"><![CDATA[Localize the current location…]]></string>

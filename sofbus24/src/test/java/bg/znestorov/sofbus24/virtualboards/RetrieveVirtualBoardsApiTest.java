@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.virtualboards;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -42,6 +43,9 @@ public class RetrieveVirtualBoardsApiTest {
     private static final String NO_INFORMATION =
             "В момента сайтът за градска мобилност не предоставя информация за ПЛ. ОРЛОВ МОСТ (1287)."
                     + " Моля опитайте пак по-късно.";
+    private static final String OLD_NUMBER = "9999";
+    private static final String NUMBER_CHANGED =
+            "Номерът на спирка ПЛ. ОРЛОВ МОСТ (9999) е променен. Моля потърсете спирката по име.";
     private static final String SITE_ERROR =
             "Сайтът за градска мобилност не отговаря в момента. Моля опитайте пак по-късно.";
     private static final String INTERNET_ERROR =
@@ -168,6 +172,28 @@ public class RetrieveVirtualBoardsApiTest {
         assertOnlyMessage(INTERNET_ERROR);
     }
 
+    @Test
+    public void oldNumberOfAStation_isToldToTheUser() {
+        for (HtmlRequestCodesEnum request : new HtmlRequestCodesEnum[]{
+                HtmlRequestCodesEnum.SINGLE_RESULT, HtmlRequestCodesEnum.FAVOURITES}) {
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(request, null, OLD_NUMBER);
+
+            assertOnlyMessage(NUMBER_CHANGED);
+            assertTrue(FakeTransportSite.REQUESTS.isEmpty());
+        }
+    }
+
+    @Test
+    public void refresh_keepsAStationThatIsNotInTheDatabase() {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        ArrivalsScreen screen = new ArrivalsScreen();
+        open(HtmlRequestCodesEnum.REFRESH, screen, OLD_NUMBER);
+
+        assertEquals(1, screen.refreshes);
+        assertEquals(OLD_NUMBER, screen.station.getNumber());
+    }
+
     private void assertOnlyMessage(String message) {
         assertNull("The arrivals are opened", shadowOf(activity).getNextStartedActivity());
         assertEquals(message, ShadowToast.getTextOfLatestToast());
@@ -179,16 +205,18 @@ public class RetrieveVirtualBoardsApiTest {
     }
 
     private void open(HtmlRequestCodesEnum request) {
-        new RetrieveVirtualBoardsApi(activity, null, createStation("1287"), null, request)
+        open(request, null, "1287");
+    }
+
+    private void open(HtmlRequestCodesEnum request, ArrivalsScreen screen, String number) {
+        new RetrieveVirtualBoardsApi(activity, screen, createStation(number), null, request)
                 .getSumcInformation();
         shadowOf(Looper.getMainLooper()).idle();
     }
 
     private ArrivalsScreen refresh() {
         ArrivalsScreen screen = new ArrivalsScreen();
-        new RetrieveVirtualBoardsApi(activity, screen, createStation("1287"), null,
-                HtmlRequestCodesEnum.REFRESH).getSumcInformation();
-        shadowOf(Looper.getMainLooper()).idle();
+        open(HtmlRequestCodesEnum.REFRESH, screen, "1287");
         return screen;
     }
 

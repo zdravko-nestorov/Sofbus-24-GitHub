@@ -58,6 +58,11 @@ public class RetrieveVirtualBoardsApi {
      */
     private boolean isSiteError;
 
+    /**
+     * Shows that the number of the station is not in the database
+     */
+    private boolean isStationNumberChanged;
+
     public RetrieveVirtualBoardsApi(Activity context, Object callerInstance, StationEntity station,
                                     VehicleEntity vehicle, HtmlRequestCodesEnum htmlRequestCode) {
 
@@ -90,12 +95,24 @@ public class RetrieveVirtualBoardsApi {
 
         // Retrieve the full station information (station taken from Favourites or other place)
         if (htmlRequestCode != HtmlRequestCodesEnum.MULTIPLE_RESULTS && station != null) {
+            StationEntity dbStation;
             try {
                 stationsDatasource.open();
-                station = stationsDatasource.getStation(station);
+                dbStation = stationsDatasource.getStation(station);
                 stationsDatasource.close();
             } catch (SQLException e) {
-                station = null;
+                // The number is enough for the site
+                dbStation = station;
+            }
+
+            if (dbStation != null) {
+                station = dbStation;
+            } else if (htmlRequestCode != HtmlRequestCodesEnum.REFRESH) {
+                // The station is saved with a number, which does not exist anymore
+                isStationNumberChanged = true;
+                htmlResultCode = HtmlResultCodesEnum.NO_INFORMATION;
+                processJsonResult(new ArrayList<>());
+                return;
             }
         }
 
@@ -262,7 +279,8 @@ public class RetrieveVirtualBoardsApi {
                         break;
                     default:
                         errorDialogMsg = String.format(
-                                context.getString(R.string.app_info_error),
+                                context.getString(isStationNumberChanged
+                                        ? R.string.app_station_number_changed : R.string.app_info_error),
                                 String.format(station.getName() + " (%s)",
                                         station.getNumber()));
                         break;
