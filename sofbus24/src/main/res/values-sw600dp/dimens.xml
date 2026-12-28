@@ -13,6 +13,7 @@
 
     <!-- Schedule (the rows of the grid need the same height, so each one has a place for two lines) -->
     <integer name="schedule_direction_min_lines">2</integer>
+    <integer name="schedule_direction_max_lines">2</integer>
 
     <!-- Home Screen -->
     <dimen name="home_screen_layout_width">360dp</dimen>

@@ -41,7 +41,7 @@
         android:layout_below="@+id/schedule_item_vehicle_caption"
         android:layout_toRightOf="@+id/schedule_item_image_layout"
         android:ellipsize="end"
-        android:maxLines="2"
+        android:maxLines="@integer/schedule_direction_max_lines"
         android:minLines="@integer/schedule_direction_min_lines"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="?android:attr/textColorSecondary"
