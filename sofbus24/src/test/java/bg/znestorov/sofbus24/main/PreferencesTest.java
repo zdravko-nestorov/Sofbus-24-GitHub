@@ -1,0 +1,94 @@
+package bg.znestorov.sofbus24.main;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.os.Looper;
+import android.preference.ListPreference;
+import android.preference.PreferenceFragment;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowDialog;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
+import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.LanguageChange;
+
+/**
+ * Tests with the question for a restart after a change of the language
+ */
+@RunWith(RobolectricTestRunner.class)
+public class PreferencesTest {
+
+    private GlobalEntity application;
+    private ActivityController<Preferences> controller;
+
+    @Before
+    public void setUp() {
+        application = (GlobalEntity) RuntimeEnvironment.getApplication();
+        NavDrawerHomeScreenPreferences.setUserChoice(TestSupport.createActivity(), 0);
+        controller = Robolectric.buildActivity(Preferences.class).setup();
+    }
+
+    @Test
+    public void noRestart_theOldLanguageIsBack() {
+        changeLanguage("en");
+
+        answer(DialogInterface.BUTTON_NEGATIVE);
+
+        assertOldLanguage();
+    }
+
+    @Test
+    public void noRestartAfterARotation_theOldLanguageIsBack() {
+        changeLanguage("en");
+        controller.recreate();
+
+        answer(DialogInterface.BUTTON_NEGATIVE);
+
+        assertOldLanguage();
+    }
+
+    @Test
+    public void restart_theNewLanguageIsKept() {
+        changeLanguage("en");
+
+        answer(DialogInterface.BUTTON_POSITIVE);
+
+        assertEquals("en", LanguageChange.getUserLocale(controller.get()));
+        assertTrue(application.isHasToRestart());
+    }
+
+    private void changeLanguage(String language) {
+        PreferenceFragment settings = (PreferenceFragment)
+                controller.get().getFragmentManager().findFragmentById(android.R.id.content);
+        ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_APP_LANGUAGE)).setValue(language);
+        assertTrue(application.isHasToRestart());
+    }
+
+    private void answer(int button) {
+        controller.get().getOnBackPressedDispatcher().onBackPressed();
+        shadowOf(Looper.getMainLooper()).idle();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(button).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(controller.get().isFinishing());
+    }
+
+    private void assertOldLanguage() {
+        assertEquals("bg", LanguageChange.getUserLocale(controller.get()));
+        assertEquals("bg", controller.get().getResources().getConfiguration().locale.getLanguage());
+        assertFalse(application.isHasToRestart());
+    }
+}

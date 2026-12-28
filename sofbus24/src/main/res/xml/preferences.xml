@@ -50,13 +50,6 @@
             android:key="timeType"
             android:summary="@string/pref_category_stations_timeType_summary"
             android:title="@string/pref_category_stations_timeType_title" />
-        <ListPreference
-            android:defaultValue="timeSkgt"
-            android:entries="@array/timeSource"
-            android:entryValues="@array/timeSourceValues"
-            android:key="timeSource"
-            android:summary="@string/pref_category_stations_timeSource_summary"
-            android:title="@string/pref_category_stations_timeSource_title" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="vehicleExtras"

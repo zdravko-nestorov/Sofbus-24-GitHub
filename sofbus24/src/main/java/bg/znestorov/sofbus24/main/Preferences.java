@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.view.Menu;
 import android.view.MenuItem;
 
@@ -18,6 +19,7 @@ import bg.znestorov.sofbus24.preferences.PreferencesFragment;
 import bg.znestorov.sofbus24.preferences.ResetSettingsDialog;
 import bg.znestorov.sofbus24.preferences.ResetSettingsDialog.OnResetSettingsListener;
 import bg.znestorov.sofbus24.preferences.RestartApplicationDialog;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
@@ -25,9 +27,13 @@ import bg.znestorov.sofbus24.utils.ThemeChange;
 public class Preferences extends FragmentActivity implements
         OnResetSettingsListener {
 
+    private static final String BUNDLE_OPENED_LANGUAGE = "OPENED LANGUAGE";
+
     private final PreferencesFragment preferencesFragment = new PreferencesFragment();
     private Activity context;
     private GlobalEntity globalContext;
+    // The language of the screens that are already open
+    private String openedLanguage;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -41,6 +47,9 @@ public class Preferences extends FragmentActivity implements
         // Get the application and current activity context
         context = Preferences.this;
         globalContext = (GlobalEntity) getApplicationContext();
+        openedLanguage = savedInstanceState == null
+                ? LanguageChange.getUserLocale(context)
+                : savedInstanceState.getString(BUNDLE_OPENED_LANGUAGE);
 
         // Set up the action bar
         ActionBar actionBar = getActionBar();
@@ -70,6 +79,12 @@ public class Preferences extends FragmentActivity implements
                 }
             }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(BUNDLE_OPENED_LANGUAGE, openedLanguage);
     }
 
     @Override
@@ -120,6 +135,17 @@ public class Preferences extends FragmentActivity implements
         DialogFragment dialogFragment = RestartApplicationDialog
                 .newInstance(isResetted);
         dialogFragment.show(getSupportFragmentManager(), "dialog");
+    }
+
+    /**
+     * Put back the language of the open screens. Used when the user does not
+     * want to restart the application
+     */
+    public void restoreLanguage() {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, openedLanguage)
+                .apply();
+        LanguageChange.selectLocale(context);
     }
 
     /**

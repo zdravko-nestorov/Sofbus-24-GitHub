@@ -19,10 +19,6 @@
         <item name="timeArrival">Time of arrival</item>
         <item name="timeBoth">Both times</item>
     </string-array>
-    <string-array name="timeSource">
-        <item name="timeSkgt">SKGT site time</item>
-        <item name="timeSystem">System time</item>
-    </string-array>
 
     <!-- Local schedule -->
     <string-array name="numberOfDays">

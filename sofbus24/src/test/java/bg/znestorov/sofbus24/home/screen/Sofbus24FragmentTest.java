@@ -9,6 +9,7 @@ import android.location.LocationManager;
 import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -93,6 +94,17 @@ public class Sofbus24FragmentTest {
 
         assertEquals(activity.getString(R.string.edit_tabs_schedule), activity.getActionBar().getSubtitle().toString());
         assertEquals(Arrays.asList("Разписание", "Търсене", "Любими"), getTabNames(activity));
+    }
+
+    @Test
+    public void blindView_theTabsHaveTitles() {
+        savePreference(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeIcon");
+        PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication())
+                .edit().putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true).commit();
+
+        ViewGroup tabs = (ViewGroup) ((ViewGroup) openHomeScreen().get().findViewById(R.id.sofbus24_tabs)).getChildAt(0);
+
+        assertEquals("Любими", ((TextView) tabs.getChildAt(0)).getText().toString());
     }
 
     private static void savePreference(String key, String value) {
