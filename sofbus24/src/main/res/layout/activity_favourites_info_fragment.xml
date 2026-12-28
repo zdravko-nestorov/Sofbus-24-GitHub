@@ -5,4 +5,4 @@
     android:layout_height="match_parent"
     android:divider="@drawable/list_divider"
     android:dividerHeight="1dp"
-    android:fastScrollEnabled="true" />
+    android:fastScrollEnabled="@bool/fast_scroll" />

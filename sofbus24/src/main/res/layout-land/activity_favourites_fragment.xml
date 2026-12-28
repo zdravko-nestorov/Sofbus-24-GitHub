@@ -26,7 +26,7 @@
         android:layout_centerHorizontal="true"
         android:divider="@drawable/list_divider"
         android:dividerHeight="1sp"
-        android:fastScrollEnabled="true"
+        android:fastScrollEnabled="@bool/fast_scroll"
         android:focusable="true" />
 
     <RelativeLayout

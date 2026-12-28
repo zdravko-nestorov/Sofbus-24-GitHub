@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- On Android 7 a long list with a fast scroller takes no tap before the user scrolls it -->
+    <bool name="fast_scroll">false</bool>
+
+</resources>
