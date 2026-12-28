@@ -690,7 +690,7 @@ public class StationsDataSource {
             return stations;
 
         } catch (Exception e) {
-            return null;
+            return stations;
         }
     }
 

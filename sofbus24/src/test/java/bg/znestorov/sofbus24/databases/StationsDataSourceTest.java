@@ -13,7 +13,6 @@ import com.google.android.gms.maps.model.LatLng;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -146,7 +145,6 @@ public class StationsDataSourceTest {
     /**
      * The apostrophe breaks the SQL query, so the database returns an error
      */
-    @Ignore("known defect: the closest stops are null after an error in the database")
     @Test
     public void closest_databaseError() {
         List<StationEntity> found = stations.getClosestStationsByPage(ORLOV_MOST, 1, "д'артанян");
