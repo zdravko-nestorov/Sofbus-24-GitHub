@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.backup;
 
 import android.annotation.SuppressLint;
 import android.app.ProgressDialog;
+import android.net.Uri;
 import android.os.AsyncTask;
 
 import androidx.fragment.app.FragmentActivity;
@@ -19,10 +20,10 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
     private final FragmentActivity context;
-    private final String sourceLocation;
+    private final Uri sourceLocation;
     private final ProgressDialog progressDialog;
 
-    public ExportDataAsync(FragmentActivity context, String sourceLocation) {
+    public ExportDataAsync(FragmentActivity context, Uri sourceLocation) {
 
         this.context = context;
         this.sourceLocation = sourceLocation;
@@ -49,7 +50,7 @@ public class ExportDataAsync extends AsyncTask<Void, Void, Boolean> {
         if (isExportSuccessful) {
 
             // Show a toast
-            ActivityUtils.showMiddleToast(context, String.format(context.getString(R.string.backup_export_success), sourceLocation));
+            ActivityUtils.showMiddleToast(context, String.format(context.getString(R.string.backup_export_success), ChooseBackupDialog.getFileName(context, sourceLocation)));
         } else {
             // Show a toast
             ActivityUtils.showMiddleToast(context, context.getString(R.string.backup_export_failed));

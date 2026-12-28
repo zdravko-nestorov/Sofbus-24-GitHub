@@ -13,12 +13,10 @@ import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.os.StatFs;
 import android.preference.PreferenceManager;
 import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
 
-import androidx.annotation.RequiresApi;
 import androidx.fragment.app.FragmentActivity;
 
 import com.google.gson.JsonElement;
@@ -1382,123 +1380,6 @@ public class Utils {
     }
 
     /**
-     * Check if a given filename is valid according to the OS rules
-     *
-     * @param filename the filename to check
-     * @return if the filename is valid or not
-     */
-    public static boolean isFilenameValid(String filename) {
-        if (isEmpty(filename) || filename.equals(Constants.GLOBAL_PARAM_BACKUP_EXTENSION)) {
-            return false;
-        }
-
-        File file = new File(filename);
-        try {
-            file.getCanonicalPath();
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
-    }
-
-    /**
-     * Check if a given file path has read/write permission
-     *
-     * @param filePath the file path to check
-     * @return if the file path has read/write permission
-     */
-    public static boolean hasWritePermissions(String filePath) {
-        if (isEmpty(filePath)) {
-            return false;
-        }
-
-        File file = new File(filePath);
-        return file.canWrite();
-    }
-
-    /**
-     * Check if a given file already exists
-     *
-     * @param filePath the file to check
-     * @return if the file already exists
-     */
-    public static boolean isFileExists(String filePath) {
-        if (isEmpty(filePath)) {
-            return false;
-        }
-
-        File file = new File(filePath);
-        return file.exists();
-    }
-
-    /**
-     * Check if there is enough space to save the file
-     *
-     * @param filePath the file path to check
-     * @return if there is enough space to save the file
-     */
-    public static float getAvailableSpaceInBytes(String filePath) {
-        if (isEmpty(filePath)) {
-            return 0.f;
-        }
-
-        StatFs stat = new StatFs(filePath);
-        return getAvailableSpaceInBytes(stat);
-    }
-
-    @RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
-    private static long getAvailableSpaceInBytes(StatFs stat) {
-        return stat.getBlockSizeLong() * stat.getAvailableBlocksLong();
-    }
-
-    /**
-     * Returns the name of the file or directory represented by this file
-     *
-     * @param filepath the selected filepath
-     * @return the filename of the given filepath
-     */
-    public static String getFilenameFromPath(String filepath) {
-        return new File(filepath).getName();
-    }
-
-    /**
-     * Returns the filepath only or the parent directory
-     * (Example: C:\\abcfolder\\textfile.txt“ --> “C:\\abcfolder\\“)
-     *
-     * @param filepath the selected filepath
-     * @return the filepath only
-     */
-    public static String getParentPathFromPath(String filepath) {
-        if (isEmpty(filepath)) {
-            return "";
-        }
-
-        String absolutePath = new File(filepath).getAbsolutePath();
-        String parentPath = absolutePath.substring(0, absolutePath.lastIndexOf(File.separator)) + File.separator;
-
-        return parentPath;
-    }
-
-    /**
-     * Returns the file name without its <a href="http://en.wikipedia.org/wiki/Filename_extension">file extension</a> or path.
-     * This is similar to the {@code basename} unix command. The result does not include the '{@code .}'.
-     *
-     * @param filepath The name of the file to trim the extension from. This can be either a fully
-     *                 qualified file name (including a path) or just a file name.
-     * @return The file name without its path or extension.
-     */
-    public static String getFilenameWithoutExtension(String filepath) {
-        if (isEmpty(filepath)) {
-            return "";
-        }
-
-        String fileName = getFilenameFromPath(filepath);
-        int dotIndex = fileName.lastIndexOf('.');
-
-        return (dotIndex == -1) ? fileName : fileName.substring(0, dotIndex);
-    }
-
-    /**
      * Deletes the given folder and all its files/subfolders recursively
      *
      * @param fileOrDirectory the file or folder path to delete recursively
@@ -1627,75 +1508,6 @@ public class Utils {
                 copyAndReplaceFile(sourceLocation, targetLocation, copyAttempts + 1);
             }
         }
-    }
-
-    /**
-     * Returns the contents of the file in a byte array
-     *
-     * @param fileLocation the source file location
-     * @return the content of the file in a byte array
-     * @throws IOException
-     */
-    public static byte[] getBytesFromFile(String fileLocation) throws IOException {
-        return getBytesFromFile(new File(fileLocation));
-    }
-
-    /**
-     * Returns the contents of the file in a byte array
-     *
-     * @param file the source file
-     * @return the content of the file in a byte array
-     * @throws IOException
-     */
-    private static byte[] getBytesFromFile(File file) throws IOException {
-
-        // Get the size of the file
-        long length = file.length();
-
-        // You cannot create an array using a long type. It needs to be an int type.
-        // Before converting to an int type, check to ensure that file is not larger than Integer.MAX_VALUE.
-        if (length > Integer.MAX_VALUE) {
-            // File is too large
-            throw new IOException("File is too large!");
-        }
-
-        // Create the byte array to hold the data
-        byte[] bytes = new byte[(int) length];
-
-        // Read in the bytes
-        int offset = 0;
-        int numRead = 0;
-
-        InputStream is = new FileInputStream(file);
-        try {
-            while (offset < bytes.length
-                    && (numRead = is.read(bytes, offset, bytes.length - offset)) >= 0) {
-                offset += numRead;
-            }
-        } finally {
-            is.close();
-        }
-
-        // Ensure all the bytes have been read in
-        if (offset < bytes.length) {
-            throw new IOException("Could not completely read file " + file.getName());
-        }
-
-        return bytes;
-    }
-
-    /**
-     * Creating a binary file that will overwrite the file (if exists)
-     *
-     * @param fileLocation the source file location
-     * @param data         the content of the file
-     * @throws IOException
-     */
-    public static void writeBytesToFile(String fileLocation, byte[] data) throws Exception {
-
-        FileOutputStream fileOutputStream = new FileOutputStream(fileLocation);
-        fileOutputStream.write(data);
-        fileOutputStream.close();
     }
 
     /**

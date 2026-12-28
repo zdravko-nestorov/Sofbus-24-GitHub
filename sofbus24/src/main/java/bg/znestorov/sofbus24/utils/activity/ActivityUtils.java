@@ -570,46 +570,6 @@ public class ActivityUtils {
     }
 
     /**
-     * Create an input filter to limit characters in an EditText (when used for a filename)
-     *
-     * @return an input filter
-     */
-    public static InputFilter createFileInputFilter() {
-        InputFilter inputFilter = new InputFilter() {
-            @Override
-            public CharSequence filter(CharSequence source, int start, int end,
-                                       Spanned dest, int dstart, int dend) {
-
-                // InputFilters are a little complicated in Android versions
-                // that display dictionary suggestions. You sometimes get a
-                // SpannableStringBuilder, sometimes a plain String in the
-                // source parameter
-                if (source instanceof SpannableStringBuilder) {
-                    SpannableStringBuilder sourceAsSpannableBuilder = (SpannableStringBuilder) source;
-                    for (int i = end - 1; i >= start; i--) {
-                        char currentChar = source.charAt(i);
-                        if (!isFileCharAllowed(currentChar)) {
-                            sourceAsSpannableBuilder.delete(i, i + 1);
-                        }
-                    }
-                    return source;
-                } else {
-                    StringBuilder filteredStringBuilder = new StringBuilder();
-                    for (int i = start; i < end; i++) {
-                        char currentChar = source.charAt(i);
-                        if (isFileCharAllowed(currentChar)) {
-                            filteredStringBuilder.append(currentChar);
-                        }
-                    }
-                    return filteredStringBuilder.toString();
-                }
-            }
-        };
-
-        return inputFilter;
-    }
-
-    /**
      * Check if a character is allowed (if it is a valid input)
      *
      * @param currentChar the entered char
@@ -621,23 +581,6 @@ public class ActivityUtils {
         if (Character.isLetterOrDigit(currentChar)
                 || Character.isSpaceChar(currentChar) || currentChar == '-'
                 || currentChar == '.') {
-            isCharAllowed = true;
-        }
-
-        return isCharAllowed;
-    }
-
-    /**
-     * Check if a character is allowed in a filename (if it is a valid input)
-     *
-     * @param currentChar the entered char
-     * @return if it is allowed or not to be used in a filename
-     */
-    private static boolean isFileCharAllowed(char currentChar) {
-        boolean isCharAllowed = false;
-
-        String reservedChars = "?:\"*|/\\<>";
-        if (reservedChars.indexOf(currentChar) == -1) {
             isCharAllowed = true;
         }
 

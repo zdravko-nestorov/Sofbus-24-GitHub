@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.backup;
 
 import android.annotation.SuppressLint;
 import android.app.ProgressDialog;
+import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Handler;
 
@@ -20,10 +21,10 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 public class ImportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
     private final FragmentActivity context;
-    private final String sourceLocation;
+    private final Uri sourceLocation;
     private final ProgressDialog progressDialog;
 
-    public ImportDataAsync(FragmentActivity context, String sourceLocation) {
+    public ImportDataAsync(FragmentActivity context, Uri sourceLocation) {
 
         this.context = context;
         this.sourceLocation = sourceLocation;

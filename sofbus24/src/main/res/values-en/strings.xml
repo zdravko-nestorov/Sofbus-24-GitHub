@@ -461,12 +461,6 @@
     <!-- Google Cloud Messages -->
     <string name="gcm_dialog_message_rate">If you enjoy using this app, would you mind taking a moment to rate it (sorry if you already did it)? It won\'t take more than a minute. Thank you for your support!</string>
 
-    <!-- File Explorer -->
-    <string name="file_explorer_large_file" formatted="false"><![CDATA[Backup file size exceeds the allowable limit - %s MB.]]></string>
-    <string name="file_explorer_file">1 object</string>
-    <string name="file_explorer_files" formatted="false"><![CDATA[%s objects]]></string>
-    <string name="file_explorer_hint" formatted="false"><![CDATA[Backup filename]]></string>
-
     <!-- Backup -->
     <string name="backup_import_export_choice">Backup choice</string>
     <string name="backup_import_loading" formatted="false"><![CDATA[Restoring your settings and data…]]></string>
@@ -477,11 +471,6 @@
     <string name="backup_export_loading" formatted="false"><![CDATA[Saving your settings and data…]]></string>
     <string name="backup_export_success" formatted="false"><![CDATA[Your settings were successfully saved - <b>%s</b>. They can be restored at any time.]]></string>
     <string name="backup_export_failed">A problem occurred while saving your settings. Please try again.</string>
-    <string name="backup_export_backup_name">A file name can\'t be empty.</string>
-    <string name="backup_export_write_permission">You don\'t have permissions to save in this folder!</string>
-    <string name="backup_export_file_size">The file to save is bigger than the space available. Please free up some space and try again.</string>
-    <string name="backup_export_duplicate_title">Duplicate file</string>
-    <string name="backup_export_duplicate_msg" formatted="false"><![CDATA[The destination already has a file named <b><i>%s</i></b>. Do you want to replace the file with the new one?]]></string>
 
     <!-- Application or Database Update -->
     <string name="update_db_app_choice">Check for update</string>

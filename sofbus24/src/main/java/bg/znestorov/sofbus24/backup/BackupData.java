@@ -1,7 +1,10 @@
 package bg.znestorov.sofbus24.backup;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.util.Base64;
+import android.util.Base64InputStream;
+import android.util.Base64OutputStream;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
@@ -13,8 +16,11 @@ import net.lingala.zip4j.model.enums.CompressionMethod;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 
 import bg.znestorov.sofbus24.utils.Utils;
@@ -33,38 +39,44 @@ class BackupData {
      * -> "/data/data/bg.znestorov.sofbus24.main/databases/sofbus24.db"
      * -> "/data/data/bg.znestorov.sofbus24.main/databases/sofbus24.db-journal"
      * -> "/data/data/bg.znestorov.sofbus24.main/shared_prefs/application_gcm.xml"
-     * -> "/data/data/bg.znestorov.sofbus24.main/files/gaClientId"
      */
     private static final String SOFBUS_24_DB_FOLDER_NAME = "databases";
     private static final String SOFBUS_24_DB_FILE = "sofbus24.db";
     private static final String SOFBUS_24_DB_JOURNAL_FILE = "sofbus24.db-journal";
+    private static final String SOFBUS_24_PREF_FOLDER_NAME = "shared_prefs";
     private static final String SOFBUS_24_PREF_GCM_FILE = "application_gcm.xml";
-    private static final String SOFBUS_24_FILES_GA_CLIENT_FILE = "gaClientId";
     private static final char[] SOFBUS_24_BACKUP_PASSWORD = "U09GQlVTXzI0X0JBQ0tVUF9QQVNTV09SRF9aRFJBVktPX05FU1RPUk9W".toCharArray();
+    private final Activity context;
     private final String sofbus24Path;
-    private final String sofbus24PackageFolderName;
+    private final String zipFilePath;
 
     public BackupData(Activity context) {
+        this.context = context;
         this.sofbus24Path = context.getFilesDir().getParent() + File.separator;
-        this.sofbus24PackageFolderName = context.getPackageName();
+        this.zipFilePath = context.getCacheDir() + File.separator + "backup.zip";
     }
 
     /**
      * Export the Sofbus 24 data to a zip file, encrypted with a password. The data contains all user data
      * (favourites, settings and etc) except the stations database
      *
-     * @param targetLocation this is the location, where the encrypted zip file will be stored.
-     *                       The param should contain the path, the name of the zip file and its extension
+     * @param targetLocation this is the location, where the encrypted zip file will be stored
      * @return if the export of the data is successful or not
      */
-    public boolean exportSofbus24Data(String targetLocation) {
+    public boolean exportSofbus24Data(Uri targetLocation) {
 
         boolean exportResult = true;
         try {
-            new File(targetLocation).delete();
-            createPasswordProtectedZipFile(sofbus24Path, targetLocation);
+            new File(zipFilePath).delete();
+            createPasswordProtectedZipFile(sofbus24Path, zipFilePath);
+
+            // Create the Backup file as a Base64-encoded ZipFile
+            copyStream(new FileInputStream(zipFilePath), new Base64OutputStream(
+                    context.getContentResolver().openOutputStream(targetLocation, "wt"), Base64.DEFAULT));
         } catch (Exception e) {
             exportResult = false;
+        } finally {
+            new File(zipFilePath).delete();
         }
 
         return exportResult;
@@ -74,15 +86,14 @@ class BackupData {
      * Import the Sofbus 24 data from a zip file, encrypted with a password. The data contains all user data
      * (favourites, settings and etc) except the stations database
      *
-     * @param sourceLocation this is the location, where the encrypted zip file is stored.
-     *                       The param should contain the path, the name of the zip file and its extension
+     * @param sourceLocation this is the location, where the encrypted zip file is stored
      * @return if the import of the data is successful or not
      */
-    public boolean importSofbus24Data(String sourceLocation) {
+    public boolean importSofbus24Data(Uri sourceLocation) {
 
         boolean importResult = true;
         try {
-            copyPasswordProtectedZipFileContent(sourceLocation, sofbus24Path);
+            copyPasswordProtectedZipFileContent(sourceLocation);
         } catch (Exception e) {
             importResult = false;
         }
@@ -110,18 +121,10 @@ class BackupData {
         // Create the ZIP file
         ZipFile zipFile = new ZipFile(targetLocation);
         zipFile.setPassword(SOFBUS_24_BACKUP_PASSWORD);
-        List<File> sourceLocationChildrenFiles = getChildrenFolders(sourceLocation);
 
-        // This case should never been reached, because the source folder is created
-        // when the application is installed (/data/data/bg.znestorov.sofbus24.main/)
-        if (sourceLocationChildrenFiles.isEmpty()) {
-            throw new Exception("The Sofbus 24 data folder doesn't exist. It seems that this is a major installation bug.");
-        }
-
-        // Add all not-empty folders located in the application data folder into the ZipFile
-        for (File child : sourceLocationChildrenFiles) {
-            zipFile.addFolder(child, zipParameters);
-        }
+        // Add only the folders with the user data (the others are caches or belong to this device)
+        zipFile.addFolder(new File(sourceLocation, SOFBUS_24_DB_FOLDER_NAME), zipParameters);
+        zipFile.addFolder(new File(sourceLocation, SOFBUS_24_PREF_FOLDER_NAME), zipParameters);
 
         // Remove the stations database from the ZIP file
         removeZipEntryFile(zipFile, SOFBUS_24_DB_FILE);
@@ -129,50 +132,6 @@ class BackupData {
 
         // Remove the GCM file, which contains the GCM ID and some other specific user information
         removeZipEntryFile(zipFile, SOFBUS_24_PREF_GCM_FILE);
-        removeZipEntryFile(zipFile, SOFBUS_24_FILES_GA_CLIENT_FILE);
-
-        // Create the Backup file as a Base64-encoded ZipFile
-        createBase64File(targetLocation);
-    }
-
-    /**
-     * Get the children files located in the fileLocation. All files that don't exist
-     * (system files) or can't be read are excluded
-     *
-     * @param fileLocation the source file/directory location (will be zipped)
-     * @return a list with all children files that can be copied
-     */
-    private List<File> getChildrenFolders(String fileLocation) {
-
-        List<File> sofbus24DataFolders = new ArrayList<File>();
-
-        // Check if the source location is not empty
-        if (Utils.isEmpty(fileLocation)) {
-            return sofbus24DataFolders;
-        }
-
-        // Check if the file from this source location exists
-        File sourceFile = new File(fileLocation);
-        if (!sourceFile.exists()) {
-            return sofbus24DataFolders;
-        }
-
-        // Check if the source location contains any files or folders inside
-        File[] sourceFileChildrenArray = sourceFile.listFiles();
-        if (sourceFileChildrenArray == null || sourceFileChildrenArray.length == 0) {
-            return sofbus24DataFolders;
-        }
-
-        // Iterate over all children of the source location and get only the existing ones, which are not empty.
-        // It is possible that the array contains files that do not exists - they are system files.
-        // For example: "/data/data/bg.znestorov.sofbus24.main/lib"
-        for (File child : sourceFileChildrenArray) {
-            if (child.exists() && child.canRead() && child.isDirectory() && child.listFiles() != null && child.listFiles().length > 0) {
-                sofbus24DataFolders.add(child);
-            }
-        }
-
-        return sofbus24DataFolders;
     }
 
     /**
@@ -206,44 +165,23 @@ class BackupData {
     }
 
     /**
-     * Creates a Base64-encoded file using the data from the ZipFile
-     *
-     * @param zipSourceLocation the source file/directory location (the location of the zip file)
-     * @throws IOException
-     */
-    private void createBase64File(String zipSourceLocation) throws Exception {
-
-        try {
-            // Base64-encode the ZipFile and return a newly allocated byte[] with the result
-            byte[] zipFileInBase64 = Base64.encode(Utils.getBytesFromFile(zipSourceLocation), Base64.DEFAULT);
-
-            // Overwrite the ZipFile with the Base64 encoded data
-            Utils.writeBytesToFile(zipSourceLocation, zipFileInBase64);
-        } catch (IOException e) {
-            // Delete the ZipFile (in this case a strange error occurred while converting the file to Base64)
-            Utils.deleteFileOrDirectory(zipSourceLocation);
-        }
-    }
-
-    /**
-     * Extract the password protected file to the same directory, copies the current DB files, delete the current user configuration and
+     * Extract the password protected file to the cache directory, copies the current DB files, delete the current user configuration and
      * replace it with the one from the file
      *
-     * @param backupSourceLocation the source file/directory location (the location of the backup file)
-     * @param targetLocation       the target location (location to unzip the file)
+     * @param backupSourceLocation the location of the backup file
      * @throws ZipException
      * @throws IOException
      */
-    private void copyPasswordProtectedZipFileContent(String backupSourceLocation, String targetLocation) throws Exception {
+    private void copyPasswordProtectedZipFileContent(Uri backupSourceLocation) throws Exception {
 
-        // Get the location path of the ZipFile and the name of the folder after extracting the ZipFile
-        String zipSourceLocation = backupSourceLocation + "_TEMP";
-        String zipExtractLocation = Utils.getParentPathFromPath(backupSourceLocation) + sofbus24PackageFolderName + File.separator;
+        // Get the name of the folder after extracting the ZipFile
+        String zipExtractLocation = context.getCacheDir() + File.separator + "backup" + File.separator;
 
         try {
-            // Unzip the ZipFile with the backup to the same folder
-            createZipFileFromBase64(backupSourceLocation, zipSourceLocation);
-            unzipPasswordProtectedZipFile(zipSourceLocation, zipExtractLocation);
+            // Decode the ZipFile with the backup and unzip it
+            copyStream(new Base64InputStream(context.getContentResolver().openInputStream(backupSourceLocation), Base64.DEFAULT),
+                    new FileOutputStream(zipFilePath));
+            unzipPasswordProtectedZipFile(zipFilePath, zipExtractLocation);
 
             // Get the newly created directory (after extracting the ZipFile) and copy the current DB files into it
             copyCurrentDb(zipExtractLocation, SOFBUS_24_DB_FILE);
@@ -253,25 +191,10 @@ class BackupData {
             Utils.copyAndReplaceFileOrDirectory(zipExtractLocation, sofbus24Path);
 
         } finally {
-            // Delete the newly created ZipFile (located in the same directory as the Backup)
-            Utils.deleteFileOrDirectory(zipSourceLocation);
-
-            // Delete the newly created directory (located in the same directory as the Backup)
+            // Delete the newly created ZipFile and directory
+            Utils.deleteFileOrDirectory(zipFilePath);
             Utils.deleteFileOrDirectory(zipExtractLocation);
         }
-    }
-
-    /**
-     * Creates a ZipFile from the Backup Base64-encoded file
-     *
-     * @param backupSourceLocation the source file/directory location (the location of the backup file)
-     * @throws IOException
-     */
-    private void createZipFileFromBase64(String backupSourceLocation, String zipSourceLocation) throws Exception {
-
-        byte[] zipFileInBase64 = Utils.getBytesFromFile(backupSourceLocation);
-        byte[] zipFileBytes = Base64.decode(zipFileInBase64, Base64.DEFAULT);
-        Utils.writeBytesToFile(zipSourceLocation, zipFileBytes);
     }
 
     /**
@@ -307,5 +230,18 @@ class BackupData {
         String sofbus24TargetDbFilePath = sourceLocation + SOFBUS_24_DB_FOLDER_NAME + File.separator + dbFilename;
 
         Utils.copyAndReplaceFileOrDirectory(sofbus24SourceDbFilePath, sofbus24TargetDbFilePath);
+    }
+
+    /**
+     * Copy all bytes from the input to the output stream and close them
+     */
+    private void copyStream(InputStream input, OutputStream output) throws IOException {
+        try (InputStream in = input; OutputStream out = output) {
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = in.read(buffer)) > 0) {
+                out.write(buffer, 0, length);
+            }
+        }
     }
 }
