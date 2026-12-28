@@ -198,7 +198,10 @@ public class NavDrawerArrayAdapter extends ArrayAdapter<String> {
             viewHolder.navDrawerCheckedImg.setVisibility(View.VISIBLE);
             viewHolder.navDrawerCheckedImg
                     .setImageResource(R.drawable.ic_slide_menu_checked);
+            viewHolder.navDrawerCheckedImg.setContentDescription(
+                    context.getString(R.string.navigation_drawer_home_chosen));
         } else {
+            viewHolder.navDrawerCheckedImg.setContentDescription(null);
             switch (position) {
                 case 0:
                     viewHolder.navDrawerCheckedImg.setVisibility(View.VISIBLE);

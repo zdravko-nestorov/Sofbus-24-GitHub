@@ -16,7 +16,7 @@
             android:layout_height="@dimen/vb_time_image_street_view_height"
             android:layout_alignTop="@+id/vb_time_bar"
             android:layout_alignBottom="@+id/vb_time_bar"
-            android:contentDescription="@string/app_empty_content"
+            android:importantForAccessibility="no"
             android:cropToPadding="true"
             android:scaleType="centerCrop" />
 

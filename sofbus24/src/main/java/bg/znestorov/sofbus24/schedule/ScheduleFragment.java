@@ -186,6 +186,9 @@ public class ScheduleFragment extends Fragment {
 
         textView.setBackgroundResource(backgroundResource);
         textView.setTextColor(getResources().getColor(R.color.white));
+
+        // TalkBack says that this tab is the chosen one
+        textView.setSelected(true);
     }
 
     /**
@@ -210,6 +213,7 @@ public class ScheduleFragment extends Fragment {
 
         textView.setBackgroundResource(backgroundResource);
         textView.setTextColor(getResources().getColor(R.color.inner_tab_grey));
+        textView.setSelected(false);
     }
 
     /**
