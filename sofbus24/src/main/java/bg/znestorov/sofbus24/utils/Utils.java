@@ -1541,8 +1541,9 @@ public class Utils {
     }
 
     public static HttpURLConnection openUrlPostConnection(String url, String requestBody) throws Exception {
-        String xsrfTokenCookie = SkgtCookiesCacheUtils.getXsrfToken();
-        String sofiaTrafficSessionCookie = SkgtCookiesCacheUtils.getSofiaTrafficSession();
+        String[] cookies = SkgtCookiesCacheUtils.getCookies();
+        String xsrfTokenCookie = cookies[0];
+        String sofiaTrafficSessionCookie = cookies[1];
 
         HttpURLConnection connection = openConnection(url);
         connection.setRequestMethod("POST");

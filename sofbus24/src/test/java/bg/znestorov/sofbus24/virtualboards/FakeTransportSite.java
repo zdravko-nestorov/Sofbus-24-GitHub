@@ -22,17 +22,17 @@ import java.util.Map;
 /**
  * Answers the requests to the transport site, so the tests do not need a network
  */
-final class FakeTransportSite extends HttpURLConnection {
+public final class FakeTransportSite extends HttpURLConnection {
 
     /**
      * The requests that were sent: "cookies" or "arrivals"
      */
-    static final List<String> REQUESTS = new ArrayList<>();
+    public static final List<String> REQUESTS = Collections.synchronizedList(new ArrayList<>());
 
     /**
      * The body of the last request
      */
-    static ByteArrayOutputStream lastBody;
+    public static ByteArrayOutputStream lastBody;
 
     /**
      * The answers with arrivals: a code and a body, or an error of the network. The last one is
@@ -40,7 +40,18 @@ final class FakeTransportSite extends HttpURLConnection {
      */
     private static final Deque<Object[]> ANSWERS = new ArrayDeque<>();
 
+    /**
+     * Every "#" in them is replaced with the number of the request for cookies
+     */
     private static List<String> cookies;
+
+    /**
+     * It is called before each answer, so a test can do something while a request is running
+     */
+    private static volatile Runnable beforeAnswer;
+
+    private static boolean isInstalled;
+    private static int cookiesRequests;
 
     private final boolean isForCookies;
     private Object[] answer;
@@ -51,9 +62,13 @@ final class FakeTransportSite extends HttpURLConnection {
     }
 
     /**
-     * It can be called only once
+     * Java allows it only once, so the next calls do nothing
      */
-    static void install() {
+    public static synchronized void install() {
+        if (isInstalled) {
+            return;
+        }
+        isInstalled = true;
         URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null : new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) throws IOException {
@@ -65,22 +80,28 @@ final class FakeTransportSite extends HttpURLConnection {
         });
     }
 
-    static void reset() {
+    public static void reset() {
+        beforeAnswer = null;
+        cookiesRequests = 0;
         REQUESTS.clear();
         ANSWERS.clear();
         cookies("XSRF-TOKEN=token%3D; path=/", "sofia_traffic_session=session%3D; path=/");
     }
 
-    static void answer(int code, String body) {
+    public static void answer(int code, String body) {
         ANSWERS.add(new Object[]{code, body});
     }
 
-    static void answer(IOException error) {
+    public static void answer(IOException error) {
         ANSWERS.add(new Object[]{error});
     }
 
-    static void cookies(String... cookies) {
+    public static void cookies(String... cookies) {
         FakeTransportSite.cookies = Arrays.asList(cookies);
+    }
+
+    public static void beforeAnswer(Runnable action) {
+        beforeAnswer = action;
     }
 
     /**
@@ -89,6 +110,10 @@ final class FakeTransportSite extends HttpURLConnection {
     private Object[] send() throws IOException {
         if (answer == null) {
             REQUESTS.add(isForCookies ? "cookies" : "arrivals");
+            cookiesRequests += isForCookies ? 1 : 0;
+            if (beforeAnswer != null) {
+                beforeAnswer.run();
+            }
             answer = isForCookies ? new Object[]{200, ""} : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
         }
         if (answer[0] instanceof IOException) {
@@ -120,7 +145,11 @@ final class FakeTransportSite extends HttpURLConnection {
         } catch (IOException e) {
             return Collections.emptyMap();
         }
-        return Collections.singletonMap("Set-Cookie", cookies);
+        List<String> numbered = new ArrayList<>();
+        for (String cookie : cookies) {
+            numbered.add(cookie.replace("#", String.valueOf(cookiesRequests)));
+        }
+        return Collections.singletonMap("Set-Cookie", numbered);
     }
 
     @Override

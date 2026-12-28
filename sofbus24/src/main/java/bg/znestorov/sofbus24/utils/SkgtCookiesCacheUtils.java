@@ -14,53 +14,47 @@ import java.util.List;
 public class SkgtCookiesCacheUtils {
 
     private static Date expiresAt;
-    private static String xsrfToken;
-    private static String sofiaTrafficSession;
-
-    public static synchronized String getXsrfToken() throws IOException {
-        if (isCookieValid(xsrfToken)) {
-            return xsrfToken;
-        }
-        resetCookiesCache();
-        return xsrfToken;
-    }
-
-    public static synchronized String getSofiaTrafficSession() throws IOException {
-        if (isCookieValid(sofiaTrafficSession)) {
-            return sofiaTrafficSession;
-        }
-        resetCookiesCache();
-        return sofiaTrafficSession;
-    }
+    private static String[] cookies;
 
     /**
-     * Forget the cookies, so the next request takes new ones
+     * Get the cookies for a request. Both are always from the same answer of the site, because the
+     * widget may clear them at any time. Nobody waits for the network, so two requests at the same
+     * time may take their own cookies.
+     *
+     * @return the XSRF token and the session
      */
-    public static synchronized void clearCookiesCache() {
-        expiresAt = null;
-        xsrfToken = null;
-        sofiaTrafficSession = null;
-    }
+    public static String[] getCookies() throws IOException {
+        synchronized (SkgtCookiesCacheUtils.class) {
+            if (cookies != null && new Date().before(expiresAt)) {
+                return cookies;
+            }
+        }
 
-    private static boolean isCookieValid(String cookie) {
-        return cookie != null && expiresAt != null && new Date().before(expiresAt);
-    }
-
-    private static synchronized void resetCookiesCache() throws IOException {
-        clearCookiesCache();
-        fetchCookies();
-
-        if (xsrfToken == null || sofiaTrafficSession == null) {
+        String[] newCookies = fetchCookies();
+        if (newCookies[0] == null || newCookies[1] == null) {
             throw new IOException("The transport site did not send both cookies");
         }
 
         // Only good cookies can be used again
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.MINUTE, VB_COOKIES_EXPIRATION_API);
-        expiresAt = calendar.getTime();
+        synchronized (SkgtCookiesCacheUtils.class) {
+            cookies = newCookies;
+            expiresAt = calendar.getTime();
+        }
+
+        return newCookies;
     }
 
-    private static void fetchCookies(Object... params) throws IOException {
+    /**
+     * Forget the cookies, so the next request takes new ones
+     */
+    public static synchronized void clearCookiesCache() {
+        cookies = null;
+        expiresAt = null;
+    }
+
+    private static String[] fetchCookies(Object... params) throws IOException {
         // Create a new URL connection to download the cookies
         HttpURLConnection connection = Utils.openConnection(String.format(VB_URL_COOKIES_API, params));
 
@@ -69,18 +63,16 @@ public class SkgtCookiesCacheUtils {
             // The method for the headers hides the network errors, so ask for the code first
             connection.getResponseCode();
 
-            List<String> cookies = connection.getHeaderFields().get("Set-Cookie");
-            if (cookies != null) {
-                processCookies(cookies);
-            }
+            return processCookies(connection.getHeaderFields().get("Set-Cookie"));
         } finally {
             connection.disconnect();
         }
     }
 
-    private static void processCookies(List<String> cookies) {
+    private static String[] processCookies(List<String> cookies) {
+        String[] tokenAndSession = new String[2];
         if (cookies == null) {
-            return;
+            return tokenAndSession;
         }
 
         for (String cookie : cookies) {
@@ -105,15 +97,17 @@ public class SkgtCookiesCacheUtils {
 
             switch (cookieName) {
                 case VB_COOKIES_XSRF_TOKEN_API:
-                    xsrfToken = cookieValue;
+                    tokenAndSession[0] = cookieValue;
                     break;
                 case VB_COOKIES_SOFIA_TRAFFIC_SESSION_API:
-                    sofiaTrafficSession = cookieValue;
+                    tokenAndSession[1] = cookieValue;
                     break;
                 default:
                     // Handle unknown cookies if necessary
                     break;
             }
         }
+
+        return tokenAndSession;
     }
 }
