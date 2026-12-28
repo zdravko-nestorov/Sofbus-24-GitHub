@@ -16,7 +16,6 @@ import androidx.activity.result.ActivityResultCallback;
 import androidx.activity.result.ActivityResultCaller;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentActivity;
 
 import bg.znestorov.sofbus24.about.Configuration;
@@ -64,6 +63,7 @@ public class HomeScreenSelect extends FragmentActivity implements
     public static final int RESULT_CODE_ACTIVITY_RESTART = 3;
     private static final String BUNDLE_USER_CHOICE = "USER CHOICE";
     private static final String BUNDLE_IS_HOME_SCREEN_BOX_VIEW_VISIBLE = "IS HOME SCREEN BOX VIEW VISIBLE";
+    private static final String BUNDLE_IS_START_DATA_LOADING = "IS START DATA LOADING";
     private static final Integer MAX_STARTUP_COUNT = 2;
     private FragmentActivity context;
     private GlobalEntity globalContext;
@@ -71,6 +71,8 @@ public class HomeScreenSelect extends FragmentActivity implements
     private View homeScreenBoxView;
     private boolean isHomeScreenBoxViewVisible;
     private boolean shouldExecuteOnResume;
+    // Indicates if the start data is loading (a recreated screen has to load it again)
+    private boolean isStartDataLoading;
     private ActivityResultLauncher<String[]> permissionLauncher;
 
     /**
@@ -93,6 +95,11 @@ public class HomeScreenSelect extends FragmentActivity implements
                         case RESULT_CODE_ACTIVITY_FINISH:
                             finish();
                             break;
+                        default:
+                            // The home screen is closed or not opened by the system,
+                            // so open it again (in "onResume")
+                            shouldExecuteOnResume = true;
+                            break;
                     }
                 }
             });
@@ -112,6 +119,8 @@ public class HomeScreenSelect extends FragmentActivity implements
         isHomeScreenBoxViewVisible = savedInstanceState == null || savedInstanceState
                 .getBoolean(BUNDLE_IS_HOME_SCREEN_BOX_VIEW_VISIBLE);
         shouldExecuteOnResume = false;
+        isStartDataLoading = savedInstanceState != null && savedInstanceState
+                .getBoolean(BUNDLE_IS_START_DATA_LOADING);
 
         // Init the layout fields
         initLayoutFields(savedInstanceState, true);
@@ -138,7 +147,8 @@ public class HomeScreenSelect extends FragmentActivity implements
 
         if (!shouldExecuteOnResume) {
             shouldExecuteOnResume = true;
-        } else if (NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
+        } else if (!isStartDataLoading
+                && NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
             processAppStartUp(null, false);
         }
     }
@@ -152,6 +162,7 @@ public class HomeScreenSelect extends FragmentActivity implements
         outState.putInt(BUNDLE_USER_CHOICE, userChoice);
         outState.putBoolean(BUNDLE_IS_HOME_SCREEN_BOX_VIEW_VISIBLE,
                 isHomeScreenBoxViewVisible);
+        outState.putBoolean(BUNDLE_IS_START_DATA_LOADING, isStartDataLoading);
 
         super.onSaveInstanceState(outState);
     }
@@ -332,7 +343,7 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void processAppStartUp(Bundle savedInstanceState,
                                    boolean isFirstTimeStart) {
 
-        if (savedInstanceState == null || !isFirstTimeStart) {
+        if (savedInstanceState == null || !isFirstTimeStart || isStartDataLoading) {
 
             // Creates the configuration file
             Configuration.createConfiguration(context);
@@ -346,6 +357,7 @@ public class HomeScreenSelect extends FragmentActivity implements
      * Retrieve the information from the DB
      */
     private void createDatabase() {
+        isStartDataLoading = true;
 
         CreateDatabases createDatabases = new CreateDatabases(context, 1);
         createDatabases.execute();
@@ -363,6 +375,10 @@ public class HomeScreenSelect extends FragmentActivity implements
      * Actions after the AsyncTask is finished
      */
     private void startHomeScreen() {
+
+        // The home screen is opened now, so do not open it once more in "onResume"
+        isStartDataLoading = false;
+        shouldExecuteOnResume = false;
 
         int userHomeScreenChoice;
         if (NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
@@ -412,6 +428,29 @@ public class HomeScreenSelect extends FragmentActivity implements
     }
 
     /**
+     * Check if this screen is closed or already replaced with a new one, so its
+     * background tasks should not continue
+     *
+     * @return if the screen is closed
+     */
+    private boolean isClosed() {
+        return isFinishing() || isDestroyed();
+    }
+
+    /**
+     * Alert the user that the start data can't be loaded (the state may be
+     * already saved, if the user has left the application)
+     */
+    private void showDatabaseErrorDialog() {
+        isStartDataLoading = false;
+        hideHomeScreenBoxView();
+
+        getSupportFragmentManager().beginTransaction()
+                .add(Sofbus24DatabaseErrorDialog.newInstance(), "dialog")
+                .commitAllowingStateLoss();
+    }
+
+    /**
      * Class responsible for async creation of the databases
      *
      * @author Zdravko Nestorov
@@ -448,8 +487,12 @@ public class HomeScreenSelect extends FragmentActivity implements
         protected void onPostExecute(Boolean isSofbus24DatabaseValid) {
             super.onPostExecute(isSofbus24DatabaseValid);
 
+            if (isClosed()) {
+                return;
+            }
+
             if (isSofbus24DatabaseValid) {
-                new LoadStartingData(context).execute();
+                new LoadStartingData(context, 1).execute();
             } else {
 
                 // Reset the version of the DB to the original one. This way,
@@ -468,11 +511,7 @@ public class HomeScreenSelect extends FragmentActivity implements
                 // case when the user can't copy the database correctly into the
                 // memory)
                 if (startupCount > MAX_STARTUP_COUNT) {
-                    hideHomeScreenBoxView();
-
-                    DialogFragment dialogFragment = Sofbus24DatabaseErrorDialog
-                            .newInstance();
-                    dialogFragment.show(getSupportFragmentManager(), "dialog");
+                    showDatabaseErrorDialog();
                 } else {
                     new CreateDatabases(context, startupCount + 1).execute();
                 }
@@ -482,7 +521,16 @@ public class HomeScreenSelect extends FragmentActivity implements
         @Override
         protected void onCancelled() {
             super.onCancelled();
-            new CreateDatabases(context, startupCount + 1).execute();
+
+            if (isClosed()) {
+                return;
+            }
+
+            if (startupCount > MAX_STARTUP_COUNT) {
+                showDatabaseErrorDialog();
+            } else {
+                new CreateDatabases(context, startupCount + 1).execute();
+            }
         }
     }
 
@@ -496,9 +544,11 @@ public class HomeScreenSelect extends FragmentActivity implements
     public class LoadStartingData extends AsyncTask<Void, Void, Void> {
 
         private final FragmentActivity context;
+        private final int startupCount;
 
-        public LoadStartingData(FragmentActivity context) {
+        public LoadStartingData(FragmentActivity context, int startupCount) {
             this.context = context;
+            this.startupCount = startupCount;
         }
 
         @Override
@@ -552,11 +602,18 @@ public class HomeScreenSelect extends FragmentActivity implements
         @Override
         protected void onPostExecute(Void result) {
 
+            if (isClosed()) {
+                return;
+            }
+
             // Check if request permissions dialog will be shown (disable "onResume" actions)
             // The "onResume" actions will be triggered as the permissions dialog is shown on top
             // of the current activity. This will open multiple (two) startup screens
             if (!PermissionsUtils.checkPermissions(context, AppPermissions.HOME_SCREEN)) {
                 shouldExecuteOnResume = false;
+
+                // A recreated screen also receives the answer, so it should not load again
+                isStartDataLoading = false;
             }
 
             // Launch the already registered permission launcher
@@ -567,7 +624,16 @@ public class HomeScreenSelect extends FragmentActivity implements
         @Override
         protected void onCancelled() {
             super.onCancelled();
-            new LoadStartingData(context).execute();
+
+            if (isClosed()) {
+                return;
+            }
+
+            if (startupCount > MAX_STARTUP_COUNT) {
+                showDatabaseErrorDialog();
+            } else {
+                new LoadStartingData(context, startupCount + 1).execute();
+            }
         }
     }
 
