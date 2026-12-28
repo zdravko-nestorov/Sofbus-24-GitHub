@@ -282,10 +282,10 @@ public class VirtualBoardsFragment extends ListFragment implements
     }
 
     /**
-     * Set a message to the empty list according to the search text view:
+     * Set a message to the empty list:
      * <ul>
-     * <li>If contains <b>no</b> text - set the default search message</li>
-     * <li>If contains <b>some</b> text - set that there are no results</li>
+     * <li>If the last search has a message - set it</li>
+     * <li>If nothing is searched yet - set the default search message</li>
      * </ul>
      */
     private void setEmptyListView() {
@@ -298,14 +298,8 @@ public class VirtualBoardsFragment extends ListFragment implements
             if (emptyListMsg != null && !"".equals(emptyListMsg)) {
                 emptyTextView.setText(Html.fromHtml(emptyListMsg));
             } else {
-                if (vbSearchText == null || "".equals(vbSearchText)) {
-                    emptyTextView.setText(Html
-                            .fromHtml(getString(R.string.vb_item_search_list)));
-                } else {
-                    emptyTextView.setText(Html.fromHtml(String.format(
-                            getString(R.string.vb_item_empty_list),
-                            vbSearchText)));
-                }
+                emptyTextView.setText(Html
+                        .fromHtml(getString(R.string.vb_item_search_list)));
             }
         } else {
             if (emptyView != null) {
@@ -327,7 +321,8 @@ public class VirtualBoardsFragment extends ListFragment implements
                     HtmlRequestCodesEnum.MULTIPLE_RESULTS);
             retrieveVirtualBoards.getSumcInformation();
         } else {
-            vbSearchText = "";
+            // Nothing is searched, so the message is not for the previous text
+            emptyListMsg = null;
             if (vbList != null) {
                 vbList.clear();
             }

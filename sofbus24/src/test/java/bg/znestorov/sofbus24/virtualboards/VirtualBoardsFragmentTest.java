@@ -1,0 +1,89 @@
+package bg.znestorov.sofbus24.virtualboards;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.location.LocationManager;
+import android.os.Looper;
+import android.text.Html;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.main.Sofbus24;
+
+/**
+ * Tests with the search for a station
+ */
+@RunWith(RobolectricTestRunner.class)
+public class VirtualBoardsFragmentTest {
+
+    // The background tasks wait here, until the test runs them
+    private final Deque<Runnable> tasks = new ArrayDeque<>();
+    private ActivityController<Sofbus24> controller;
+
+    @Before
+    public void setUp() {
+        TestSupport.createActivityWithStationsDb();
+
+        // No location, so nothing waits for it
+        LocationManager locationManager = RuntimeEnvironment.getApplication().getSystemService(LocationManager.class);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, false);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.NETWORK_PROVIDER, false);
+
+        ShadowPausedAsyncTask.overrideExecutor(tasks::add);
+        controller = Robolectric.buildActivity(Sofbus24.class).setup();
+        tasks.clear();
+    }
+
+    @Test
+    public void shortText_hasNoMessageForTheOldText() {
+        search("ццц");
+        runTasks();
+        assertTrue(getMessage(), getMessage().contains("ццц"));
+
+        search("ц");
+        assertShortText();
+
+        controller.recreate();
+        assertShortText();
+    }
+
+    private void assertShortText() {
+        assertEquals(0, tasks.size());
+        assertEquals("ц", ((TextView) controller.get().findViewById(R.id.vb_search)).getText().toString());
+        assertEquals(Html.fromHtml(controller.get().getString(R.string.vb_item_search_list)).toString(), getMessage());
+    }
+
+    private void search(String text) {
+        EditText searchField = controller.get().findViewById(R.id.vb_search);
+        searchField.setText(text);
+        searchField.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+    }
+
+    private void runTasks() {
+        while (!tasks.isEmpty()) {
+            tasks.remove().run();
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    private String getMessage() {
+        return ((TextView) controller.get().findViewById(R.id.vb_list_empty_text)).getText().toString();
+    }
+}
