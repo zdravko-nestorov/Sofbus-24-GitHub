@@ -8,51 +8,58 @@
     android:paddingRight="?android:attr/scrollbarSize"
     tools:ignore="RtlSymmetry">
 
-    <LinearLayout
-        android:id="@+id/vb_time_item_image_vehicle_layout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="3sp"
-        android:layout_marginRight="12sp"
-        android:minWidth="@dimen/vb_time_image_vehicle_width"
-        android:minHeight="@dimen/vb_time_image_vehicle_height">
+    <!-- The image and the two lines of text, the taller of them gives the height -->
+    <RelativeLayout
+        android:id="@+id/vb_time_item_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
-        <ImageView
-            android:id="@+id/vb_time_item_image_vehicle"
+        <LinearLayout
+            android:id="@+id/vb_time_item_image_vehicle_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="3sp"
+            android:layout_marginRight="12sp"
+            android:minWidth="@dimen/vb_time_image_vehicle_width"
+            android:minHeight="@dimen/vb_time_image_vehicle_height">
+
+            <ImageView
+                android:id="@+id/vb_time_item_image_vehicle"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/app_empty_content" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/vb_time_item_vehicle_caption"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/app_empty_content" />
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:layout_toRightOf="@+id/vb_time_item_image_vehicle_layout"
+            android:ellipsize="marquee"
+            android:fadingEdge="horizontal"
+            android:singleLine="true"
+            android:textAppearance="?android:attr/textAppearanceLarge"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/vb_time_item_vehicle_caption"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_toRightOf="@+id/vb_time_item_image_vehicle_layout"
-        android:ellipsize="marquee"
-        android:fadingEdge="horizontal"
-        android:singleLine="true"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/vb_time_item_vehicle_direction"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/vb_time_item_vehicle_caption"
-        android:layout_toRightOf="@+id/vb_time_item_image_vehicle_layout"
-        android:singleLine="true"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/vb_time_item_vehicle_direction"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/vb_time_item_vehicle_caption"
+            android:layout_toRightOf="@+id/vb_time_item_image_vehicle_layout"
+            android:singleLine="true"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+    </RelativeLayout>
 
     <bg.znestorov.sofbus24.utils.activity.TextViewWithImages
         android:id="@+id/cs_list_item_vehicle_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/vb_time_item_image_vehicle_layout"
-        android:layout_alignLeft="@+id/vb_time_item_image_vehicle_layout"
+        android:layout_below="@+id/vb_time_item_header"
+        android:layout_marginLeft="3sp"
         android:singleLine="false"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="13sp"

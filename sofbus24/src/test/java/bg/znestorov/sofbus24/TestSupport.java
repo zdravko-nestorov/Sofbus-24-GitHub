@@ -1,6 +1,9 @@
 package bg.znestorov.sofbus24;
 
 import android.app.Activity;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
 
 import org.robolectric.Robolectric;
 
@@ -16,6 +19,9 @@ import bg.znestorov.sofbus24.main.R;
  * Common setup for the unit tests
  */
 public final class TestSupport {
+
+    // The densities of most phones
+    public static final String[] DENSITIES = {"hdpi", "xhdpi", "420dpi", "xxhdpi", "xxxhdpi"};
 
     private TestSupport() {
     }
@@ -36,6 +42,26 @@ public final class TestSupport {
         Activity activity = createActivity();
         Sofbus24DatabaseUtils.createOrUpgradeSofbus24Database(activity);
         return activity;
+    }
+
+    /**
+     * Give a row of a list its size and place, as a list with the width of the screen does
+     */
+    public static void layoutRow(View row) {
+        int width = row.getResources().getDisplayMetrics().widthPixels;
+        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
+    }
+
+    /**
+     * Get the place of a view inside one of its parents
+     */
+    public static Rect getBounds(View parent, int viewId) {
+        View view = parent.findViewById(viewId);
+        Rect bounds = new Rect(0, 0, view.getWidth(), view.getHeight());
+        ((ViewGroup) parent).offsetDescendantRectToMyCoords(view, bounds);
+        return bounds;
     }
 
     /**

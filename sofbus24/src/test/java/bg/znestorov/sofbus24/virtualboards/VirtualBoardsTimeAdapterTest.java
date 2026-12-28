@@ -1,8 +1,10 @@
 package bg.znestorov.sofbus24.virtualboards;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.view.View;
 import android.widget.TextView;
 
@@ -10,6 +12,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,18 +61,50 @@ public class VirtualBoardsTimeAdapterTest {
         assertEquals("⮕ Ж.К. ЛЮЛИН-3 - УХО", getDirectionText("⮕ Ж.К. ЛЮЛИН-3 - УХО"));
     }
 
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-xhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void largestFont_theTimesAreBelowTheText() {
+        View row = createRow("⮕ СЕЛО БАЛША");
+        TestSupport.layoutRow(row);
+
+        Rect direction = TestSupport.getBounds(row, R.id.vb_time_item_vehicle_direction);
+        Rect times = TestSupport.getBounds(row, R.id.cs_list_item_vehicle_time);
+        assertTrue(direction + " is above " + times, direction.bottom <= times.top);
+    }
+
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void normalFont_theTimesAreRightBelowTheImage() {
+        for (String density : TestSupport.DENSITIES) {
+            RuntimeEnvironment.setQualifiers("+" + density);
+            activity = TestSupport.createActivity();
+            View row = createRow("⮕ СЕЛО БАЛША");
+            TestSupport.layoutRow(row);
+
+            Rect image = TestSupport.getBounds(row, R.id.vb_time_item_image_vehicle_layout);
+            Rect times = TestSupport.getBounds(row, R.id.cs_list_item_vehicle_time);
+            assertEquals(density, image.bottom, times.top);
+            assertEquals(density, image.left, times.left);
+        }
+    }
+
     /**
      * Get the direction, as it is shown in the row of the list
      */
     private String getDirectionText(String direction) {
+        TextView directionView = createRow(direction).findViewById(R.id.vb_time_item_vehicle_direction);
+        return directionView.getText().toString();
+    }
+
+    private View createRow(String direction) {
         VehicleEntity vehicle = new VehicleEntity("204", VehicleTypeEnum.BUS, direction);
         StationEntity station = new StationEntity("1", "1287", "ПЛ. ОРЛОВ МОСТ", "42.689337378",
                 "23.3389001392", VehicleTypeEnum.BTT, "");
         VirtualBoardsStationEntity vbStation = new VirtualBoardsStationEntity(station, new Date(0),
                 new Date(0), new ArrayList<>(Collections.singletonList(vehicle)));
 
-        View row = new VirtualBoardsTimeAdapter(activity, vbStation).getView(0, null, null);
-        TextView directionView = row.findViewById(R.id.vb_time_item_vehicle_direction);
-        return directionView.getText().toString();
+        return new VirtualBoardsTimeAdapter(activity, vbStation).getView(0, null, null);
     }
 }
