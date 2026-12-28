@@ -212,7 +212,6 @@ public class ProcessVirtualBoardsApiTest {
      * The last stop is "TB0682", but the same stop is "A0682" in the database. The route name is
      * the one of the whole line, not of this run
      */
-    @Ignore("known defect: the last stop of a short run is not found by its number")
     @Test
     public void shortRun_directionIsTheRealLastStop() throws Exception {
         VehicleEntity vehicle = getVehicle(processResource("short-run.json", 10, 0), "73");
