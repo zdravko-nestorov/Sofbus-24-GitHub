@@ -22,6 +22,7 @@ import java.util.GregorianCalendar;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -145,11 +146,34 @@ public class ProcessVirtualBoardsApiTest {
         assertEquals(Arrays.asList("10:03", "11:02", "12:02"), vehicle.getArrivalTimes());
     }
 
-    @Ignore("known defect: a line that is not in the database is shown as another line with a similar number")
     @Test
     public void lineNotInTheDatabase_keepsItsNumberWhenThereIsASimilarOne() throws Exception {
         assertEquals(Arrays.asList("BUS 9", "BUS 999"),
                 getLines(processResource("unknown-line.json", 10, 0)));
+    }
+
+    @Test
+    public void allLinesInTheDatabase_areFoundByTheirNumber() {
+        VehiclesDataSource vehicles = new VehiclesDataSource(activity);
+        vehicles.open();
+        List<VehicleEntity> dbLines = new ArrayList<>();
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.TROLLEY,
+                VehicleTypeEnum.TRAM, VehicleTypeEnum.METRO}) {
+            dbLines.addAll(vehicles.getVehiclesViaSearch(type, ""));
+        }
+        vehicles.close();
+        assertEquals(131, dbLines.size());
+
+        for (VehicleEntity dbLine : dbLines) {
+            VirtualBoardsStationEntity result = process("{\"1\":{\"name\":\"" + dbLine.getNumber()
+                    + "\",\"ext_id\":\"" + dbLine.getSkgtExtId() + "\",\"type\":" + dbLine.getSkgtType()
+                    + ",\"details\":[{\"t\":5}]}}", 10, 0);
+
+            // Only a line from the database has this id
+            VehicleEntity line = getVehicle(result, dbLine.getNumber());
+            assertEquals(dbLine.getSkgtExtId(), line.getSkgtExtId());
+            assertEquals(dbLine.getType(), line.getType());
+        }
     }
 
     @Test

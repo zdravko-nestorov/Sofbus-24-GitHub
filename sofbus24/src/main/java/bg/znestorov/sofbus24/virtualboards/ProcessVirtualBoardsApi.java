@@ -155,15 +155,18 @@ class ProcessVirtualBoardsApi {
             type = VehicleTypeEnum.BUS;
         }
 
-        // Retrieve the vehicle object from the DB
-        List<VehicleEntity> vehicles = getDbVehicles(name, type);
+        // Retrieve the vehicle object from the DB. The search finds also the vehicles that only
+        // contain this number, so take the one with exactly the same number
+        VehicleEntity vehicle = null;
+        for (VehicleEntity dbVehicle : getDbVehicles(name, type)) {
+            if (name.equalsIgnoreCase(dbVehicle.getNumber())) {
+                vehicle = dbVehicle;
+                break;
+            }
+        }
 
-        // In case the vehicle is not in the database (get the first returned vehicle),
-        // create a temporary one
-        VehicleEntity vehicle;
-        if (vehicles != null && !vehicles.isEmpty()) {
-            vehicle = vehicles.get(0);
-        } else {
+        // In case the vehicle is not in the database, create a temporary one
+        if (vehicle == null) {
             vehicle = new VehicleEntity(name, type, direction);
         }
 
@@ -172,11 +175,11 @@ class ProcessVirtualBoardsApi {
     }
 
     /**
-     * Get the current vehicle from the database.
+     * Get the vehicles from the database, which contain the given text.
      *
-     * @param name station number
-     * @param type station {@link VehicleTypeEnum}
-     * @return current vehicle from the database
+     * @param name vehicle number
+     * @param type vehicle {@link VehicleTypeEnum}
+     * @return the found vehicles from the database
      */
     private List<VehicleEntity> getDbVehicles(String name, VehicleTypeEnum type) {
         // Open the vehicles database
