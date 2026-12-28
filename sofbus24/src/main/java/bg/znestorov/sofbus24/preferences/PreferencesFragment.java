@@ -199,8 +199,12 @@ public class PreferencesFragment extends PreferenceFragment implements
 
         // Try to disable the favourites images (only when blind mode is active)
         if (isBlindModeActive) {
-            ((CheckBoxPreference) findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED))
-                    .setChecked(false);
+            // This preference is not shown on the small tablets
+            CheckBoxPreference favouritesExpandedPreference = (CheckBoxPreference)
+                    findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED);
+            if (favouritesExpandedPreference != null) {
+                favouritesExpandedPreference.setChecked(false);
+            }
             sharedPreferenceEditor
                     .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, false)
                     .commit();
