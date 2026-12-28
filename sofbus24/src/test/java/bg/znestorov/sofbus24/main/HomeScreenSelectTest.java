@@ -2,6 +2,8 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -9,9 +11,14 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.os.Looper;
 import android.view.View;
+import android.widget.RadioGroup;
+
+import androidx.fragment.app.Fragment;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -25,12 +32,15 @@ import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 
@@ -49,6 +59,7 @@ public class HomeScreenSelectTest {
     // The background tasks wait here, until the test runs them
     private final Deque<Runnable> tasks = new ArrayDeque<>();
     private GlobalEntity application;
+    private Intent lastHomeScreen;
 
     @Before
     public void setUp() {
@@ -101,6 +112,220 @@ public class HomeScreenSelectTest {
         assertFalse(NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(controller.get()));
     }
 
+    @Test
+    public void question_answerOpensTheHomeScreen() {
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        leave(controller);
+        comeBack(controller);
+
+        answerQuestion(controller, R.id.sofbus24_home_screen_map);
+
+        assertFalse(isQuestionVisible(controller));
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(controller));
+    }
+
+    @Test
+    public void recreatedWhileLoading_loadsAgain() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+
+            // Before the first task, and between the two tasks
+            for (int finishedTasks = 0; finishedTasks < 2; finishedTasks++) {
+                ActivityController<HomeScreenSelect> controller = startScreen();
+                HomeScreenSelect oldScreen = controller.get();
+                for (int i = 0; i < finishedTasks; i++) {
+                    runNextTask();
+                }
+
+                controller.recreate();
+
+                assertEquals(1, finishStart(controller).size());
+                assertEquals(homeScreens(), openedHomeScreens(oldScreen));
+            }
+        }
+    }
+
+    @Test
+    public void recreatedAfterTheAnswer_loadsAgain() {
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        answerQuestion(controller, R.id.sofbus24_home_screen_standard);
+
+        controller.recreate();
+
+        assertFalse(isQuestionVisible(controller));
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void recreatedWhileAway_loadsAgain() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        leave(controller);
+        runAllTasks();
+
+        controller.recreate();
+        comeBack(controller);
+
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void recreatedUnderTheHomeScreen_doesNotLoad() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+
+        controller.recreate();
+
+        assertTrue(tasks.isEmpty());
+        assertEquals(homeScreens(), openedHomeScreens(controller.get()));
+    }
+
+    @Test
+    public void recreatedUnderThePermissionQuestion_opensOneHomeScreen() {
+        shadowOf((Application) application).denyPermissions(AppPermissions.HOME_SCREEN.getPermissions());
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(), finishStart(controller));
+        ShadowActivity.PermissionsRequest request = shadowOf((Activity) controller.get()).getLastRequestedPermission();
+        assertNotNull(request);
+
+        controller.recreate();
+        assertTrue(tasks.isEmpty());
+
+        controller.pause();
+        int[] answers = new int[request.requestedPermissions.length];
+        Arrays.fill(answers, PackageManager.PERMISSION_DENIED);
+        controller.get().onRequestPermissionsResult(request.requestCode, request.requestedPermissions, answers);
+        controller.resume();
+
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void finishedWhileLoading_opensNothing() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+
+        controller.get().finish();
+
+        assertEquals(homeScreens(), finishStart(controller));
+    }
+
+    @Test
+    public void comingBackWhileLoading_opensOneHomeScreen() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+
+            leave(controller);
+            comeBack(controller);
+            runNextTask();
+            leave(controller);
+            comeBack(controller);
+
+            assertEquals(1, finishStart(controller).size());
+        }
+    }
+
+    @Test
+    public void comingBackAfterTheLoading_opensOneHomeScreen() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+
+            leave(controller);
+            runAllTasks();
+            comeBack(controller);
+
+            assertEquals(1, finishStart(controller).size());
+        }
+    }
+
+    @Test
+    public void homeScreenClosedWithoutAResult_opensAgain() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(DroidTrans.class), finishStart(controller));
+
+        returnFromHomeScreen(controller, Activity.RESULT_CANCELED);
+
+        assertEquals(homeScreens(DroidTrans.class), finishStart(controller));
+    }
+
+    @Test
+    public void changedHomeScreen_opensOnce() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+
+        chooseHomeScreen(MAP);
+        returnFromHomeScreen(controller, HomeScreenSelect.RESULT_CODE_ACTIVITY_NEW);
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(controller));
+
+        returnFromHomeScreen(controller, HomeScreenSelect.RESULT_CODE_ACTIVITY_RESTART);
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(controller));
+
+        returnFromHomeScreen(controller, HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH);
+        assertTrue(controller.get().isFinishing());
+        assertEquals(homeScreens(), finishStart(controller));
+    }
+
+    @Test
+    public void startDataCanNotBeLoaded_showsTheErrorAndStops() {
+        chooseHomeScreen(STANDARD);
+        application.setHasToRestart(true);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        breakDatabase();
+
+        runAllTasks();
+
+        assertTrue(tasks.isEmpty());
+        assertTrue(isErrorVisible(controller));
+        assertEquals(homeScreens(), openedHomeScreens(controller.get()));
+
+        // The button "Restart" of the message starts from the beginning
+        assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).delete());
+        controller.get().onRecreateDatabaseClicked();
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void startDataCanNotBeLoadedWhileAway_showsTheError() {
+        chooseHomeScreen(STANDARD);
+        application.setHasToRestart(true);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        breakDatabase();
+        leave(controller);
+
+        runAllTasks();
+
+        assertTrue(tasks.isEmpty());
+        assertNull(shadowOf((Activity) controller.get()).getNextStartedActivityForResult());
+        controller.restart();
+        assertTrue(isErrorVisible(controller));
+    }
+
+    @Test
+    public void cancelledDatabaseTask_isTriedThreeTimes() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        HomeScreenSelect activity = controller.get();
+        tasks.clear();
+
+        activity.new CreateDatabases(activity, 2).cancel(true);
+        runDelayed();
+        assertEquals(1, tasks.size());
+        tasks.clear();
+
+        activity.new CreateDatabases(activity, 3).cancel(true);
+        runDelayed();
+        assertTrue(tasks.isEmpty());
+        assertTrue(isErrorVisible(controller));
+    }
+
     private void chooseHomeScreen(int homeScreen) {
         NavDrawerHomeScreenPreferences.setUserChoice(TestSupport.createActivity(), homeScreen);
     }
@@ -121,8 +346,36 @@ public class HomeScreenSelectTest {
         runDelayed();
     }
 
+    private void returnFromHomeScreen(ActivityController<HomeScreenSelect> controller, int result) {
+        Intent homeScreen = lastHomeScreen;
+        leave(controller);
+        controller.restart();
+        shadowOf((Activity) controller.get()).receiveResult(homeScreen, result, null);
+        controller.resume();
+        runDelayed();
+    }
+
+    private void answerQuestion(ActivityController<HomeScreenSelect> controller, int homeScreenId) {
+        ((RadioGroup) controller.get().findViewById(R.id.sofbus24_home_screen_select)).check(homeScreenId);
+        controller.get().findViewById(R.id.sofbus24_home_screen_select_btn).performClick();
+    }
+
     private boolean isQuestionVisible(ActivityController<HomeScreenSelect> controller) {
         return controller.get().findViewById(R.id.sofbus24_home_screen).getVisibility() == View.VISIBLE;
+    }
+
+    private boolean isErrorVisible(ActivityController<HomeScreenSelect> controller) {
+        controller.get().getSupportFragmentManager().executePendingTransactions();
+        Fragment dialog = controller.get().getSupportFragmentManager().findFragmentByTag("dialog");
+        return dialog instanceof Sofbus24DatabaseErrorDialog;
+    }
+
+    /**
+     * A folder in the place of the database can not be opened
+     */
+    private void breakDatabase() {
+        assertTrue(application.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
     }
 
     /**
@@ -139,6 +392,7 @@ public class HomeScreenSelectTest {
         while ((started = shadowOf((Activity) activity).getNextStartedActivityForResult()) != null) {
             // The question for the permissions is another application, so it has no class here
             if (started.intent.getComponent() != null) {
+                lastHomeScreen = started.intent;
                 opened.add(started.intent.getComponent().getClassName());
             }
         }
