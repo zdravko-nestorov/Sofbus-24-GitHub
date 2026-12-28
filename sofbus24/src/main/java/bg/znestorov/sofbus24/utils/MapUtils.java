@@ -1,8 +1,10 @@
 package bg.znestorov.sofbus24.utils;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
@@ -70,13 +72,24 @@ public class MapUtils {
     }
 
     /**
+     * Check if the location is allowed (the approximate one is enough).
+     *
+     * @param context the current activity context
+     * @return if the location is allowed
+     */
+    public static boolean isLocationAllowed(Context context) {
+        return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
      * Create a current location provider client.
      *
      * @param context the current activity context
-     * @return current location provider client
+     * @return current location provider client or null (if the location is not allowed)
      */
     public static FusedLocationProviderClient getLocationProviderClient(Context context) {
-        return LocationServices.getFusedLocationProviderClient(context);
+        return isLocationAllowed(context) ? LocationServices.getFusedLocationProviderClient(context) : null;
     }
 
     /**
