@@ -26,8 +26,6 @@ import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
-import bg.znestorov.sofbus24.gcm.GcmPreferences;
-import bg.znestorov.sofbus24.gcm.RetrieveRegId;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog.OnRecreateDatabaseListener;
 import bg.znestorov.sofbus24.metro.MetroLoadStations;
@@ -35,7 +33,6 @@ import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
-import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -120,11 +117,6 @@ public class HomeScreenSelect extends FragmentActivity implements
 
         // Init the layout fields
         initLayoutFields(savedInstanceState, true);
-
-        // In case of first start, register the client app with the GCM service
-        if (savedInstanceState == null) {
-            registerGCM();
-        }
 
         // Note that you shouldn't override the onBackPressed() as that will make the
         // "onBackPressedDispatcher" callback not to fire
@@ -401,20 +393,6 @@ public class HomeScreenSelect extends FragmentActivity implements
         // Check for updates (only when everything is visualized)
         Utils.checkForUpdate(context, UpdateTypeEnum.APP);
         Utils.checkForUpdate(context, UpdateTypeEnum.DB);
-    }
-
-    /**
-     * Register the client app with the Google Cloud Messaging service (if a
-     * registration key is stored in a SharedPreferences class - continue as
-     * usual)
-     */
-    private void registerGCM() {
-
-        String regId = GcmPreferences.getRegistrationId(context);
-        if (HmsUtils.isGms() && Utils.isEmpty(regId)) {
-            RetrieveRegId retrieveRegId = new RetrieveRegId(context, 1);
-            retrieveRegId.execute();
-        }
     }
 
     @Override
