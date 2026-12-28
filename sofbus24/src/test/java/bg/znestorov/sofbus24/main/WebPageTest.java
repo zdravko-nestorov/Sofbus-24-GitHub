@@ -5,6 +5,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Intent;
 import android.os.Looper;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 import org.junit.Test;
@@ -49,6 +50,11 @@ public class WebPageTest {
         shadowOf(Looper.getMainLooper()).idleFor(LOAD_DELAY);
 
         assertEquals(OTHER_PAGE, getLoadedAddress(controller));
+    }
+
+    @Test
+    public void oldPages_areNotShownFromTheCache() {
+        assertEquals(WebSettings.LOAD_DEFAULT, getWebView(open()).getSettings().getCacheMode());
     }
 
     private static ActivityController<WebPage> open() {
