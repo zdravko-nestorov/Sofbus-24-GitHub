@@ -391,7 +391,12 @@ public class DroidTrans extends FragmentActivity {
 
         updateVehicleWheels();
         setVehicleWheelsListeners();
-        setVehicleWheelsState();
+        if (wheelState.isWheelStateSet()) {
+            // Keep the choice of the user after an orientation change
+            changeWheelsStateItemsValues();
+        } else {
+            setVehicleWheelsState();
+        }
         retrieveVehicleSchedule();
     }
 
@@ -502,14 +507,11 @@ public class DroidTrans extends FragmentActivity {
 
     /**
      * Set the state of the wheels (the current items) - in case of a new
-     * location found change the WheelStateEntity object values. After an
-     * orientation change the choice of the user is kept
+     * location found change the WheelStateEntity object values
      */
     private void setVehicleWheelsState() {
 
-        if (wheelState.isWheelStateSet()) {
-            changeWheelsStateItemsValues();
-        } else if (userLocation != null) {
+        if (userLocation != null) {
             changeWheelsStateEntityValuesByLocation(userLocation);
             changeWheelsStateItemsValues();
         }

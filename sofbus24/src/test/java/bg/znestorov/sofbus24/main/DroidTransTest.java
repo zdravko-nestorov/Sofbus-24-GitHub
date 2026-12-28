@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.Location;
 import android.location.LocationManager;
 
 import com.google.android.gms.maps.model.LatLng;
@@ -110,20 +111,43 @@ public class DroidTransTest {
         assertEquals(closest, getChoice(controller.get()));
     }
 
-    /**
-     * Choose the fourth tram, its second direction and the sixth station, then rotate the screen
-     */
+    @Test
+    public void refresh_choosesTheClosestLineAgain() {
+        Location location = new Location("");
+        location.setLatitude(42.69);
+        location.setLongitude(23.34);
+        ActivityController<DroidTrans> controller = createDroidTrans(new LatLng(42.69, 23.34));
+        List<Integer> closest = getChoice(controller.get());
+
+        chooseTram(controller.get());
+        controller.get().refreshDroidTransActivity(location);
+        assertEquals(closest, getChoice(controller.get()));
+
+        chooseTram(controller.get());
+        controller.recreate();
+        controller.get().refreshDroidTransActivity(location);
+        assertEquals(closest, getChoice(controller.get()));
+    }
+
     private void assertChoiceIsKept(LatLng location) {
         ActivityController<DroidTrans> controller = createDroidTrans(location);
-        List<Integer> choice = Arrays.asList(2, 3, 1, 5);
-        for (int i = 0; i < WHEELS.length; i++) {
-            ((WheelView) controller.get().findViewById(WHEELS[i])).setCurrentItem(choice.get(i));
-        }
-        assertEquals(choice, getChoice(controller.get()));
+        List<Integer> choice = chooseTram(controller.get());
 
         controller.recreate();
 
         assertEquals(choice, getChoice(controller.get()));
+    }
+
+    /**
+     * Choose the fourth tram, its second direction and the sixth station
+     */
+    private static List<Integer> chooseTram(DroidTrans droidTrans) {
+        List<Integer> choice = Arrays.asList(2, 3, 1, 5);
+        for (int i = 0; i < WHEELS.length; i++) {
+            ((WheelView) droidTrans.findViewById(WHEELS[i])).setCurrentItem(choice.get(i));
+        }
+        assertEquals(choice, getChoice(droidTrans));
+        return choice;
     }
 
     private static List<Integer> getChoice(DroidTrans droidTrans) {
