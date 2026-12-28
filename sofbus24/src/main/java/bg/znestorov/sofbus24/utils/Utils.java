@@ -60,6 +60,7 @@ import bg.znestorov.sofbus24.history.HistoryOfSearches;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.updates.check.CheckForUpdatesAsync;
 import bg.znestorov.sofbus24.updates.check.CheckForUpdatesPreferences;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Utility class
@@ -1035,8 +1036,7 @@ public class Utils {
      */
     public static boolean isTabletInLandscapeMode(Activity context) {
 
-        GlobalEntity globalContext = (GlobalEntity) context
-                .getApplicationContext();
+        GlobalEntity globalContext = ActivityUtils.getGlobalContext(context);
         int currentOrientation = context.getResources().getConfiguration().orientation;
 
         return !globalContext.isPhoneDevice()

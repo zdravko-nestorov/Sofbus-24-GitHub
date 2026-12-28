@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -87,5 +88,6 @@ public class RestrictedApplicationTest {
 
         Intent homeScreen = shadowOf(controller.get()).getNextStartedActivityForResult().intent;
         assertEquals(Sofbus24.class.getName(), homeScreen.getComponent().getClassName());
+        assertNotNull(Robolectric.buildActivity(Sofbus24.class, homeScreen).setup().get().findViewById(R.id.sofbus24_tabs));
     }
 }

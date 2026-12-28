@@ -89,7 +89,7 @@ public class FavouritesStationFragment extends ListFragment implements
 
         // Set the context (activity) associated with this fragment
         context = getActivity();
-        globalContext = (GlobalEntity) context.getApplicationContext();
+        globalContext = ActivityUtils.getGlobalContext(context);
 
         // Load the Favorites datasource and fill the list view with the
         // stations from the DB

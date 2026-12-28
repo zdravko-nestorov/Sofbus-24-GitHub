@@ -65,7 +65,7 @@ class MetroStationAdapter extends ArrayAdapter<StationEntity> {
         super(context, R.layout.activity_metro_station_list_item, stations);
 
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.isPhoneDevice = globalContext.isPhoneDevice();
 
         this.metroStationFragment = metroStationFragment;

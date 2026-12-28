@@ -68,7 +68,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                                    RetrieveCurrentLocationTypeEnum retrieveCurrentLocationType) {
 
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.fragmentManager = fragmentManager;
 
         this.progressDialog = progressDialog;
