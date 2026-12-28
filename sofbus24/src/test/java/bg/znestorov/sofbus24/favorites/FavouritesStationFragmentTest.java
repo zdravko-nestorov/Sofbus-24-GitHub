@@ -12,6 +12,8 @@ import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.view.KeyEvent;
@@ -180,6 +182,31 @@ public class FavouritesStationFragmentTest {
     }
 
     @Test
+    public void englishApplication_theNameInTheDatabaseIsNotConverted() {
+        Favourites screen = open("При Кръстьо");
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        screen.finish();
+
+        // OK without a change
+        screen = Robolectric.buildActivity(Favourites.class).setup().get();
+        assertEquals("Pri Krystjo", getShownName(screen));
+        AlertDialog window = openRenameWindow(screen);
+        assertEquals("Pri Krystjo", getInput(window).getText().toString());
+        window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("При Кръстьо", readNameFromTheDatabase());
+
+        // A new name
+        window = openRenameWindow(screen);
+        getInput(window).setText("My job");
+        window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("My job", readNameFromTheDatabase());
+        assertEquals("My job", getShownName(Robolectric.buildActivity(Favourites.class).setup().get()));
+    }
+
+    @Test
     public void remove_theStationsDatabaseIsClosed() {
         Favourites screen = open(NAME);
         int openCount = ReflectionHelpers.getStaticField(Sofbus24DatabaseUtils.class, "dbCounter");
@@ -266,6 +293,15 @@ public class FavouritesStationFragmentTest {
 
     private static EditText getInput(AlertDialog window) {
         return (EditText) shadowOf(window).getView();
+    }
+
+    private String readNameFromTheDatabase() {
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                activity.getDatabasePath("favourites.db").getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = database.rawQuery("SELECT name FROM favourites WHERE id = " + NUMBER, null)) {
+            assertTrue(cursor.moveToFirst());
+            return cursor.getString(0);
+        }
     }
 
     private String getSavedName() {

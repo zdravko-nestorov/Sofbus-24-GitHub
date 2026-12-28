@@ -158,6 +158,23 @@ public class StationsDataSource {
     }
 
     /**
+     * Get the name of a station as it is in the DB. The other methods convert it to Latin letters
+     * for the English application
+     *
+     * @param stationNumber the input station number
+     * @return the name if the station is found in the DB and null otherwise
+     */
+    String getOriginalName(String stationNumber) {
+        try (Cursor cursor = database.query(Sofbus24SQLite.TABLE_SOF_STAT,
+                new String[]{Sofbus24SQLite.COLUMN_STAT_NAME}, Sofbus24SQLite.COLUMN_STAT_NUMBER
+                        + " = ?", new String[]{stationNumber}, null, null, null)) {
+            return cursor.moveToFirst() ? cursor.getString(0) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * Check if a station exists in the DB. The site uses several ids for one station (A0682 and
      * TB0682), but only one of them is in the DB, so check also the number inside the id
      *
