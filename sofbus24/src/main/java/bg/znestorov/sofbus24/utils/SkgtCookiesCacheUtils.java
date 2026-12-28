@@ -7,7 +7,6 @@ import static bg.znestorov.sofbus24.utils.Constants.VB_URL_COOKIES_API;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -52,12 +51,16 @@ public class SkgtCookiesCacheUtils {
 
     private static void fetchCookies(Object... params) throws IOException {
         // Create a new URL connection to download the cookies
-        HttpURLConnection connection = (HttpURLConnection) new URL(String.format(VB_URL_COOKIES_API, params)).openConnection();
+        HttpURLConnection connection = Utils.openConnection(String.format(VB_URL_COOKIES_API, params));
 
         // Retrieve the list of cookies
-        List<String> cookies = connection.getHeaderFields().get("Set-Cookie");
-        if (cookies != null) {
-            processCookies(cookies);
+        try {
+            List<String> cookies = connection.getHeaderFields().get("Set-Cookie");
+            if (cookies != null) {
+                processCookies(cookies);
+            }
+        } finally {
+            connection.disconnect();
         }
     }
 

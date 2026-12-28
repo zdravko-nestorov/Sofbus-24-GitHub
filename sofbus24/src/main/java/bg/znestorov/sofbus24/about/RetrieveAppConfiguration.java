@@ -12,7 +12,7 @@ import androidx.fragment.app.FragmentManager;
 
 import org.w3c.dom.Document;
 
-import java.net.URL;
+import java.io.InputStream;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -21,6 +21,7 @@ import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.updates.check.CheckForUpdatesPreferences;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
@@ -61,8 +62,10 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
             DocumentBuilderFactory factory = DocumentBuilderFactory
                     .newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
-            Document doc = builder.parse(new URL(Constants.CONFIGURATION_URL)
-                    .openStream());
+            Document doc;
+            try (InputStream in = Utils.openConnection(Constants.CONFIGURATION_URL).getInputStream()) {
+                doc = builder.parse(in);
+            }
 
             // Create a configuration object from the Document
             appConfig = new ConfigEntity(doc);
