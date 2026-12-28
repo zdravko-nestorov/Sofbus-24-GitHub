@@ -6,20 +6,25 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.preference.PreferenceManager;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
- * The dates of the rows are very far in the past and in the future, so the tests don't depend on
- * the current date
+ * The dates of the first rows are very far in the past and in the future, so most tests don't depend
+ * on the current date
  */
 @RunWith(RobolectricTestRunner.class)
 public class ScheduleDataSourceTest {
@@ -52,7 +57,6 @@ public class ScheduleDataSourceTest {
         assertNotNull(getCache(NEW_LINE));
     }
 
-    @Ignore("known defect: the old rows of the schedule cache are never deleted")
     @Test
     public void deleteScheduleCache_oldRowsAreDeleted() {
         assertTrue("Nothing is deleted", schedule.deleteScheduleCache(5));
@@ -68,6 +72,59 @@ public class ScheduleDataSourceTest {
 
         assertNotNull(getCache(OLD_LINE));
         assertNotNull(getCache(NEW_LINE));
+    }
+
+    @Test
+    public void deleteScheduleCache_onlyTheRowsBeforeTheLimitAreDeleted() {
+        addCache("1", daysAgo(0));
+        addCache("5", daysAgo(5));
+        addCache("20", daysAgo(20));
+        addCache("21", daysAgo(21));
+        addCache("40", daysAgo(40));
+
+        assertTrue(schedule.deleteScheduleCache(20));
+
+        assertNotNull(getCache("1"));
+        assertNotNull(getCache("5"));
+        assertNotNull(getCache("20"));
+        assertNull(getCache("21"));
+        assertNull(getCache("40"));
+    }
+
+    @Test
+    public void deleteScheduleCache_rowsWithAnUnknownDateStay() {
+        String[] dates = {"", "unknown", "01.02.2001", "2001-13-45", "2001", "20", "12:00", "now"};
+        for (String date : dates) {
+            addCache("line " + date, date);
+        }
+
+        assertTrue(schedule.deleteScheduleCache(5));
+
+        for (String date : dates) {
+            assertNotNull("The row with the date '" + date + "' is deleted", getCache("line " + date));
+        }
+        assertNull(getCache(OLD_LINE));
+    }
+
+    @Test
+    public void deleteOldScheduleCache_limitFromTheSettings() {
+        addCache("5", daysAgo(5));
+        addCache("40", daysAgo(40));
+
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
+        settings.edit().putBoolean(Constants.PREFERENCE_KEY_CACHE_STATE, false).commit();
+        ScheduleDatabaseUtils.deleteOldScheduleCache(activity);
+        assertNotNull(getCache("40"));
+
+        settings.edit().putBoolean(Constants.PREFERENCE_KEY_CACHE_STATE, true).commit();
+        ScheduleDatabaseUtils.deleteOldScheduleCache(activity);
+        assertNotNull(getCache("5"));
+        assertNull(getCache("40"));
+        assertNull(getCache(OLD_LINE));
+    }
+
+    private static String daysAgo(int days) {
+        return LocalDate.now(ZoneOffset.UTC).minusDays(days).toString();
     }
 
     private void addCache(String line, String date) {

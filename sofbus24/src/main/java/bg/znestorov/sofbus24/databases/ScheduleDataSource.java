@@ -279,7 +279,8 @@ class ScheduleDataSource {
     }
 
     /**
-     * Delete the schedule cache before a selected number of days
+     * Delete the schedule cache before a selected number of days. A row stays if its date can't be
+     * read
      *
      * @param numberOfDays the records beyond these number of days will be deleted
      * @return if the cache is successfully deleted
@@ -287,9 +288,11 @@ class ScheduleDataSource {
     public boolean deleteScheduleCache(int numberOfDays) {
 
         if (numberOfDays > 0) {
-            String where = ScheduleSQLite.COLUMN_SCHE_TIMESTAMP + " > ?";
-            String[] whereArgs = new String[]{String.format(
-                    "DATE('NOW','-%s DAY')", numberOfDays)};
+            // SQLite reads also other texts as a date (a time only, for example), so check the format
+            String where = ScheduleSQLite.COLUMN_SCHE_TIMESTAMP
+                    + " GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND "
+                    + "DATE(" + ScheduleSQLite.COLUMN_SCHE_TIMESTAMP + ") < DATE('now', ?)";
+            String[] whereArgs = new String[]{"-" + numberOfDays + " day"};
 
             return database.delete(ScheduleSQLite.TABLE_SOF_SCHE, where,
                     whereArgs) > 0;
