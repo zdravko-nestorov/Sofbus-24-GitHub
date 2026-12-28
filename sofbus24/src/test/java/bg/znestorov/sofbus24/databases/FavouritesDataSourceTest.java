@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.database.Cursor;
@@ -16,6 +17,12 @@ import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -469,6 +476,94 @@ public class FavouritesDataSourceTest {
             openFavourites(language);
 
             assertEquals(language, Arrays.asList("Вкъщи, Кръстьо", "BUL. KRYSTJO PASTUHOV"), getSavedNames());
+        }
+    }
+
+    @Test
+    @Config(shadows = OpenCounter.class)
+    public void list_opensTheStationsDatabaseOnce() {
+        addAHundred();
+
+        for (SortTypeEnum sortType : SortTypeEnum.values()) {
+            OpenCounter.count = 0;
+            List<StationEntity> stations = favourites.getAllStationsSorted(sortType);
+
+            assertEquals(100, stations.size());
+            assertTrue(sortType + ": " + OpenCounter.count, OpenCounter.count <= 1);
+        }
+
+        OpenCounter.count = 0;
+        assertEquals(100, favourites.getStationsViaSearch("").size());
+        assertTrue("search: " + OpenCounter.count, OpenCounter.count <= 1);
+    }
+
+    @Test
+    @Config(shadows = OpenCounter.class)
+    public void reorder_opensTheStationsDatabaseOnlySeveralTimes() {
+        addAHundred();
+
+        for (OrderTypeEnum orderType : OrderTypeEnum.values()) {
+            StationEntity station = favourites.getAllStationsSorted(SortTypeEnum.CUSTOM).get(50);
+            OpenCounter.count = 0;
+            favourites.reorderStations(station, orderType);
+
+            assertTrue(orderType + ": " + OpenCounter.count, OpenCounter.count <= 3);
+        }
+    }
+
+    @Test
+    public void list_theTypesAreFromTheStationsDatabase() {
+        add("1287", "ПЛ. ОРЛОВ МОСТ");
+        add("100312", "МЕТРОСТАНЦИЯ");
+        add("9999", "НЯМА ТАКАВА СПИРКА");
+
+        List<VehicleTypeEnum> types = new ArrayList<>();
+        for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+            types.add(station.getType());
+        }
+        assertEquals(Arrays.asList(VehicleTypeEnum.BTT, VehicleTypeEnum.METRO, VehicleTypeEnum.BTT), types);
+    }
+
+    @Test
+    public void list_theStationsDatabaseIsClosedAfterIt() {
+        add("1287", "ПЛ. ОРЛОВ МОСТ");
+        int openCount = ReflectionHelpers.getStaticField(Sofbus24DatabaseUtils.class, "dbCounter");
+        favourites.getAllStationsSorted(SortTypeEnum.CUSTOM);
+        favourites.getStationsViaSearch("1287");
+
+        assertEquals(openCount, (int) ReflectionHelpers.getStaticField(Sofbus24DatabaseUtils.class, "dbCounter"));
+    }
+
+    /**
+     * Save the first 100 stations as favourites
+     */
+    private void addAHundred() {
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        for (StationEntity station : stations.getAllStations().subList(0, 100)) {
+            assertNotNull(favourites.createStation(station));
+        }
+        stations.close();
+    }
+
+    /**
+     * Counts how many times the database with the stations is really opened (not at all, if it is
+     * already open)
+     */
+    @Implements(Sofbus24DatabaseUtils.class)
+    public static class OpenCounter {
+
+        static int count;
+
+        @Implementation
+        protected static SQLiteDatabase openDb(Sofbus24SQLite dbHelper, SQLiteDatabase database) {
+            if (database == null || !database.isOpen()) {
+                count++;
+            }
+
+            return Shadow.directlyOn(Sofbus24DatabaseUtils.class, "openDb",
+                    ClassParameter.from(Sofbus24SQLite.class, dbHelper),
+                    ClassParameter.from(SQLiteDatabase.class, database));
         }
     }
 
