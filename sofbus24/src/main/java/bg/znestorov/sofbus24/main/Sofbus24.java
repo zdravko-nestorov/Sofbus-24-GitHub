@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import java.util.ArrayList;
 
+import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.home.screen.Sofbus24Fragment;
 import bg.znestorov.sofbus24.navigation.NavDrawerArrayAdapter;
 import bg.znestorov.sofbus24.navigation.NavDrawerHelper;
@@ -59,11 +60,10 @@ public class Sofbus24 extends FragmentActivity {
         // Start the Sofbus24 fragment
         startSofbus24Fragment(sofbus24Fragment);
 
-        // Check for an update
+        // Check for updates (once for each start of the application)
         if (savedInstanceState == null) {
-            // Not needed anymore - only the GCM notifications can inform the
-            // user about any actions
-            // Utils.checkForUpdate(context, UpdateTypeEnum.APP);
+            Utils.checkForUpdate(context, UpdateTypeEnum.APP);
+            Utils.checkForUpdate(context, UpdateTypeEnum.DB);
         }
 
         // Resolve the issue of the action bar overlapping on Android 16+
