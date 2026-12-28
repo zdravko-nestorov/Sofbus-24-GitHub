@@ -41,6 +41,12 @@ android {
         showAll true
     }
 
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
 }
 
 dependencies {
@@ -75,4 +81,8 @@ dependencies {
 
     // Image libraries
     implementation files('libs/universal-image-loader-1.9.5.jar')
+
+    // Unit tests (Robolectric after 4.16.1 brings a library with Java 25 classes, which Jetifier can't read)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
 }

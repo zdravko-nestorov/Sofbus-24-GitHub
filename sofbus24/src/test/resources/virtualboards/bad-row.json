@@ -1,0 +1,88 @@
+{
+  "A1528_A270": {
+    "id": 130,
+    "name": "183",
+    "ext_id": "A270",
+    "type": 1,
+    "color": "#BD202E",
+    "icon": "/images/transport_types/bus.png",
+    "route_name": "УЛ. ГЕН. ГУРКО - СЕЛО ДОЛНИ ПАСАРЕЛ",
+    "route_id": 132,
+    "route_ext_id": "A4110",
+    "st_name": "СЕЛО ДОЛНИ ПАСАРЕЛ",
+    "st_name_en": "SELO DOLNI PASAREL",
+    "st_code": "1528",
+    "details": [
+      {
+        "t": 3,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 62,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 122,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      }
+    ],
+    "last_stop": "A1528"
+  },
+  "TB1197_TB3": {
+    "id": 152,
+    "name": "5",
+    "ext_id": "TB3",
+    "type": 4,
+    "color": "#2AA9E0",
+    "icon": "/images/transport_types/trolley.png",
+    "route_name": "НАДЛЕЗ НАДЕЖДА - УМБАЛ СВ. АННА-УХО",
+    "route_id": 190,
+    "route_ext_id": "TB295",
+    "st_name": "УМБАЛ СВ. АННА-УХО",
+    "st_name_en": "UMBAL SV. ANNA-UHO",
+    "st_code": "1197",
+    "details": null,
+    "last_stop": "TB1197"
+  },
+  "A0612_A84": {
+    "id": 17,
+    "name": "204",
+    "ext_id": "A84",
+    "type": 1,
+    "color": "#BD202E",
+    "icon": "/images/transport_types/bus.png",
+    "route_name": "Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2",
+    "route_id": 459,
+    "route_ext_id": "A2228",
+    "st_name": "Ж.К. ДРУЖБА-2",
+    "st_name_en": "ZH.K. DRUZHBA-2",
+    "st_code": "0612",
+    "details": [
+      {
+        "t": 3,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 25,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      },
+      {
+        "t": 40,
+        "ac": true,
+        "wheelchairs": true,
+        "bikes": false
+      }
+    ],
+    "last_stop": "A0612"
+  }
+}

@@ -1,0 +1,208 @@
+package bg.znestorov.sofbus24.virtualboards;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.preference.PreferenceManager;
+
+import org.junit.Before;
+import org.junit.Ignore;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
+import java.util.List;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
+import bg.znestorov.sofbus24.utils.Constants;
+
+/**
+ * The answers in the resources are from the transport site ("station-1287.json" is not changed,
+ * the other JSON files are made from single rows of real answers)
+ */
+@RunWith(RobolectricTestRunner.class)
+public class ProcessVirtualBoardsApiTest {
+
+    private Activity activity;
+
+    @Before
+    public void setUp() {
+        activity = TestSupport.createActivityWithStationsDb();
+    }
+
+    @Test
+    public void goodAnswer_allLinesInOrder() throws Exception {
+        VirtualBoardsStationEntity result = processResource("station-1287.json", 10, 0);
+
+        assertEquals("1287", result.getNumber());
+        assertEquals("ПЛ. ОРЛОВ МОСТ", result.getName());
+        assertEquals("28.12.2026, 10:00", result.getTime(activity));
+        assertEquals(Arrays.asList(
+                "BUS 76", "BUS 84", "BUS 183", "BUS 204", "BUS 213", "BUS 280", "BUS 304",
+                "BUS 604", "BUS N1", "TROLLEY 3", "TROLLEY 4", "TROLLEY 5", "TROLLEY 11"),
+                getLines(result));
+    }
+
+    @Test
+    public void goodAnswer_timesAndExtras() throws Exception {
+        VehicleEntity vehicle = getVehicle(processResource("station-1287.json", 10, 0), "183");
+
+        assertEquals(Arrays.asList("10:03", "11:02", "12:02"), vehicle.getArrivalTimes());
+        assertEquals(Arrays.asList(true, true, true), vehicle.getHasAirConditioning());
+        assertEquals(Arrays.asList(true, true, true), vehicle.getIsWheelchairAccessible());
+        assertEquals(Arrays.asList(false, false, false), vehicle.getHasBicycleMount());
+        assertEquals(Arrays.asList(false, false, false), vehicle.getIsDoubledecker());
+        assertEquals(Arrays.asList(false, false, false), vehicle.getHasWifi());
+    }
+
+    @Test
+    public void goodAnswer_directionIsTheNameOfTheLastStop() throws Exception {
+        VirtualBoardsStationEntity result = processResource("station-1287.json", 10, 0);
+
+        assertEquals("⮕ СЕЛО ДОЛНИ ПАСАРЕЛ", getVehicle(result, "183").getDirection());
+        assertEquals("⮕ УМБАЛ СВ. АННА-УХО", getVehicle(result, "5").getDirection());
+    }
+
+    @Test
+    public void goodAnswer_directionIsInLatinInTheEnglishApp() throws Exception {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        VirtualBoardsStationEntity result = processResource("station-1287.json", 10, 0);
+
+        assertEquals("⮕ SELO DOLNI PASAREL", getVehicle(result, "183").getDirection());
+    }
+
+    @Test
+    public void goodAnswer_arrivalsInTheFirstHourAfterMidnight() throws Exception {
+        VirtualBoardsStationEntity result = processResource("station-1287.json", 23, 30);
+
+        assertEquals(Arrays.asList("23:46", "00:06", "00:26"),
+                getVehicle(result, "84").getArrivalTimes());
+    }
+
+    @Ignore("known defect: the arrivals after 01:00 are missing when they are seen before midnight")
+    @Test
+    public void goodAnswer_arrivalsAfterOneOClockSeenBeforeMidnight() throws Exception {
+        VirtualBoardsStationEntity result = processResource("station-1287.json", 23, 30);
+
+        assertEquals(Arrays.asList("00:15", "01:15", "02:13"),
+                getVehicle(result, "304").getArrivalTimes());
+    }
+
+    @Test
+    public void notJson() throws Exception {
+        assertNull(processResource("not-json.html", 10, 0));
+        assertNull(process("", 10, 0));
+    }
+
+    @Test
+    public void emptyArray() {
+        assertNull(process("[]", 10, 0));
+    }
+
+    @Test
+    public void emptyObject() {
+        VirtualBoardsStationEntity result = process("{}", 10, 0);
+
+        assertEquals("1287", result.getNumber());
+        assertTrue(result.getVehiclesList().isEmpty());
+    }
+
+    @Ignore("known defect: one bad row removes all arrivals of the stop")
+    @Test
+    public void badRow_theGoodRowsStay() throws Exception {
+        List<String> lines = getLines(processResource("bad-row.json", 10, 0));
+
+        assertTrue("Lines: " + lines, lines.containsAll(Arrays.asList("BUS 183", "BUS 204")));
+    }
+
+    @Ignore("known defect: a vehicle of an unknown type removes all arrivals of the stop")
+    @Test
+    public void unknownVehicleType_theOtherLinesStay() throws Exception {
+        List<String> lines = getLines(processResource("unknown-vehicle-type.json", 10, 0));
+
+        assertTrue("Lines: " + lines, lines.containsAll(Arrays.asList("BUS 183", "BUS 204")));
+    }
+
+    @Test
+    public void lineNotInTheDatabase_isShownWithTheDataFromTheAnswer() throws Exception {
+        VehicleEntity vehicle = getVehicle(processResource("unknown-line.json", 10, 0), "999");
+
+        assertEquals(VehicleTypeEnum.BUS, vehicle.getType());
+        assertEquals("⮕ СЕЛО ДОЛНИ ПАСАРЕЛ", vehicle.getDirection());
+        assertEquals(Arrays.asList("10:03", "11:02", "12:02"), vehicle.getArrivalTimes());
+    }
+
+    @Ignore("known defect: a line that is not in the database is shown as another line with a similar number")
+    @Test
+    public void lineNotInTheDatabase_keepsItsNumberWhenThereIsASimilarOne() throws Exception {
+        assertEquals(Arrays.asList("BUS 9", "BUS 999"),
+                getLines(processResource("unknown-line.json", 10, 0)));
+    }
+
+    @Test
+    public void lastStopNotInTheDatabase_directionIsTheRouteName() throws Exception {
+        VehicleEntity vehicle = getVehicle(processResource("unknown-last-stop.json", 10, 0), "183");
+
+        assertEquals("УЛ. ГЕН. ГУРКО - СЕЛО ДОЛНИ ПАСАРЕЛ", vehicle.getDirection());
+    }
+
+    /**
+     * The last stop is "TB0682", but the same stop is "A0682" in the database. The route name is
+     * the one of the whole line, not of this run
+     */
+    @Ignore("known defect: the last stop of a short run is not found by its number")
+    @Test
+    public void shortRun_directionIsTheRealLastStop() throws Exception {
+        VehicleEntity vehicle = getVehicle(processResource("short-run.json", 10, 0), "73");
+
+        assertEquals("⮕ Ж.К. ОВЧА КУПЕЛ-2", vehicle.getDirection());
+    }
+
+    private VirtualBoardsStationEntity processResource(String name, int hour, int minute) throws Exception {
+        return process(TestSupport.readResource("/virtualboards/" + name), hour, minute);
+    }
+
+    /**
+     * Process an answer that is received on 28.12.2026 at the given time
+     */
+    private VirtualBoardsStationEntity process(String answer, int hour, int minute) {
+        StationEntity station = new StationEntity("1", "1287", "ПЛ. ОРЛОВ МОСТ", "42.689337378",
+                "23.3389001392", VehicleTypeEnum.BTT, "");
+        ProcessVirtualBoardsApi api = new ProcessVirtualBoardsApi(activity, station, null, answer);
+
+        Date receivedAt = new GregorianCalendar(2026, Calendar.DECEMBER, 28, hour, minute).getTime();
+        ReflectionHelpers.setField(api, "currentDate", receivedAt);
+
+        return (VirtualBoardsStationEntity) api.getStationVehiclesFromJson();
+    }
+
+    private static List<String> getLines(VirtualBoardsStationEntity station) {
+        List<String> lines = new ArrayList<>();
+        for (VehicleEntity vehicle : station.getVehiclesList()) {
+            lines.add(vehicle.getType() + " " + vehicle.getNumber());
+        }
+        return lines;
+    }
+
+    private static VehicleEntity getVehicle(VirtualBoardsStationEntity station, String number) {
+        for (VehicleEntity vehicle : station.getVehiclesList()) {
+            if (number.equals(vehicle.getNumber())) {
+                return vehicle;
+            }
+        }
+        throw new AssertionError("No line " + number + " in " + getLines(station));
+    }
+}

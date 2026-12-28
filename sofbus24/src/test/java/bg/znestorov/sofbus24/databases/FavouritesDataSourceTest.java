@@ -1,0 +1,362 @@
+package bg.znestorov.sofbus24.databases;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
+import android.app.Activity;
+import android.database.Cursor;
+import android.preference.PreferenceManager;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Ignore;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.OrderTypeEnum;
+import bg.znestorov.sofbus24.entity.PositionTypeEnum;
+import bg.znestorov.sofbus24.entity.SortTypeEnum;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Constants;
+
+@RunWith(RobolectricTestRunner.class)
+public class FavouritesDataSourceTest {
+
+    private static final String DATE = "10.05.2026, 10:00";
+
+    private Activity activity;
+    private FavouritesDataSource favourites;
+
+    @Before
+    public void setUp() {
+        activity = TestSupport.createActivityWithStationsDb();
+        favourites = new FavouritesDataSource(activity);
+        favourites.open();
+    }
+
+    @After
+    public void tearDown() {
+        favourites.close();
+    }
+
+    @Test
+    public void createStation_goesToTheEnd() {
+        add("1287", "ПЛ. ОРЛОВ МОСТ");
+        add("0682", "Ж.К. ОВЧА КУПЕЛ-2");
+
+        assertEquals(Arrays.asList("ПЛ. ОРЛОВ МОСТ", "Ж.К. ОВЧА КУПЕЛ-2"), getNames(SortTypeEnum.CUSTOM));
+        assertEquals(Arrays.asList(1, 2), getPositions());
+        assertEquals("0682", favourites.getStation("0682").getNumber());
+        assertEquals(VehicleTypeEnum.BTT, favourites.getStation("0682").getType());
+    }
+
+    @Test
+    public void createStation_theSameStationIsNotAddedTwice() {
+        add("1287", "ПЛ. ОРЛОВ МОСТ");
+
+        assertNull(favourites.createStation(createStation("1287", "Друго име", DATE, DATE, 0)));
+        assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getNames(SortTypeEnum.CUSTOM));
+    }
+
+    @Ignore("known defect: a favourite without coordinates gets its latitude as a longitude")
+    @Test
+    public void createStation_missingCoordinatesAreTakenFromTheStationsDatabase() {
+        StationEntity station = createStation("1287", "ПЛ. ОРЛОВ МОСТ", DATE, DATE, 0);
+        station.setLat(null);
+        station.setLon(null);
+        favourites.createStation(station);
+
+        assertEquals("42.689337378", favourites.getStation("1287").getLat());
+        assertEquals("23.3389001392", favourites.getStation("1287").getLon());
+    }
+
+    @Test
+    public void sort_alphabetical() {
+        add("1", "СЕЛО БАЛША");
+        add("2", "АЛБЕНА");
+        add("3", "ЯЗ. ИСКЪР");
+        add("4", "Ж.К. ЛЮЛИН-5");
+
+        List<String> expected = Arrays.asList("АЛБЕНА", "Ж.К. ЛЮЛИН-5", "СЕЛО БАЛША", "ЯЗ. ИСКЪР");
+        assertEquals(expected, getNames(SortTypeEnum.ALPHABETICAL_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.ALPHABETICAL_DESC));
+    }
+
+    @Ignore("known defect: the names that start with a small Cyrillic letter are sorted last")
+    @Test
+    public void sort_alphabeticalWithSmallCyrillicLetters() {
+        add("1", "ВИТОША");
+        add("2", "алея Яворов");
+        add("3", "Борово");
+        add("4", "гара Искър");
+
+        List<String> expected = Arrays.asList("алея Яворов", "Борово", "ВИТОША", "гара Искър");
+        assertEquals(expected, getNames(SortTypeEnum.ALPHABETICAL_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.ALPHABETICAL_DESC));
+    }
+
+    @Test
+    public void sort_dateAddedInOneMonth() {
+        add("1", "ВТОРА", "10.05.2026, 10:00", DATE, 0);
+        add("2", "ПЪРВА", "09.05.2026, 23:59", DATE, 0);
+        add("3", "ТРЕТА", "10.05.2026, 10:01", DATE, 0);
+
+        List<String> expected = Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА");
+        assertEquals(expected, getNames(SortTypeEnum.DATE_ADDED_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_ADDED_DESC));
+    }
+
+    @Ignore("known defect: the favourites are sorted by the date of adding in a wrong order across months and years")
+    @Test
+    public void sort_dateAddedInDifferentMonthsAndYears() {
+        add("1", "ТРЕТА", "02.03.2026, 10:00", DATE, 0);
+        add("2", "ПЪРВА", "31.12.2024, 10:00", DATE, 0);
+        add("3", "ЧЕТВЪРТА", "01.11.2026, 10:00", DATE, 0);
+        add("4", "ВТОРА", "15.01.2026, 10:00", DATE, 0);
+
+        List<String> expected = Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА", "ЧЕТВЪРТА");
+        assertEquals(expected, getNames(SortTypeEnum.DATE_ADDED_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_ADDED_DESC));
+    }
+
+    @Test
+    public void sort_dateLastAccessInOneMonth() {
+        add("1", "ВТОРА", DATE, "10.05.2026, 10:00", 0);
+        add("2", "ПЪРВА", DATE, "09.05.2026, 23:59", 0);
+        add("3", "ТРЕТА", DATE, "10.05.2026, 10:01", 0);
+
+        List<String> expected = Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА");
+        assertEquals(expected, getNames(SortTypeEnum.DATE_LAST_ACCESS_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_LAST_ACCESS_DESC));
+    }
+
+    @Ignore("known defect: the favourites are sorted by the date of last access in a wrong order across months and years")
+    @Test
+    public void sort_dateLastAccessInDifferentMonthsAndYears() {
+        add("1", "ТРЕТА", DATE, "02.03.2026, 10:00", 0);
+        add("2", "ПЪРВА", DATE, "31.12.2024, 10:00", 0);
+        add("3", "ЧЕТВЪРТА", DATE, "01.11.2026, 10:00", 0);
+        add("4", "ВТОРА", DATE, "15.01.2026, 10:00", 0);
+
+        List<String> expected = Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА", "ЧЕТВЪРТА");
+        assertEquals(expected, getNames(SortTypeEnum.DATE_LAST_ACCESS_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_LAST_ACCESS_DESC));
+    }
+
+    @Test
+    public void sort_usageCount() {
+        add("1", "ДВА ПЪТИ", DATE, DATE, 2);
+        add("2", "ДЕСЕТ ПЪТИ", DATE, DATE, 10);
+        add("3", "ЕДИН ПЪТ", DATE, DATE, 1);
+
+        List<String> expected = Arrays.asList("ЕДИН ПЪТ", "ДВА ПЪТИ", "ДЕСЕТ ПЪТИ");
+        assertEquals(expected, getNames(SortTypeEnum.USAGE_COUNT_ASC));
+        assertEquals(reverse(expected), getNames(SortTypeEnum.USAGE_COUNT_DESC));
+    }
+
+    @Test
+    public void sort_customAndTheTypesWithoutDirectionUseThePosition() {
+        add("3", "В", "03.05.2026, 10:00", "03.05.2026, 10:00", 3);
+        add("1", "А", "01.05.2026, 10:00", "01.05.2026, 10:00", 1);
+        add("2", "Б", "02.05.2026, 10:00", "02.05.2026, 10:00", 2);
+
+        for (SortTypeEnum sortType : Arrays.asList(SortTypeEnum.CUSTOM, SortTypeEnum.ALPHABETICAL,
+                SortTypeEnum.DATE_ADDED, SortTypeEnum.DATE_LAST_ACCESS, SortTypeEnum.USAGE_COUNT)) {
+            assertEquals(sortType.name(), Arrays.asList("В", "А", "Б"), getNames(sortType));
+        }
+    }
+
+    @Test
+    public void rename_changesOnlyTheName() {
+        addThree();
+        StationEntity station = favourites.getStation("2");
+        station.setName("Вкъщи, до ъгъла");
+        favourites.updateStation(station);
+
+        assertEquals(Arrays.asList("ПЪРВА", "Вкъщи, до ъгъла", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+        assertEquals(Arrays.asList(1, 2, 3), getPositions());
+        assertEquals(DATE, favourites.getStation("2").getDateAdded());
+        assertEquals("42.7", favourites.getStation("2").getLat());
+        assertEquals("23.3", favourites.getStation("2").getLon());
+    }
+
+    @Test
+    public void reorder_upAndDown() {
+        addThree();
+
+        favourites.reorderStations(favourites.getStation("1"), OrderTypeEnum.DOWN);
+        assertEquals(Arrays.asList("ВТОРА", "ПЪРВА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.UP);
+        assertEquals(Arrays.asList("ВТОРА", "ТРЕТА", "ПЪРВА"), getNames(SortTypeEnum.CUSTOM));
+        assertEquals(Arrays.asList(1, 2, 3), getPositions());
+    }
+
+    @Test
+    public void reorder_theFirstCannotGoUpAndTheLastCannotGoDown() {
+        addThree();
+        favourites.reorderStations(favourites.getStation("1"), OrderTypeEnum.UP);
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.DOWN);
+
+        assertEquals(Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+    }
+
+    @Test
+    public void reorder_firstAndLast() {
+        addThree();
+
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.FIRST);
+        assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.LAST);
+        assertEquals(Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+        assertEquals(Arrays.asList(1, 2, 3), getPositions());
+    }
+
+    @Test
+    public void reorder_stationThatIsNotInFavourites() {
+        addThree();
+        favourites.reorderStations(createStation("9", "ДЕВЕТА", DATE, DATE, 0), OrderTypeEnum.FIRST);
+
+        assertEquals(Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+    }
+
+    @Ignore("known defect: a crash when a favourite is moved and there is no favourite on the next position")
+    @Test
+    public void reorder_missingNeighbour() {
+        addThree();
+        StationEntity second = favourites.getStation("2");
+        second.setPosition(5);
+        favourites.updateStation(second);
+
+        // The positions are 1, 3 and 5
+        favourites.reorderStations(favourites.getStation("1"), OrderTypeEnum.DOWN);
+        assertEquals(Arrays.asList("ТРЕТА", "ПЪРВА", "ВТОРА"), getNames(SortTypeEnum.CUSTOM));
+    }
+
+    @Test
+    public void delete_closesTheGapInThePositions() {
+        addThree();
+        favourites.deleteStation(favourites.getStation("2"));
+
+        assertEquals(Arrays.asList("ПЪРВА", "ТРЕТА"), getNames(SortTypeEnum.CUSTOM));
+        assertEquals(Arrays.asList(1, 2), getPositions());
+        assertNull(favourites.getStation("2"));
+    }
+
+    @Test
+    public void stationPosition() {
+        add("1", "ПЪРВА");
+        assertEquals(PositionTypeEnum.FIRST_AND_LAST, favourites.getStationPosition(favourites.getStation("1")));
+
+        add("2", "ВТОРА");
+        add("3", "ТРЕТА");
+        assertEquals(PositionTypeEnum.FIRST, favourites.getStationPosition(favourites.getStation("1")));
+        assertEquals(PositionTypeEnum.MEDIUM, favourites.getStationPosition(favourites.getStation("2")));
+        assertEquals(PositionTypeEnum.LAST, favourites.getStationPosition(favourites.getStation("3")));
+    }
+
+    @Test
+    public void savedNames_areNotChangedByMovingOpeningAndDeleting() {
+        addNamesOfTheUser();
+        favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.FIRST);
+        favourites.reorderStations(favourites.getStation("1"), OrderTypeEnum.DOWN);
+        favourites.updateStationInfo(favourites.getStation("2"));
+        favourites.deleteStation(favourites.getStation("4"));
+
+        assertEquals(Arrays.asList("Office 5", "Вкъщи (до \"Пирогов\")", "БУЛ. КРЪСТЬО ПАСТУХОВ"), getSavedNames());
+        assertEquals(1, favourites.getStation("2").getUsageCount());
+    }
+
+    @Ignore("known defect: moving a favourite in the English app rewrites the saved names of all favourites")
+    @Test
+    public void savedNames_areNotChangedByMovingInTheEnglishApp() {
+        addNamesOfTheUser();
+
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        FavouritesDataSource englishFavourites = new FavouritesDataSource(activity);
+        englishFavourites.open();
+        englishFavourites.reorderStations(englishFavourites.getStation("4"), OrderTypeEnum.FIRST);
+        englishFavourites.close();
+
+        assertEquals(Arrays.asList("ЧЕТВЪРТА", "БУЛ. КРЪСТЬО ПАСТУХОВ", "Вкъщи (до \"Пирогов\")", "Office 5"),
+                getSavedNames());
+    }
+
+    private void addThree() {
+        add("1", "ПЪРВА");
+        add("2", "ВТОРА");
+        add("3", "ТРЕТА");
+    }
+
+    private void addNamesOfTheUser() {
+        add("1", "БУЛ. КРЪСТЬО ПАСТУХОВ");
+        add("2", "Вкъщи (до \"Пирогов\")");
+        add("3", "Office 5");
+        add("4", "ЧЕТВЪРТА");
+    }
+
+    private void add(String number, String name) {
+        add(number, name, DATE, DATE, 0);
+    }
+
+    private void add(String number, String name, String dateAdded, String dateLastAccess, int usageCount) {
+        assertNotNull(favourites.createStation(createStation(number, name, dateAdded, dateLastAccess, usageCount)));
+    }
+
+    private static StationEntity createStation(String number, String name, String dateAdded,
+                                               String dateLastAccess, int usageCount) {
+        StationEntity station = new StationEntity("1", number, name, "42.7", "23.3", VehicleTypeEnum.BTT, "");
+        station.setDateAdded(dateAdded);
+        station.setDateLastAccess(dateLastAccess);
+        station.setUsageCount(usageCount);
+        return station;
+    }
+
+    private List<String> getNames(SortTypeEnum sortType) {
+        List<String> names = new ArrayList<>();
+        for (StationEntity station : favourites.getAllStationsSorted(sortType)) {
+            names.add(station.getName());
+        }
+        return names;
+    }
+
+    private List<Integer> getPositions() {
+        List<Integer> positions = new ArrayList<>();
+        for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+            positions.add(station.getPosition());
+        }
+        return positions;
+    }
+
+    /**
+     * Read the names directly from the database, in the order of the positions
+     */
+    private List<String> getSavedNames() {
+        List<String> names = new ArrayList<>();
+        try (FavouritesSQLite dbHelper = new FavouritesSQLite(activity);
+             Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
+                     "SELECT name FROM favourites ORDER BY position", null)) {
+            while (cursor.moveToNext()) {
+                names.add(cursor.getString(0));
+            }
+        }
+        return names;
+    }
+
+    private static List<String> reverse(List<String> list) {
+        List<String> reversed = new ArrayList<>(list);
+        Collections.reverse(reversed);
+        return reversed;
+    }
+}
