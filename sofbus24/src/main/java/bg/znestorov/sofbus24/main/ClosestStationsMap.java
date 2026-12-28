@@ -66,6 +66,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.SortTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.gcm.GcmUtils;
 import bg.znestorov.sofbus24.navigation.NavDrawerArrayAdapter;
@@ -228,9 +229,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
         if (isCSMapHomeScreen) {
             if (savedInstanceState == null) {
-                // Not needed anymore - only the GCM notifications can inform
-                // the user about any actions
-                // Utils.checkForUpdate(context, UpdateTypeEnum.APP);
+                // Check for updates (once for each start of the application)
+                Utils.checkForUpdate(context, UpdateTypeEnum.APP);
+                Utils.checkForUpdate(context, UpdateTypeEnum.DB);
                 GcmUtils.processGcmNotification(context,
                         getSupportFragmentManager());
             }
