@@ -25,14 +25,17 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.entity.MetroStationEntity;
 import bg.znestorov.sofbus24.entity.PublicTransportStationEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
 
@@ -107,6 +110,29 @@ public class StationMapTest {
 
         assertNull(shadowOf((Activity) map).getNextStartedActivity());
         assertNotNull(map.getSupportFragmentManager().findFragmentByTag("GooglePlayServicesErrorDialog"));
+    }
+
+    @Test
+    public void percentInTheName_oneStation() {
+        StationEntity[] stations = {
+                new MetroStationEntity(createStation("100% ПАРК", VehicleTypeEnum.METRO1)),
+                new PublicTransportStationEntity(createStation("100% ПАРК", VehicleTypeEnum.BUS)),
+                new VirtualBoardsStationEntity(createStation("100% ПАРК", VehicleTypeEnum.BTT),
+                        new Date(0), new Date(0), new ArrayList<>())};
+        for (StationEntity station : stations) {
+            openStation(station).onMapReady(FakeGoogleMap.create());
+
+            assertEquals(Collections.singletonList("100% ПАРК (2696)"), FakeGoogleMap.TITLES);
+        }
+    }
+
+    @Test
+    public void percentInTheName_route() {
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.METRO1}) {
+            openRoute("100% ПАРК", type).onMapReady(FakeGoogleMap.create());
+
+            assertEquals(Collections.singletonList("100% ПАРК (2696)"), FakeGoogleMap.TITLES);
+        }
     }
 
     private static StationEntity createStation(String name, VehicleTypeEnum type) {

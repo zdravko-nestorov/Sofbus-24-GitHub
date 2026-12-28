@@ -352,7 +352,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                            MetroStationEntity metroStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format(metroStation.getName() + " (%s)",
+                .title(String.format("%s (%s)", metroStation.getName(),
                         metroStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(metroStation)));
@@ -381,7 +381,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                         PublicTransportStationEntity ptStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format(ptStation.getName() + " (%s)",
+                .title(String.format("%s (%s)", ptStation.getName(),
                         ptStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(ptStation)));
@@ -411,7 +411,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                             VirtualBoardsStationEntity vbTimeStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format(vbTimeStation.getName() + " (%s)",
+                .title(String.format("%s (%s)", vbTimeStation.getName(),
                         vbTimeStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(vbTimeStation)));

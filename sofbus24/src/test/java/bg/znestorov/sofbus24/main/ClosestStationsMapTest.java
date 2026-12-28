@@ -23,6 +23,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
@@ -30,10 +31,13 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 
 /**
@@ -89,6 +93,24 @@ public class ClosestStationsMapTest {
 
         assertNull(shadowOf((Activity) map).getNextStartedActivity());
         assertNotNull(map.getSupportFragmentManager().findFragmentByTag("GooglePlayServicesErrorDialog"));
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void percentInTheName() {
+        List<StationEntity> stations = Collections.singletonList(new StationEntity("2220", "2696", "100% ПАРК",
+                "42.62", "23.297", VehicleTypeEnum.BTT, ""));
+        ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
+        ReflectionHelpers.setField(map, "csMap", FakeGoogleMap.create());
+
+        ReflectionHelpers.callInstanceMethod(map, "visualizeClosestStations",
+                ReflectionHelpers.ClassParameter.from(Location.class, new Location("test")),
+                ReflectionHelpers.ClassParameter.from(List.class, stations));
+        ReflectionHelpers.callInstanceMethod(map, "visualizeFavouritesStations",
+                ReflectionHelpers.ClassParameter.from(List.class, stations));
+
+        assertEquals(Arrays.asList("100% ПАРК (2696)", "100% ПАРК (2696)"), FakeGoogleMap.TITLES);
     }
 
     @Test

@@ -145,7 +145,7 @@ public class PublicTransportFragment extends ListFragment {
         ProgressDialog progressDialog = new ProgressDialog(context);
         progressDialog.setMessage(Html.fromHtml(String.format(
                 getString(R.string.pt_item_loading_schedule),
-                String.format(ptStation.getName() + " (%s)",
+                String.format("%s (%s)", ptStation.getName(),
                         ptStation.getNumber()))));
 
         // Code changes because of the SKGT API (the schedule is now deprecated)

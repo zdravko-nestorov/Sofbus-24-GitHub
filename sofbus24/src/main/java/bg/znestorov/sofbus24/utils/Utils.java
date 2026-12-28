@@ -925,7 +925,7 @@ public class Utils {
             if (historyValueArr[1] == null || "".equals(historyValueArr[1])) {
                 historyValue = historyValueArr[0];
             } else {
-                historyValue = String.format(historyValueArr[0] + " (%s)",
+                historyValue = String.format("%s (%s)", historyValueArr[0],
                         historyValueArr[1]);
             }
         }

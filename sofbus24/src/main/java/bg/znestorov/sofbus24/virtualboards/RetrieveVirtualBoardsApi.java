@@ -260,7 +260,7 @@ public class RetrieveVirtualBoardsApi {
                 break;
             default:
                 progressDialogMsg = Html.fromHtml(
-                        String.format(msg, String.format(name + " (%s)", number)));
+                        String.format(msg, String.format("%s (%s)", name, number)));
                 break;
         }
 
@@ -294,7 +294,7 @@ public class RetrieveVirtualBoardsApi {
                         errorDialogMsg = String.format(
                                 context.getString(isStationNumberChanged
                                         ? R.string.app_station_number_changed : R.string.app_info_error),
-                                String.format(station.getName() + " (%s)",
+                                String.format("%s (%s)", station.getName(),
                                         station.getNumber()));
                         break;
                 }

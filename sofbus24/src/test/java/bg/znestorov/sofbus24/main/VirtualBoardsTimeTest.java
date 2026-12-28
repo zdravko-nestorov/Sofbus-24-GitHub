@@ -85,6 +85,13 @@ public class VirtualBoardsTimeTest {
         }
     }
 
+    @Test
+    public void percentInTheName() throws Exception {
+        TextView caption = open("100% ПАРК").findViewById(R.id.vb_time_station_caption);
+
+        assertEquals("100% ПАРК (2696)", caption.getText().toString());
+    }
+
     private static void assertWholeCaptionIsVisible(Activity activity) {
         View picture = activity.findViewById(R.id.vb_time_street_view);
         TextView caption = activity.findViewById(R.id.vb_time_station_caption);

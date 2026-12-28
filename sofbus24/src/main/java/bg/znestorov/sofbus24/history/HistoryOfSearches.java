@@ -122,7 +122,7 @@ public class HistoryOfSearches {
             preferenceValueNumber = hasToTranslate && !preferenceValueNumber.contains("N")
                     ? TranslatorLatinToCyrillic.translate(context, preferenceValueNumber)
                     : preferenceValueNumber;
-            preferenceValue = String.format(preferenceValueBase + " (%s)", preferenceValueNumber);
+            preferenceValue = String.format("%s (%s)", preferenceValueBase, preferenceValueNumber);
         }
 
         Editor editor = historyPreferences.edit();

@@ -469,7 +469,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(msLocation)
-                        .title(String.format(ms.getName() + " (%s)",
+                        .title(String.format("%s (%s)", ms.getName(),
                                 ms.getNumber()))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(ms.getType())));
@@ -566,7 +566,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(ptLocation)
-                        .title(String.format(station.getName() + " (%s)",
+                        .title(String.format("%s (%s)", station.getName(),
                                 station.getNumber()))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(station.getType())));
