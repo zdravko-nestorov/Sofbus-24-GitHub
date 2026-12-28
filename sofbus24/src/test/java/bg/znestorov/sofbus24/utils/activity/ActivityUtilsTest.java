@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
+import android.view.MotionEvent;
 
 import androidx.fragment.app.FragmentActivity;
 
@@ -21,12 +22,15 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
+import bg.znestorov.sofbus24.main.EditTabsDialog;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
+import bg.znestorov.sofbus24.main.PreferencesDialog;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -49,6 +53,13 @@ public class ActivityUtilsTest {
         // The background tasks are not needed here
         ShadowPausedAsyncTask.overrideExecutor(task -> {
         });
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw600dp-w600dp-h960dp")
+    public void tapOutsideThePopup_doesNotCloseIt() {
+        assertFalse(isClosedWithATapOutside(PreferencesDialog.class));
+        assertFalse(isClosedWithATapOutside(EditTabsDialog.class));
     }
 
     @Test
@@ -99,6 +110,13 @@ public class ActivityUtilsTest {
         assertNotNull(droidTrans);
         assertEquals(DroidTrans.class.getName(), droidTrans.getComponent().getClassName());
         assertNotNull(droidTrans.getParcelableExtra(Constants.BUNDLE_DROID_TRANS));
+    }
+
+    private static boolean isClosedWithATapOutside(Class<? extends Activity> popup) {
+        Activity activity = Robolectric.buildActivity(popup).setup().get();
+        activity.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, -100, -100, 0));
+        activity.onTouchEvent(MotionEvent.obtain(0, 50, MotionEvent.ACTION_UP, -100, -100, 0));
+        return activity.isFinishing();
     }
 
     private void assertMapIsCreatedAgain() {

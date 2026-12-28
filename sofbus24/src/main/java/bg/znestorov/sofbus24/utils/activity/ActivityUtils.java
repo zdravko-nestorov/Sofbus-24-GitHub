@@ -739,7 +739,7 @@ public class ActivityUtils {
 
         int sdkVersion = Build.VERSION.SDK_INT;
         if (sdkVersion >= Build.VERSION_CODES.HONEYCOMB) {
-            context.setFinishOnTouchOutside(true);
+            context.setFinishOnTouchOutside(finish);
         }
     }
 
