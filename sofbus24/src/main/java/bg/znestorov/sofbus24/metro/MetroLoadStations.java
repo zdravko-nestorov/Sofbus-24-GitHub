@@ -72,10 +72,6 @@ public class MetroLoadStations {
         return instance;
     }
 
-    public static void resetInstance(Activity context) {
-        instance = newInstance(context);
-    }
-
     /**
      * This method is created because of a problem, reported by a user in the
      * GooglePlay developer console<br/>
@@ -97,17 +93,6 @@ public class MetroLoadStations {
         }
 
         return instance;
-    }
-
-    /**
-     * Check if the instance is already created
-     *
-     * @return if the instance is already created
-     */
-    public static boolean isInstanceCreated() {
-
-        return instance != null;
-
     }
 
     public ArrayList<String> getMetroDirectionsNames() {

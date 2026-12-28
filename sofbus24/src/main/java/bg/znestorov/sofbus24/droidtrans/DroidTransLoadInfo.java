@@ -47,8 +47,8 @@ public class DroidTransLoadInfo {
         return instance;
     }
 
-    public static void resetInstance(Activity context) {
-        instance = newInstance(context);
+    public static void clearInstance() {
+        instance = null;
     }
 
     /**
@@ -72,17 +72,6 @@ public class DroidTransLoadInfo {
         }
 
         return instance;
-    }
-
-    /**
-     * Check if the instance is already created
-     *
-     * @return if the instance is already created
-     */
-    public static boolean isInstanceCreated() {
-
-        return instance != null;
-
     }
 
     public ArrayList<VehicleTypeEnum> getVehicleTypes() {
