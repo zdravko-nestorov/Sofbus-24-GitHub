@@ -42,10 +42,12 @@ import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
+import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.Constants;
 
 /**
@@ -385,6 +387,34 @@ public class HomeScreenSelectTest {
     }
 
     @Test
+    public void vehiclesCanNotBeLoaded_showsTheError() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        breakOnlyDroidTrans(controller.get());
+
+        runAllTasks();
+
+        assertTrue(tasks.isEmpty());
+        assertTrue(isErrorVisible(controller));
+        assertEquals(homeScreens(), openedHomeScreens(controller.get()));
+    }
+
+    /**
+     * The other home screens open without the information for DroidTrans
+     */
+    @Test
+    public void vehiclesCanNotBeLoaded_opensTheOtherHomeScreens() {
+        chooseHomeScreen(STANDARD);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        breakOnlyDroidTrans(controller.get());
+
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+        assertFalse(isErrorVisible(controller));
+    }
+
+    @Test
     public void cancelledDatabaseTask_isTriedThreeTimes() {
         chooseHomeScreen(STANDARD);
         ActivityController<HomeScreenSelect> controller = startScreen();
@@ -459,6 +489,15 @@ public class HomeScreenSelectTest {
     private void breakDatabase() {
         assertTrue(application.deleteDatabase(Sofbus24SQLite.DB_NAME));
         assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
+    }
+
+    /**
+     * The vehicles for the schedule are loaded before the database is broken
+     */
+    private void breakOnlyDroidTrans(Activity activity) {
+        ScheduleLoadVehicles.resetInstance(activity);
+        breakDatabase();
+        DroidTransLoadInfo.resetInstance(activity);
     }
 
     /**

@@ -33,6 +33,8 @@ import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.DroidTransDataSource;
+import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
+import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -91,6 +93,26 @@ public class DroidTransTest {
         answer(droidTrans, PackageManager.PERMISSION_GRANTED);
 
         assertFalse(tasks.isEmpty());
+    }
+
+    /**
+     * A folder in the place of the database can not be opened
+     */
+    @Test
+    public void damagedData_isExplainedAndClosesTheScreen() {
+        assertTrue(application.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
+        DroidTransLoadInfo.resetInstance(TestSupport.createActivity());
+
+        for (boolean isHomeScreen : new boolean[]{true, false}) {
+            ShadowToast.reset();
+            Intent intent = new Intent(application, DroidTrans.class)
+                    .putExtra(DroidTrans.BUNDLE_IS_DROID_TRANS_HOME_SCREEN, isHomeScreen);
+            DroidTrans droidTrans = Robolectric.buildActivity(DroidTrans.class, intent).create().get();
+
+            assertTrue(droidTrans.isFinishing());
+            assertEquals(droidTrans.getString(R.string.droid_trans_no_info), ShadowToast.getTextOfLatestToast());
+        }
     }
 
     @Test

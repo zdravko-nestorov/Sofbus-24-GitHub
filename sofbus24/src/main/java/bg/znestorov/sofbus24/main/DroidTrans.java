@@ -114,6 +114,15 @@ public class DroidTrans extends FragmentActivity {
         setContentView(R.layout.activity_droidtrans);
 
         initGlobalVariables();
+
+        // The database is damaged, so there are no vehicles to choose from (if this is the home
+        // screen, the start screen loads the data again)
+        if (droidtransLoadInfo == null) {
+            Toast.makeText(context, getString(R.string.droid_trans_no_info), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
         initBundleInfo(savedInstanceState);
         initActionBar();
         initLayoutFields();

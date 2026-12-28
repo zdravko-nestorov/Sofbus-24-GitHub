@@ -610,6 +610,12 @@ public class HomeScreenSelect extends FragmentActivity implements
                 ScheduleLoadVehicles.getInstance(context);
             }
 
+            // If DroidTrans is the home screen, it is opened next, so load its info
+            // here and check it
+            boolean isDroidTransReady = NavDrawerHomeScreenPreferences
+                    .getUserHomeScreenChoice(context) != 2
+                    || DroidTransLoadInfo.getInstance(context) != null;
+
             /*
              * Workaround used to prevent a GooglePlay exception to be thrown
              * (the problem is that the instance of the Singleton is not created
@@ -618,7 +624,7 @@ public class HomeScreenSelect extends FragmentActivity implements
              * android.database.sqlite.SQLiteException: unable to close due to
              * unfinalised statements
              */
-            if (!ScheduleLoadVehicles.isInstanceCreated()) {
+            if (!ScheduleLoadVehicles.isInstanceCreated() || !isDroidTransReady) {
                 cancel(true);
             }
 
