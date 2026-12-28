@@ -19,13 +19,15 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
+import bg.znestorov.sofbus24.utils.Constants;
+
 /**
- * Answers the requests to the transport site, so the tests do not need a network
+ * Answers the requests to the transport site and for a new database, so the tests do not need a network
  */
 public final class FakeTransportSite extends HttpURLConnection {
 
     /**
-     * The requests that were sent: "cookies" or "arrivals"
+     * The requests that were sent: "cookies", "arrivals" or "database"
      */
     public static final List<String> REQUESTS = Collections.synchronizedList(new ArrayList<>());
 
@@ -72,7 +74,8 @@ public final class FakeTransportSite extends HttpURLConnection {
         URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null : new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) throws IOException {
-                if (!"www.sofiatraffic.bg".equals(url.getHost())) {
+                if (!"www.sofiatraffic.bg".equals(url.getHost())
+                        && !Constants.CONFIGURATION_SOFBUS_24_DB_URL.equals(url.toString())) {
                     throw new IOException("No network in the tests: " + url);
                 }
                 return new FakeTransportSite(url);
@@ -109,7 +112,7 @@ public final class FakeTransportSite extends HttpURLConnection {
      */
     private Object[] send() throws IOException {
         if (answer == null) {
-            REQUESTS.add(isForCookies ? "cookies" : "arrivals");
+            REQUESTS.add(isForCookies ? "cookies" : url.getPath().endsWith(".db") ? "database" : "arrivals");
             cookiesRequests += isForCookies ? 1 : 0;
             if (beforeAnswer != null) {
                 beforeAnswer.run();

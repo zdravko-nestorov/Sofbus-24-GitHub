@@ -43,7 +43,9 @@ public class Sofbus24DatabaseUtils {
     private static final String DB_VEHICLES_NAME = "vehicles.db";
     private static final String DB_VEHICLES_JOURNAL_NAME = "vehicles.db-journal";
     /**
-     * Acquire a synchronization when open/close the database
+     * Acquire a synchronization when create/open/close the database. It is always taken before the
+     * lock of the {@link Sofbus24SQLite} object, and no other lock of the application is taken
+     * while it is held
      */
     private static final Object DB_LOCK = new Object();
     /**
@@ -61,16 +63,19 @@ public class Sofbus24DatabaseUtils {
      * @param context the current activity context
      */
     public static void createOrUpgradeSofbus24Database(Activity context) {
-        deleteOldDatabases(context);
+        // The widget may read the database at the same time, so nobody can open a half-copied file
+        synchronized (DB_LOCK) {
+            deleteOldDatabases(context);
 
-        InputStream dbInputStream = getDatabaseInputStream(context);
-        Sofbus24SQLite myDbHelper = new Sofbus24SQLite(context);
-        myDbHelper.createOrUpgradeDataBase(dbInputStream, DB_STATIONS_VERSION);
+            InputStream dbInputStream = getDatabaseInputStream(context);
+            Sofbus24SQLite myDbHelper = new Sofbus24SQLite(context);
+            myDbHelper.createOrUpgradeDataBase(dbInputStream, DB_STATIONS_VERSION);
 
-        // Delete the new db file after the DB is updated (if the update is done
-        // via the application)
-        if (dbInputStream != null) {
-            context.deleteFile(Sofbus24SQLite.DB_NAME);
+            // Delete the new db file after the DB is updated (if the update is done
+            // via the application)
+            if (dbInputStream != null) {
+                context.deleteFile(Sofbus24SQLite.DB_NAME);
+            }
         }
     }
 
@@ -94,12 +99,15 @@ public class Sofbus24DatabaseUtils {
             }
         }
 
-        if (!context.getFileStreamPath(tempDbName).renameTo(
-                context.getFileStreamPath(Sofbus24SQLite.DB_NAME))) {
-            throw new IOException("The downloaded DB can't be saved");
-        }
+        // The new file and its version belong together. The download itself is without the lock
+        synchronized (DB_LOCK) {
+            if (!context.getFileStreamPath(tempDbName).renameTo(
+                    context.getFileStreamPath(Sofbus24SQLite.DB_NAME))) {
+                throw new IOException("The downloaded DB can't be saved");
+            }
 
-        Configuration.editDbConfigurationVersionField(context, newConfig);
+            Configuration.editDbConfigurationVersionField(context, newConfig);
+        }
         CheckForUpdatesPreferences.setLastCheckDate(context, Utils.getCurrentDate(), UpdateTypeEnum.DB);
     }
 
