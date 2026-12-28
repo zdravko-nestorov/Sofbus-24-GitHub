@@ -15,6 +15,7 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import android.widget.EditText;
 import android.widget.ListView;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -30,14 +31,18 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTest;
+import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -55,6 +60,9 @@ public class ClosestStationsListTest {
     private static final LatLng OVCHA_KUPEL = new LatLng(42.6826621079, 23.2436037379);
     // The time limit of the refresh and one more second
     private static final Duration TIME_LIMIT = Duration.ofSeconds(9);
+
+    // The pages that wait to be loaded
+    private final List<Runnable> tasks = new ArrayList<>();
 
     private LocationManager locationManager;
 
@@ -179,6 +187,105 @@ public class ClosestStationsListTest {
                 controller.getIntent()).setup(state).get();
 
         assertEquals("1287", getFirstStation(activity));
+    }
+
+    @Test
+    public void nextPage_isAddedToTheList() {
+        holdTheTasks();
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        search(activity, "1");
+        scrollToTheEnd(activity);
+        runTheTasks();
+
+        assertEquals(20, getStations(activity).size());
+        assertEquals(findClosest(ORLOV_MOST, 20, "1"), getStations(activity));
+    }
+
+    @Test
+    public void nextPage_isIgnoredWhenTheSearchTextIsChanged() {
+        holdTheTasks();
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        search(activity, "1");
+        scrollToTheEnd(activity);
+        search(activity, "2");
+        runTheTasks();
+        assertEquals(findClosest(ORLOV_MOST, 10, "2"), getStations(activity));
+
+        // The next pages of the new text can be loaded
+        scrollToTheEnd(activity);
+        runTheTasks();
+        assertEquals(findClosest(ORLOV_MOST, 20, "2"), getStations(activity));
+    }
+
+    @Test
+    public void nextPage_isIgnoredWhenTheTextIsTypedAgain() {
+        holdTheTasks();
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        search(activity, "1");
+        scrollToTheEnd(activity);
+        runTheTasks();
+        scrollToTheEnd(activity);
+        search(activity, "12");
+        search(activity, "1");
+        runTheTasks();
+
+        assertEquals(findClosest(ORLOV_MOST, 10, "1"), getStations(activity));
+    }
+
+    @Test
+    public void nextPage_isIgnoredWhenTheLocationIsChanged() {
+        holdTheTasks();
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        search(activity, "1");
+        scrollToTheEnd(activity);
+        activity.refreshClosestStationsListFragment(OVCHA_KUPEL);
+        runTheTasks();
+
+        assertEquals(findClosest(OVCHA_KUPEL, 10, "1"), getStations(activity));
+    }
+
+    private void holdTheTasks() {
+        ShadowPausedAsyncTask.overrideExecutor(tasks::add);
+    }
+
+    private void runTheTasks() {
+        assertFalse("No page is loading", tasks.isEmpty());
+        while (!tasks.isEmpty()) {
+            tasks.remove(0).run();
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static void search(Activity activity, String text) {
+        ((EditText) activity.findViewById(R.id.cs_list_search)).setText(text);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static void scrollToTheEnd(Activity activity) {
+        ListView list = activity.findViewById(android.R.id.list);
+        list.setSelection(list.getCount() - 1);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static List<String> getStations(Activity activity) {
+        ListView list = activity.findViewById(android.R.id.list);
+        List<String> numbers = new ArrayList<>();
+        for (int i = 0; i < list.getCount(); i++) {
+            numbers.add(((StationEntity) list.getItemAtPosition(i)).getNumber());
+        }
+        return numbers;
+    }
+
+    private static List<String> findClosest(LatLng location, int count, String text) {
+        StationsDataSource stations = new StationsDataSource(TestSupport.createActivity());
+        stations.open();
+        List<String> numbers = new ArrayList<>();
+        for (StationEntity station : stations.getClosestStations(location, count, text)) {
+            numbers.add(station.getNumber());
+        }
+        stations.close();
+        assertEquals(count, numbers.size());
+        return numbers;
     }
 
     private <T extends ClosestStationsList> void assertRotationKeepsTheRefreshedLocation(Class<T> activityClass) {

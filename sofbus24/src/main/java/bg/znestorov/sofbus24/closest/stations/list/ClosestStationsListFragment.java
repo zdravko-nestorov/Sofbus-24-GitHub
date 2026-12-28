@@ -61,6 +61,8 @@ public class ClosestStationsListFragment extends ListFragment implements
     private String closestStationsSearchText = "";
     private boolean isListLoading = false;
     private boolean isListFullLoaded = false;
+    // Changed with each new list, so a page of an old list is not added to it
+    private int listNumber = 0;
     private ArrayAdapter<StationEntity> closestStationsAdapter;
 
     public static ClosestStationsListFragment newInstance(LatLng currentLocation) {
@@ -100,6 +102,9 @@ public class ClosestStationsListFragment extends ListFragment implements
                             && !isListFullLoaded) {
                         isListLoading = true;
 
+                        final int pageListNumber = listNumber;
+                        final String pageSearchText = closestStationsSearchText;
+
                         // Start an AsyncTask to load the new stations from the
                         // database
                         new AsyncTask<Void, Void, List<StationEntity>>() {
@@ -108,13 +113,20 @@ public class ClosestStationsListFragment extends ListFragment implements
                                     Void... params) {
                                 int pageToLoad = (totalItemCount + 10) / 10;
                                 return loadStationsList(true, pageToLoad,
-                                        closestStationsSearchText);
+                                        pageSearchText);
                             }
 
                             @Override
                             protected void onPostExecute(
                                     List<StationEntity> closestStations) {
                                 isListLoading = false;
+
+                                // The search text or the location is changed
+                                // while the page is loading
+                                if (pageListNumber != listNumber) {
+                                    return;
+                                }
+
                                 if (closestStations.size() > 0) {
                                     searchStationList.addAll(closestStations);
                                     closestStationsCount = searchStationList
@@ -335,6 +347,7 @@ public class ClosestStationsListFragment extends ListFragment implements
      * Assign an ArrayList to the ListFragment
      */
     private void setListFragmentAdapter() {
+        listNumber++;
         searchStationList.clear();
         searchStationList.addAll(loadStationsList(false, closestStationsCount,
                 closestStationsSearchText));
