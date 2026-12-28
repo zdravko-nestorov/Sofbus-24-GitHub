@@ -17,12 +17,18 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.util.Arrays;
+import java.util.Collections;
+
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
+import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 
 /**
  * What the user sees after each answer of the transport site
@@ -32,6 +38,15 @@ public class RetrieveVirtualBoardsApiTest {
 
     private static final String GOOD_ANSWER = "{\"A94\":{\"name\":\"94\",\"ext_id\":\"A94\",\"type\":1,"
             + "\"route_name\":\"СТАНЦИЯ - ТЕСТ\",\"last_stop\":\"A0682\",\"details\":[{\"t\":5}]}}";
+
+    private static final String NO_INFORMATION =
+            "В момента сайтът за градска мобилност не предоставя информация за ПЛ. ОРЛОВ МОСТ (1287)."
+                    + " Моля опитайте пак по-късно.";
+    private static final String SITE_ERROR =
+            "Сайтът за градска мобилност не отговаря в момента. Моля опитайте пак по-късно.";
+    private static final String INTERNET_ERROR =
+            "Възникна грешка при извличането на информацията."
+                    + " Моля проверете вашата интернет връзка и опитайте отново.";
 
     private Activity activity;
 
@@ -43,6 +58,7 @@ public class RetrieveVirtualBoardsApiTest {
     @Before
     public void setUp() {
         FakeTransportSite.reset();
+        SkgtCookiesCacheUtils.clearCookiesCache();
         ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
         activity = TestSupport.createActivityWithStationsDb();
     }
@@ -62,8 +78,7 @@ public class RetrieveVirtualBoardsApiTest {
             FakeTransportSite.answer(200, "<html>error</html>");
             open(request);
 
-            assertNull("The arrivals are opened", shadowOf(activity).getNextStartedActivity());
-            assertNotNull("No message", ShadowToast.getTextOfLatestToast());
+            assertOnlyMessage(SITE_ERROR);
         }
     }
 
@@ -74,7 +89,88 @@ public class RetrieveVirtualBoardsApiTest {
 
         assertEquals(1, screen.refreshes);
         assertNull(screen.station);
-        assertNotNull(screen.text);
+        assertEquals(SITE_ERROR, screen.text);
+    }
+
+    @Test
+    public void noVehicles_isNotAnError() {
+        Object[][] answers = {{404, "error"}, {200, "{}"}, {200, "[]"}};
+        for (Object[] answer : answers) {
+            FakeTransportSite.reset();
+            FakeTransportSite.answer((Integer) answer[0], (String) answer[1]);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+            assertOnlyMessage(NO_INFORMATION);
+            assertEquals(1, Collections.frequency(FakeTransportSite.REQUESTS, "arrivals"));
+        }
+    }
+
+    @Test
+    public void oldCookies_newOnesAreTaken() {
+        FakeTransportSite.answer(419, "Page Expired");
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertArrivalsAreOpened();
+        assertEquals(Arrays.asList("cookies", "arrivals", "cookies", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void siteError_isTriedOnlyTwice() {
+        FakeTransportSite.answer(500, "error");
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertOnlyMessage(SITE_ERROR);
+        assertEquals(Arrays.asList("cookies", "arrivals", "cookies", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void siteDoesNotAnswer_isTriedOnlyOnce() {
+        FakeTransportSite.answer(new SocketTimeoutException());
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertOnlyMessage(SITE_ERROR);
+        assertEquals(Arrays.asList("cookies", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void missingCookies_areNotKept() {
+        for (String[] cookies : new String[][]{{}, {"XSRF-TOKEN=token%3D; path=/"},
+                {"sofia_traffic_session=session%3D; path=/"}}) {
+            FakeTransportSite.reset();
+            SkgtCookiesCacheUtils.clearCookiesCache();
+            FakeTransportSite.cookies(cookies);
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+            assertOnlyMessage(SITE_ERROR);
+
+            FakeTransportSite.reset();
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+            assertArrivalsAreOpened();
+        }
+    }
+
+    @Test
+    public void goodCookies_areUsedAgain() {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertEquals(Arrays.asList("cookies", "arrivals", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void noInternet_keepsItsText() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertOnlyMessage(INTERNET_ERROR);
+    }
+
+    private void assertOnlyMessage(String message) {
+        assertNull("The arrivals are opened", shadowOf(activity).getNextStartedActivity());
+        assertEquals(message, ShadowToast.getTextOfLatestToast());
     }
 
     private void assertArrivalsAreOpened() {

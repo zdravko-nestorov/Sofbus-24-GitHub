@@ -17,7 +17,7 @@ public class SkgtCookiesCacheUtils {
     private static String xsrfToken;
     private static String sofiaTrafficSession;
 
-    public static synchronized String getXsrfToken() {
+    public static synchronized String getXsrfToken() throws IOException {
         if (isCookieValid(xsrfToken)) {
             return xsrfToken;
         }
@@ -25,7 +25,7 @@ public class SkgtCookiesCacheUtils {
         return xsrfToken;
     }
 
-    public static synchronized String getSofiaTrafficSession() {
+    public static synchronized String getSofiaTrafficSession() throws IOException {
         if (isCookieValid(sofiaTrafficSession)) {
             return sofiaTrafficSession;
         }
@@ -33,20 +33,31 @@ public class SkgtCookiesCacheUtils {
         return sofiaTrafficSession;
     }
 
+    /**
+     * Forget the cookies, so the next request takes new ones
+     */
+    public static synchronized void clearCookiesCache() {
+        expiresAt = null;
+        xsrfToken = null;
+        sofiaTrafficSession = null;
+    }
+
     private static boolean isCookieValid(String cookie) {
         return cookie != null && expiresAt != null && new Date().before(expiresAt);
     }
 
-    private static synchronized void resetCookiesCache() {
+    private static synchronized void resetCookiesCache() throws IOException {
+        clearCookiesCache();
+        fetchCookies();
+
+        if (xsrfToken == null || sofiaTrafficSession == null) {
+            throw new IOException("The transport site did not send both cookies");
+        }
+
+        // Only good cookies can be used again
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.MINUTE, VB_COOKIES_EXPIRATION_API);
         expiresAt = calendar.getTime();
-
-        try {
-            fetchCookies();
-        } catch (IOException e) {
-            // Do nothing and wait the user to retry retrieving the information
-        }
     }
 
     private static void fetchCookies(Object... params) throws IOException {
@@ -55,6 +66,9 @@ public class SkgtCookiesCacheUtils {
 
         // Retrieve the list of cookies
         try {
+            // The method for the headers hides the network errors, so ask for the code first
+            connection.getResponseCode();
+
             List<String> cookies = connection.getHeaderFields().get("Set-Cookie");
             if (cookies != null) {
                 processCookies(cookies);

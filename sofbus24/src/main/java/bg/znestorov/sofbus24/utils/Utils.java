@@ -1552,7 +1552,9 @@ public class Utils {
      * Read the virtual boards URL and get the information in TEXT format
      *
      * @param station the chosen station
-     * @return the content of the URL address
+     * @return the content of the URL address (an empty JSON object if the site has no information
+     * for this station)
+     * @throws Exception if the site does not answer or answers with an error
      */
     public static String readVirtualBoardsUrl(StationEntity station) throws Exception {
 
@@ -1560,16 +1562,18 @@ public class Utils {
                 ? String.format("{\"stop\":\"%s\", \"type\":\"3\"}", Integer.parseInt(station.getNumber()) - 100000)
                 : String.format("{\"stop\":\"%s\"}", station.getFormattedNumber());
 
+        HttpURLConnection connection = openUrlPostConnection(VB_URL_VIRTUAL_TABLE_API, requestBody);
+        if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND) {
+            connection.disconnect();
+            return "{}";
+        }
+
         // Create a new scanner to download the URL content
-        try (Scanner scanner = new Scanner(
-                openUrlPostConnection(VB_URL_VIRTUAL_TABLE_API, requestBody).getInputStream(),
-                "UTF-8")) {
+        try (Scanner scanner = new Scanner(connection.getInputStream(), "UTF-8")) {
 
             // The regular expression "\\A" matches the beginning of input. This tells Scanner
             // to tokenize the entire stream, from beginning to (illogical) next beginning
             return scanner.useDelimiter("\\A").next();
-        } catch (FileNotFoundException fnfe) {
-            return null;
         }
     }
 

@@ -35,10 +35,7 @@ final class FakeTransportSite extends HttpURLConnection {
      */
     private static final Deque<Object[]> ANSWERS = new ArrayDeque<>();
 
-    /**
-     * The cookies of each next answer. The last ones are repeated
-     */
-    private static final Deque<List<String>> COOKIES = new ArrayDeque<>();
+    private static List<String> cookies;
 
     private final boolean isForCookies;
     private Object[] answer;
@@ -66,7 +63,6 @@ final class FakeTransportSite extends HttpURLConnection {
     static void reset() {
         REQUESTS.clear();
         ANSWERS.clear();
-        COOKIES.clear();
         cookies("XSRF-TOKEN=token%3D; path=/", "sofia_traffic_session=session%3D; path=/");
     }
 
@@ -79,11 +75,7 @@ final class FakeTransportSite extends HttpURLConnection {
     }
 
     static void cookies(String... cookies) {
-        COOKIES.add(Arrays.asList(cookies));
-    }
-
-    private static <T> T next(Deque<T> queue) {
-        return queue.size() > 1 ? queue.poll() : queue.peek();
+        FakeTransportSite.cookies = Arrays.asList(cookies);
     }
 
     /**
@@ -92,7 +84,7 @@ final class FakeTransportSite extends HttpURLConnection {
     private Object[] send() throws IOException {
         if (answer == null) {
             REQUESTS.add(isForCookies ? "cookies" : "arrivals");
-            answer = isForCookies ? new Object[]{200, ""} : next(ANSWERS);
+            answer = isForCookies ? new Object[]{200, ""} : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
         }
         if (answer[0] instanceof IOException) {
             throw (IOException) answer[0];
@@ -123,7 +115,7 @@ final class FakeTransportSite extends HttpURLConnection {
         } catch (IOException e) {
             return Collections.emptyMap();
         }
-        return Collections.singletonMap("Set-Cookie", next(COOKIES));
+        return Collections.singletonMap("Set-Cookie", cookies);
     }
 
     @Override
