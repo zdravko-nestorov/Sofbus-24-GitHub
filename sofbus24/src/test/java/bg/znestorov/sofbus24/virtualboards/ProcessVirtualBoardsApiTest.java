@@ -121,7 +121,6 @@ public class ProcessVirtualBoardsApiTest {
         assertTrue(result.getVehiclesList().isEmpty());
     }
 
-    @Ignore("known defect: one bad row removes all arrivals of the stop")
     @Test
     public void badRow_theGoodRowsStay() throws Exception {
         List<String> lines = getLines(processResource("bad-row.json", 10, 0));
@@ -129,7 +128,33 @@ public class ProcessVirtualBoardsApiTest {
         assertTrue("Lines: " + lines, lines.containsAll(Arrays.asList("BUS 183", "BUS 204")));
     }
 
-    @Ignore("known defect: a vehicle of an unknown type removes all arrivals of the stop")
+    @Test
+    public void badRows_onlyTheyAreMissing() {
+        String good = "{\"name\":\"183\",\"ext_id\":\"A270\",\"type\":1,\"details\":[{\"t\":5}]}";
+        for (String bad : Arrays.asList("null", "\"text\"", "[]", "{}", "{\"name\":\"94\",\"type\":1}",
+                "{\"name\":\"94\",\"type\":1,\"details\":{}}",
+                "{\"name\":\"94\",\"type\":1,\"details\":[null]}",
+                "{\"name\":{},\"type\":1,\"details\":[{\"t\":5}]}")) {
+            assertEquals("Row: " + bad, Arrays.asList("BUS 183"),
+                    getLines(process("{\"1\":" + bad + ",\"2\":" + good + "}", 10, 0)));
+        }
+    }
+
+    @Test
+    public void badTime_theOtherTimesStay() {
+        VirtualBoardsStationEntity result = process("{\"1\":{\"name\":\"183\",\"ext_id\":\"A270\",\"type\":1,"
+                + "\"details\":[{\"t\":\"soon\"},{\"t\":null},{},{\"t\":5}]}}", 10, 0);
+
+        assertEquals(Arrays.asList("10:05"), getVehicle(result, "183").getArrivalTimes());
+    }
+
+    @Test
+    public void unknownVehicleType_isShownAsABus() throws Exception {
+        List<String> lines = getLines(processResource("unknown-vehicle-type.json", 10, 0));
+
+        assertEquals(Arrays.asList("BUS 5", "BUS 183", "BUS 204"), lines);
+    }
+
     @Test
     public void unknownVehicleType_theOtherLinesStay() throws Exception {
         List<String> lines = getLines(processResource("unknown-vehicle-type.json", 10, 0));
