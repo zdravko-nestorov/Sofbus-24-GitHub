@@ -234,7 +234,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
 
             // Activate my location, set a location button that center the map
             // over a point and start a LocationChangeListener
-            stationMap.setMyLocationEnabled(true);
+            stationMap.setMyLocationEnabled(MapUtils.isLocationAllowed(context));
             stationMap.getUiSettings().setMyLocationButtonEnabled(true);
 
             // Register for location updates

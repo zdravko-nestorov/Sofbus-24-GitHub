@@ -327,7 +327,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
         // Enabling MyLocation Layer of the map and the corresponding
         // buttons
-        csMap.setMyLocationEnabled(true);
+        csMap.setMyLocationEnabled(MapUtils.isLocationAllowed(context));
         csMap.getUiSettings().setMyLocationButtonEnabled(true);
         csMap.getUiSettings().setCompassEnabled(true);
         csMap.getUiSettings().setZoomControlsEnabled(true);
@@ -335,11 +335,6 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // Enable the map listeners
         csMap.setOnMapClickListener(onMapClickListener);
         csMap.setOnMapLongClickListener(onMapLongClickListener);
-
-        // Activate my location, set a location button that center the map
-        // over a point and start a LocationChangeListener
-        csMap.setMyLocationEnabled(true);
-        csMap.getUiSettings().setMyLocationButtonEnabled(true);
 
         // Register for location updates
         locationProviderClient = MapUtils.getLocationProviderClient(context);
@@ -381,7 +376,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                             LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
 
                             // Getting Current Location
-                            Location location = locationManager
+                            Location location = !MapUtils.isLocationAllowed(context) ? null : locationManager
                                     .getLastKnownLocation(GPS_PROVIDER) == null ? locationManager
                                     .getLastKnownLocation(NETWORK_PROVIDER) == null ? null
                                     : locationManager
