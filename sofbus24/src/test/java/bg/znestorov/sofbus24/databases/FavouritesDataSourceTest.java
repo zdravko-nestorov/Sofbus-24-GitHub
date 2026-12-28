@@ -91,7 +91,6 @@ public class FavouritesDataSourceTest {
         assertEquals(reverse(expected), getNames(SortTypeEnum.ALPHABETICAL_DESC));
     }
 
-    @Ignore("known defect: the names that start with a small Cyrillic letter are sorted last")
     @Test
     public void sort_alphabeticalWithSmallCyrillicLetters() {
         add("1", "ВИТОША");
@@ -115,7 +114,6 @@ public class FavouritesDataSourceTest {
         assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_ADDED_DESC));
     }
 
-    @Ignore("known defect: the favourites are sorted by the date of adding in a wrong order across months and years")
     @Test
     public void sort_dateAddedInDifferentMonthsAndYears() {
         add("1", "ТРЕТА", "02.03.2026, 10:00", DATE, 0);
@@ -139,7 +137,6 @@ public class FavouritesDataSourceTest {
         assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_LAST_ACCESS_DESC));
     }
 
-    @Ignore("known defect: the favourites are sorted by the date of last access in a wrong order across months and years")
     @Test
     public void sort_dateLastAccessInDifferentMonthsAndYears() {
         add("1", "ТРЕТА", DATE, "02.03.2026, 10:00", 0);
@@ -150,6 +147,39 @@ public class FavouritesDataSourceTest {
         List<String> expected = Arrays.asList("ПЪРВА", "ВТОРА", "ТРЕТА", "ЧЕТВЪРТА");
         assertEquals(expected, getNames(SortTypeEnum.DATE_LAST_ACCESS_ASC));
         assertEquals(reverse(expected), getNames(SortTypeEnum.DATE_LAST_ACCESS_DESC));
+    }
+
+    @Test
+    public void sort_dateThatCannotBeRead() {
+        add("1", "ВТОРА", "15.01.2026, 10:00", "15.01.2026, 10:00", 0);
+        add("2", "ПЪРВА", "31.12.2024, 10:00", "31.12.2024, 10:00", 0);
+        add("3", "ДУМА", "вчера", "вчера", 0);
+        add("4", "ИНТЕРВАЛ", " ", " ", 0);
+
+        for (SortTypeEnum sortType : Arrays.asList(SortTypeEnum.DATE_ADDED_ASC, SortTypeEnum.DATE_ADDED_DESC,
+                SortTypeEnum.DATE_LAST_ACCESS_ASC, SortTypeEnum.DATE_LAST_ACCESS_DESC)) {
+            List<String> names = getNames(sortType);
+            assertEquals(sortType.name(), 4, names.size());
+
+            // The good dates keep their order
+            boolean isAscending = sortType == SortTypeEnum.DATE_ADDED_ASC
+                    || sortType == SortTypeEnum.DATE_LAST_ACCESS_ASC;
+            assertEquals(sortType.name(), isAscending, names.indexOf("ПЪРВА") < names.indexOf("ВТОРА"));
+        }
+    }
+
+    @Test
+    public void sort_doesNotChangeTheSavedData() {
+        add("1", "ВИТОША", "02.03.2026, 10:00", "01.11.2026, 10:00", 3);
+        add("2", "алея Яворов", "31.12.2024, 10:00", "02.03.2026, 10:00", 1);
+        for (SortTypeEnum sortType : SortTypeEnum.values()) {
+            favourites.getAllStationsSorted(sortType);
+        }
+
+        assertEquals(Arrays.asList("ВИТОША", "алея Яворов"), getSavedNames());
+        assertEquals(Arrays.asList(1, 2), getPositions());
+        assertEquals("02.03.2026, 10:00", favourites.getStation("1").getDateAdded());
+        assertEquals("01.11.2026, 10:00", favourites.getStation("1").getDateLastAccess());
     }
 
     @Test

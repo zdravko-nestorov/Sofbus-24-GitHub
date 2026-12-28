@@ -7,7 +7,10 @@ import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -43,6 +46,9 @@ public class FavouritesDataSource {
             FavouritesSQLite.COLUMN_DATE_LAST_ACCESS,
             FavouritesSQLite.COLUMN_USAGE_COUNT,
             FavouritesSQLite.COLUMN_POSITION};
+    // The year, the month, the day and the time of a date, saved as "dd.MM.yyyy, HH:mm"
+    private static final String ORDER_BY_DATE = "substr(%1$s, 7, 4) || substr(%1$s, 4, 2)"
+            + " || substr(%1$s, 1, 2) || substr(%1$s, 13)";
     // Database fields
     private SQLiteDatabase database;
     private FavouritesSQLite dbHelper;
@@ -511,11 +517,31 @@ public class FavouritesDataSource {
                 stations.add(station);
                 cursor.moveToNext();
             }
+
+            // The database ignores the case only of the Latin letters
+            if (sortType == SortTypeEnum.ALPHABETICAL_ASC
+                    || sortType == SortTypeEnum.ALPHABETICAL_DESC) {
+                sortByName(stations, sortType);
+            }
             return stations;
 
         } catch (Exception e) {
             return stations;
         }
+    }
+
+    /**
+     * Sort the stations by their names with the rules of the application language
+     *
+     * @param stations the stations
+     * @param sortType the direction of the alphabetical order
+     */
+    private void sortByName(List<StationEntity> stations, SortTypeEnum sortType) {
+        Collator collator = Collator.getInstance(new Locale(language));
+        Comparator<StationEntity> byName = (first, second) -> collator.compare(
+                first.getName(), second.getName());
+        Collections.sort(stations, sortType == SortTypeEnum.ALPHABETICAL_ASC
+                ? byName : Collections.reverseOrder(byName));
     }
 
     /**
@@ -572,20 +598,20 @@ public class FavouritesDataSource {
                         "DESC");
                 break;
             case DATE_ADDED_ASC:
-                orderBy = String.format(orderBy,
-                        FavouritesSQLite.COLUMN_DATE_ADDED, "ASC");
+                orderBy = String.format(orderBy, String.format(ORDER_BY_DATE,
+                        FavouritesSQLite.COLUMN_DATE_ADDED), "ASC");
                 break;
             case DATE_ADDED_DESC:
-                orderBy = String.format(orderBy,
-                        FavouritesSQLite.COLUMN_DATE_ADDED, "DESC");
+                orderBy = String.format(orderBy, String.format(ORDER_BY_DATE,
+                        FavouritesSQLite.COLUMN_DATE_ADDED), "DESC");
                 break;
             case DATE_LAST_ACCESS_ASC:
-                orderBy = String.format(orderBy,
-                        FavouritesSQLite.COLUMN_DATE_LAST_ACCESS, "ASC");
+                orderBy = String.format(orderBy, String.format(ORDER_BY_DATE,
+                        FavouritesSQLite.COLUMN_DATE_LAST_ACCESS), "ASC");
                 break;
             case DATE_LAST_ACCESS_DESC:
-                orderBy = String.format(orderBy,
-                        FavouritesSQLite.COLUMN_DATE_LAST_ACCESS, "DESC");
+                orderBy = String.format(orderBy, String.format(ORDER_BY_DATE,
+                        FavouritesSQLite.COLUMN_DATE_LAST_ACCESS), "DESC");
                 break;
             case USAGE_COUNT_ASC:
                 orderBy = String.format(orderBy,
