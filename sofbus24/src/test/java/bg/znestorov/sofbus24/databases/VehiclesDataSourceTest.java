@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -25,11 +27,13 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 @RunWith(RobolectricTestRunner.class)
 public class VehiclesDataSourceTest {
 
+    private Activity activity;
     private VehiclesDataSource vehicles;
 
     @Before
     public void setUp() {
-        vehicles = new VehiclesDataSource(TestSupport.createActivityWithStationsDb());
+        activity = TestSupport.createActivityWithStationsDb();
+        vehicles = new VehiclesDataSource(activity);
         vehicles.open();
     }
 
@@ -40,9 +44,10 @@ public class VehiclesDataSourceTest {
 
     @Test
     public void search_emptyTextReturnsAllLinesOfTheType() {
-        assertEquals(101, vehicles.getVehiclesViaSearch(VehicleTypeEnum.BUS, "").size());
-        assertEquals(10, vehicles.getVehiclesViaSearch(VehicleTypeEnum.TROLLEY, "").size());
-        assertEquals(16, vehicles.getVehiclesViaSearch(VehicleTypeEnum.TRAM, "").size());
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.TROLLEY, VehicleTypeEnum.TRAM}) {
+            assertEquals(TestSupport.count(activity, "SOF_VEHI WHERE VEHI_TYPE = '" + type + "'"),
+                    vehicles.getVehiclesViaSearch(type, "").size());
+        }
         assertEquals(Arrays.asList("M1", "M2", "M3", "M4"),
                 getNumbers(vehicles.getVehiclesViaSearch(VehicleTypeEnum.METRO, "")));
     }

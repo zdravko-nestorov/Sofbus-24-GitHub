@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -24,11 +26,13 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 @RunWith(RobolectricTestRunner.class)
 public class DroidTransDataSourceTest {
 
+    private Activity activity;
     private DroidTransDataSource droidTrans;
 
     @Before
     public void setUp() {
-        droidTrans = new DroidTransDataSource(TestSupport.createActivityWithStationsDb());
+        activity = TestSupport.createActivityWithStationsDb();
+        droidTrans = new DroidTransDataSource(activity);
         droidTrans.open();
     }
 
@@ -45,7 +49,8 @@ public class DroidTransDataSourceTest {
 
     @Test
     public void vehicleNumbers() {
-        assertEquals(101, droidTrans.getVehicleNumbers(VehicleTypeEnum.BUS).size());
+        assertEquals(TestSupport.count(activity, "SOF_VEHI WHERE VEHI_TYPE = 'BUS'"),
+                droidTrans.getVehicleNumbers(VehicleTypeEnum.BUS).size());
         assertEquals(Arrays.asList("1", "2", "3", "4", "5", "6", "7", "8", "9", "11"),
                 droidTrans.getVehicleNumbers(VehicleTypeEnum.TROLLEY));
         assertEquals(Arrays.asList("M1", "M2", "M3", "M4"),
@@ -73,7 +78,7 @@ public class DroidTransDataSourceTest {
 
     @Test
     public void directions_lineNotInTheDatabase() {
-        assertTrue(droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "9").isEmpty());
+        assertTrue(droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "999").isEmpty());
     }
 
     @Ignore("known defect: the opposite direction is mixed up when there is \" - \" inside the name of a stop")
@@ -86,8 +91,8 @@ public class DroidTransDataSourceTest {
 
     @Test
     public void directionOfARoute() {
-        assertEquals("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", droidTrans.getVehicleDirectionViaVehicleRoute("296"));
-        assertEquals("Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ", droidTrans.getVehicleDirectionViaVehicleRoute("297"));
+        assertEquals("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", droidTrans.getVehicleDirectionViaVehicleRoute(getRoute(1)));
+        assertEquals("Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ", droidTrans.getVehicleDirectionViaVehicleRoute(getRoute(2)));
         assertNull(droidTrans.getVehicleDirectionViaVehicleRoute("0"));
     }
 
@@ -106,13 +111,21 @@ public class DroidTransDataSourceTest {
 
     @Test
     public void stationsOfADirection_lineNotInTheDatabase() {
-        assertTrue(droidTrans.getVehicleStations(VehicleTypeEnum.BUS, "9", 1).isEmpty());
+        assertTrue(droidTrans.getVehicleStations(VehicleTypeEnum.BUS, "999", 1).isEmpty());
     }
 
     @Test
     public void stationPosition() {
         assertEquals(0, droidTrans.getVehicleStationPosition(VehicleTypeEnum.BUS, "204", 1, "0600"));
         assertEquals(28, droidTrans.getVehicleStationPosition(VehicleTypeEnum.BUS, "204", 1, "0612"));
+    }
+
+    /**
+     * Get the id of a route of bus 204
+     */
+    private String getRoute(int direction) {
+        return TestSupport.query(activity, "SELECT VEST_SKGT_ROUTE_ID FROM SOF_VEST JOIN SOF_VEHI"
+                + " ON PK_VEHI_ID = FK_VEST_VEHI_ID WHERE VEHI_NUMBER = '204' AND VEST_DIRECTION = " + direction).get(0);
     }
 
     private static void assertStation(String number, String name, StationEntity station) {

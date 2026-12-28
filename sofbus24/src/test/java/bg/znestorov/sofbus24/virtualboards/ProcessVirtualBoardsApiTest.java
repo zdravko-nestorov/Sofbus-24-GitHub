@@ -198,7 +198,7 @@ public class ProcessVirtualBoardsApiTest {
             dbLines.addAll(vehicles.getVehiclesViaSearch(type, ""));
         }
         vehicles.close();
-        assertEquals(131, dbLines.size());
+        assertEquals(TestSupport.count(activity, "SOF_VEHI"), dbLines.size());
 
         for (VehicleEntity dbLine : dbLines) {
             VirtualBoardsStationEntity result = process("{\"1\":{\"name\":\"" + dbLine.getNumber()

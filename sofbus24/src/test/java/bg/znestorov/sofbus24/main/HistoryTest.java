@@ -34,8 +34,8 @@ import bg.znestorov.sofbus24.utils.Constants;
 @RunWith(RobolectricTestRunner.class)
 public class HistoryTest {
 
-    // The letter in the first one is Cyrillic in the database, in the others it is Latin
-    private static final List<String> LINES = Arrays.asList("9\u0410", "8TM", "X9", "N1", "M4", "204");
+    // The letters in the first two are Cyrillic in the database, in the others they are Latin
+    private static final List<String> LINES = Arrays.asList("\u04231", "\u04259", "X43", "N1", "M4", "204");
 
     private Activity activity;
 
