@@ -5,6 +5,7 @@ import android.app.ProgressDialog;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Bundle;
 import android.text.Html;
+import android.text.method.LinkMovementMethod;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.TextView;
@@ -46,6 +47,8 @@ public class About extends FragmentActivity {
         aboutInformation.setText(Html.fromHtml(String.format(
                 getString(R.string.about_information),
                 getString(R.string.app_name), appVersion)));
+        // The links in the text open when they are touched
+        aboutInformation.setMovementMethod(LinkMovementMethod.getInstance());
 
         // Set up the action bar
         ActionBar actionBar = getActionBar();
