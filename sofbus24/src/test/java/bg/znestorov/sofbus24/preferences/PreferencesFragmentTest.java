@@ -1,11 +1,15 @@
 package bg.znestorov.sofbus24.preferences;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.SharedPreferences;
 import android.preference.CheckBoxPreference;
+import android.preference.Preference;
 import android.preference.PreferenceManager;
+import android.text.format.DateFormat;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -15,11 +19,17 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
+import java.util.Date;
+
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.PreferencesDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Tests with the settings
@@ -46,6 +56,58 @@ public class PreferencesFragmentTest {
 
         blindView.setChecked(false);
         assertFalse(saved.getBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true));
+    }
+
+    @Test
+    public void blindView_givesTheOldChoicesBack() {
+        saved.edit().putString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeIconTitle")
+                .putBoolean(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS, true).commit();
+        PreferencesFragment settings = openSettings(Preferences.class);
+        CheckBoxPreference blindView = (CheckBoxPreference)
+                settings.findPreference(Constants.PREFERENCE_KEY_BLIND_VIEW);
+        CheckBoxPreference extras = (CheckBoxPreference)
+                settings.findPreference(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS);
+        Preference tabsType = settings.findPreference(Constants.PREFERENCE_KEY_TABS_TYPE);
+
+        blindView.setChecked(true);
+        assertFalse(extras.isChecked());
+        assertFalse(extras.isEnabled());
+        assertFalse(tabsType.isEnabled());
+        assertFalse(Utils.areAdditionalExtrasAvailable(settings.getActivity()));
+
+        blindView.setChecked(false);
+        assertTrue(extras.isChecked());
+        assertTrue(extras.isEnabled());
+        assertTrue(tabsType.isEnabled());
+        assertTrue(Utils.areAdditionalExtrasAvailable(settings.getActivity()));
+        assertEquals("tabsTypeIconTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
+    }
+
+    @Test
+    public void blindView_doesNotSwitchTheExtrasOn() {
+        saved.edit().putBoolean(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS, false)
+                .putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true).commit();
+        PreferencesFragment settings = openSettings(Preferences.class);
+
+        ((CheckBoxPreference) settings.findPreference(Constants.PREFERENCE_KEY_BLIND_VIEW)).setChecked(false);
+
+        assertFalse(((CheckBoxPreference)
+                settings.findPreference(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS)).isChecked());
+    }
+
+    @Test
+    public void oldChoiceOfTheTimeSource_isIgnored() {
+        saved.edit().putString("timeSource", "timeSystem").commit();
+        Date systemTime = new Date(0);
+        Date siteTime = new Date(1000000000000L);
+        VirtualBoardsStationEntity station = new VirtualBoardsStationEntity(new StationEntity(),
+                systemTime, siteTime, new ArrayList<>());
+
+        PreferencesFragment settings = openSettings(Preferences.class);
+
+        assertNull(settings.findPreference("timeSource"));
+        assertEquals(DateFormat.format("dd.MM.yyy, kk:mm", siteTime).toString(),
+                station.getTime(settings.getActivity()));
     }
 
     private static PreferencesFragment openSettings(Class<? extends Preferences> screen) {

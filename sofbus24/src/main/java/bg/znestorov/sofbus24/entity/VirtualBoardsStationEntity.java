@@ -1,15 +1,11 @@
 package bg.znestorov.sofbus24.entity;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-
-import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Station object used to transfer data for the VirtualBoards part
@@ -104,25 +100,13 @@ public class VirtualBoardsStationEntity extends StationEntity implements
     }
 
     /**
-     * Depends on the preferences (user settings) decide which time to use - the
-     * system time or the SKGT time
+     * Get the time when the information was retrieved
      *
      * @param context the current activity context
-     * @return the time to use according to user's choice
+     * @return the SKGT time
      */
     public String getTime(Activity context) {
-        SharedPreferences sharedPreferences = PreferenceManager
-                .getDefaultSharedPreferences(context);
-
-        String timeSource = sharedPreferences.getString(
-                Constants.PREFERENCE_KEY_TIME_SOURCE,
-                Constants.PREFERENCE_DEFAULT_VALUE_TIME_SOURCE);
-
-        if (timeSource.equals(Constants.PREFERENCE_DEFAULT_VALUE_TIME_SOURCE)) {
-            return skgtTime;
-        } else {
-            return systemTime;
-        }
+        return skgtTime;
     }
 
     /**

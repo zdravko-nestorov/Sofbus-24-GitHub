@@ -12,6 +12,7 @@ import android.text.Spanned;
 import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.R;
 
 /**
@@ -55,6 +56,10 @@ public class RestartApplicationDialog extends DialogFragment {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (!isResetted) {
+                    if (context instanceof Preferences) {
+                        ((Preferences) context).restoreLanguage();
+                    }
+
                     ((GlobalEntity) context.getApplicationContext())
                             .setHasToRestart(false);
                     context.finish();

@@ -43,14 +43,6 @@
         <item name="timeArrival">timeArrival</item>
         <item name="timeBoth">timeBoth</item>
     </string-array>
-    <string-array name="timeSource">
-        <item name="timeSkgt">От сайта на СКГТ</item>
-        <item name="timeSystem">Системно време</item>
-    </string-array>
-    <string-array name="timeSourceValues" translatable="false">
-        <item name="timeSkgt">timeSkgt</item>
-        <item name="timeSystem">timeSystem</item>
-    </string-array>
 
     <!-- Local schedule -->
     <string-array name="numberOfDays">

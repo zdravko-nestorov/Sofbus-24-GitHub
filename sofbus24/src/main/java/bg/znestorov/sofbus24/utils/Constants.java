@@ -74,8 +74,6 @@ public class Constants {
     public static final String PREFERENCE_KEY_TIME_TYPE = "timeType";
     public static final String PREFERENCE_DEFAULT_VALUE_TIME_TYPE = "timeRemaining";
     public static final String PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL = "timeArrival";
-    public static final String PREFERENCE_KEY_TIME_SOURCE = "timeSource";
-    public static final String PREFERENCE_DEFAULT_VALUE_TIME_SOURCE = "timeSkgt";
     public static final String PREFERENCE_KEY_VEHICLE_EXTRAS = "vehicleExtras";
     public static final boolean PREFERENCE_DEFAULT_VALUE_VEHICLE_EXTRAS = true;
     public static final String PREFERENCE_KEY_CACHE_STATE = "cacheState";

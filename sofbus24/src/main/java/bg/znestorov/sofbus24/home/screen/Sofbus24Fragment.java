@@ -489,11 +489,16 @@ public class Sofbus24Fragment extends Fragment implements
     }
 
     /**
-     * Get the type of the home screen tabs from the SharedPreferences file
+     * Get the type of the home screen tabs from the SharedPreferences file (the
+     * tabs have only titles in the blind view)
      *
      * @return the type of the home screen tabs
      */
     private String getTabsType() {
+
+        if (Utils.isBlindMode(context)) {
+            return Constants.PREFERENCE_DEFAULT_VALUE_TABS_TYPE_TITLE;
+        }
 
         // Get SharedPreferences from option menu
         SharedPreferences sharedPreferences = PreferenceManager

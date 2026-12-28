@@ -176,20 +176,21 @@ public class PreferencesFragment extends PreferenceFragment implements
         boolean isBlindModeActive = Utils.isBlindMode(context);
         boolean areVehicleExtrasEligible = Utils.areVehicleExtrasEligible(context);
 
-        // Reformat vehicle extras preferences, based on the blind view preference choice
-        Preference vehicleExtrasPreference = preferencesScreen
+        // Reformat vehicle extras preferences, based on the blind view preference choice. The saved
+        // choice of the user is not changed, so it is back when the blind view is switched off
+        CheckBoxPreference vehicleExtrasPreference = (CheckBoxPreference) preferencesScreen
                 .findPreference(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS);
         vehicleExtrasPreference.setEnabled(areVehicleExtrasEligible);
         vehicleExtrasPreference.setSelectable(areVehicleExtrasEligible);
+        vehicleExtrasPreference.setPersistent(false);
+        vehicleExtrasPreference.setChecked(Utils.areAdditionalExtrasAvailable(context));
+        vehicleExtrasPreference.setPersistent(true);
 
-        // Try to enable/disable the vehicles extras (only if eligible and blind mode is active)
-        SharedPreferences.Editor sharedPreferenceEditor = preferencesScreen.getEditor();
-        if (isBlindModeActive && !areVehicleExtrasEligible) {
-            ((CheckBoxPreference) findPreference(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS))
-                    .setChecked(false);
-            sharedPreferenceEditor
-                    .putBoolean(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS, false)
-                    .commit();
+        // The tabs have only titles in the blind view (the saved choice is not changed). This
+        // preference is not always shown
+        Preference tabsTypePreference = findPreference(Constants.PREFERENCE_KEY_TABS_TYPE);
+        if (tabsTypePreference != null) {
+            tabsTypePreference.setEnabled(!isBlindModeActive);
         }
 
         // In case of init don't execute the next actions
@@ -205,23 +206,13 @@ public class PreferencesFragment extends PreferenceFragment implements
             if (favouritesExpandedPreference != null) {
                 favouritesExpandedPreference.setChecked(false);
             }
-            sharedPreferenceEditor
+            preferencesScreen.getEditor()
                     .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, false)
                     .commit();
         }
 
-        // Try to change the tab types (always, no matter the blind mode)
-        String tabsType = isBlindModeActive
-                ? Constants.PREFERENCE_DEFAULT_VALUE_TABS_TYPE_TITLE
-                : Constants.PREFERENCE_DEFAULT_VALUE_TABS_TYPE;
-        boolean areTabsTypeChanged = sharedPreferenceEditor
-                .putString(Constants.PREFERENCE_KEY_TABS_TYPE, tabsType)
-                .commit();
-
-        // Notify about changing the home screen only in case of a success
-        if (areTabsTypeChanged) {
-            globalContext.setHomeScreenChanged(true);
-        }
+        // The type of the tabs is different in the blind view
+        globalContext.setHomeScreenChanged(true);
     }
 
     /**
