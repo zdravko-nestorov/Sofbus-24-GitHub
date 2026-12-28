@@ -42,6 +42,7 @@
     <!-- Schedule -->
     <dimen name="schedule_image_vehicle_type_height">40sp</dimen>
     <dimen name="schedule_image_vehicle_type_width">40sp</dimen>
+    <integer name="schedule_direction_min_lines">1</integer>
 
     <!-- Metro Schedule -->
     <dimen name="metro_schedule_legend_size">9sp</dimen>
