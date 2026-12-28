@@ -119,24 +119,6 @@ public class VirtualBoardsTimeFragment extends ListFragment implements
          * android:listSelector="@android:color/transparent"
          * This changes the on-clicked color to same as when it is not clicked and it appears as
          * if it is plain text
-         *
-         VehicleEntity stationVehicle = (VehicleEntity) getListAdapter()
-         .getItem(position);
-
-         // Getting the PublicTransport schedule from the station URL address
-         PublicTransportStationEntity ptStationEntity = new PublicTransportStationEntity(
-         vbTimeStation, stationVehicle);
-         DirectionsEntity directionEntity = new DirectionsEntity(stationVehicle);
-
-         ProgressDialog progressDialog = new ProgressDialog(context);
-         progressDialog.setMessage(Html.fromHtml(String.format(
-         getString(R.string.pt_item_loading_schedule),
-         String.format(vbTimeStation.getName() + " (%s)",
-         vbTimeStation.getNumber()))));
-
-         RetrievePublicTransportStation retrievePublicTransportStation = new RetrievePublicTransportStation(
-         context, progressDialog, ptStationEntity, directionEntity);
-         retrievePublicTransportStation.execute();
          */
     }
 

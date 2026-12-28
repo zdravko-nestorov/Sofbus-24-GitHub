@@ -373,10 +373,6 @@
     <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента не е налично локално разписание за <b>%s</b>. За да използвате офлайн разписанието, поне веднъж трябва да сте го заредили от сайта на СКГТ.]]></string>
     <string name="pt_schedule_cache_loaded" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Възникна грешка при извличането на информацията за <b>%s</b>. Беше заредено локалното разписание от <b>%s</b>.]]></string>
 
-    <!-- Public Transport Schedule -->
-    <string name="pt_schedule_first">Първа кола</string>
-    <string name="pt_schedule_last">Последна кола</string>
-
     <!-- Metro Fragment -->
     <string name="metro_search_hint">Търсене по име или номер</string>
     <string name="metro_search_tab_direction1">Маршрут 1</string>
@@ -402,9 +398,6 @@
     <string name="metro_search_tab_line2">Метролиния 2</string>
     <string name="metro_search_tab_line3">Метролиния 3</string>
     <string name="metro_search_tab_line4">Метролиния 4</string>
-    <string name="pt_time_retrieval_choice" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Информация за \"%s\"]]></string>
-    <string name="pt_time_retrieval_schedule">Разписание</string>
-    <string name="pt_time_retrieval_virtual_boards">Времена на пристигане</string>
 
     <!-- History -->
     <string name="history_title">История</string>

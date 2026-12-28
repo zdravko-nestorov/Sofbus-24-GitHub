@@ -58,15 +58,7 @@ import com.nostra13.universalimageloader.core.assist.QueueProcessingType;
 import com.nostra13.universalimageloader.core.download.BaseImageDownloader;
 import com.nostra13.universalimageloader.utils.StorageUtils;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpResponse;
-import org.apache.http.StatusLine;
-import org.apache.http.client.HttpResponseException;
-import org.apache.http.client.ResponseHandler;
-import org.apache.http.util.EntityUtils;
-
 import java.io.File;
-import java.io.IOException;
 import java.lang.reflect.Method;
 
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocation;
@@ -1082,37 +1074,6 @@ public class ActivityUtils {
                 child.setBackgroundColor(Color.TRANSPARENT);
             }
         }
-    }
-
-    /**
-     * Encoding is determined by BasicResponseHandler. If response encoding is
-     * not specified in Content-Type header, BasicResponseHandler assumes it to
-     * be ISO-8859-1, and it can't be configured. So a new ResponseHandler
-     * should be created that falls back to another default encoding (in our
-     * case UTF-8).
-     *
-     * @return new ResponseHandler that falls back to UTF-8 encoding
-     */
-    @SuppressWarnings("deprecation")
-    public static ResponseHandler<String> getUtfResponseHandler() {
-
-        return new ResponseHandler<String>() {
-
-            @Override
-            public String handleResponse(final HttpResponse response)
-                    throws IOException {
-
-                StatusLine statusLine = response.getStatusLine();
-                if (statusLine.getStatusCode() >= 300) {
-                    throw new HttpResponseException(statusLine.getStatusCode(),
-                            statusLine.getReasonPhrase());
-                }
-
-                HttpEntity entity = response.getEntity();
-                return entity == null ? null : EntityUtils.toString(entity,
-                        "UTF-8");
-            }
-        };
     }
 
     /**

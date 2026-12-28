@@ -363,10 +363,6 @@
     <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false"><![CDATA[There is no available local schedule for <b>%s</b>. If you want to use the offline schedule you should load it from the website of SKGT at least once.]]></string>
     <string name="pt_schedule_cache_loaded" formatted="false"><![CDATA[An error occurred while retrieving the information for <b>%s</b>. The local schedule from <b>%s</b> was used.]]></string>
 
-    <!-- Public Transport Schedule -->
-    <string name="pt_schedule_first">First car</string>
-    <string name="pt_schedule_last">Last car</string>
-
     <!-- Metro Fragment -->
     <string name="metro_search_hint">Search by name or number</string>
     <string name="metro_search_tab_direction1">Route 1</string>
@@ -392,9 +388,6 @@
     <string name="metro_search_tab_line2">Subway 2</string>
     <string name="metro_search_tab_line3">Subway 3</string>
     <string name="metro_search_tab_line4">Subway 4</string>
-    <string name="pt_time_retrieval_choice" formatted="false"><![CDATA[Information for \"%s\"]]></string>
-    <string name="pt_time_retrieval_schedule">Schedule</string>
-    <string name="pt_time_retrieval_virtual_boards">Virtual Boards</string>
 
     <!-- History -->
     <string name="history_title">History</string>
