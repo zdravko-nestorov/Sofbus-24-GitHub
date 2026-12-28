@@ -50,6 +50,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import com.google.android.gms.maps.model.LatLng;
 import com.nostra13.universalimageloader.cache.disc.impl.UnlimitedDiskCache;
 import com.nostra13.universalimageloader.cache.disc.naming.HashCodeFileNameGenerator;
 import com.nostra13.universalimageloader.cache.memory.impl.UsingFreqLimitedMemoryCache;
@@ -80,10 +81,13 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
+import bg.znestorov.sofbus24.main.DroidTrans;
+import bg.znestorov.sofbus24.main.DroidTransDialog;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.PreferencesHidden;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.WebPage;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.ImageContent;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -970,6 +974,9 @@ public class ActivityUtils {
                         ClosestStationsMap.class);
                 closestStationsMapIntent.putExtras(bundle);
                 getHomeScreenLauncher(context).launch(closestStationsMapIntent);
+            } else if (!MapUtils.isLocationAllowed(context)) {
+                // The map itself asks for the location, so there is nothing to wait for
+                context.startActivity(new Intent(context, ClosestStationsMap.class));
             } else {
                 ProgressDialog progressDialog = new ProgressDialog(context);
                 progressDialog.setMessage(context
@@ -996,6 +1003,18 @@ public class ActivityUtils {
      */
     public static void startDroidTrans(FragmentActivity context,
                                        FragmentManager fragmentManager, boolean isHomeScreen) {
+
+        // DroidTrans itself asks for the location, so there is nothing to wait for
+        if (!isHomeScreen && !MapUtils.isLocationAllowed(context)) {
+            GlobalEntity globalContext = (GlobalEntity) context.getApplicationContext();
+            Intent droidTransIntent = new Intent(context, globalContext.isPhoneDevice()
+                    ? DroidTrans.class : DroidTransDialog.class);
+            droidTransIntent.putExtra(Constants.BUNDLE_DROID_TRANS, new LatLng(
+                    Constants.GLOBAL_PARAM_SOFIA_CENTER_LATITUDE,
+                    Constants.GLOBAL_PARAM_SOFIA_CENTER_LONGITUDE));
+            context.startActivity(droidTransIntent);
+            return;
+        }
 
         int timeout;
         ProgressDialog progressDialog;
