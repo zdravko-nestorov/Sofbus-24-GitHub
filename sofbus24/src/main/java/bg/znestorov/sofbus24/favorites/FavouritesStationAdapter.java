@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.favorites;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -804,7 +805,13 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                     Intent streetViewIntent = new Intent(Intent.ACTION_VIEW,
                             streetViewUri);
                     streetViewIntent.setPackage("com.google.android.apps.maps");
-                    context.startActivity(streetViewIntent);
+                    try {
+                        context.startActivity(streetViewIntent);
+                    } catch (ActivityNotFoundException e) {
+                        // The maps application is installed, but it is disabled
+                        ActivityUtils
+                                .showGoogleStreetViewErrorDialog(favouritesStationFragment);
+                    }
                 } else {
                     ActivityUtils.showNoCoordinatesToast(context);
                 }

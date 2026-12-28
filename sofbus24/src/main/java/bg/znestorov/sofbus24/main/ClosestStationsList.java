@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import android.app.ActionBar;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -196,7 +197,13 @@ public class ClosestStationsList extends FragmentActivity {
                                 Intent streetViewIntent = new Intent(
                                         Intent.ACTION_VIEW, streetViewUri);
                                 streetViewIntent.setPackage("com.google.android.apps.maps");
-                                startActivity(streetViewIntent);
+                                try {
+                                    startActivity(streetViewIntent);
+                                } catch (ActivityNotFoundException e) {
+                                    // The maps application is installed, but it is disabled
+                                    ActivityUtils
+                                            .showGoogleStreetViewErrorDialog(ClosestStationsList.this);
+                                }
                             } else {
                                 ActivityUtils
                                         .showGoogleStreetViewErrorDialog(ClosestStationsList.this);

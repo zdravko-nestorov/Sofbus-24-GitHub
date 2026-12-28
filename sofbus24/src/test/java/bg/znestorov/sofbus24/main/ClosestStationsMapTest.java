@@ -11,6 +11,7 @@ import android.app.Application;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.os.Looper;
 import android.text.Html;
 
 import com.google.android.gms.maps.model.LatLng;
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 
+import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 
 /**
@@ -73,6 +75,20 @@ public class ClosestStationsMapTest {
 
         assertNull(shadowOf((Activity) map).getNextStartedActivity());
         assertEquals(map.getString(R.string.cs_map_fetch_route_error), ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void streetView_noApplicationForIt() {
+        ((GlobalEntity) application).setGoogleStreetViewAvailable(true);
+        ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
+        ReflectionHelpers.setField(map, "selectedMarkerLatLng", new LatLng(42.69, 23.34));
+
+        shadowOf(application).checkActivities(true);
+        shadowOf((Activity) map).clickMenuItem(R.id.action_gm_map_gsv);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertNull(shadowOf((Activity) map).getNextStartedActivity());
+        assertNotNull(map.getSupportFragmentManager().findFragmentByTag("GooglePlayServicesErrorDialog"));
     }
 
     @Test

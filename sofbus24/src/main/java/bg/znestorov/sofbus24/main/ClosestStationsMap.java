@@ -626,7 +626,13 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                         Intent streetViewIntent = new Intent(Intent.ACTION_VIEW,
                                 streetViewUri);
                         streetViewIntent.setPackage("com.google.android.apps.maps");
-                        startActivity(streetViewIntent);
+                        try {
+                            startActivity(streetViewIntent);
+                        } catch (ActivityNotFoundException e) {
+                            // The maps application is installed, but it is disabled
+                            ActivityUtils
+                                    .showGoogleStreetViewErrorDialog(ClosestStationsMap.this);
+                        }
                     } else {
                         Toast.makeText(context,
                                 getString(R.string.app_no_station_selected_error),

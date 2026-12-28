@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.main;
 import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.location.Location;
 import android.net.Uri;
@@ -221,13 +222,23 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                 return true;
             case R.id.action_sm_google_street_view:
                 if (globalContext.isGoogleStreetViewAvailable()) {
+                    if (stationMap == null) {
+                        ActivityUtils.recreateActivity(context, false);
+                        return true;
+                    }
+
                     Uri streetViewUri = Uri.parse("google.streetview:cbll="
                             + centerStationLocation.latitude + ","
                             + centerStationLocation.longitude);
                     Intent streetViewIntent = new Intent(Intent.ACTION_VIEW,
                             streetViewUri);
                     streetViewIntent.setPackage("com.google.android.apps.maps");
-                    startActivity(streetViewIntent);
+                    try {
+                        startActivity(streetViewIntent);
+                    } catch (ActivityNotFoundException e) {
+                        // The maps application is installed, but it is disabled
+                        ActivityUtils.showGoogleStreetViewErrorDialog(StationMap.this);
+                    }
                 } else {
                     ActivityUtils.showGoogleStreetViewErrorDialog(StationMap.this);
                 }
