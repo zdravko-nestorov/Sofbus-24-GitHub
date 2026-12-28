@@ -185,10 +185,14 @@ public class VirtualBoardsTime extends FragmentActivity {
     }
 
     /**
-     * Get the vehicles list and the station from the Bundle object
+     * Get the vehicles list and the station from the Bundle object. The saved fragment (if any) has
+     * the information from the last refresh, and the intent has only the first one
      */
     private void initBundleInfo() {
-        Bundle extras = getIntent().getExtras();
+        Fragment savedFragment = getSupportFragmentManager()
+                .findFragmentByTag(FRAGMENT_TAG_NAME);
+        Bundle extras = savedFragment != null ? savedFragment.getArguments()
+                : getIntent().getExtras();
         vbTimeStation = (VirtualBoardsStationEntity) extras
                 .get(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION);
         vbTimeVehicle = (VehicleEntity) extras
