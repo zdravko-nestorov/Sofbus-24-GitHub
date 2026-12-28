@@ -38,6 +38,7 @@ import java.util.Date;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
+import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -176,6 +177,19 @@ public class FavouritesStationFragmentTest {
         shadowOf(Looper.getMainLooper()).idle();
 
         assertEquals("ПЛ. ОРЛОВ МОСТ", getSavedName());
+    }
+
+    @Test
+    public void remove_theStationsDatabaseIsClosed() {
+        Favourites screen = open(NAME);
+        int openCount = ReflectionHelpers.getStaticField(Sofbus24DatabaseUtils.class, "dbCounter");
+
+        clickMenu(screen, R.id.menu_favourites_remove);
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(0, getAdapter(screen).getCount());
+        assertEquals(openCount, (int) ReflectionHelpers.getStaticField(Sofbus24DatabaseUtils.class, "dbCounter"));
     }
 
     @Test

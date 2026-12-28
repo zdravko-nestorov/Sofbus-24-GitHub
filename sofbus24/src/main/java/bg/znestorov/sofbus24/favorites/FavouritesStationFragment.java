@@ -264,7 +264,7 @@ public class FavouritesStationFragment extends ListFragment implements
             StationEntity dbStation = stationsDataSource.getStation(station);
             VehicleTypeEnum stationType = dbStation != null ? dbStation
                     .getType() : VehicleTypeEnum.BTT;
-            stationsDataSource.open();
+            stationsDataSource.close();
 
             if (stationType != VehicleTypeEnum.METRO
                     && stationType != VehicleTypeEnum.METRO1
