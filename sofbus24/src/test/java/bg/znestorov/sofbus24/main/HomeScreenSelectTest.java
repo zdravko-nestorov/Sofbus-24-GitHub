@@ -11,6 +11,7 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
@@ -75,6 +76,16 @@ public class HomeScreenSelectTest {
         shadowOf(locationManager).setProviderEnabled(LocationManager.NETWORK_PROVIDER, false);
 
         ShadowPausedAsyncTask.overrideExecutor(tasks::add);
+    }
+
+    @Test
+    public void startScreen_opensNoWebAddresses() {
+        List<IntentFilter> filters = shadowOf(application.getPackageManager())
+                .getIntentFiltersForActivity(new ComponentName(application, HomeScreenSelect.class));
+
+        assertEquals(1, filters.size());
+        assertTrue(filters.get(0).hasAction(Intent.ACTION_MAIN));
+        assertEquals(0, filters.get(0).countDataSchemes());
     }
 
     @Test
