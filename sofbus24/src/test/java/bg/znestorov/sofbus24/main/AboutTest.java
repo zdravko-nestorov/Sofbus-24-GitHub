@@ -71,11 +71,13 @@ public class AboutTest {
         String bulgarian = open("bg").getText().toString();
         assertFalse(bulgarian, bulgarian.contains("не събира"));
         assertTrue(bulgarian, bulgarian.contains("няма реклами"));
+        assertTrue(bulgarian, bulgarian.contains("само на телефона и в неговото резервно копие"));
         assertTrue(bulgarian, bulgarian.contains("не е официално"));
 
         String english = open("en").getText().toString();
         assertFalse(english, english.contains("does not collect"));
         assertTrue(english, english.contains("no ads"));
+        assertTrue(english, english.contains("only on your phone and in its own backup"));
         assertTrue(english, english.contains("not officially"));
     }
 
