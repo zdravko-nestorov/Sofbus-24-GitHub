@@ -3,4 +3,13 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">sofiatraffic.bg</domain>
     </domain-config>
+
+    <!-- The server with the newer stops. Android 7.0 does not have its root certificate (ISRG Root X1) -->
+    <domain-config>
+        <domain includeSubdomains="false">raw.githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
