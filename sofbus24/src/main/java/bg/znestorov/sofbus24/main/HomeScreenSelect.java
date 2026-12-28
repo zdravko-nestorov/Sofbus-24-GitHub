@@ -173,6 +173,9 @@ public class HomeScreenSelect extends FragmentActivity implements
      * @return {@link ActivityResultLauncher}, associated with the main screen
      */
     public ActivityResultLauncher<Intent> getHomeScreenLauncher() {
+        // The start ends here. The vehicles first wait for the location, and this screen can be
+        // recreated before that
+        isStartDataLoading = false;
         return homeScreenLauncher;
     }
 
@@ -375,7 +378,6 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void startHomeScreen() {
 
         // The home screen is opened now, so do not open it once more in "onResume"
-        isStartDataLoading = false;
         isHomeScreenPostponed = false;
         shouldExecuteOnResume = false;
 

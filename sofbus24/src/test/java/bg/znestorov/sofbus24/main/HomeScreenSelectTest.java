@@ -12,6 +12,7 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.location.LocationManager;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.RadioGroup;
@@ -164,6 +165,35 @@ public class HomeScreenSelectTest {
         comeBack(controller);
 
         assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    @Test
+    public void closedWhileLookingForTheLocation_loadsAgain() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        runNextTask();
+        leave(controller);
+        Bundle state = new Bundle();
+        controller.saveInstanceState(state).destroy();
+        assertEquals(homeScreens(), finishStart(controller));
+
+        ActivityController<HomeScreenSelect> newController =
+                Robolectric.buildActivity(HomeScreenSelect.class).setup(state);
+
+        assertEquals(homeScreens(DroidTrans.class), finishStart(newController));
+    }
+
+    @Test
+    public void recreatedWhileLookingForTheLocation_opensOneHomeScreen() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        runNextTask();
+
+        controller.recreate();
+
+        assertEquals(homeScreens(DroidTrans.class), finishStart(controller));
     }
 
     @Test
