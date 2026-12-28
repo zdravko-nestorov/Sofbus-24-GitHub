@@ -1,7 +1,6 @@
 package bg.znestorov.sofbus24.entity;
 
 import android.content.SharedPreferences;
-import android.os.Bundle;
 
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -17,28 +16,6 @@ public class NotificationEntity {
     private String date;
     private NotificationTypeEnum type;
     private String data;
-
-    /**
-     * Constructor used to retrieve the received notification from GCM service
-     *
-     * @param extras the received Bundle object
-     */
-    public NotificationEntity(Bundle extras) {
-
-        if (extras != null && !extras.isEmpty()) {
-            this.date = extras
-                    .getString(Constants.GCM_NOTIFICATION_RESPONSE_DATE_KEY);
-            try {
-                this.type = NotificationTypeEnum
-                        .valueOf(extras
-                                .getString(Constants.GCM_NOTIFICATION_RESPONSE_TYPE_KEY));
-            } catch (Exception e) {
-                this.type = NotificationTypeEnum.NONE;
-            }
-            this.data = extras
-                    .getString(Constants.GCM_NOTIFICATION_RESPONSE_DATA_KEY);
-        }
-    }
 
     /**
      * Constructor used to retrieve the notification data from the

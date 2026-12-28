@@ -19,19 +19,6 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- GOOGLE CLOUD MESSAGING PERMISSIONS -->
-    <!-- Prevent other Android applications from registering and receiving the Android application's messages -->
-    <permission
-        android:name="bg.znestorov.sofbus24.main.permission.C2D_MESSAGE"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="bg.znestorov.sofbus24.main.permission.C2D_MESSAGE" />
-
-    <!-- Android application can register and receive messages -->
-    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
-
-    <!-- Allows using PowerManager WakeLocks to keep processor from sleeping or screen from dimming -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-
     <!-- Allows the APP to be installed (also visible in GooglePlay) on tablets without ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION -->
     <uses-feature
         android:name="android.hardware.location.network"
@@ -192,20 +179,6 @@
         <activity
             android:name="bg.znestorov.sofbus24.main.RouteChangesNews"
             android:configChanges="keyboardHidden|orientation|screenSize" />
-
-        <!-- Google Cloud Messaging -->
-        <receiver
-            android:name="bg.znestorov.sofbus24.main.GcmBroadcastReceiver"
-            android:permission="com.google.android.c2dm.permission.SEND"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
-
-                <category android:name="bg.znestorov.sofbus24.main" />
-            </intent-filter>
-        </receiver>
-
-        <service android:name="bg.znestorov.sofbus24.main.GcmMessageHandler" />
     </application>
 
     <!-- Allow Sofbus 24 to access HMS Core and query other apps on the user device -->
