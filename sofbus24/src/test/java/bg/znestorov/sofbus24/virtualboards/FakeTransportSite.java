@@ -30,6 +30,11 @@ final class FakeTransportSite extends HttpURLConnection {
     static final List<String> REQUESTS = new ArrayList<>();
 
     /**
+     * The body of the last request
+     */
+    static ByteArrayOutputStream lastBody;
+
+    /**
      * The answers with arrivals: a code and a body, or an error of the network. The last one is
      * repeated
      */
@@ -120,7 +125,8 @@ final class FakeTransportSite extends HttpURLConnection {
 
     @Override
     public OutputStream getOutputStream() {
-        return new ByteArrayOutputStream();
+        lastBody = new ByteArrayOutputStream();
+        return lastBody;
     }
 
     @Override
