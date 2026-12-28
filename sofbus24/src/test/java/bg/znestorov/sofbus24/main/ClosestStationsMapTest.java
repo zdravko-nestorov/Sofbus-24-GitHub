@@ -1,0 +1,86 @@
+package bg.znestorov.sofbus24.main;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Intent;
+import android.location.Location;
+
+import com.google.android.gms.maps.model.LatLng;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import bg.znestorov.sofbus24.permissions.AppPermissions;
+
+/**
+ * Tests with the map of the closest stations
+ */
+@RunWith(RobolectricTestRunner.class)
+public class ClosestStationsMapTest {
+
+    // The background tasks wait here and are not run
+    private final List<Runnable> tasks = new ArrayList<>();
+    private Application application;
+
+    @Before
+    public void setUp() {
+        application = RuntimeEnvironment.getApplication();
+        shadowOf(application).grantPermissions(AppPermissions.MAP.getPermissions());
+        ShadowPausedAsyncTask.overrideExecutor(tasks::add);
+    }
+
+    /**
+     * Android 11+ does not tell which other applications are installed
+     */
+    @Test
+    public void directions_areOpenedWhenTheOtherApplicationsAreHidden() {
+        ClosestStationsMap map = openDirections();
+
+        assertTrue("A request is sent first", tasks.isEmpty());
+        Intent intent = shadowOf((Activity) map).getNextStartedActivity();
+        assertNotNull("Nothing is opened", intent);
+        assertEquals("https://www.google.com/maps/dir/?api=1&destination=42.69,23.34&travelmode=walking",
+                intent.getDataString());
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Разстояние: ~3км"));
+    }
+
+    @Test
+    public void directions_noApplicationForThem() {
+        shadowOf(application).checkActivities(true);
+        ClosestStationsMap map = openDirections();
+
+        assertNull(shadowOf((Activity) map).getNextStartedActivity());
+        assertEquals(map.getString(R.string.cs_map_fetch_route_error), ShadowToast.getTextOfLatestToast());
+    }
+
+    private ClosestStationsMap openDirections() {
+        ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
+        tasks.clear();
+
+        // The user is at one place and has selected a station at another one
+        Location location = new Location("test");
+        location.setLatitude(42.7);
+        location.setLongitude(23.3);
+        ReflectionHelpers.setField(map, "previousLocation", location);
+        ReflectionHelpers.setField(map, "selectedMarkerLatLng", new LatLng(42.69, 23.34));
+
+        shadowOf((Activity) map).clickMenuItem(R.id.action_gm_map_route);
+        return map;
+    }
+}
