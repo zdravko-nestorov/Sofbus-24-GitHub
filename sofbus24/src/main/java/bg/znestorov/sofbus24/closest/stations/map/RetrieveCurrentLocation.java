@@ -23,6 +23,7 @@ import bg.znestorov.sofbus24.main.ClosestStationsListDialog;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.DroidTransDialog;
+import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.MapUtils;
@@ -368,6 +369,12 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
         LatLng currentLocation = getCurrentLocation();
         switch (retrieveCurrentLocationType) {
             case DT_HOME_SCREEN:
+                // The start screen is missing or closed, so it can't open a home screen
+                HomeScreenSelect hssContext = globalContext.getHssContext();
+                if (hssContext == null || hssContext.isDestroyed()) {
+                    return;
+                }
+
                 droidTransIntent.putExtra(
                         DroidTrans.BUNDLE_IS_DROID_TRANS_HOME_SCREEN, true);
                 droidTransIntent.putExtra(Constants.BUNDLE_DROID_TRANS,

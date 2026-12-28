@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.app.ProgressDialog;
@@ -36,6 +37,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowLocationManager;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -119,6 +121,29 @@ public class RetrieveCurrentLocationTest {
         cancelRetrieve(createActivity(FragmentActivity.class), RetrieveCurrentLocationTypeEnum.DT_HOME_SCREEN);
 
         assertEquals(ORLOV_MOST, homeScreen.startedIntent.getParcelableExtra(Constants.BUNDLE_DROID_TRANS));
+    }
+
+    @Test
+    public void linesAsHomeScreen_afterTheSystemStoppedTheApplication() throws Exception {
+        setLastKnownLocation();
+        globalContext.setHssContext(null);
+
+        assertNull(cancelAndGetStartedIntent(RetrieveCurrentLocationTypeEnum.DT_HOME_SCREEN));
+    }
+
+    @Test
+    public void linesAsHomeScreen_afterTheStartScreenIsClosed() throws Exception {
+        setLastKnownLocation();
+
+        // The start screen does not load its data here
+        ShadowPausedAsyncTask.overrideExecutor(task -> {
+        });
+        HomeScreenSelect start = Robolectric.buildActivity(HomeScreenSelect.class).create().destroy().get();
+        ShadowPausedAsyncTask.overrideExecutor(task -> new Thread(task).start());
+
+        cancelRetrieve(start, RetrieveCurrentLocationTypeEnum.DT_HOME_SCREEN);
+
+        assertNull(shadowOf((Activity) start).getNextStartedActivityForResult());
     }
 
     @Test
