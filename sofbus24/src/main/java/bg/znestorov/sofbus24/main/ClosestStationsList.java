@@ -23,6 +23,7 @@ import com.nostra13.universalimageloader.core.listener.SimpleImageLoadingListene
 
 import bg.znestorov.sofbus24.closest.stations.list.ClosestStationsListFragment;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocation;
+import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTimeout;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -123,6 +124,10 @@ public class ClosestStationsList extends FragmentActivity {
                 context, context.getSupportFragmentManager(), null,
                 RetrieveCurrentLocationTypeEnum.CS_LIST_REFRESH);
         retrieveCurrentLocation.execute();
+        RetrieveCurrentLocationTimeout retrieveCurrentLocationTimeout = new RetrieveCurrentLocationTimeout(
+                retrieveCurrentLocation,
+                RetrieveCurrentLocationTimeout.TIMEOUT_CS_LIST);
+        (new Thread(retrieveCurrentLocationTimeout)).start();
     }
 
     /**
