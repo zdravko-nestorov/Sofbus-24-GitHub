@@ -91,7 +91,7 @@ public class BackupDataTest {
         assertTrue(readPreferences("settings").contains("first"));
 
         // The stations database is not in the backup, so the current one stays
-        assertEquals(2748, getStationsCount());
+        assertEquals(TestSupport.count(activity, "SOF_STAT"), getStationsCount());
 
         // The saved version of the stations database is removed, so it is checked again
         assertFalse(getPreferencesFile(Constants.CHECK_FOR_UPDATES_PREFERENCES_NAME).exists());
@@ -124,7 +124,7 @@ public class BackupDataTest {
     private void assertUserDataIsNotChanged() throws Exception {
         assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getFavourites());
         assertTrue(readPreferences("settings").contains("first"));
-        assertEquals(2748, getStationsCount());
+        assertEquals(TestSupport.count(activity, "SOF_STAT"), getStationsCount());
         assertFalse(new File(activity.getCacheDir(), "backup").exists());
         assertFalse(new File(activity.getCacheDir(), "backup.zip").exists());
     }

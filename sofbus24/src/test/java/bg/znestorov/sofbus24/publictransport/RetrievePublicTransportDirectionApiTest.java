@@ -127,7 +127,7 @@ public class RetrievePublicTransportDirectionApiTest {
         }
 
         assertEquals("", errors.toString());
-        assertEquals(131, lines);
+        assertEquals(TestSupport.count(activity, "SOF_VEHI"), lines);
     }
 
     @Test

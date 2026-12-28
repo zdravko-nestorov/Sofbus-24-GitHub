@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.schedule;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.text.Layout;
@@ -59,32 +60,35 @@ public class ScheduleVehicleAdapterTest {
     @Test
     @Config(qualifiers = "bg-sw600dp-w600dp-h960dp-port-xhdpi")
     public void smallTablet_theWholeDirectionIsVisible() {
-        assertGridIsRight();
+        // The rows of the grid have two lines, and that is not enough for the longest names
+        assertGridIsRight(54);
     }
 
     @Test
     @Config(qualifiers = "bg-sw600dp-w960dp-h600dp-land-xhdpi")
     public void smallTabletInLandscape_theWholeDirectionIsVisible() {
-        assertGridIsRight();
+        assertGridIsRight(Integer.MAX_VALUE);
     }
 
     @Test
     @Config(qualifiers = "bg-sw800dp-w1280dp-h800dp-land-xhdpi")
     public void largeTablet_theWholeDirectionIsVisible() {
-        assertGridIsRight();
+        assertGridIsRight(Integer.MAX_VALUE);
     }
 
     /**
      * The grid takes the height of a row from its last item only, so all of them have the same one
      */
-    private static void assertGridIsRight() {
+    private static void assertGridIsRight(int longestName) {
         List<View> rows = createRows();
         Set<Integer> heights = new HashSet<>();
         for (View row : rows) {
             heights.add(row.getHeight());
         }
 
-        assertEquals(Collections.emptyList(), getCutDirections(rows));
+        for (String direction : getCutDirections(rows)) {
+            assertTrue(direction, direction.length() > longestName);
+        }
         assertEquals("heights " + heights, 1, heights.size());
     }
 

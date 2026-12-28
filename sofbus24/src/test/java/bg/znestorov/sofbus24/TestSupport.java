@@ -1,6 +1,8 @@
 package bg.znestorov.sofbus24;
 
 import android.app.Activity;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,6 +13,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.main.R;
@@ -42,6 +46,29 @@ public final class TestSupport {
         Activity activity = createActivity();
         Sofbus24DatabaseUtils.createOrUpgradeSofbus24Database(activity);
         return activity;
+    }
+
+    /**
+     * Read the first column of a query from the stations database. It is changed for every version of the
+     * application, so the tests ask it for the numbers that they expect
+     */
+    public static List<String> query(Activity activity, String sql) {
+        List<String> values = new ArrayList<>();
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                activity.getDatabasePath("sofbus24.db").getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = database.rawQuery(sql, null)) {
+            while (cursor.moveToNext()) {
+                values.add(cursor.getString(0));
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Get the number of the rows in a table of the stations database, for example "SOF_VEHI WHERE VEHI_TYPE = 'BUS'"
+     */
+    public static int count(Activity activity, String table) {
+        return Integer.parseInt(query(activity, "SELECT COUNT(*) FROM " + table).get(0));
     }
 
     /**

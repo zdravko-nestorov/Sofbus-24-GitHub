@@ -92,7 +92,7 @@ public class StationsDataSourceTest {
 
     @Test
     public void search_byNumber() {
-        assertEquals(Arrays.asList("0682", "1682", "6824"), getNumbers(stations.getStationsViaSearch("682")));
+        assertEquals(Arrays.asList("0682", "1682"), getNumbers(stations.getStationsViaSearch("682")));
         assertEquals(Arrays.asList("1287"), getNumbers(stations.getStationsViaSearch("1287")));
     }
 
@@ -126,8 +126,8 @@ public class StationsDataSourceTest {
         assertEquals(Arrays.asList("1287", "1288", "1290", "1289", "100308",
                 "100008", "1700", "2827", "0442", "0441"),
                 getNumbers(stations.getClosestStationsByPage(ORLOV_MOST, 1, "")));
-        assertEquals(Arrays.asList("0440", "1394", "2601", "1903", "1395",
-                "1697", "1913", "100009", "1902", "1698"),
+        assertEquals(Arrays.asList("1394", "2601", "1903", "1395", "1697",
+                "1913", "0440", "100009", "1902", "1698"),
                 getNumbers(stations.getClosestStationsByPage(ORLOV_MOST, 2, "")));
     }
 

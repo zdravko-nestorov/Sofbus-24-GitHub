@@ -422,14 +422,14 @@ public class FavouritesDataSourceTest {
         openEnglishFavourites();
         StationsDataSource stations = new StationsDataSource(activity);
         stations.open();
-        StationEntity station = stations.getStation("1628");
+        StationEntity station = stations.getStation("2698");
         stations.close();
-        assertEquals("BUL. KRYSTJO PASTUHOV", station.getName());
+        assertEquals("ZASLON BAJ KRYSTJO - PO ZHELANIE", station.getName());
 
         StationEntity favourite = favourites.createStation(station);
 
-        assertEquals("BUL. KRYSTJO PASTUHOV", favourite.getName());
-        assertEquals(Collections.singletonList("БУЛ. КРЪСТЬО ПАСТУХОВ"), getSavedNames());
+        assertEquals("ZASLON BAJ KRYSTJO - PO ZHELANIE", favourite.getName());
+        assertEquals(Collections.singletonList("ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ"), getSavedNames());
     }
 
     /**
