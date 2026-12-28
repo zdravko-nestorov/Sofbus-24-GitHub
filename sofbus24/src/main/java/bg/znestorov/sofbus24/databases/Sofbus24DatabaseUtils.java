@@ -1,12 +1,23 @@
 package bg.znestorov.sofbus24.databases;
 
 import android.app.Activity;
+import android.content.Context;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+
+import bg.znestorov.sofbus24.about.Configuration;
+import bg.znestorov.sofbus24.entity.ConfigEntity;
+import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
+import bg.znestorov.sofbus24.updates.check.CheckForUpdatesPreferences;
+import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Class containing all helping functions for creating the Stations DB from an
@@ -62,6 +73,35 @@ public class Sofbus24DatabaseUtils {
         if (dbInputStream != null) {
             context.deleteFile(Sofbus24SQLite.DB_NAME);
         }
+    }
+
+    /**
+     * Download the database in the files folder (it is installed on the next
+     * start). Use a temporary file, so an interrupted download is never installed
+     *
+     * @param context   the current activity context
+     * @param newConfig the configuration with the version of the new database
+     * @throws IOException if the download failed
+     */
+    public static void downloadSofbus24Database(Activity context, ConfigEntity newConfig) throws IOException {
+        String tempDbName = Sofbus24SQLite.DB_NAME + ".tmp";
+
+        try (InputStream in = new URL(Constants.CONFIGURATION_SOFBUS_24_DB_URL).openStream();
+             OutputStream out = context.openFileOutput(tempDbName, Context.MODE_PRIVATE)) {
+            byte[] buf = new byte[1024];
+            int len;
+            while ((len = in.read(buf)) > 0) {
+                out.write(buf, 0, len);
+            }
+        }
+
+        if (!context.getFileStreamPath(tempDbName).renameTo(
+                context.getFileStreamPath(Sofbus24SQLite.DB_NAME))) {
+            throw new IOException("The downloaded DB can't be saved");
+        }
+
+        Configuration.editDbConfigurationVersionField(context, newConfig);
+        CheckForUpdatesPreferences.setLastCheckDate(context, Utils.getCurrentDate(), UpdateTypeEnum.DB);
     }
 
     /**

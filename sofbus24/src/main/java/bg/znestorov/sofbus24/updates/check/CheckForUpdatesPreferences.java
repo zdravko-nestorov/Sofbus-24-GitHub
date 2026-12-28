@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.Editor;
 
+import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
+import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -76,6 +78,20 @@ public class CheckForUpdatesPreferences {
                 getPreferencesFieldToUpdate(updateType), "");
 
         return lastCheckDate == null || "".equals(lastCheckDate);
+    }
+
+    /**
+     * Get the version of the installed DB. The old versions of the application
+     * saved it even if the download failed, so it isn't trusted before the first
+     * successful check
+     *
+     * @param context the current activity context
+     * @return the version of the DB
+     */
+    public static int getDbVersion(Activity context) {
+        return isLastCheckDateEmpty(context, UpdateTypeEnum.DB)
+                ? Sofbus24DatabaseUtils.DB_STATIONS_VERSION
+                : new ConfigEntity(context).getSofbus24DbVersion();
     }
 
     /**
