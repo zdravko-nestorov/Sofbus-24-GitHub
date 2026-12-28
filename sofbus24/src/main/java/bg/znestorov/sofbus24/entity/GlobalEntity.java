@@ -1,15 +1,21 @@
 package bg.znestorov.sofbus24.entity;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.Application;
 import android.content.pm.PackageManager;
+import android.os.Bundle;
 
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.HmsUtils;
+import bg.znestorov.sofbus24.utils.LanguageChange;
 
 /**
  * Global class that extends Application and save state across several
@@ -44,6 +50,7 @@ public class GlobalEntity extends Application {
 
         // Initialize Sofbus 24 prerequisites
         initialize();
+        keepLanguage();
     }
 
     public HomeScreenSelect getHssContext() {
@@ -170,6 +177,51 @@ public class GlobalEntity extends Application {
             // Google Street View
             isGoogleStreetViewAvailable = false;
         }
+    }
+
+    /**
+     * Set the language of the application again, when the user comes back to a
+     * screen. When the device is rotated on a web page, Android gives the
+     * language of the system to the screens under it, and they are not created
+     * again
+     */
+    private void keepLanguage() {
+        final Set<Activity> stoppedActivities = new HashSet<>();
+
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityStarted(Activity activity) {
+                if (stoppedActivities.remove(activity)) {
+                    LanguageChange.selectLocale(activity);
+                }
+            }
+
+            @Override
+            public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+                stoppedActivities.add(activity);
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+                stoppedActivities.remove(activity);
+            }
+        });
     }
 
     @Override
