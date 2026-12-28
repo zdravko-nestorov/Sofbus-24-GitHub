@@ -8,7 +8,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import org.w3c.dom.Document;
 
-import java.net.URL;
+import java.io.InputStream;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -57,8 +57,10 @@ public class CheckForUpdatesAsync extends AsyncTask<Void, Void, ConfigEntity> {
             DocumentBuilderFactory factory = DocumentBuilderFactory
                     .newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
-            Document doc = builder.parse(new URL(Constants.CONFIGURATION_URL)
-                    .openStream());
+            Document doc;
+            try (InputStream in = Utils.openConnection(Constants.CONFIGURATION_URL).getInputStream()) {
+                doc = builder.parse(in);
+            }
 
             // Create a configuration object from the Document
             appConfig = new ConfigEntity(doc);

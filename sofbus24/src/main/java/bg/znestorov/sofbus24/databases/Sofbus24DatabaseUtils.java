@@ -10,7 +10,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URL;
 
 import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
@@ -86,7 +85,7 @@ public class Sofbus24DatabaseUtils {
     public static void downloadSofbus24Database(Activity context, ConfigEntity newConfig) throws IOException {
         String tempDbName = Sofbus24SQLite.DB_NAME + ".tmp";
 
-        try (InputStream in = new URL(Constants.CONFIGURATION_SOFBUS_24_DB_URL).openStream();
+        try (InputStream in = Utils.openConnection(Constants.CONFIGURATION_SOFBUS_24_DB_URL).getInputStream();
              OutputStream out = context.openFileOutput(tempDbName, Context.MODE_PRIVATE)) {
             byte[] buf = new byte[1024];
             int len;

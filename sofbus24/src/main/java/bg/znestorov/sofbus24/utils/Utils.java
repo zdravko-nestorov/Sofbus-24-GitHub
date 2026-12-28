@@ -82,6 +82,11 @@ public class Utils {
      * fails to copy/replace, try the value of the variable more attempts
      */
     private static final Integer MAX_COPY_FILE_ATTEMPTS = 3;
+    /**
+     * Time limits of a request (in milliseconds)
+     */
+    private static final int CONNECT_TIMEOUT = 10000;
+    private static final int READ_TIMEOUT = 15000;
 
     static {
         DAYS_FOR_APP_UPDATE = new LinkedHashSet<Integer>();
@@ -1509,6 +1514,21 @@ public class Utils {
     }
 
     /**
+     * Open a connection with time limits. All requests wait in one queue, so without the limits
+     * a server that accepts the connection and never answers stops all of them
+     *
+     * @param url the URL that will be opened
+     * @return the connection (the request is not sent yet)
+     */
+    public static HttpURLConnection openConnection(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(CONNECT_TIMEOUT);
+        connection.setReadTimeout(READ_TIMEOUT);
+
+        return connection;
+    }
+
+    /**
      * Read a given URL and get the information in TEXT format
      *
      * @param urlString the URL that will be read
@@ -1517,8 +1537,8 @@ public class Utils {
     public static String readUrl(String urlString, Object... params) throws Exception {
 
         // Create a new scanner to download the URL content
-        try {
-            Scanner scanner = new Scanner(new URL(String.format(urlString, params)).openStream(), "UTF-8");
+        try (Scanner scanner = new Scanner(
+                openConnection(String.format(urlString, params)).getInputStream(), "UTF-8")) {
 
             // The regular expression "\\A" matches the beginning of input. This tells Scanner
             // to tokenize the entire stream, from beginning to (illogical) next beginning
@@ -1536,14 +1556,14 @@ public class Utils {
      */
     public static String readVirtualBoardsUrl(StationEntity station) throws Exception {
 
+        String requestBody = station.isMetroStationByType()
+                ? String.format("{\"stop\":\"%s\", \"type\":\"3\"}", Integer.parseInt(station.getNumber()) - 100000)
+                : String.format("{\"stop\":\"%s\"}", station.getFormattedNumber());
+
         // Create a new scanner to download the URL content
-        try {
-            String requestBody = station.isMetroStationByType()
-                    ? String.format("{\"stop\":\"%s\", \"type\":\"3\"}", Integer.parseInt(station.getNumber()) - 100000)
-                    : String.format("{\"stop\":\"%s\"}", station.getFormattedNumber());
-            Scanner scanner = new Scanner(
-                    openUrlPostConnection(VB_URL_VIRTUAL_TABLE_API, requestBody).getInputStream(),
-                    "UTF-8");
+        try (Scanner scanner = new Scanner(
+                openUrlPostConnection(VB_URL_VIRTUAL_TABLE_API, requestBody).getInputStream(),
+                "UTF-8")) {
 
             // The regular expression "\\A" matches the beginning of input. This tells Scanner
             // to tokenize the entire stream, from beginning to (illogical) next beginning
@@ -1557,7 +1577,7 @@ public class Utils {
         String xsrfTokenCookie = SkgtCookiesCacheUtils.getXsrfToken();
         String sofiaTrafficSessionCookie = SkgtCookiesCacheUtils.getSofiaTrafficSession();
 
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection connection = openConnection(url);
         connection.setRequestMethod("POST");
         connection.setRequestProperty("content-type", "application/json");
 

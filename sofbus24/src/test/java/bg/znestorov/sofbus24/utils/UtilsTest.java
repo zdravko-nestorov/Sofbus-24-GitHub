@@ -11,6 +11,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.net.HttpURLConnection;
+
 import bg.znestorov.sofbus24.TestSupport;
 
 @RunWith(RobolectricTestRunner.class)
@@ -52,6 +54,14 @@ public class UtilsTest {
     public void getTimeDifference_bothAfterMidnight() {
         assertEquals("~20м", Utils.getTimeDifference(activity, "00:30", "00:10"));
         assertEquals("~20м", Utils.getTimeDifference(activity, "01:10", "00:50"));
+    }
+
+    @Test
+    public void openConnection_hasTimeLimits() throws Exception {
+        HttpURLConnection connection = Utils.openConnection("http://localhost/");
+
+        assertEquals(10000, connection.getConnectTimeout());
+        assertEquals(15000, connection.getReadTimeout());
     }
 
     @Ignore("known defect: an arrival after 01:00 is shown as passed when it is seen before midnight")

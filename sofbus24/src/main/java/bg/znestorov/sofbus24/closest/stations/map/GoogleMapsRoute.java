@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.closest.stations.map;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.location.Location;
@@ -16,6 +17,7 @@ import org.apache.http.HttpEntity;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.impl.client.DefaultHttpClient;
+import org.apache.http.params.HttpConnectionParams;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -79,13 +81,14 @@ public class GoogleMapsRoute extends AsyncTask<Void, Void, String> {
             Toast.makeText(context, distance, Toast.LENGTH_SHORT).show();
 
         } else {
-            // Check if maps directions navigation is available (GoogleMaps or PetalMaps)
+            // Open the directions in GoogleMaps, PetalMaps or a browser. Do not check first if
+            // there is such an application, because Android 11+ hides them from this one
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(routeUrlMapsApp));
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            try {
                 context.startActivity(intent);
                 Toast.makeText(context, distance, Toast.LENGTH_SHORT).show();
 
-            } else {
+            } catch (ActivityNotFoundException e) {
                 Toast.makeText(context,
                         context.getString(R.string.cs_map_fetch_route_error),
                         Toast.LENGTH_LONG).show();
@@ -171,6 +174,8 @@ public class GoogleMapsRoute extends AsyncTask<Void, Void, String> {
         try {
             // Create a DefaultHttpClient and make an HTTP request
             DefaultHttpClient httpClient = new DefaultHttpClient();
+            HttpConnectionParams.setConnectionTimeout(httpClient.getParams(), 10000);
+            HttpConnectionParams.setSoTimeout(httpClient.getParams(), 15000);
             HttpPost httpPost = new HttpPost(routeUrl);
 
             HttpResponse httpResponse = httpClient.execute(httpPost);
