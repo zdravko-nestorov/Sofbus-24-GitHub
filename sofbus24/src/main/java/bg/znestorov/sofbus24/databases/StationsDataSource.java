@@ -56,7 +56,7 @@ public class StationsDataSource {
     // Database fields
     private SQLiteDatabase database;
 
-    public StationsDataSource(Activity context) {
+    public StationsDataSource(Context context) {
         this.context = context;
         dbHelper = new Sofbus24SQLite(context);
         language = LanguageChange.getUserLocale(context);

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/arrivals_widget_item"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:layout_margin="3dp">
+
+    <ImageView
+        android:id="@+id/arrivals_widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@drawable/arrivals_widget_large_tile" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/arrivals_widget_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginEnd="3dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/arrivals_widget_line"
+                    style="@style/ArrivalsWidgetText.Strong"
+                    android:textSize="13sp" />
+
+                <!-- Only for the metro -->
+                <TextView
+                    android:id="@+id/arrivals_widget_direction"
+                    style="@style/ArrivalsWidgetText"
+                    android:layout_marginStart="4dp"
+                    android:ellipsize="end"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/arrivals_widget_later"
+                style="@style/ArrivalsWidgetText" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/arrivals_widget_minutes"
+            style="@style/ArrivalsWidgetText.Strong"
+            android:textSize="22dp" />
+    </LinearLayout>
+</FrameLayout>

@@ -46,6 +46,7 @@ class BackupData {
     private static final String SOFBUS_24_DB_JOURNAL_FILE = "sofbus24.db-journal";
     private static final String SOFBUS_24_PREF_FOLDER_NAME = "shared_prefs";
     private static final String SOFBUS_24_PREF_GCM_FILE = "application_gcm.xml";
+    private static final String SOFBUS_24_PREF_WIDGET_FILE = "arrivals_widget.xml";
     private static final char[] SOFBUS_24_BACKUP_PASSWORD = "U09GQlVTXzI0X0JBQ0tVUF9QQVNTV09SRF9aRFJBVktPX05FU1RPUk9W".toCharArray();
     private final Activity context;
     private final String sofbus24Path;
@@ -133,6 +134,9 @@ class BackupData {
 
         // Remove the GCM file, which contains the GCM ID and some other specific user information
         removeZipEntryFile(zipFile, SOFBUS_24_PREF_GCM_FILE);
+
+        // Remove the settings of the widgets, because their ids are different on every device
+        removeZipEntryFile(zipFile, SOFBUS_24_PREF_WIDGET_FILE);
     }
 
     /**

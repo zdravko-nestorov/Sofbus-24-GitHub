@@ -1,0 +1,499 @@
+package bg.znestorov.sofbus24.widget;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.preference.PreferenceManager;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
+import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.main.VirtualBoardsTime;
+import bg.znestorov.sofbus24.main.VirtualBoardsTimeDialog;
+import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.widget.ArrivalsWidgetData.Arrival;
+
+/**
+ * Draws the arrivals widget. The layout depends on the size of the widget and on the type of
+ * the time, which is chosen in the settings of the application. All sizes are in dp.
+ */
+class ArrivalsWidgetRenderer {
+
+    private static final int DEFAULT_WIDTH = 280;
+    private static final int DEFAULT_HEIGHT = 233;
+
+    /**
+     * A vehicle, which is late, is shown for a minute more
+     */
+    private static final long LATE_MS = TimeUnit.MINUTES.toMillis(1);
+
+    /**
+     * The width of a digit compared to the size of the text
+     */
+    private static final float DIGIT_WIDTH = 0.57f;
+    private static final float SMALL_TEXT_DIGIT_WIDTH = 6.8f;
+
+    /**
+     * The space between the minutes and the next vehicles in a tile
+     */
+    private static final int SIDE_MARGIN = 5;
+
+    /**
+     * The width of a line and its direction. Only the first letters are enough for the metro,
+     * because it goes in both directions.
+     */
+    private static final int MIN_DIRECTION_WIDTH = 85;
+    private static final int MIN_METRO_DIRECTION_WIDTH = 38;
+
+    private final Context context;
+    private final ArrivalsWidgetData data;
+    private final long now;
+    private final List<List<Arrival>> lines;
+
+    private final int width;
+    private final int height;
+    private final boolean isNarrow;
+    private final boolean isArrivalTime;
+    private final boolean isBothTimes;
+
+    private int layoutId;
+    private int columns;
+    private int rows;
+
+    ArrivalsWidgetRenderer(Context context, ArrivalsWidgetData data, Bundle options,
+                           boolean isPortrait) {
+        this.context = context;
+        this.data = data;
+        this.now = System.currentTimeMillis();
+
+        String timeType = PreferenceManager.getDefaultSharedPreferences(context).getString(
+                Constants.PREFERENCE_KEY_TIME_TYPE, Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE);
+        this.isArrivalTime = Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL.equals(timeType);
+        this.isBothTimes = !isArrivalTime
+                && !Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE.equals(timeType);
+
+        // The narrowest and highest size is the one in portrait orientation
+        int optionsWidth = options.getInt(isPortrait ? AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+                : AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
+        int optionsHeight = options.getInt(isPortrait ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+                : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+
+        // Some launchers don't set the size. A larger text needs more space.
+        float fontScale = Math.max(1, context.getResources().getConfiguration().fontScale);
+        this.width = (int) ((optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth) / fontScale);
+        this.height = (int) ((optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight) / fontScale);
+        this.isNarrow = width < 150;
+
+        this.lines = getLines();
+
+        selectLayout();
+    }
+
+    boolean isEmpty() {
+        return lines.isEmpty();
+    }
+
+    RemoteViews createViews(int widgetId) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget);
+        boolean isSmall = isNarrow || height < 130;
+        setPadding(views, android.R.id.background, isSmall ? 9 : 5, isSmall ? 6 : 5);
+        setPadding(views, R.id.arrivals_widget_header, isSmall ? 3 : 9, 0);
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        views.setOnClickPendingIntent(android.R.id.background,
+                PendingIntent.getActivity(context, widgetId, createOpenIntent(), flags));
+
+        // The views may be applied on the old ones, so they should be removed
+        views.removeAllViews(R.id.arrivals_widget_header);
+        if (height >= (isNarrow ? 115 : 68)) {
+            RemoteViews header = createHeader();
+            header.setOnClickPendingIntent(R.id.arrivals_widget_refresh, PendingIntent.getBroadcast(
+                    context, widgetId, ArrivalsWidget.createUpdateIntent(context, widgetId), flags));
+            views.addView(R.id.arrivals_widget_header, header);
+        }
+
+        views.setTextViewText(R.id.arrivals_widget_text, data.message);
+        views.setViewVisibility(R.id.arrivals_widget_text,
+                data.message == null ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.arrivals_widget_rows,
+                data.message == null ? View.VISIBLE : View.GONE);
+
+        views.removeAllViews(R.id.arrivals_widget_rows);
+        for (int row = 0; row < rows && !isEmpty(); row++) {
+            RemoteViews rowViews = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget_row);
+            for (int i = row * columns; i < (row + 1) * columns; i++) {
+                // The missing lines take space too, so all items have the same size
+                RemoteViews item = i < lines.size() ? createItem(lines.get(i), i == 0)
+                        : new RemoteViews(context.getPackageName(), layoutId);
+                item.setViewVisibility(R.id.arrivals_widget_item,
+                        i < lines.size() ? View.VISIBLE : View.INVISIBLE);
+                rowViews.addView(R.id.arrivals_widget_row, item);
+            }
+            views.addView(R.id.arrivals_widget_rows, rowViews);
+        }
+
+        return views;
+    }
+
+    /**
+     * Group the vehicles by line, starting from the line that comes first. The trains in both
+     * directions stop at the same metro station, so they are always separated. The directions of
+     * the other vehicles differ only by their last station.
+     */
+    private List<List<Arrival>> getLines() {
+        Map<String, List<Arrival>> groups = new LinkedHashMap<>();
+        for (Arrival arrival : data.arrivals) {
+            if (arrival.time >= now - LATE_MS) {
+                String key = arrival.type + "|" + arrival.line
+                        + (isMetro(arrival) ? "|" + arrival.direction : "");
+                ArrivalsWidgetStation.addToGroup(groups, key, arrival);
+            }
+        }
+
+        return new ArrayList<>(groups.values());
+    }
+
+    private static boolean isMetro(Arrival arrival) {
+        return getIconId(arrival.type) == 0;
+    }
+
+    /**
+     * Some vehicles of a line may have a different last station
+     */
+    private static boolean hasSameDirection(List<Arrival> vehicles) {
+        for (Arrival vehicle : vehicles) {
+            if (!vehicle.direction.equals(vehicles.get(0).direction)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void selectLayout() {
+        // The height without the title and the padding
+        int bodyHeight = height - 35;
+        boolean isList = false;
+        if (isNarrow) {
+            layoutId = R.layout.arrivals_widget_line;
+            columns = 1;
+            rows = height < 115 ? (height - 12) / 31 : (height - 41) / 36;
+            isList = true;
+        } else if (height < 130) {
+            layoutId = R.layout.arrivals_widget_cell;
+            columns = width < 250 ? 2 : width < 330 ? 3 : 4;
+            // The direction of the metro doesn't fit next to the longer text of the time
+            if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))) {
+                columns--;
+            }
+            rows = bodyHeight / 36;
+        } else if (isArrivalTime) {
+            layoutId = R.layout.arrivals_widget_time_tile;
+            columns = width < 250 ? 1 : 2;
+            rows = bodyHeight / (columns == 1 ? 38 : 49);
+        } else {
+            layoutId = R.layout.arrivals_widget_tile;
+            columns = Math.min(5, (width - 10) / 66);
+            rows = bodyHeight / 95;
+        }
+        rows = Math.max(1, rows);
+
+        // The tiles are larger if there are less lines
+        if (!isList && !isEmpty()) {
+            rows = Math.min(rows, lines.size());
+            columns = Math.min(columns, (lines.size() + rows - 1) / rows);
+        }
+    }
+
+    /**
+     * Open the station without its vehicles, so they are loaded there. A station that is already
+     * opened by a widget is closed, because otherwise Android only shows it again.
+     */
+    private Intent createOpenIntent() {
+        Date updatedAt = new Date(data.updatedAt);
+        boolean isPhoneDevice = ActivityUtils.getGlobalContext(context).isPhoneDevice();
+        return new Intent(context, isPhoneDevice ? VirtualBoardsTime.class : VirtualBoardsTimeDialog.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD, true)
+                .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION, new VirtualBoardsStationEntity(
+                        data.station, updatedAt, updatedAt, new ArrayList<>()));
+    }
+
+    private RemoteViews createHeader() {
+        String number = data.station.getFormattedNumber();
+        String updatedAt = getTime(data.updatedAt);
+        RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
+                ? R.layout.arrivals_widget_header_narrow : R.layout.arrivals_widget_header);
+        views.setTextViewText(R.id.arrivals_widget_station, data.station.getName());
+        if (isNarrow) {
+            // There is no space for the long numbers of the metro stations
+            views.setTextViewText(R.id.arrivals_widget_station_number,
+                    (number.length() > 4 ? "" : number + " · ") + updatedAt);
+        } else {
+            views.setTextViewText(R.id.arrivals_widget_station_number, number);
+            views.setViewVisibility(R.id.arrivals_widget_station_number,
+                    width < 200 ? View.GONE : View.VISIBLE);
+            views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
+        }
+        views.setContentDescription(R.id.arrivals_widget_refresh,
+                context.getString(R.string.action_vb_time_refresh) + ", " + updatedAt);
+
+        return views;
+    }
+
+    /**
+     * Fill the item of a line. The views that are missing in the layout are skipped.
+     *
+     * @param vehicles the vehicles of the line, starting from the soonest one
+     */
+    private RemoteViews createItem(List<Arrival> vehicles, boolean isFirst) {
+        Arrival arrival = vehicles.get(0);
+        int minutes = getMinutes(arrival);
+        boolean isTile = layoutId == R.layout.arrivals_widget_tile;
+        boolean isCell = layoutId == R.layout.arrivals_widget_cell;
+        boolean isLine = layoutId == R.layout.arrivals_widget_line;
+        boolean isTimeTile = layoutId == R.layout.arrivals_widget_time_tile;
+
+        float size;
+        int laterWidth;
+        int laterLimit = 2;
+        if (isTile) {
+            laterWidth = (width - 10) / columns - 18;
+            size = getTileTextSize(minutes, laterWidth);
+        } else if (isTimeTile) {
+            size = width < 330 ? 22 : 25;
+            laterWidth = (width - 10) / columns - 28 - (int) (size * 2.6f);
+        } else {
+            size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
+            laterWidth = (width - 18) / columns - (isArrivalTime ? 53 : 43);
+            laterLimit = 1;
+        }
+
+        // There is a place only for one of them next to the minutes
+        String later;
+        if (isTile) {
+            int digits = String.valueOf(minutes).length();
+            later = getSideMinutes(vehicles, laterWidth - digits * DIGIT_WIDTH * size - SIDE_MARGIN);
+        } else if (isLine && (isArrivalTime || isBothTimes)) {
+            later = "";
+        } else if (isArrivalTime) {
+            later = getLater(vehicles, true, laterLimit, laterWidth);
+        } else if (isBothTimes) {
+            later = getLater(vehicles, true, 1, laterWidth - 20);
+        } else {
+            later = getLater(vehicles, false, laterLimit, laterWidth);
+        }
+
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
+        int colorId = getColorId(arrival.type);
+        setColor(views, R.id.arrivals_widget_background, "setColorFilter",
+                isFirst ? getTintId(arrival.type) : R.color.arrivals_widget_tile);
+        setColor(views, R.id.arrivals_widget_line, "setTextColor", colorId);
+        // The colors of the texts and of their background should always be from the same mode
+        setColor(views, R.id.arrivals_widget_minutes, "setTextColor", R.color.arrivals_widget_text);
+        setColor(views, R.id.arrivals_widget_time, "setTextColor", R.color.arrivals_widget_text);
+        setColor(views, R.id.arrivals_widget_later, "setTextColor", R.color.arrivals_widget_secondary_text);
+        setColor(views, R.id.arrivals_widget_next_time, "setTextColor", R.color.arrivals_widget_secondary_text);
+        setColor(views, R.id.arrivals_widget_direction, "setTextColor", R.color.arrivals_widget_secondary_text);
+        views.setTextViewText(R.id.arrivals_widget_line, arrival.line);
+
+        int iconId = getIconId(arrival.type);
+        boolean hasIcon = iconId != 0 && !isLine && !(isCell && (width < 250 || isArrivalTime));
+        views.setViewVisibility(R.id.arrivals_widget_icon, hasIcon ? View.VISIBLE : View.GONE);
+        if (hasIcon) {
+            views.setImageViewResource(R.id.arrivals_widget_icon, iconId);
+            setColor(views, R.id.arrivals_widget_icon, "setColorFilter", colorId);
+        }
+
+        views.setTextViewText(R.id.arrivals_widget_minutes, isArrivalTime
+                ? getTime(arrival.time) : String.valueOf(minutes));
+        if (!isArrivalTime) {
+            views.setContentDescription(R.id.arrivals_widget_minutes,
+                    minutes + context.getString(R.string.app_remaining_minutes));
+        }
+        views.setTextViewTextSize(R.id.arrivals_widget_minutes, TypedValue.COMPLEX_UNIT_DIP, size);
+        views.setTextViewText(R.id.arrivals_widget_time, getTime(arrival.time).substring(2));
+        views.setViewVisibility(R.id.arrivals_widget_time,
+                isBothTimes ? View.VISIBLE : View.GONE);
+        views.setTextViewText(R.id.arrivals_widget_later, later);
+        if (isTile) {
+            views.setTextViewText(R.id.arrivals_widget_next_time,
+                    getLater(vehicles, true, 2, laterWidth - 20));
+            views.setViewVisibility(R.id.arrivals_widget_next_time,
+                    isBothTimes ? View.VISIBLE : View.GONE);
+        }
+        // The next vehicles are more important, so the direction is only in the space after the line
+        boolean hasSpace = isMetro(arrival) ? !isCell || laterWidth >= MIN_METRO_DIRECTION_WIDTH
+                : !isLine && laterWidth >= MIN_DIRECTION_WIDTH && hasSameDirection(vehicles);
+        views.setTextViewText(R.id.arrivals_widget_direction, arrival.direction);
+        views.setViewVisibility(R.id.arrivals_widget_direction,
+                hasSpace ? View.VISIBLE : View.GONE);
+        if (isCell || isTimeTile) {
+            views.setViewVisibility(R.id.arrivals_widget_later,
+                    later.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
+        return views;
+    }
+
+    /**
+     * Get the largest size of the minutes, with which everything fits in a tile. It is the same
+     * for one and two digits, so the tiles look the same.
+     */
+    private float getTileTextSize(int minutes, int contentWidth) {
+        // The line and the padding take 28dp and the exact time 14dp more
+        float contentHeight = (height - 35f) / rows - 28 - (isBothTimes ? 14 : 0);
+        float digits = Math.max(2, String.valueOf(minutes).length()) * DIGIT_WIDTH;
+
+        return Math.min(26, Math.min(contentHeight / 1.17f,
+                (contentWidth - 2 * SMALL_TEXT_DIGIT_WIDTH - SIDE_MARGIN) / digits));
+    }
+
+    /**
+     * Get the minutes of the next two vehicles, one below the other
+     */
+    private String getSideMinutes(List<Arrival> vehicles, float maxWidth) {
+        boolean isNarrowSide = maxWidth < 3 * SMALL_TEXT_DIGIT_WIDTH;
+        int previous = getMinutes(vehicles.get(0));
+        StringBuilder side = new StringBuilder();
+        for (int i = 1; i <= 2 && i < vehicles.size(); i++) {
+            // Show 99 only once if there is no space for a third digit
+            if (isNarrowSide && previous >= 99) {
+                break;
+            }
+            previous = getMinutes(vehicles.get(i));
+            side.append(i == 1 ? "" : "\n").append(isNarrowSide ? Math.min(99, previous) : previous);
+        }
+
+        return side.toString();
+    }
+
+    private int getMinutes(Arrival arrival) {
+        return (int) Math.max(0, Math.ceil((arrival.time - now) / 60000.0));
+    }
+
+    /**
+     * Get the vehicles after the first one, for which there is enough space
+     */
+    private String getLater(List<Arrival> vehicles, boolean isTime, int limit, int maxWidth) {
+        String later = "";
+        for (int i = 1; i <= limit && i < vehicles.size(); i++) {
+            String text = isTime ? getShortTime(vehicles.get(i - 1), vehicles.get(i))
+                    : String.valueOf(getMinutes(vehicles.get(i)));
+            String longer = later.isEmpty() ? text : later + (isTime ? " " : ", ") + text;
+            // The punctuation is two times narrower than the digits
+            int digits = longer.replaceAll("[^0-9]", "").length();
+            if ((digits + (longer.length() - digits) / 2f) * SMALL_TEXT_DIGIT_WIDTH > maxWidth) {
+                break;
+            }
+            later = longer;
+        }
+
+        return later;
+    }
+
+    private static String getTime(long time) {
+        return new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(time));
+    }
+
+    /**
+     * Get only the minutes (":03"), because the hour is clear from the previous vehicle. It isn't
+     * if the next one is after more than an hour.
+     */
+    private static String getShortTime(Arrival previous, Arrival arrival) {
+        boolean isClear = arrival.time - previous.time < TimeUnit.HOURS.toMillis(1);
+        return isClear ? getTime(arrival.time).substring(2) : getTime(arrival.time);
+    }
+
+    private void setPadding(RemoteViews views, int viewId, int horizontal, int vertical) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int horizontalPx = Math.round(horizontal * density);
+        int verticalPx = Math.round(vertical * density);
+        views.setViewPadding(viewId, horizontalPx, verticalPx, horizontalPx, verticalPx);
+    }
+
+    /**
+     * On Android 12+ the launcher changes the color itself when the dark mode is turned on
+     */
+    private void setColor(RemoteViews views, int viewId, String method, int colorId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColor(viewId, method, colorId);
+        } else {
+            views.setInt(viewId, method, context.getColor(colorId));
+        }
+    }
+
+    /**
+     * Get the icon of a type or 0 for the metro
+     */
+    static int getIconId(VehicleTypeEnum type) {
+        switch (type) {
+            case BUS:
+                return R.drawable.arrivals_widget_bus;
+            case TROLLEY:
+                return R.drawable.arrivals_widget_trolley;
+            case TRAM:
+                return R.drawable.arrivals_widget_tram;
+            default:
+                return 0;
+        }
+    }
+
+    static int getColorId(VehicleTypeEnum type) {
+        switch (type) {
+            case BUS:
+                return R.color.arrivals_widget_bus;
+            case TROLLEY:
+                return R.color.arrivals_widget_trolley;
+            case TRAM:
+                return R.color.arrivals_widget_tram;
+            case METRO1:
+                return R.color.arrivals_widget_metro_1;
+            case METRO2:
+                return R.color.arrivals_widget_metro_2;
+            case METRO3:
+                return R.color.arrivals_widget_metro_3;
+            default:
+                return R.color.arrivals_widget_metro_4;
+        }
+    }
+
+    /**
+     * Get the background of the first line
+     */
+    static int getTintId(VehicleTypeEnum type) {
+        switch (type) {
+            case BUS:
+                return R.color.arrivals_widget_bus_tint;
+            case TROLLEY:
+                return R.color.arrivals_widget_trolley_tint;
+            case TRAM:
+                return R.color.arrivals_widget_tram_tint;
+            case METRO1:
+                return R.color.arrivals_widget_metro_1_tint;
+            case METRO2:
+                return R.color.arrivals_widget_metro_2_tint;
+            case METRO3:
+                return R.color.arrivals_widget_metro_3_tint;
+            default:
+                return R.color.arrivals_widget_metro_4_tint;
+        }
+    }
+
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="29dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/arrivals_widget_station"
+            style="@style/ArrivalsWidgetText.Strong"
+            android:layout_width="match_parent"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/arrivals_widget_station_number"
+            style="@style/ArrivalsWidgetText"
+            android:layout_width="match_parent"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/arrivals_widget_refresh"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:drawableEnd="@drawable/arrivals_widget_refresh"
+        android:gravity="center_vertical"
+        android:paddingStart="4dp"
+        android:paddingEnd="0dp"
+        android:textColor="@color/arrivals_widget_secondary_text"
+        android:textSize="12sp" />
+</LinearLayout>

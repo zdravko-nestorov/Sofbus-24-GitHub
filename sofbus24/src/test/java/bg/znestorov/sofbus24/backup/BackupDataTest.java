@@ -58,6 +58,7 @@ public class BackupDataTest {
         addFavourite("1287", "ПЛ. ОРЛОВ МОСТ");
         savePreference("settings", "first");
         savePreference("application_gcm", "id of the device");
+        savePreference("arrivals_widget", "station of a widget");
     }
 
     @Test
@@ -76,6 +77,7 @@ public class BackupDataTest {
                 Arrays.asList("databases/favourites.db", "shared_prefs/settings.xml")));
         assertFalse("Files: " + names, names.contains("databases/sofbus24.db"));
         assertFalse("Files: " + names, names.contains("shared_prefs/application_gcm.xml"));
+        assertFalse("Files: " + names, names.contains("shared_prefs/arrivals_widget.xml"));
     }
 
     @Test

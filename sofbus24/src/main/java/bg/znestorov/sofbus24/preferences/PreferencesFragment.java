@@ -20,6 +20,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.widget.ArrivalsWidget;
 
 /**
  * Preferences fragment - containing the user settings
@@ -101,6 +102,8 @@ public class PreferencesFragment extends PreferenceFragment implements
         if (key.equals(Constants.PREFERENCE_KEY_APP_LANGUAGE)) {
             globalContext.setHasToRestart(true);
         }
+
+        ArrivalsWidget.onSettingChanged(context, key);
 
         if (key.equals(Constants.PREFERENCE_KEY_CACHE_STATE)) {
             actionsOnScheduleCachePreferences(sharedPreferences, false);
