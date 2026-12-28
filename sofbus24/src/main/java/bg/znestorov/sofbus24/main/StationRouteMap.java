@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.location.Location;
@@ -285,7 +286,13 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                         Intent streetViewIntent = new Intent(Intent.ACTION_VIEW,
                                 streetViewUri);
                         streetViewIntent.setPackage("com.google.android.apps.maps");
-                        startActivity(streetViewIntent);
+                        try {
+                            startActivity(streetViewIntent);
+                        } catch (ActivityNotFoundException e) {
+                            // The maps application is installed, but it is disabled
+                            ActivityUtils
+                                    .showGoogleStreetViewErrorDialog(StationRouteMap.this);
+                        }
                     } else {
                         Toast.makeText(context,
                                 getString(R.string.app_no_station_selected_error),

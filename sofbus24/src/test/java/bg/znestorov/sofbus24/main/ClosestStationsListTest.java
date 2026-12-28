@@ -38,6 +38,7 @@ import java.util.function.BooleanSupplier;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTest;
+import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -139,6 +140,21 @@ public class ClosestStationsListTest {
         assertNotNull(activity.getSupportFragmentManager().findFragmentByTag("dialogFragment"));
         assertNull(ShadowToast.getTextOfLatestToast());
         assertEquals("1287", getFirstStation(activity));
+    }
+
+    @Test
+    public void streetView_noApplicationForIt() {
+        GlobalEntity application = (GlobalEntity) RuntimeEnvironment.getApplication();
+        application.setServicesAvailable(true);
+        application.setGoogleStreetViewAvailable(true);
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+
+        shadowOf((Application) application).checkActivities(true);
+        activity.findViewById(R.id.cs_list_street_view_button).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertNull(shadowOf((Activity) activity).getNextStartedActivity());
+        assertNotNull(activity.getSupportFragmentManager().findFragmentByTag("GooglePlayServicesErrorDialog"));
     }
 
     @Test
