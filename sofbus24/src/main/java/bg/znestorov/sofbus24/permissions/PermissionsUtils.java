@@ -9,14 +9,12 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContract;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.lifecycle.ProcessLifecycleOwner;
 
 import java.util.List;
 import java.util.Map;
 
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
-import bg.znestorov.sofbus24.utils.activity.AppLifecycleListener;
 
 /**
  * Utils method containing functions concerning Android Permissions.
@@ -25,33 +23,6 @@ import bg.znestorov.sofbus24.utils.activity.AppLifecycleListener;
  * @version 1.0
  */
 public class PermissionsUtils {
-
-    /**
-     * Add a LifecycleObserver that will be notified when the LifecycleOwner changes state.
-     *
-     * @param activity       current activity
-     * @param appPermissions permissions to grant
-     * @param action         action to execute after the permissions are granted
-     * @return lifecycle observer
-     */
-    public static AppLifecycleListener addLifecycleObserver(
-            ComponentActivity activity, AppPermissions appPermissions, Runnable action) {
-
-        AppLifecycleListener observer = new AppLifecycleListener(activity, appPermissions, action);
-        ProcessLifecycleOwner.get().getLifecycle().addObserver(observer);
-        return observer;
-    }
-
-    /**
-     * Remove the given observer from the observers list.
-     *
-     * @param observer lifecycle observer
-     */
-    public static void removeLifecycleObserver(AppLifecycleListener observer) {
-        if (observer != null) {
-            ProcessLifecycleOwner.get().getLifecycle().removeObserver(observer);
-        }
-    }
 
     /**
      * An {@link ActivityResultContract} to {@link Activity#requestPermissions request permissions}.
