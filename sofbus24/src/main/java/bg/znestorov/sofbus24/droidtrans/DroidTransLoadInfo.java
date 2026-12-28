@@ -74,17 +74,6 @@ public class DroidTransLoadInfo {
         return instance;
     }
 
-    /**
-     * Check if the instance is already created
-     *
-     * @return if the instance is already created
-     */
-    public static boolean isInstanceCreated() {
-
-        return instance != null;
-
-    }
-
     public ArrayList<VehicleTypeEnum> getVehicleTypes() {
         return vehicleTypes;
     }

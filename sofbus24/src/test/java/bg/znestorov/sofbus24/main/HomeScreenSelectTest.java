@@ -12,10 +12,14 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RadioGroup;
 
 import androidx.fragment.app.Fragment;
@@ -42,6 +46,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the start of the application
@@ -106,6 +111,30 @@ public class HomeScreenSelectTest {
 
         chooseHomeScreen(DROIDTRANS);
         assertEquals(homeScreens(DroidTrans.class), finishStart(startScreen()));
+    }
+
+    /**
+     * The question and its big picture slow the start, so they are not created without a need
+     */
+    @Test
+    public void start_showsOnlyTheBackgroundOfTheTheme() {
+        chooseHomeScreen(STANDARD);
+        assertEquals(Color.WHITE, startBackground());
+
+        PreferenceManager.getDefaultSharedPreferences(application).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemeDark").commit();
+        assertEquals(application.getColor(R.color.app_dark_theme_background), startBackground());
+    }
+
+    @Test
+    public void vehiclesWaitForTheLocation_showsTheLoading() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        runNextTask();
+
+        assertFalse(isQuestionVisible(controller));
+        assertEquals(View.VISIBLE, controller.get().findViewById(R.id.sofbus24_loading).getVisibility());
     }
 
     @Test
@@ -408,7 +437,14 @@ public class HomeScreenSelectTest {
     }
 
     private boolean isQuestionVisible(ActivityController<HomeScreenSelect> controller) {
-        return controller.get().findViewById(R.id.sofbus24_home_screen).getVisibility() == View.VISIBLE;
+        View question = controller.get().findViewById(R.id.sofbus24_home_screen);
+        return question != null && question.getVisibility() == View.VISIBLE;
+    }
+
+    private int startBackground() {
+        HomeScreenSelect activity = startScreen().get();
+        assertEquals(0, ((ViewGroup) activity.findViewById(android.R.id.content)).getChildCount());
+        return ((ColorDrawable) activity.getWindow().getDecorView().getBackground()).getColor();
     }
 
     private boolean isErrorVisible(ActivityController<HomeScreenSelect> controller) {

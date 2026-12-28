@@ -31,6 +31,7 @@ import bg.znestorov.sofbus24.metro.MetroLoadStations;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
@@ -110,10 +111,15 @@ public class HomeScreenSelect extends FragmentActivity implements
         initApplicationHssContext();
 
         LanguageChange.selectLocale(this);
-        setContentView(R.layout.activity_home_screen_select);
 
         // Get the application and the current context
         context = HomeScreenSelect.this;
+
+        // The question with its big picture is needed only if the home screen is not chosen yet
+        if (!NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
+            setContentView(R.layout.activity_home_screen_select);
+        }
+
         userChoice = savedInstanceState == null ? -1 : savedInstanceState
                 .getInt(BUNDLE_USER_CHOICE);
         isHomeScreenBoxViewVisible = savedInstanceState == null || savedInstanceState
@@ -188,8 +194,14 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void initLayoutFields(Bundle savedInstanceState,
                                   boolean isFirstTimeStart) {
 
-        // Check if the home screen box view should be visible or not
+        // Without a question there is nothing to show, so only load the data
         homeScreenBoxView = findViewById(R.id.sofbus24_home_screen_box_view);
+        if (homeScreenBoxView == null) {
+            processAppStartUp(savedInstanceState, isFirstTimeStart);
+            return;
+        }
+
+        // Check if the home screen box view should be visible or not
         if (isHomeScreenBoxViewVisible) {
             showHomeScreenBoxView();
         } else {
@@ -344,6 +356,10 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void processAppStartUp(Bundle savedInstanceState,
                                    boolean isFirstTimeStart) {
 
+        // Use the background of the home screen, so there is no flash before it is opened
+        getWindow().setBackgroundDrawableResource(ThemeChange.isLightTheme(context)
+                ? android.R.color.background_light : R.color.app_dark_theme_background);
+
         if (savedInstanceState == null || !isFirstTimeStart || isStartDataLoading) {
 
             // Creates the configuration file
@@ -400,6 +416,8 @@ public class HomeScreenSelect extends FragmentActivity implements
                         getSupportFragmentManager(), true);
                 break;
             case 2:
+                // The vehicles first wait for the location, and this may take some seconds
+                showLoadingView();
                 ActivityUtils.startDroidTrans(context, getSupportFragmentManager(),
                         true);
                 break;
@@ -413,11 +431,25 @@ public class HomeScreenSelect extends FragmentActivity implements
     }
 
     /**
+     * Show that the application is loading (if the screen is still empty)
+     */
+    private void showLoadingView() {
+        if (homeScreenBoxView == null) {
+            setContentView(R.layout.activity_home_screen_select);
+            homeScreenBoxView = findViewById(R.id.sofbus24_home_screen_box_view);
+            findViewById(R.id.sofbus24_home_screen).setVisibility(View.GONE);
+            findViewById(R.id.sofbus24_loading).setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
      * Show the Sofbus 24 HomeScreenSelect the box view (this view contains the
      * choose home screen and loading parts)
      */
     private void showHomeScreenBoxView() {
-        homeScreenBoxView.setVisibility(View.VISIBLE);
+        if (homeScreenBoxView != null) {
+            homeScreenBoxView.setVisibility(View.VISIBLE);
+        }
     }
 
     /**
@@ -425,7 +457,9 @@ public class HomeScreenSelect extends FragmentActivity implements
      * choose home screen and loading parts)
      */
     private void hideHomeScreenBoxView() {
-        homeScreenBoxView.setVisibility(View.GONE);
+        if (homeScreenBoxView != null) {
+            homeScreenBoxView.setVisibility(View.GONE);
+        }
     }
 
     /**
@@ -571,15 +605,9 @@ public class HomeScreenSelect extends FragmentActivity implements
                 // them lately
                 DroidTransLoadInfo.resetInstance(context);
             } else {
-                // Load all vehicles from the Database, so use them lately
+                // Load all vehicles from the Database, so use them lately (the
+                // droidtrans info is loaded when its screen is opened)
                 ScheduleLoadVehicles.getInstance(context);
-
-                // Load all metro stations from the Database, so use them lately
-                MetroLoadStations.getInstance(context);
-
-                // Load all droidtrans info from the Database, so use them
-                // lately
-                DroidTransLoadInfo.getInstance(context);
             }
 
             /*
@@ -590,9 +618,7 @@ public class HomeScreenSelect extends FragmentActivity implements
              * android.database.sqlite.SQLiteException: unable to close due to
              * unfinalised statements
              */
-            if (!ScheduleLoadVehicles.isInstanceCreated()
-                    || !MetroLoadStations.isInstanceCreated()
-                    || !DroidTransLoadInfo.isInstanceCreated()) {
+            if (!ScheduleLoadVehicles.isInstanceCreated()) {
                 cancel(true);
             }
 
