@@ -41,7 +41,7 @@ class ArrivalsWidgetRenderer {
     /**
      * A vehicle, which is late, is shown for a minute more
      */
-    private static final long LATE_MS = TimeUnit.MINUTES.toMillis(1);
+    static final long LATE_MS = TimeUnit.MINUTES.toMillis(1);
 
     /**
      * The width of a digit compared to the size of the text
@@ -124,7 +124,7 @@ class ArrivalsWidgetRenderer {
         if (height >= (isNarrow ? 115 : 68)) {
             RemoteViews header = createHeader();
             header.setOnClickPendingIntent(R.id.arrivals_widget_refresh, PendingIntent.getBroadcast(
-                    context, widgetId, ArrivalsWidget.createUpdateIntent(context, widgetId), flags));
+                    context, widgetId, ArrivalsWidget.createRefreshIntent(context, widgetId), flags));
             views.addView(R.id.arrivals_widget_header, header);
         }
 

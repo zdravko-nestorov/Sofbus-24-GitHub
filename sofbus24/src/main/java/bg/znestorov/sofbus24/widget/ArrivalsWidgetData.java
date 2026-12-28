@@ -28,6 +28,13 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
  */
 class ArrivalsWidgetData {
 
+    private static final long MAX_AGE_MS = TimeUnit.MINUTES.toMillis(5);
+    /**
+     * With the delay of the alarms it is at most 30 seconds
+     */
+    private static final long MIN_AGE_MS = TimeUnit.SECONDS.toMillis(17);
+    private static final long MIN_AGE_ALL_LINES_MS = TimeUnit.MINUTES.toMillis(2);
+
     StationEntity station;
     /**
      * The chosen line or null for all lines
@@ -39,6 +46,10 @@ class ArrivalsWidgetData {
      * The time of the last update or 0 if there isn't one
      */
     long updatedAt;
+    /**
+     * The time of the last try to update them. It is later than the other one after an error.
+     */
+    long checkedAt;
     /**
      * The reason why there are no arrivals or null if there are some
      */
@@ -60,10 +71,30 @@ class ArrivalsWidgetData {
     }
 
     /**
-     * Load the arrivals from the site
+     * Get the time after which the arrivals should be loaded again. It becomes shorter when the
+     * next vehicle comes closer, because the site often corrects the last minutes. If all lines
+     * are shown, there is almost always a close one, so the site would be overloaded.
      */
-    void load(Context context) {
+    long getMaxAge(long now) {
+        long minAge = line == null ? MIN_AGE_ALL_LINES_MS : MIN_AGE_MS;
+        for (Arrival arrival : arrivals) {
+            if (arrival.time >= now - ArrivalsWidgetRenderer.LATE_MS) {
+                return Math.max(minAge, Math.min(MAX_AGE_MS, (arrival.time - now) / 30));
+            }
+        }
+
+        return MAX_AGE_MS;
+    }
+
+    /**
+     * Load the arrivals from the site
+     *
+     * @param isUserRefresh if the user waits for the result, so an error should be shown
+     */
+    void load(Context context, boolean isUserRefresh) {
+        long lastUpdatedAt = updatedAt;
         updatedAt = System.currentTimeMillis();
+        checkedAt = updatedAt;
         try {
             StationsDataSource stationsDataSource = new StationsDataSource(context);
             stationsDataSource.open();
@@ -83,6 +114,13 @@ class ArrivalsWidgetData {
                         Utils.getHtmlStationName(station.getName()) + " (" + station.getNumber() + ")")).toString();
             }
         } catch (Exception e) {
+            // The old arrivals are still more useful than an error, for example in the metro
+            if (!isUserRefresh && !arrivals.isEmpty()
+                    && arrivals.get(arrivals.size() - 1).time > updatedAt) {
+                updatedAt = lastUpdatedAt;
+                return;
+            }
+
             arrivals.clear();
             message = context.getString(e instanceof UnknownHostException || !Utils.haveNetworkConnection(context)
                     ? R.string.app_internet_error : R.string.app_site_error);
