@@ -21,6 +21,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
@@ -33,11 +34,16 @@ import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
 
+import kankan.wheel.widget.WheelView;
+
 /**
  * Tests with the screen for the vehicles
  */
 @RunWith(RobolectricTestRunner.class)
 public class DroidTransTest {
+
+    private static final int[] WHEELS = {R.id.droidtrans_vehicle_types, R.id.droidtrans_vehicle_numbers,
+            R.id.droidtrans_directions, R.id.droidtrans_stations};
 
     // The background tasks wait here and are not run
     private final List<Runnable> tasks = new ArrayList<>();
@@ -84,10 +90,58 @@ public class DroidTransTest {
         assertFalse(tasks.isEmpty());
     }
 
+    @Test
+    public void rotation_keepsTheChosenLine() {
+        assertChoiceIsKept(new LatLng(42.69, 23.34));
+    }
+
+    @Test
+    public void rotationWithoutLocation_keepsTheChosenLine() {
+        assertChoiceIsKept(null);
+    }
+
+    @Test
+    public void rotationWithoutChoice_keepsTheClosestLine() {
+        ActivityController<DroidTrans> controller = createDroidTrans(new LatLng(42.69, 23.34));
+        List<Integer> closest = getChoice(controller.get());
+
+        controller.recreate();
+
+        assertEquals(closest, getChoice(controller.get()));
+    }
+
+    /**
+     * Choose the fourth tram, its second direction and the sixth station, then rotate the screen
+     */
+    private void assertChoiceIsKept(LatLng location) {
+        ActivityController<DroidTrans> controller = createDroidTrans(location);
+        List<Integer> choice = Arrays.asList(2, 3, 1, 5);
+        for (int i = 0; i < WHEELS.length; i++) {
+            ((WheelView) controller.get().findViewById(WHEELS[i])).setCurrentItem(choice.get(i));
+        }
+        assertEquals(choice, getChoice(controller.get()));
+
+        controller.recreate();
+
+        assertEquals(choice, getChoice(controller.get()));
+    }
+
+    private static List<Integer> getChoice(DroidTrans droidTrans) {
+        List<Integer> choice = new ArrayList<>();
+        for (int wheel : WHEELS) {
+            choice.add(((WheelView) droidTrans.findViewById(wheel)).getCurrentItem());
+        }
+        return choice;
+    }
+
     private DroidTrans openDroidTrans() {
+        return createDroidTrans(new LatLng(42.69, 23.34)).get();
+    }
+
+    private ActivityController<DroidTrans> createDroidTrans(LatLng location) {
         Intent intent = new Intent(application, DroidTrans.class)
-                .putExtra(Constants.BUNDLE_DROID_TRANS, new LatLng(42.69, 23.34));
-        return Robolectric.buildActivity(DroidTrans.class, intent).setup().get();
+                .putExtra(Constants.BUNDLE_DROID_TRANS, location);
+        return Robolectric.buildActivity(DroidTrans.class, intent).setup();
     }
 
     private void answer(DroidTrans droidTrans, int answer) {
