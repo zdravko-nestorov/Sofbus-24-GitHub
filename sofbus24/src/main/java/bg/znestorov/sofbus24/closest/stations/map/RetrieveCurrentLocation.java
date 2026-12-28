@@ -43,21 +43,24 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     // The minimum distance and time to for the location updates
     private static final long MIN_DISTANCE_CHANGE_FOR_UPDATES = 10;
     private static final long MIN_TIME_BETWEEN_UPDATES = 1000 * 2;
+    // The pause between two checks for a found location
+    private static final long CHECK_INTERVAL = 100;
     private final FragmentActivity context;
     private final GlobalEntity globalContext;
     private final FragmentManager fragmentManager;
     private final ProgressDialog progressDialog;
     private final RetrieveCurrentLocationTypeEnum retrieveCurrentLocationType;
-    // Default latitude and longitude
-    private double latitude = 0.0;
-    private double longitude = 0.0;
+    // Default latitude and longitude (set on the main thread and read in the
+    // background)
+    private volatile double latitude = 0.0;
+    private volatile double longitude = 0.0;
     // Location Managers responsible for the current location
     private LocationManager locationManager;
     private MyLocationListener myNetworkLocationListener;
     private MyLocationListener myGPSLocationListener;
     // Available Location providers
     private boolean areLocationServicesAvailable;
-    private boolean isAnyProviderEnabled;
+    private volatile boolean isAnyProviderEnabled;
 
     public RetrieveCurrentLocation(FragmentActivity context,
                                    FragmentManager fragmentManager, ProgressDialog progressDialog,
@@ -109,6 +112,12 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             if (isCancelled()) {
                 break;
             }
+
+            try {
+                Thread.sleep(CHECK_INTERVAL);
+            } catch (InterruptedException e) {
+                // The async task is cancelled - the next check stops the loop
+            }
         }
 
         return null;
@@ -118,7 +127,9 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     protected void onPostExecute(Void result) {
         super.onPostExecute(result);
 
-        actionsOnLocationFound();
+        if (!isRefreshedListClosed()) {
+            actionsOnLocationFound();
+        }
         dismissLoadingView();
     }
 
@@ -126,8 +137,21 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     protected void onCancelled() {
         super.onCancelled();
 
-        actionsOnCancelled();
+        if (!isRefreshedListClosed()) {
+            actionsOnCancelled();
+        }
         dismissLoadingView();
+    }
+
+    /**
+     * Check if the user closed the list with the closest stations before the
+     * end of its refresh
+     *
+     * @return if there is no list to refresh anymore
+     */
+    private boolean isRefreshedListClosed() {
+        return retrieveCurrentLocationType == RetrieveCurrentLocationTypeEnum.CS_LIST_REFRESH
+                && (context.isFinishing() || context.isDestroyed());
     }
 
     /**

@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocation;
+import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTimeout;
 import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.RefreshableListFragment;
@@ -151,6 +152,10 @@ public class ClosestStationsListFragment extends ListFragment implements
                     getActivity(), this.getParentFragmentManager(), null,
                     RetrieveCurrentLocationTypeEnum.CS_LIST_REFRESH);
             retrieveCurrentLocation.execute();
+            RetrieveCurrentLocationTimeout retrieveCurrentLocationTimeout = new RetrieveCurrentLocationTimeout(
+                    retrieveCurrentLocation,
+                    RetrieveCurrentLocationTimeout.TIMEOUT_CS_LIST);
+            (new Thread(retrieveCurrentLocationTimeout)).start();
         });
 
         // Find the SearchEditText in the layout
