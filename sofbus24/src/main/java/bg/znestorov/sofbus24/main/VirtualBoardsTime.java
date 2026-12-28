@@ -227,7 +227,8 @@ public class VirtualBoardsTime extends FragmentActivity {
      */
     private void actionsOverStreetViewFields() {
         // Add some station meta information
-        vbTimeStationCaption.setText(Html.fromHtml(getStationCaption()));
+        vbTimeStationCaption.setText(Html.fromHtml(
+                Utils.getHtmlStationName(getStationCaption())));
         vbTimeCurrentTime.setText(String.format(
                 getString(R.string.vb_time_current_time),
                 getStationTime()));

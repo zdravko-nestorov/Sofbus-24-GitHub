@@ -1,11 +1,23 @@
 package bg.znestorov.sofbus24.favorites;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Looper;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
 
 import com.nostra13.universalimageloader.core.ImageLoader;
 
@@ -15,18 +27,27 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
+import java.util.ArrayList;
+import java.util.Date;
+
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
+import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.Favourites;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.main.VirtualBoardsTime;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 
 /**
  * Tests with the list of the favourites
@@ -67,6 +88,95 @@ public class FavouritesStationFragmentTest {
         assertNotNull(screen.getSupportFragmentManager().findFragmentByTag("GoogleStreetViewErrorDialog"));
     }
 
+    @Test
+    public void tagInTheName_isShownInTheList() {
+        assertEquals(NAME, getShownName(open(NAME)));
+    }
+
+    /**
+     * The first versions of the application saved the names with such codes
+     */
+    @Test
+    public void oldNameWithACode_isShownAsBefore() {
+        assertEquals("У-ще \"Васил Левски\"", getShownName(open("У-ще &quot;Васил Левски&quot;")));
+    }
+
+    @Test
+    public void tagInTheName_isShownInTheRenameWindow() {
+        AlertDialog window = openRenameWindow(open(NAME));
+
+        assertEquals("Промени името на спирка " + NAME + " (1287) на:", shadowOf(window).getMessage().toString());
+        assertEquals(NAME, getInput(window).getText().toString());
+    }
+
+    @Test
+    public void tagInTheName_isShownWhileTheArrivalsAreLoading() {
+        new RetrieveVirtualBoardsApi(activity, null, createStation(NUMBER, NAME), null,
+                HtmlRequestCodesEnum.FAVOURITES).getSumcInformation();
+
+        String message = shadowOf((ProgressDialog) ShadowDialog.getLatestDialog()).getMessage().toString();
+        assertTrue(message, message.contains(NAME + " (1287)"));
+    }
+
+    @Test
+    public void tagInTheName_isShownAboveTheArrivals() {
+        Intent intent = new Intent().putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION,
+                new VirtualBoardsStationEntity(createStation("9999", NAME), new Date(0), new Date(0),
+                        new ArrayList<>()));
+        Activity screen = Robolectric.buildActivity(VirtualBoardsTime.class, intent).setup().get();
+
+        assertEquals(NAME + " (9999)",
+                ((TextView) screen.findViewById(R.id.vb_time_station_caption)).getText().toString());
+    }
+
+    @Test
+    public void rename_emptyNameIsNotAccepted() {
+        for (String emptyName : new String[]{"", "   "}) {
+            AlertDialog window = openRenameWindow(open("Работа"));
+            EditText input = getInput(window);
+            input.setText(emptyName);
+
+            assertFalse(window.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled());
+            input.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+            shadowOf(Looper.getMainLooper()).idle();
+
+            assertTrue(window.isShowing());
+            assertEquals("Работа", getSavedName());
+        }
+    }
+
+    @Test
+    public void rename_theSpacesAroundTheNameAreNotSaved() {
+        AlertDialog window = openRenameWindow(open("Работа"));
+        getInput(window).setText("  Вкъщи  ");
+        window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Вкъщи", getSavedName());
+
+        window = openRenameWindow(open("Работа"));
+        getInput(window).setText("  Вкъщи  ");
+        getInput(window).dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Вкъщи", getSavedName());
+    }
+
+    /**
+     * The old versions accepted a name with spaces only, so the user has to be able to change it
+     */
+    @Test
+    public void rename_ofAFavouriteWithAnEmptyName() {
+        AlertDialog window = openRenameWindow(open("   "));
+        Button okButton = window.getButton(DialogInterface.BUTTON_POSITIVE);
+        assertFalse(okButton.isEnabled());
+
+        getInput(window).setText("ПЛ. ОРЛОВ МОСТ");
+        assertTrue(okButton.isEnabled());
+        okButton.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("ПЛ. ОРЛОВ МОСТ", getSavedName());
+    }
+
     /**
      * Save one favourite and open the list
      */
@@ -95,6 +205,14 @@ public class FavouritesStationFragmentTest {
         return (FavouritesStationAdapter) fragment.getListAdapter();
     }
 
+    private static View getRow(Favourites screen) {
+        return getAdapter(screen).getView(0, null, null);
+    }
+
+    private static String getShownName(Favourites screen) {
+        return ((TextView) getRow(screen).findViewById(R.id.favourites_item_station_name)).getText().toString();
+    }
+
     /**
      * Choose a row from the menu of the favourite
      */
@@ -103,5 +221,22 @@ public class FavouritesStationFragmentTest {
         ReflectionHelpers.callInstanceMethod(adapter, "menuItemClicks", ClassParameter.from(int.class, menuId),
                 ClassParameter.from(StationEntity.class, adapter.getItem(0)));
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static AlertDialog openRenameWindow(Favourites screen) {
+        clickMenu(screen, R.id.menu_favourites_rename);
+        return (AlertDialog) ShadowDialog.getLatestDialog();
+    }
+
+    private static EditText getInput(AlertDialog window) {
+        return (EditText) shadowOf(window).getView();
+    }
+
+    private String getSavedName() {
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        String name = favourites.getStation(NUMBER).getName();
+        favourites.close();
+        return name;
     }
 }

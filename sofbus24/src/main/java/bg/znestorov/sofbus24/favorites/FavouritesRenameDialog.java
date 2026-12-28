@@ -19,6 +19,7 @@ import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Dialog giving an option to the user to rename a favorite station
@@ -62,7 +63,7 @@ public class FavouritesRenameDialog extends DialogFragment {
         builder.setIcon(R.drawable.ic_menu_edit);
         builder.setMessage(Html.fromHtml(String.format(
                 context.getString(R.string.fav_item_rename_msg),
-                station.getName(), station.getNumber())));
+                Utils.getHtmlStationName(station.getName()), station.getNumber())));
 
         // Set an EditText view to get user input
         input = new EditText(context);
@@ -76,8 +77,7 @@ public class FavouritesRenameDialog extends DialogFragment {
                 new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int whichButton) {
                         ((OnRenameFavouritesListener) getTargetFragment())
-                                .onRenameFavouritesClicked(input.getText()
-                                        .toString(), station);
+                                .onRenameFavouritesClicked(getNewName(), station);
                     }
                 });
 
@@ -102,11 +102,7 @@ public class FavouritesRenameDialog extends DialogFragment {
         if (dialog != null) {
             final Button positiveBtn = dialog.getButton(Dialog.BUTTON_POSITIVE);
 
-            if ("".equals(inputText)) {
-                positiveBtn.setEnabled(false);
-            } else {
-                positiveBtn.setEnabled(true);
-            }
+            positiveBtn.setEnabled(!getNewName().isEmpty());
 
             // Add a click listener when ENTER key is pressed
             input.setOnKeyListener(new OnKeyListener() {
@@ -114,12 +110,9 @@ public class FavouritesRenameDialog extends DialogFragment {
                 public boolean onKey(View v, int keyCode, KeyEvent event) {
                     if (event.getAction() == KeyEvent.ACTION_DOWN
                             && keyCode == KeyEvent.KEYCODE_ENTER) {
-                        String editTextInput = input.getText().toString();
-
-                        if (editTextInput != null && !"".equals(editTextInput)) {
+                        if (!getNewName().isEmpty()) {
                             ((OnRenameFavouritesListener) getTargetFragment())
-                                    .onRenameFavouritesClicked(input.getText()
-                                            .toString(), station);
+                                    .onRenameFavouritesClicked(getNewName(), station);
                             dismiss();
                         }
 
@@ -141,16 +134,20 @@ public class FavouritesRenameDialog extends DialogFragment {
 
                 public void onTextChanged(CharSequence s, int start,
                                           int before, int count) {
-                    String inputText = input.getText().toString();
-
-                    if (inputText.length() == 0) {
-                        positiveBtn.setEnabled(false);
-                    } else {
-                        positiveBtn.setEnabled(true);
-                    }
+                    positiveBtn.setEnabled(!getNewName().isEmpty());
                 }
             });
         }
+    }
+
+    /**
+     * Get the name from the input field. An empty name is not saved, because the favourite would
+     * be without a name in the list
+     *
+     * @return the name without the spaces around it
+     */
+    private String getNewName() {
+        return input.getText().toString().trim();
     }
 
     @Override
