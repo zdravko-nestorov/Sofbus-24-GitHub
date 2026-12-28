@@ -89,7 +89,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
         super(context, R.layout.activity_favourites_list_item, stations);
 
         this.context = context;
-        this.globalContext = (GlobalEntity) context.getApplicationContext();
+        this.globalContext = ActivityUtils.getGlobalContext(context);
         this.isPhoneDevice = globalContext.isPhoneDevice();
         this.language = LanguageChange.getUserLocale(context);
 
