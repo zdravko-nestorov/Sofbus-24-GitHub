@@ -344,9 +344,15 @@ public class RetrieveVirtualBoardsApi {
                     } else {
                         ProcessVirtualBoardsApi processVirtualBoardsApi =
                                 new ProcessVirtualBoardsApi(context, station, vehicle, jsonResult);
-                        stations.add(processVirtualBoardsApi.getStationVehiclesFromJson());
+                        StationEntity vbTimeStation = processVirtualBoardsApi.getStationVehiclesFromJson();
 
-                        htmlResultCode = HtmlResultCodesEnum.SINGLE_RESULT;
+                        // There is no station if the answer can't be read
+                        if (vbTimeStation == null) {
+                            htmlResultCode = HtmlResultCodesEnum.NO_INFORMATION;
+                        } else {
+                            stations.add(vbTimeStation);
+                            htmlResultCode = HtmlResultCodesEnum.SINGLE_RESULT;
+                        }
                     }
 
                 } else {
