@@ -50,6 +50,8 @@ public class LanguageChange {
 
         Configuration config = new Configuration();
         config.locale = locale;
+        // On Android 7 an empty configuration sets the texts back to the normal font size
+        config.fontScale = context.getResources().getConfiguration().fontScale;
 
         context.getBaseContext()
                 .getResources()
