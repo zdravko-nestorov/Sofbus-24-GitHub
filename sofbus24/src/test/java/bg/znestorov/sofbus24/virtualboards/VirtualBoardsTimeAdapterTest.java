@@ -90,6 +90,21 @@ public class VirtualBoardsTimeAdapterTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "bg-w320dp-h568dp-xhdpi", fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void longDirection_theWholeTextIsVisibleAboveTheTimes() {
+        // The longest name in the database with the stops
+        View row = createRow("⮕ РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ");
+        TestSupport.layoutRow(row);
+
+        TextView direction = row.findViewById(R.id.vb_time_item_vehicle_direction);
+        assertEquals(2, direction.getLineCount());
+        assertEquals(0, direction.getLayout().getEllipsisCount(1));
+        assertTrue(TestSupport.getBounds(row, R.id.vb_time_item_vehicle_direction).bottom
+                <= TestSupport.getBounds(row, R.id.cs_list_item_vehicle_time).top);
+    }
+
     /**
      * Get the direction, as it is shown in the row of the list
      */

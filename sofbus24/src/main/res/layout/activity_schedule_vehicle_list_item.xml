@@ -40,7 +40,9 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/schedule_item_vehicle_caption"
         android:layout_toRightOf="@+id/schedule_item_image_layout"
-        android:singleLine="true"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:minLines="@integer/schedule_direction_min_lines"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp" />
