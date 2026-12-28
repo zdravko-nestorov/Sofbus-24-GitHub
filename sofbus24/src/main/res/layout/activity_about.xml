@@ -39,9 +39,7 @@
             android:layout_marginLeft="15sp"
             android:layout_marginRight="15sp"
             android:layout_marginBottom="15sp"
-            android:autoLink="web"
             android:gravity="center_horizontal"
-            android:linksClickable="true"
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textSize="14sp" />
 

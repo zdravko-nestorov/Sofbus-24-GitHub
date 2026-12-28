@@ -1,13 +1,21 @@
 package bg.znestorov.sofbus24.main;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.Layout;
+import android.text.Spanned;
+import android.text.style.URLSpan;
+import android.view.MotionEvent;
 import android.widget.TextView;
 
 import org.junit.Test;
@@ -18,7 +26,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import bg.znestorov.sofbus24.utils.Constants;
 
@@ -69,6 +79,19 @@ public class AboutTest {
         assertTrue(english, english.contains("not officially"));
     }
 
+    @Test
+    @Config(qualifiers = PORTRAIT)
+    public void links_openTheRightAddress() {
+        List<String> addresses = Arrays.asList(
+                "https://www.sofiatraffic.bg",
+                "https://maps.google.com/help/terms_maps/",
+                "https://policies.google.com/privacy",
+                "https://zdravko-nestorov.github.io/Sofbus-24/privacy/");
+
+        assertEquals(addresses, touchAllLinks(open("bg")));
+        assertEquals(addresses, touchAllLinks(open("en")));
+    }
+
     private static void assertWholeTextCanBeRead() {
         for (String language : Arrays.asList("bg", "en")) {
             TextView text = open(language);
@@ -85,6 +108,31 @@ public class AboutTest {
                 assertTrue(language + ", line " + line + ": " + bounds + " is in " + visible, visible.contains(bounds));
             }
         }
+    }
+
+    private static List<String> touchAllLinks(TextView text) {
+        Spanned content = (Spanned) text.getText();
+        List<String> addresses = new ArrayList<>();
+        for (URLSpan link : content.getSpans(0, content.length(), URLSpan.class)) {
+            Layout layout = text.getLayout();
+            int start = content.getSpanStart(link);
+            int line = layout.getLineForOffset(start);
+            touch(text, layout.getPrimaryHorizontal(start) + 5 + text.getTotalPaddingLeft(),
+                    (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f + text.getTotalPaddingTop());
+
+            Intent intent = shadowOf((Activity) text.getContext()).getNextStartedActivity();
+            assertNotNull(link.getURL(), intent);
+            assertEquals(Intent.ACTION_VIEW, intent.getAction());
+            addresses.add(intent.getDataString());
+        }
+        return addresses;
+    }
+
+    private static void touch(TextView text, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        text.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0));
+        text.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_UP, x, y, 0));
+        shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static TextView open(String language) {
