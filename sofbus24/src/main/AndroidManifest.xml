@@ -173,6 +173,29 @@
         <activity
             android:name="bg.znestorov.sofbus24.main.RouteChangesNews"
             android:configChanges="keyboardHidden|orientation|screenSize" />
+
+        <!-- Arrivals widget -->
+        <receiver
+            android:name="bg.znestorov.sofbus24.widget.ArrivalsWidget"
+            android:exported="false"
+            android:label="@string/arrivals_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/arrivals_widget_info" />
+        </receiver>
+        <activity
+            android:name="bg.znestorov.sofbus24.widget.ArrivalsWidgetActivity"
+            android:exported="true"
+            android:label="@string/arrivals_widget_title"
+            android:windowSoftInputMode="stateHidden|adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 
     <!-- Allow Sofbus 24 to access HMS Core and query other apps on the user device -->

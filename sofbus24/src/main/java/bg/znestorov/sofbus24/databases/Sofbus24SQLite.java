@@ -1,7 +1,7 @@
 package bg.znestorov.sofbus24.databases;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -64,7 +64,7 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
     // The Android's default system path of the database
     public static final String DB_NAME = "sofbus24.db";
     private static final int DATABASE_VERSION = 1;
-    private final Activity context;
+    private final Context context;
     private SQLiteDatabase dbSofbus24;
 
     /**
@@ -73,7 +73,7 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
      *
      * @param context the current context
      */
-    public Sofbus24SQLite(Activity context) {
+    public Sofbus24SQLite(Context context) {
         super(context, DB_NAME, null, DATABASE_VERSION);
         this.context = context;
     }

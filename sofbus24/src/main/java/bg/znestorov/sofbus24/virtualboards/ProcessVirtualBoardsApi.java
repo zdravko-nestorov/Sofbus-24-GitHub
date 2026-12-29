@@ -16,7 +16,7 @@ import static bg.znestorov.sofbus24.utils.Utils.getAsJsonBoolean;
 import static bg.znestorov.sofbus24.utils.Utils.getAsJsonString;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import android.content.Context;
 import android.text.format.DateFormat;
 
 import com.google.gson.JsonArray;
@@ -50,7 +50,7 @@ import bg.znestorov.sofbus24.utils.Utils;
 @SuppressLint("DefaultLocale")
 class ProcessVirtualBoardsApi {
 
-    private Activity context;
+    private Context context;
     private StationEntity station;
     private VehicleEntity vehicle;
     private StationsDataSource stationsDataSource;
@@ -59,7 +59,7 @@ class ProcessVirtualBoardsApi {
     private final Date currentDate;
     private final String language;
 
-    ProcessVirtualBoardsApi(Activity context, StationEntity station, VehicleEntity vehicle, String jsonResult) {
+    ProcessVirtualBoardsApi(Context context, StationEntity station, VehicleEntity vehicle, String jsonResult) {
         this.context = context;
         this.station = station;
         this.vehicle = vehicle;

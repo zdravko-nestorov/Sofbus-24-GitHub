@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="arrivals_widget_background">#1C1D20</color>
+    <color name="arrivals_widget_text">#F1F2F4</color>
+    <color name="arrivals_widget_secondary_text">#C9CDD3</color>
+    <color name="arrivals_widget_tile">#2D3034</color>
+
+    <!-- Softer versions of the colors of the vehicles in Sofia -->
+    <color name="arrivals_widget_bus">#FF9C95</color>
+    <color name="arrivals_widget_trolley">#93BDF2</color>
+    <color name="arrivals_widget_tram">#F2B27C</color>
+    <color name="arrivals_widget_metro_1">#FF9DAD</color>
+    <color name="arrivals_widget_metro_2">#A9B4FF</color>
+    <color name="arrivals_widget_metro_3">#8FD389</color>
+    <color name="arrivals_widget_metro_4">#F0C95C</color>
+
+    <!-- The background of the line that comes first -->
+    <color name="arrivals_widget_bus_tint">#57312F</color>
+    <color name="arrivals_widget_trolley_tint">#2B4160</color>
+    <color name="arrivals_widget_tram_tint">#553A24</color>
+    <color name="arrivals_widget_metro_1_tint">#57303A</color>
+    <color name="arrivals_widget_metro_2_tint">#343A66</color>
+    <color name="arrivals_widget_metro_3_tint">#2B4A29</color>
+    <color name="arrivals_widget_metro_4_tint">#4D411E</color>
+</resources>

@@ -472,4 +472,14 @@
     <!-- Application or Database Update -->
     <string name="update_db_app_choice">Check for update</string>
 
+    <!-- Arrivals Widget -->
+    <string name="arrivals_widget_title">Sofbus 24: Arrivals</string>
+    <string name="arrivals_widget_no_arrivals">No vehicles are expected at the moment.</string>
+    <string name="arrivals_widget_search_info">Type the name of a stop or the number on its sign.\n\nThe stops that you add to Favorites will be shown here.</string>
+    <string name="arrivals_widget_not_found">No stops are found for “%1$s”.</string>
+    <string name="arrivals_widget_to">to %1$s</string>
+    <string name="arrivals_widget_change_station">Change the stop</string>
+    <string name="arrivals_widget_all_lines">All lines</string>
+    <string name="arrivals_widget_add">Add the widget</string>
+
 </resources>

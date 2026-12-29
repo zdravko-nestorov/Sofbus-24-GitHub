@@ -1,13 +1,17 @@
 package bg.znestorov.sofbus24.databases;
 
-import android.app.Activity;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
+import android.text.TextUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
@@ -26,7 +30,7 @@ import bg.znestorov.sofbus24.utils.Utils;
  */
 public class VehiclesDataSource {
 
-    private final Activity context;
+    private final Context context;
     private final String language;
     private final Sofbus24SQLite dbHelper;
     // Columns of the VEHICLES Table
@@ -42,7 +46,7 @@ public class VehiclesDataSource {
     // Database fields
     private SQLiteDatabase database;
 
-    public VehiclesDataSource(Activity context) {
+    public VehiclesDataSource(Context context) {
         this.context = context;
         dbHelper = new Sofbus24SQLite(context);
         language = LanguageChange.getUserLocale(context);
@@ -218,6 +222,43 @@ public class VehiclesDataSource {
         vehicle.setDirection(cursor.getString(2));
 
         return vehicle;
+    }
+
+    /**
+     * Get the vehicles that are passing through some stations. The direction of each vehicle is
+     * its route through the station, so a vehicle is returned once for each of its routes
+     *
+     * @param stations the stations
+     * @return the vehicles by the formatted number of the station
+     */
+    public Map<String, List<VehicleEntity>> getVehiclesViaStations(List<StationEntity> stations) {
+        Map<String, List<VehicleEntity>> vehicles = new HashMap<>();
+        for (StationEntity station : stations) {
+            vehicles.put(station.getFormattedNumber(), new ArrayList<>());
+        }
+
+        String query = " SELECT DISTINCT VEHI_NUMBER, VEHI_TYPE, VEST_SKGT_NAME, STAT_NUMBER	\n"
+                + " FROM SOF_VEST																\n"
+                + " 		JOIN SOF_VEHI ON PK_VEHI_ID = FK_VEST_VEHI_ID						\n"
+                + " 		JOIN SOF_STAT ON PK_STAT_ID = FK_VEST_STAT_ID						\n"
+                + " WHERE STAT_NUMBER IN ("
+                + TextUtils.join(", ", Collections.nCopies(vehicles.size(), "?")) + ")			\n"
+                + " ORDER BY VEHI_TYPE, PK_VEHI_ID												\n";
+
+        try (Cursor cursor = database.rawQuery(query, vehicles.keySet().toArray(new String[0]))) {
+            while (cursor.moveToNext()) {
+                VehicleEntity vehicle = cursorToVehicleStation(cursor);
+                if (!"bg".equals(language)) {
+                    vehicle.setDirection(TranslatorCyrillicToLatin.translate(context,
+                            vehicle.getDirection()));
+                }
+                vehicles.get(Utils.formatNumberOfDigits(cursor.getString(3), 4)).add(vehicle);
+            }
+            return vehicles;
+
+        } catch (Exception e) {
+            return vehicles;
+        }
     }
 
     /**

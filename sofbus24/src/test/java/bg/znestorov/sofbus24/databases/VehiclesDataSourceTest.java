@@ -15,6 +15,7 @@ import org.robolectric.RobolectricTestRunner;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -98,6 +99,20 @@ public class VehiclesDataSourceTest {
         assertEquals(VehicleTypeEnum.TROLLEY, vehicle.getType());
         assertEquals("6", vehicle.getNumber());
         assertNull(vehicles.getVehicleViaStation(createStation("9999")));
+    }
+
+    @Test
+    public void vehiclesOnSeveralStops() {
+        Map<String, List<VehicleEntity>> found = vehicles.getVehiclesViaStations(
+                Arrays.asList(createStation("0610"), createStation("100007"), createStation("9999")));
+
+        assertEquals(3, found.size());
+        assertEquals("6", found.get("0610").get(0).getNumber());
+        assertEquals(VehicleTypeEnum.TROLLEY, found.get("0610").get(0).getType());
+        assertEquals(VehicleTypeEnum.METRO,
+                VehicleTypeEnum.getStationTypeByVehicleType(found.get("100007").get(0).getType()));
+        assertTrue(found.get("9999").isEmpty());
+        assertTrue(vehicles.getVehiclesViaStations(new ArrayList<>()).isEmpty());
     }
 
     private static StationEntity createStation(String number) {

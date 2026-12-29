@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.virtualboards;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.SQLException;
@@ -346,6 +347,30 @@ public class RetrieveVirtualBoardsApi {
     }
 
     /**
+     * Read the arrivals from the site (it is also used by the arrivals widget)
+     *
+     * @return the station with its vehicles
+     * @throws Exception if there is no good answer from the site
+     */
+    public static VirtualBoardsStationEntity readArrivals(Context context, StationEntity station,
+                                                          VehicleEntity vehicle) throws Exception {
+        String jsonResult = Utils.readVirtualBoardsUrl(station);
+
+        // The site can send an empty list in place of an empty object
+        if ("[]".equals(jsonResult.trim())) {
+            jsonResult = "{}";
+        }
+
+        StationEntity vbTimeStation = new ProcessVirtualBoardsApi(
+                context, station, vehicle, jsonResult).getStationVehiclesFromJson();
+        if (vbTimeStation == null) {
+            throw new IOException("The answer of the site can't be read");
+        }
+
+        return (VirtualBoardsStationEntity) vbTimeStation;
+    }
+
+    /**
      * Creating a request to the SUMC server to see if any CAPTCHA is required
      * to be entered as a security measure
      *
@@ -423,7 +448,7 @@ public class RetrieveVirtualBoardsApi {
          */
         private VirtualBoardsStationEntity retrieveArrivals() throws Exception {
             try {
-                return readArrivals();
+                return readArrivals(context, station, vehicle);
             } catch (Exception e) {
                 SkgtCookiesCacheUtils.clearCookiesCache();
 
@@ -432,25 +457,8 @@ public class RetrieveVirtualBoardsApi {
                     throw e;
                 }
 
-                return readArrivals();
+                return readArrivals(context, station, vehicle);
             }
-        }
-
-        private VirtualBoardsStationEntity readArrivals() throws Exception {
-            String jsonResult = Utils.readVirtualBoardsUrl(station);
-
-            // The site can send an empty list in place of an empty object
-            if ("[]".equals(jsonResult.trim())) {
-                jsonResult = "{}";
-            }
-
-            StationEntity vbTimeStation = new ProcessVirtualBoardsApi(
-                    context, station, vehicle, jsonResult).getStationVehiclesFromJson();
-            if (vbTimeStation == null) {
-                throw new IOException("The answer of the site can't be read");
-            }
-
-            return (VirtualBoardsStationEntity) vbTimeStation;
         }
 
         @Override

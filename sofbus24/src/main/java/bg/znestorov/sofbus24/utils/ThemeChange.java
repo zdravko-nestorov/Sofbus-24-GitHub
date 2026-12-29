@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.utils;
 
 import android.app.Activity;
+import android.content.Context;
 import android.preference.PreferenceManager;
 
 import bg.znestorov.sofbus24.entity.AppThemeEnum;
@@ -14,7 +15,7 @@ public class ThemeChange {
      * @param context the Context of the current activity
      * @return if the theme is light
      */
-    public static boolean isLightTheme(Activity context) {
+    public static boolean isLightTheme(Context context) {
         return getAppTheme(context) == AppThemeEnum.LIGHT;
     }
 
@@ -24,7 +25,7 @@ public class ThemeChange {
      * @param context the Context of the current activity
      * @return the type of the application theme
      */
-    public static AppThemeEnum getAppTheme(Activity context) {
+    public static AppThemeEnum getAppTheme(Context context) {
 
         String chosenTheme = PreferenceManager.getDefaultSharedPreferences(
                 context).getString(Constants.PREFERENCE_KEY_APP_THEME,
