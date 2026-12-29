@@ -404,7 +404,7 @@ class ArrivalsWidgetRenderer {
         String shortText = data.shortMessage != null ? data.shortMessage
                 : context.getString(R.string.arrivals_widget_no_arrivals_short);
 
-        return hasTooManyRows(text) ? shortText : text;
+        return isLongTextFitting(text) ? text : shortText;
     }
 
     /**
@@ -413,8 +413,14 @@ class ArrivalsWidgetRenderer {
      */
     private String getTapText() {
         String text = context.getString(R.string.arrivals_widget_tap);
-        return hasTooManyRows(text) || !hasRoomForWords(text, MESSAGE_TEXT_SIZE, sideSpace)
-                ? context.getString(R.string.arrivals_widget_tap_short) : text;
+        return isLongTextFitting(text) ? text : context.getString(R.string.arrivals_widget_tap_short);
+    }
+
+    /**
+     * Whether the rows of a long message fit and none of its words is cut on two rows
+     */
+    private boolean isLongTextFitting(String text) {
+        return !hasTooManyRows(text) && hasRoomForWords(text, MESSAGE_TEXT_SIZE, sideSpace);
     }
 
     private boolean hasTooManyRows(String text) {

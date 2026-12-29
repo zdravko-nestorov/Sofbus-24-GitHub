@@ -784,6 +784,57 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * A narrow and high widget with a larger font has place for all rows of a long message, but not for its
+     * longest word, so the short one is shown
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void message_noWordOfALongOneIsCut() {
+        assertNoWordOfALongMessageIsCut();
+    }
+
+    @Test
+    @Config(qualifiers = "xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void message_noWordOfALongOneIsCutOnAScreenOf480Dpi() {
+        assertNoWordOfALongMessageIsCut();
+    }
+
+    private void assertNoWordOfALongMessageIsCut() {
+        int density = (int) activity.getResources().getDisplayMetrics().density;
+        int[][] messages = {{R.string.app_internet_error, R.string.arrivals_widget_internet_error_short},
+                {R.string.app_site_error, R.string.arrivals_widget_site_error_short},
+                {R.string.arrivals_widget_no_arrivals, R.string.arrivals_widget_no_arrivals_short},
+                {R.string.app_station_number_changed, R.string.arrivals_widget_number_changed_short}};
+        List<String> cut = new ArrayList<>();
+        for (String language : new String[]{"bg", "en"}) {
+            for (float fontScale : new float[]{1.15f, 1.3f}) {
+                Configuration configuration = new Configuration(createContext(language, false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (int[] ids : messages) {
+                    ArrivalsWidgetData data = createData();
+                    data.message = Html.fromHtml(context.getString(ids[0], "ПЛ. ОРЛОВ МОСТ (1287)")).toString();
+                    data.shortMessage = context.getString(ids[1]);
+                    for (int width = 100; width <= 150; width++) {
+                        for (int height : new int[]{320, 362, 400}) {
+                            View widget = createRenderer(context, data, width, height)
+                                    .createViews(1).apply(context, new FrameLayout(activity));
+                            layout(widget, new int[]{width * density, height * density});
+                            TextView view = widget.findViewById(R.id.arrivals_widget_text);
+                            if (!isWhole(view)) {
+                                cut.add(language + " " + fontScale + " " + width + "x" + height + " " + view.getText());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(cut.size() + " cut: " + cut, 0, cut.size());
+    }
+
+    /**
      * The message of the battery saver is short where the long one has no place. It is whole in all sizes and font
      * scales and not smaller than 11 sp. Only the short Bulgarian word at the largest font has no place in the
      * narrowest widgets, and these sizes should not grow.
