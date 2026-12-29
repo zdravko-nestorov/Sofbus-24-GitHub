@@ -198,6 +198,9 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity"
+            android:finishOnTaskLaunch="true" />
     </application>
 
     <!-- Allow Sofbus 24 to access HMS Core and query other apps on the user device -->

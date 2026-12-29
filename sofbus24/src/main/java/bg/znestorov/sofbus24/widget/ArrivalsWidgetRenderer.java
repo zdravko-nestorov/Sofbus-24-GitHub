@@ -27,7 +27,6 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
-import bg.znestorov.sofbus24.main.VirtualBoardsTime;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.widget.ArrivalsWidgetData.Arrival;
 
@@ -313,7 +312,7 @@ class ArrivalsWidgetRenderer {
         Intent home = Intent.makeMainActivity(new ComponentName(context, HomeScreenSelect.class))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Date updatedAt = new Date(data.updatedAt);
-        Intent station = new Intent(context, VirtualBoardsTime.class)
+        Intent station = new Intent(context, ArrivalsWidgetStationActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD, true)
                 .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION, new VirtualBoardsStationEntity(

@@ -23,6 +23,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
 import android.os.Bundle;
@@ -909,7 +910,29 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("Screens: " + intents, 2, intents.size());
         assertTrue("Home: " + intents.get(0), icon.filterEquals(intents.get(0)));
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intents.get(0).getFlags());
-        assertEquals(VirtualBoardsTime.class.getName(), intents.get(1).getComponent().getClassName());
+        assertEquals(ArrivalsWidgetStationActivity.class.getName(), intents.get(1).getComponent().getClassName());
+    }
+
+    /**
+     * The icon of the application then shows the home screen that is under the arrivals. They have
+     * to be in the same task, because otherwise there is nothing under them. The arrivals that are
+     * opened in the application stay.
+     */
+    @Test
+    public void tap_theArrivalsAreClosedByTheIconOfTheApplication() throws Exception {
+        save(createData(LINE, 5));
+        update();
+        List<Intent> intents = tapWidget();
+        assertEquals(0, intents.get(1).getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        PackageManager manager = activity.getPackageManager();
+        ActivityInfo home = manager.getActivityInfo(intents.get(0).getComponent(), 0);
+        ActivityInfo arrivals = manager.getActivityInfo(intents.get(1).getComponent(), 0);
+        assertTrue((arrivals.flags & ActivityInfo.FLAG_FINISH_ON_TASK_LAUNCH) != 0);
+        assertEquals(home.taskAffinity, arrivals.taskAffinity);
+        assertEquals(ActivityInfo.LAUNCH_MULTIPLE, arrivals.launchMode);
+        assertEquals(0, manager.getActivityInfo(new ComponentName(activity, VirtualBoardsTime.class), 0).flags
+                & ActivityInfo.FLAG_FINISH_ON_TASK_LAUNCH);
     }
 
     @Test
@@ -925,7 +948,7 @@ public class ArrivalsWidgetUpdateTest {
 
         List<Intent> intents = tapWidget();
         Activity screen = Robolectric.buildActivity(
-                VirtualBoardsTime.class, intents.get(intents.size() - 1)).setup().get();
+                ArrivalsWidgetStationActivity.class, intents.get(intents.size() - 1)).setup().get();
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals(1, getLoads());
         assertEquals("{\"stop\":\"1287\"}", FakeTransportSite.lastBody.toString());
@@ -984,7 +1007,7 @@ public class ArrivalsWidgetUpdateTest {
         update();
 
         List<Intent> intents = tapWidget();
-        assertEquals(VirtualBoardsTime.class.getName(),
+        assertEquals(ArrivalsWidgetStationActivity.class.getName(),
                 intents.get(intents.size() - 1).getComponent().getClassName());
     }
 
