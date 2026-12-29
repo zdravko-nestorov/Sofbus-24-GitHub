@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.main;
 
+import com.google.android.gms.maps.CameraUpdate;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.UiSettings;
@@ -15,15 +16,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A map that needs no services on the device. It only remembers the titles of the markers
+ * A map that needs no services on the device. It only remembers the titles of the markers and how
+ * many times it is moved
  */
 @Implements(value = GoogleMap.class, callThroughByDefault = false)
 public class FakeGoogleMap {
 
     static final List<String> TITLES = new ArrayList<>();
+    static int moves;
 
     static GoogleMap create() {
         TITLES.clear();
+        moves = 0;
         return Shadow.newInstanceOf(GoogleMap.class);
     }
 
@@ -31,6 +35,11 @@ public class FakeGoogleMap {
     protected Marker addMarker(MarkerOptions options) {
         TITLES.add(options.getTitle());
         return Shadow.newInstanceOf(Marker.class);
+    }
+
+    @Implementation
+    protected void animateCamera(CameraUpdate update) {
+        moves++;
     }
 
     @Implementation

@@ -950,22 +950,12 @@ public class ActivityUtils {
                         ClosestStationsMap.class);
                 closestStationsMapIntent.putExtras(bundle);
                 getHomeScreenLauncher(context).launch(closestStationsMapIntent);
-            } else if (!MapUtils.isLocationAllowed(context)) {
-                // The map itself asks for the location, so there is nothing to wait for
-                context.startActivity(new Intent(context, ClosestStationsMap.class));
+            } else if (MapUtils.isLocationAllowed(context)
+                    && !MapUtils.areLocationServicesAvailable(context)) {
+                MapUtils.showLocationSourceDialog(fragmentManager);
             } else {
-                ProgressDialog progressDialog = new ProgressDialog(context);
-                progressDialog.setMessage(context
-                        .getString(R.string.app_loading_current_location));
-
-                RetrieveCurrentLocation retrieveCurrentLocation = new RetrieveCurrentLocation(
-                        context, fragmentManager, progressDialog,
-                        RetrieveCurrentLocationTypeEnum.CS_MAP_INIT);
-                retrieveCurrentLocation.execute();
-                RetrieveCurrentLocationTimeout retrieveCurrentLocationTimeout = new RetrieveCurrentLocationTimeout(
-                        retrieveCurrentLocation,
-                        RetrieveCurrentLocationTimeout.TIMEOUT_CS_MAP_INIT);
-                (new Thread(retrieveCurrentLocationTimeout)).start();
+                // The map itself asks for the location and finds it, so there is nothing to wait for
+                context.startActivity(new Intent(context, ClosestStationsMap.class));
             }
         }
     }
