@@ -1108,6 +1108,30 @@ public class ArrivalsWidgetUpdateTest {
         }
     }
 
+    @Test
+    public void settingsOfARemovedWidget_areNotSaved() {
+        ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
+                ArrivalsWidgetActivity.class, new Intent());
+        ShadowAppWidgetManager settingsWidgets = shadowOf(AppWidgetManager.getInstance(controller.get()));
+        widgetId = settingsWidgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        controller.get().getIntent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        save(createData(LINE, 5));
+        Activity settings = controller.setup().get();
+
+        // Android calls this method after the widget is removed
+        ReflectionHelpers.<Map<?, ?>>getField(settingsWidgets, "widgetInfos").remove(widgetId);
+        new ArrivalsWidget().onDeleted(activity, new int[]{widgetId});
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        assertNull(getJson());
+
+        waitForLoads();
+        assertNull(getJson());
+        assertTrue(getAlarms().getScheduledAlarms().isEmpty());
+        assertEquals(Collections.emptyList(), FakeTransportSite.REQUESTS);
+        assertEquals(Activity.RESULT_CANCELED, shadowOf(settings).getResultCode());
+        assertTrue(settings.isFinishing());
+    }
+
     /**
      * A folder in the place of the database can not be opened. A file with other content is
      * replaced by Android with an empty database.

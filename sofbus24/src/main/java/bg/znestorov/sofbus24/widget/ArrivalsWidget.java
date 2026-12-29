@@ -189,6 +189,18 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
+     * Check if the widget is still on the home screen. It may be removed while its settings are open.
+     */
+    static boolean isAdded(Context context, int widgetId) {
+        for (int addedId : getWidgetIds(context, AppWidgetManager.getInstance(context))) {
+            if (addedId == widgetId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Save the loaded data, if the widget is not deleted or changed during the load
      *
      * @param json the data before the load

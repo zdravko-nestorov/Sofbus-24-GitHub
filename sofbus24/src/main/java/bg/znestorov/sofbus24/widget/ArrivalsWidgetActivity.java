@@ -333,6 +333,12 @@ public class ArrivalsWidgetActivity extends Activity {
     }
 
     private void save() {
+        // Otherwise its data would stay saved and it would be loaded all the time
+        if (!ArrivalsWidget.isAdded(this, widgetId)) {
+            finish();
+            return;
+        }
+
         ArrivalsWidgetData data = new ArrivalsWidgetData(chosen.station, line);
         data.hasSameNumbers = chosen.hasSameNumbers();
         ArrivalsWidget.save(this, widgetId, data);
