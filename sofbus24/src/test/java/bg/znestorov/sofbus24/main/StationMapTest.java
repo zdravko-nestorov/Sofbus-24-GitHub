@@ -262,6 +262,25 @@ public class StationMapTest {
     }
 
     /**
+     * Each location draws the markers again, also after the arrivals of a stop are closed. The user may look at
+     * another part of the map then.
+     */
+    @Test
+    public void route_theLocationDoesNotMoveTheMap() {
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.METRO1}) {
+            StationRouteMap map = openRoute("ПАРК", type);
+            map.onMapReady(FakeGoogleMap.create());
+            assertEquals(1, FakeGoogleMap.cameraMoves);
+
+            ReflectionHelpers.callInstanceMethod(map, "initializeMap",
+                    ReflectionHelpers.ClassParameter.from(VehicleTypeEnum.class, type),
+                    ReflectionHelpers.ClassParameter.from(android.location.Location.class,
+                            new android.location.Location("test")));
+            assertEquals(1, FakeGoogleMap.cameraMoves);
+        }
+    }
+
+    /**
      * The map can be ready after the user has left the screen
      */
     @Test

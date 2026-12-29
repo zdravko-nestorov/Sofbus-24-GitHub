@@ -384,8 +384,10 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
             processListOfPTStationObjects(currentLocation);
         }
 
-        // Animate the map to the station position
-        animateMapFocus(centerStationLocation);
+        // Animate the map to the station position only at its start, because the user may move it later
+        if (currentLocation == null) {
+            animateMapFocus(centerStationLocation);
+        }
         stationMap
                 .setOnMyLocationButtonClickListener(new OnMyLocationButtonClickListener() {
                     @Override

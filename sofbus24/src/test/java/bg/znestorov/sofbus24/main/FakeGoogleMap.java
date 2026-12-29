@@ -24,6 +24,7 @@ public class FakeGoogleMap {
 
     static final List<String> TITLES = new ArrayList<>();
     static final List<Marker> MARKERS = new ArrayList<>();
+    static int cameraMoves;
     static GoogleMap.OnMarkerClickListener markerClickListener;
     static GoogleMap.OnInfoWindowClickListener infoWindowClickListener;
     static int moves;
@@ -31,6 +32,7 @@ public class FakeGoogleMap {
     static GoogleMap create() {
         TITLES.clear();
         MARKERS.clear();
+        cameraMoves = 0;
         markerClickListener = null;
         infoWindowClickListener = null;
         moves = 0;
@@ -61,6 +63,7 @@ public class FakeGoogleMap {
 
     @Implementation
     protected void animateCamera(CameraUpdate update) {
+        cameraMoves++;
         moves++;
     }
 
