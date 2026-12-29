@@ -276,7 +276,7 @@ class ArrivalsWidgetRenderer {
             // The direction of the metro doesn't fit next to the longer text of the time
             if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))
                     || data.hasSameNumbers && getSideWidth() < getIconAndLineWidth(lines)
-                    || hasErrorSign && getSideWidth() < getIconAndLineWidth(lines) - ICON_WIDTH) {
+                    || (hasErrorSign || isArrivalTime) && getSideWidth() < getIconAndLineWidth(lines) - ICON_WIDTH) {
                 columns--;
             }
             rows = bodyHeight / 36;

@@ -376,6 +376,61 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * The text of the time is longer than the minutes, so there is less space for the line. With the
+     * largest font a width of 110 is 1dp too narrow for three digits.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void line_isWholeInEveryWidth() {
+        List<String> cut = new ArrayList<>();
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (float fontScale : new float[]{1, 1.3f, 2}) {
+                Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (int height : new int[]{60, 100, 129, 140, 233}) {
+                    for (int width = 111; width <= 400; width++) {
+                        int[] size = {width, (int) (height * fontScale)};
+                        View widget = createRenderer(context, createData(
+                                createVehicle("304", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
+                                createVehicle("404", VehicleTypeEnum.BUS, getTime(6, "kk:mm"))), size[0], size[1])
+                                .createViews(1).apply(context, new FrameLayout(activity));
+                        layout(widget, size);
+                        TextView line = (TextView) find(widget, R.id.arrivals_widget_line);
+                        if (line.getPaint().measureText("304") > line.getWidth() + 1) {
+                            cut.add(timeType + " " + fontScale + " " + size[0] + "x" + size[1]);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(Collections.emptyList(), cut);
+    }
+
+    /**
+     * There are two lines next to each other when both fit
+     */
+    @Test
+    public void line_takesTheWholeWidthOnlyIfItIsNeeded() {
+        setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
+        assertEquals(1, getColumns(150, "304"));
+        assertEquals(1, getColumns(167, "304"));
+        assertEquals(2, getColumns(172, "304"));
+        assertEquals(2, getColumns(160, "94"));
+
+        setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE);
+        assertEquals(2, getColumns(150, "304"));
+    }
+
+    private int getColumns(int width, String line) {
+        View widget = drawWidget(width, 100, false,
+                createVehicle(line, VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
+                createVehicle("5", VehicleTypeEnum.TRAM, getTime(6, "kk:mm")));
+        return ((ViewGroup) find(widget, R.id.arrivals_widget_row)).getChildCount();
+    }
+
+    /**
      * The launcher changes its mode before the widget is drawn again
      */
     @Test
