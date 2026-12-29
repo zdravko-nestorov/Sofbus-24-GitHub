@@ -2,7 +2,9 @@ package bg.znestorov.sofbus24.main;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -143,6 +145,18 @@ public class HomeScreenSelect extends FragmentActivity implements
                 ActivityUtils.closeApplication(context);
             }
         });
+    }
+
+    @Override
+    protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+
+        // The start window is drawn before any code of the application, so Android 12+ keeps its theme
+        // for the next starts. This can't be in "onCreate", because Android 12 ignores it there
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSplashScreen().setSplashScreenTheme(
+                    isAmoledTheme ? R.style.AppThemeLauncherAmoled : Resources.ID_NULL);
+        }
     }
 
     @Override

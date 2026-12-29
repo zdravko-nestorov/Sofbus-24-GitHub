@@ -18,11 +18,14 @@ import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Resources;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Color;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
 import android.preference.PreferenceManager;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RadioGroup;
 
@@ -39,6 +42,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.fakes.RoboSplashScreen;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
@@ -576,6 +580,44 @@ public class HomeScreenSelectTest {
             assertTrue(controller.get().isFinishing());
             assertEquals(homeScreens(HomeScreenSelect.class), finishStart(controller));
         }
+    }
+
+    @Test
+    public void startWindow_isBlackOnlyInTheAmoledTheme() {
+        for (String theme : new String[]{Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME, "sofbusThemeDark",
+                Constants.PREFERENCE_AMOLED_VALUE_APP_THEME, Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME}) {
+            PreferenceManager.getDefaultSharedPreferences(application).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_THEME, theme).commit();
+            ActivityController<HomeScreenSelect> controller = Robolectric.buildActivity(HomeScreenSelect.class).create();
+            RoboSplashScreen startWindow = (RoboSplashScreen) controller.get().getSplashScreen();
+            assertEquals("Android 12 ignores the theme in onCreate", Resources.ID_NULL, startWindow.getSplashScreenTheme());
+            // The theme that Android has kept from the last start
+            startWindow.setSplashScreenTheme(R.style.AppThemeLight);
+            controller.start().postCreate(null);
+
+            if (theme.equals(Constants.PREFERENCE_AMOLED_VALUE_APP_THEME)) {
+                // Android keeps the name, so a new one would bring the white window back after an update
+                assertEquals("AppThemeLauncherAmoled",
+                        application.getResources().getResourceEntryName(startWindow.getSplashScreenTheme()));
+                Resources.Theme style = application.getResources().newTheme();
+                style.applyStyle(startWindow.getSplashScreenTheme(), true);
+                TypedValue background = new TypedValue();
+                assertTrue(style.resolveAttribute(android.R.attr.windowBackground, background, true));
+                assertEquals(Color.BLACK, background.data);
+            } else {
+                // The theme from the manifest, as before
+                assertEquals(theme, Resources.ID_NULL, startWindow.getSplashScreenTheme());
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = 30)
+    public void androidElevenInTheAmoledTheme_starts() {
+        PreferenceManager.getDefaultSharedPreferences(application).edit().putString(
+                Constants.PREFERENCE_KEY_APP_THEME, Constants.PREFERENCE_AMOLED_VALUE_APP_THEME).commit();
+        chooseHomeScreen(STANDARD);
+        assertEquals(homeScreens(Sofbus24.class), finishStart(startScreen()));
     }
 
     @Test

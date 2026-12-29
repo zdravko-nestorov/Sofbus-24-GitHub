@@ -131,6 +131,7 @@
         <item name="appThemeLauncherPanel">#D2FFFFFF</item>
     </style>
 
+    <!-- Do not rename it. Android 12+ keeps this name for the start window of the next starts, also after an update -->
     <style name="AppThemeLauncherAmoled" parent="AppThemeAmoled">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
