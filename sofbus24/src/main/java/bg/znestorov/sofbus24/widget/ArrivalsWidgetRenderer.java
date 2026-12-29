@@ -16,7 +16,6 @@ import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,6 +50,7 @@ class ArrivalsWidgetRenderer {
      */
     private static final float DIGIT_WIDTH = 0.57f;
     private static final float SMALL_TEXT_DIGIT_WIDTH = 6.8f;
+    private static final int LINE_TEXT_SIZE = 13;
 
     /**
      * The space between the minutes and the next vehicles in a tile
@@ -80,6 +80,7 @@ class ArrivalsWidgetRenderer {
     private final long now;
     private final List<List<Arrival>> lines;
 
+    private final float fontScale;
     private final int width;
     private final int height;
     private final boolean isNarrow;
@@ -112,7 +113,7 @@ class ArrivalsWidgetRenderer {
                 : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
 
         // Some launchers don't set the size. A larger text needs more space.
-        float fontScale = Math.max(1, context.getResources().getConfiguration().fontScale);
+        this.fontScale = Math.max(1, context.getResources().getConfiguration().fontScale);
         this.width = (int) ((optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth) / fontScale);
         this.height = (int) ((optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight) / fontScale);
         this.isNarrow = width < 150;
@@ -395,10 +396,15 @@ class ArrivalsWidgetRenderer {
                 || !isLine && !(isCell && (width < 250 || isArrivalTime)))
                 && (!hasErrorSign || getSideWidth() >= getIconAndLineWidth(lines));
         boolean hasTime = isBothTimes;
-        if (isLine && hasIcon) {
-            // They are on the same row
-            laterWidth -= getIconAndLineWidth(Collections.singletonList(vehicles)) + 4;
-            hasTime &= laterWidth >= 3 * SMALL_TEXT_DIGIT_WIDTH;
+        float lineSize = LINE_TEXT_SIZE;
+        if (isLine) {
+            // They are on the same row. Without its last digit the number would be of another line, so
+            // it is smaller if there isn't enough space. A letter may take as much as two digits.
+            float rowWidth = getRowWidth(hasIcon);
+            float digits = arrival.line.replaceAll("[^0-9]", "00").length() * DIGIT_WIDTH;
+            lineSize = Math.min(lineSize, rowWidth / digits);
+            laterWidth = (int) (rowWidth - lineSize * digits);
+            hasTime &= laterWidth >= 2.5f * SMALL_TEXT_DIGIT_WIDTH;
         }
 
         // There is a place only for one of them next to the minutes
@@ -428,6 +434,9 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_next_time, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_direction, "setTextColor", R.color.arrivals_widget_secondary_text);
         views.setTextViewText(R.id.arrivals_widget_line, arrival.line);
+        if (lineSize < LINE_TEXT_SIZE) {
+            views.setTextViewTextSize(R.id.arrivals_widget_line, TypedValue.COMPLEX_UNIT_SP, lineSize);
+        }
 
         views.setViewVisibility(R.id.arrivals_widget_icon, hasIcon ? View.VISIBLE : View.GONE);
         if (hasIcon) {
@@ -470,6 +479,16 @@ class ArrivalsWidgetRenderer {
     private int getSideWidth() {
         int padding = 9 + (hasErrorSign ? ERROR_WIDTH + ERROR_PADDING : 9);
         return (width - padding) / columns - (isArrivalTime ? 53 : 43);
+    }
+
+    /**
+     * Get the width for the number of the line and the text after it in the narrow sizes. A larger
+     * font changes only the texts there, but not the minutes, the icon and the spaces.
+     */
+    private float getRowWidth(boolean hasIcon) {
+        int padding = 9 + (hasErrorSign ? ERROR_WIDTH + ERROR_PADDING : 9);
+        int minutesWidth = isArrivalTime ? 46 : 38;
+        return width - (padding + minutesWidth + 8 + (hasIcon ? ICON_WIDTH : 0)) / fontScale;
     }
 
     /**

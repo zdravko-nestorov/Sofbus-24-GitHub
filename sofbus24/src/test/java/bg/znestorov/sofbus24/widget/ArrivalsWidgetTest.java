@@ -40,6 +40,7 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Set;
 import java.util.Locale;
+import java.util.TreeSet;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -414,8 +415,7 @@ public class ArrivalsWidgetTest {
     }
 
     /**
-     * The text of the time is longer than the minutes, so there is less space for the line. With the
-     * largest font a width of 110 is 1dp too narrow for three digits.
+     * The text of the time is longer than the minutes, so there is less space for the line
      */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -428,7 +428,7 @@ public class ArrivalsWidgetTest {
                 configuration.fontScale = fontScale;
                 Context context = activity.createConfigurationContext(configuration);
                 for (int height : new int[]{60, 100, 129, 140, 233}) {
-                    for (int width = 111; width <= 400; width++) {
+                    for (int width = 100; width <= 400; width++) {
                         int[] size = {width, (int) (height * fontScale)};
                         View widget = createRenderer(context, createData(
                                 createVehicle("304", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
@@ -444,6 +444,74 @@ public class ArrivalsWidgetTest {
             }
         }
         assertEquals(Collections.emptyList(), cut);
+    }
+
+    /**
+     * The narrow widget has the number of the line and the next vehicle on the same row. It can be
+     * made as narrow as 100dp.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void narrowWidget_everyTextIsWhole() {
+        Set<String> cut = new TreeSet<>();
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (float fontScale : new float[]{1, 1.3f, 2}) {
+                Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (int flags = 0; flags < 4; flags++) {
+                    ArrivalsWidgetData data = createData(
+                            createVehicle("304", VehicleTypeEnum.BUS, getTime(5, "kk:mm"), getTime(12, "kk:mm")),
+                            createVehicle("M1", VehicleTypeEnum.METRO1, getTime(6, "kk:mm"), getTime(130, "kk:mm")));
+                    data.hasSameNumbers = flags % 2 == 1;
+                    data.errors = flags / 2;
+                    for (int width = 100; width < 150 * fontScale; width++) {
+                        int[] size = {width, (int) (74 * fontScale)};
+                        View widget = createRenderer(context, data, size[0], size[1])
+                                .createViews(1).apply(context, new FrameLayout(activity));
+                        layout(widget, size);
+                        addCutTexts(cut, timeType + " " + fontScale + " " + flags, widget);
+                    }
+                }
+            }
+        }
+        assertEquals(Collections.emptySet(), cut);
+    }
+
+    /**
+     * Find the visible texts that are wider than their view, or are outside of the row
+     */
+    private static void addCutTexts(Set<String> cut, String message, View view) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (view instanceof TextView && view.getId() != R.id.arrivals_widget_direction
+                && ((TextView) view).length() > 0) {
+            TextView textView = (TextView) view;
+            if (textView.getPaint().measureText(textView.getText().toString())
+                    > textView.getWidth() - textView.getPaddingLeft() - textView.getPaddingRight()
+                    || textView.getRight() > ((View) textView.getParent()).getWidth()) {
+                cut.add(message + " " + textView.getResources().getResourceEntryName(textView.getId())
+                        + " " + textView.getText());
+            }
+        }
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            addCutTexts(cut, message, ((ViewGroup) view).getChildAt(i));
+        }
+    }
+
+    /**
+     * What fits is still shown in its usual size
+     */
+    @Test
+    public void narrowWidget_theNextVehicleIsShownIfItFits() {
+        View widget = drawWidget(110, 74);
+        assertEquals("12", getText(widget, R.id.arrivals_widget_later));
+        assertEquals(13, ((TextView) find(widget, R.id.arrivals_widget_line)).getTextSize(), 0.01f);
+
+        setTimeType("timeBoth");
+        assertEquals(getTime(5, ":mm"), getText(drawWidget(110, 74), R.id.arrivals_widget_time));
     }
 
     /**
