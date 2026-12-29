@@ -82,7 +82,7 @@ public class HistoryTest {
     public void metroLine_hasItsNameInTheLoadingText() {
         assertEquals("Метролиния M4", getLoadingText("bg").replaceAll(".*(Метро\\S* \\S\\d).*", "$1"));
         setUp();
-        assertEquals("Subway M4", getLoadingText("en").replaceAll(".*(Subway \\S\\d).*", "$1"));
+        assertEquals("Metro line M4", getLoadingText("en").replaceAll(".*(Metro line \\S\\d).*", "$1"));
     }
 
     private String getLoadingText(String language) {

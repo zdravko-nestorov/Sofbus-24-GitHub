@@ -63,7 +63,7 @@ public class Sofbus24FragmentTest {
     public void tabsWithIcons_haveEnglishNames() {
         savePreference(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en");
 
-        assertEquals(Arrays.asList("Favorites", "Search", "Schedule"), getTabNames(openHomeScreen().get()));
+        assertEquals(Arrays.asList("Favourites", "Search", "Schedule"), getTabNames(openHomeScreen().get()));
     }
 
     @Test

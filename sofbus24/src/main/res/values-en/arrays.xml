@@ -31,12 +31,12 @@
         <item name="markerScheduleNoSnippet">Times of arrival (don\'t show a snippet of information)</item>
     </string-array>
     <string-array name="stationsRadius">
-        <item name="400">400 meters</item>
-        <item name="600">600 meters</item>
-        <item name="1000">1000 meters</item>
-        <item name="1400">1400 meters</item>
-        <item name="2000">2000 meters</item>
-        <item name="2600">2600 meters</item>
+        <item name="400">400 metres</item>
+        <item name="600">600 metres</item>
+        <item name="1000">1000 metres</item>
+        <item name="1400">1400 metres</item>
+        <item name="2000">2000 metres</item>
+        <item name="2600">2600 metres</item>
     </string-array>
 
     <!-- Backup Choose Dialog -->
