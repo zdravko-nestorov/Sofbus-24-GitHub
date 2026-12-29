@@ -211,7 +211,7 @@ public class RetrieveVirtualBoardsApiTest {
             if (Thread.currentThread() == preparation) {
                 request.countDown();
                 try {
-                    answer.await();
+                    answer.await(10, TimeUnit.SECONDS);
                 } catch (InterruptedException e) {
                     throw new IllegalStateException(e);
                 }
