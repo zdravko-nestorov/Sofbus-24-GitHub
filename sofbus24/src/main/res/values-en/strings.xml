@@ -106,7 +106,7 @@
     <string name="action_pref_reset">Reset</string>
     <string name="action_pref_info_details">Information</string>
     <!-- About -->
-    <string name="action_about_update_db">Update the Stations DB</string>
+    <string name="action_about_update_db">Update the stops</string>
     <string name="action_about_update_app">Check for a New Version</string>
     <!-- Closest Stations -->
     <string name="action_cs_list_refresh">Refresh</string>
@@ -381,8 +381,8 @@
     <string name="navigation_drawer_history">History</string>
     <string name="navigation_drawer_options">Settings</string>
     <string name="navigation_drawer_info">Information</string>
-    <string name="navigation_drawer_update">Check for update</string>
-    <string name="navigation_drawer_backup">Backup data</string>
+    <string name="navigation_drawer_update">Updates</string>
+    <string name="navigation_drawer_backup">Backup</string>
     <string name="navigation_drawer_exit">Exit</string>
     <string name="navigation_drawer_home_screen_error" formatted="false"><![CDATA[Services, which Sofbus 24 uses to show the map, are not supported by your device. Please install them so you can choose <b><i>%s</i></b> as a home screen.]]></string>
     <string name="navigation_drawer_home_screen_remains" formatted="false"><![CDATA[The home screen remains the same - <b><i>%s</i></b>. It will be visualised on every application startup until it is changed again.]]></string>
@@ -409,7 +409,7 @@
     <string name="gcm_dialog_message_rate">If you enjoy using this app, would you mind taking a moment to rate it (sorry if you already did it)? It won\'t take more than a minute. Thank you for your support!</string>
 
     <!-- Backup -->
-    <string name="backup_import_export_choice">Backup choice</string>
+    <string name="backup_import_export_choice">Backup</string>
     <string name="backup_import_loading" formatted="false"><![CDATA[Restoring your settings and data…]]></string>
     <string name="backup_import_success">Your favourite stops, history and settings are restored. The app will start again by itself.</string>
     <string name="backup_import_failed">A problem occurred while restoring your data. Please try again.</string>
@@ -420,7 +420,7 @@
     <string name="backup_export_failed">A problem occurred while saving your data. Please try again.</string>
 
     <!-- Application or Database Update -->
-    <string name="update_db_app_choice">Check for update</string>
+    <string name="update_db_app_choice">Updates</string>
 
     <!-- Arrivals Widget -->
     <string name="arrivals_widget_title">Sofbus 24: Arrivals</string>

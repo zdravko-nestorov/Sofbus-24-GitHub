@@ -389,8 +389,8 @@
     <string name="navigation_drawer_history">История</string>
     <string name="navigation_drawer_options">Настройки</string>
     <string name="navigation_drawer_info">Информация</string>
-    <string name="navigation_drawer_update">Актуализация</string>
-    <string name="navigation_drawer_backup">Бекъп на данни</string>
+    <string name="navigation_drawer_update">Обновяване</string>
+    <string name="navigation_drawer_backup">Резервно копие</string>
     <string name="navigation_drawer_exit">Изход</string>
     <string name="navigation_drawer_home_screen_error" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Услугите, на които разчита Софбус 24 за показване на картата на картата, не се поддържат от устройството Ви. Моля, инсталирайте ги, за да може да изберете за начален екран <b><i>%s</i></b>.]]></string>
     <string name="navigation_drawer_home_screen_remains" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Началният екран остава непроменен - <b><i>%s</i></b>. Той ще бъде визуализиран при всяко следващо стартиране на приложението, докато не бъде отново променен.]]></string>
@@ -417,7 +417,7 @@
     <string name="gcm_dialog_message_rate">Ако приложението Ви харесва, моля отделете минутка, за да го оцените (извинете, ако вече сте го направили). За мен вашият глас е от съществено значение. Благодаря Ви за подкрепата!</string>
 
     <!-- Backup -->
-    <string name="backup_import_export_choice">Избор на бекъп</string>
+    <string name="backup_import_export_choice">Резервно копие</string>
     <string name="backup_import_loading" formatted="false"><![CDATA[Възстановяване на данните ви…]]></string>
     <string name="backup_import_success">Любимите спирки, историята и настройките ви са възстановени. Приложението ще се отвори отново само.</string>
     <string name="backup_import_failed">Възникна проблем при възстановяването на данните ви. Моля, опитайте отново.</string>
@@ -428,7 +428,7 @@
     <string name="backup_export_failed">Възникна проблем при запазването на данните ви. Моля, опитайте отново.</string>
 
     <!-- Application or Database Update -->
-    <string name="update_db_app_choice">Актуализация</string>
+    <string name="update_db_app_choice">Обновяване</string>
 
     <!-- Arrivals Widget -->
     <string name="arrivals_widget_title">Софбус 24: Пристигания</string>

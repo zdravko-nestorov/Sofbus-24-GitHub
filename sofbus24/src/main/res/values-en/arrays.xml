@@ -41,13 +41,13 @@
 
     <!-- Backup Choose Dialog -->
     <string-array name="backupChooseItems">
-        <item name="backup_import_choice">Import data</item>
-        <item name="backup_export_choice">Export data</item>
+        <item name="backup_import_choice">Restore data</item>
+        <item name="backup_export_choice">Save data</item>
     </string-array>
 
     <!-- Update Choose Dialog -->
     <string-array name="updateChooseItems">
-        <item name="update_db">Update the stations DB</item>
+        <item name="update_db">Update the stops</item>
         <item name="update_app">Check for a new version</item>
     </string-array>
 
