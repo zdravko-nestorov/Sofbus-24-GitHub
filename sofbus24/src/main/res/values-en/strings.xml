@@ -44,7 +44,7 @@
     <string name="app_location_timeout_error">Finding the current location took too long. Please try again.</string>
     <string name="app_location_modules_timeout_error">Finding the current location took too long or all localisation modules are turned off (Network, WiFi or GPS). Please turn on any of them and try again.</string>
     <string name="app_nearest_station_init_error">Finding the nearest stop was unsuccessful. The closest to the centre of Sofia will be used by default.</string>
-    <string name="app_nearest_station_modules_error">Please turn on at least one of the device\'s modules (Network, WiFi or GPS) to find the closest stop near you and try again.</string>
+    <string name="app_nearest_station_modules_error">Please turn on at least one of the device\'s modules (Network, WiFi or GPS) to find the nearest stop and try again.</string>
     <string name="app_nearest_station_timeout_error">Finding the nearest stop took too long. Please try again.</string>
     <string name="app_location_timeout_map_error">Finding the current location took too long. The map will show the centre of Sofia until your location is found.</string>
     <string name="app_coordinates_error">The stop could not be visualised (its coordinates are not found in the database).</string>
@@ -251,12 +251,12 @@
     <string name="fav_item_rename_title">Rename</string>
     <string name="fav_item_rename_msg" formatted="false"><![CDATA[Change the stop\'s name <b><i>%s (%s)</i></b> to:]]></string>
     <string name="fav_item_rename_hint">Enter a new name</string>
-    <string name="fav_item_empty_list" formatted="false"><![CDATA[No <b>Favourites</b> stops found. If you want to add a stop, find it in any of the other tabs and highlight the star in front of it.]]></string>
+    <string name="fav_item_empty_list" formatted="false"><![CDATA[There are no stops in <b>Favourites</b>. If you want to add a stop, find it in any of the other tabs and tap the star in front of it.]]></string>
     <string name="fav_item_remove_title">Remove</string>
-    <string name="fav_item_remove_confirmation" formatted="false"><![CDATA[Are you sure you want to remove <b><i>%s (%s)</i></b> stop from your <b>Favourites list?</b>]]></string>
-    <string name="fav_menu_remove_all_confirmation" formatted="false"><![CDATA[Are you sure you want to remove all <b>Favourites</b> stops?]]></string>
-    <string name="fav_menu_remove_all_toast" formatted="false"><![CDATA[All <b>Favourites</b> stops were removed.]]></string>
-    <string name="fav_menu_remove_all_empty_toast" formatted="false"><![CDATA[There are no <b>Favourites</b> stops added.]]></string>
+    <string name="fav_item_remove_confirmation" formatted="false"><![CDATA[Are you sure you want to remove the stop <b><i>%s (%s)</i></b> from <b>Favourites</b>?]]></string>
+    <string name="fav_menu_remove_all_confirmation" formatted="false"><![CDATA[Are you sure you want to remove all stops from <b>Favourites</b>?]]></string>
+    <string name="fav_menu_remove_all_toast" formatted="false"><![CDATA[All stops were removed from <b>Favourites</b>.]]></string>
+    <string name="fav_menu_remove_all_empty_toast" formatted="false"><![CDATA[There are no stops in <b>Favourites</b>.]]></string>
     <string name="fav_menu_sort_title">Sorting</string>
     <string name="fav_menu_sort_name">Alphabetical</string>
     <string name="fav_menu_sort_date_added">Date added</string>
@@ -271,7 +271,7 @@
     <string name="fav_menu_sort_order_up">Up</string>
     <string name="fav_menu_sort_order_down">Down</string>
     <string name="fav_menu_sort_order_last">Bottom</string>
-    <string name="fav_menu_sort_success" formatted="false"><![CDATA[<b>Favourites</b> stops were successfully sorted.]]></string>
+    <string name="fav_menu_sort_success" formatted="false"><![CDATA[The stops in <b>Favourites</b> were successfully sorted.]]></string>
     <string name="fav_info_real_name">Real name</string>
     <string name="fav_info_favourites_name">Name in Favourites</string>
     <string name="fav_info_date_added">Added date</string>

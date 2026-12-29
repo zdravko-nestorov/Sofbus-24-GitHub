@@ -30,7 +30,7 @@
     <string name="app_dialog_title_important">Важно</string>
     <string name="app_dialog_title_error">Грешка</string>
     <string name="app_dialog_title_rate">Оценете приложението</string>
-    <string name="app_database_error" formatted="false"><![CDATA[Възникна неочакван проблем при стартирането на <b><i>Софбус 24</i></b>. Моля, опитайте отново като <b><i>рестартирате</i></b> приложението. Ако грешката продължава да се появява, моля, пишете на автора с <b><i>бутона за имейл</i></b> отдолу.]]></string>
+    <string name="app_database_error" formatted="false"><![CDATA[Възникна неочакван проблем при стартирането на <b><i>Софбус 24</i></b>. Моля, опитайте отново, като <b><i>рестартирате</i></b> приложението. Ако грешката продължава да се появява, моля, пишете на автора с <b><i>бутона за имейл</i></b> отдолу.]]></string>
     <string name="app_internet_error">Възникна грешка при извличането на информацията. Моля, проверете вашата интернет връзка и опитайте отново.</string>
     <string name="app_site_error">Сайтът на ЦГМ не отговаря в момента. Моля, опитайте пак по-късно.</string>
     <string name="app_info_error" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента сайтът на ЦГМ не дава информация за <b>%s</b>. Моля, опитайте пак по-късно.]]></string>
@@ -45,7 +45,7 @@
     <string name="app_location_timeout_error">Намирането на текущото местоположение продължи твърде дълго. Моля, опитайте отново.</string>
     <string name="app_location_modules_timeout_error">Намирането на текущото местоположение продължи твърде дълго или всички локализиращи модули са изключени (Network, WiFi или GPS). Моля, включете някой от тях и опитайте отново.</string>
     <string name="app_nearest_station_init_error">Намирането на най-близката до вас спирка беше неуспешно. По подразбиране ще бъде използвана най-близката до центъра на София.</string>
-    <string name="app_nearest_station_modules_error">Моля, включете поне едно от устройствата (Network, WiFi или GPS), за да бъде намерена най-близката до вас спирка и опитайте отново.</string>
+    <string name="app_nearest_station_modules_error">Моля, включете поне едно от устройствата (Network, WiFi или GPS), за да бъде намерена най-близката до вас спирка, и опитайте отново.</string>
     <string name="app_nearest_station_timeout_error">Намирането на най-близката до вас спирка продължи твърде дълго. Моля, опитайте отново.</string>
     <string name="app_location_timeout_map_error">Намирането на текущото местоположение продължи твърде дълго. Картата ще бъде позиционирана върху центъра на София, докато бъдете локализирани.</string>
     <string name="app_coordinates_error">Спирката не може да бъде визуализирана (не са намерени нейните координати в базата от данни).</string>
@@ -165,7 +165,7 @@
     <string name="cs_map_location_error">Моля, изчакайте да бъде локализирано текущото ви местоположение.</string>
     <string name="cs_map_fetch_route_error">Възникна проблем с изчертаването на маршрута. Моля, инсталирайте приложение за навигация, за да продължите.</string>
     <string name="cs_map_route_error">Моля, изберете спирка от картата, за да се покаже маршрутът до нея.</string>
-    <string name="cs_map_clear_info">Картата беше върната в начално си положение.</string>
+    <string name="cs_map_clear_info">Картата беше върната в началното си положение.</string>
     <string name="cs_map_traffic_on_info">Слоят, показващ трафика върху картата, беше активиран.</string>
     <string name="cs_map_traffic_off_info">Слоят, показващ трафика върху картата, беше деактивиран.</string>
     <string name="cs_map_normal" formatted="false"><![CDATA[Слоят <b><i>Normal</i></b> беше активиран.]]></string>
@@ -290,7 +290,7 @@
     <string name="vb_search_hint">Търсене по име или номер</string>
     <string name="vb_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="vb_item_metro_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
-    <string name="vb_item_search_list" formatted="false"><![CDATA[Моля, въведете вашите критерии за търсене (<b>номерът от табелата (пр. 0013)</b> или <b>име (цифра/и или букви на кирилица или латиница)</b> на спирката). Ако търсите по име е нужно да въведете <b>поне 3 символа</b>.]]></string>
+    <string name="vb_item_search_list" formatted="false"><![CDATA[Моля, въведете вашите критерии за търсене (<b>номерът от табелата (пр. 0013)</b> или <b>име (цифра/и или букви на кирилица или латиница)</b> на спирката). Ако търсите по име, е нужно да въведете <b>поне 3 символа</b>.]]></string>
 
     <!-- Virtual Boards Time Fragment -->
     <string name="vb_time_title">Пристигания</string>
@@ -403,7 +403,7 @@
 
     <!-- Web Page -->
     <string name="web_page_title">Разписания от ЦГМ</string>
-    <string name="web_page_error" formatted="false"><![CDATA[Страницата, която опитвате да достъпите, може би е временно недостъпна или преместена на друг адрес. Моля, <b><i>проверете вашата Интернет връзка</i></b> и/или <b><i>опитайте да презаредите страницата</i></b>.]]></string>
+    <string name="web_page_error" formatted="false"><![CDATA[Страницата, която опитвате да достъпите, може би е временно недостъпна или преместена на друг адрес. Моля, <b><i>проверете вашата интернет връзка</i></b> и/или <b><i>опитайте да презаредите страницата</i></b>.]]></string>
 
     <!-- Route Changes -->
     <string name="route_changes_title">Маршрутни промени</string>
