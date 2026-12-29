@@ -28,6 +28,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:paddingStart="4dp"
+            android:paddingTop="1dp"
             android:paddingEnd="4dp"
             android:textSize="20dp" />
         <ImageView

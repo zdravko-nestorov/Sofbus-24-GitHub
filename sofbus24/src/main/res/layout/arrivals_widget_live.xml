@@ -20,8 +20,7 @@
     <LinearLayout
         android:id="@+id/arrivals_widget_live_row"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="start|center_vertical"
+        android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp">
@@ -37,6 +36,7 @@
             style="@style/ArrivalsWidgetText"
             android:layout_marginStart="4dp"
             android:importantForAccessibility="no"
+            android:paddingTop="1dp"
             android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

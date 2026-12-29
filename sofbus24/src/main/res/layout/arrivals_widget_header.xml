@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widget sets the paddings. All parts are as high as the head, so they are centred in it and
-     their whole height can be tapped. -->
+     their whole height can be tapped. The top padding of 1dp of a text rounds half a pixel down,
+     because the letters are a little above the middle of their box. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -50,6 +51,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:minWidth="48dp"
+        android:paddingTop="1dp"
         android:textColor="@color/arrivals_widget_secondary_text"
         android:textSize="12sp" />
 </LinearLayout>

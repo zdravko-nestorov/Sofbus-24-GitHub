@@ -14,6 +14,7 @@
         android:src="@drawable/arrivals_widget_large_tile" />
 
     <LinearLayout
+        android:id="@+id/arrivals_widget_tile_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingStart="7dp"

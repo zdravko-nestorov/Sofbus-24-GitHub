@@ -657,6 +657,12 @@ class ArrivalsWidgetRenderer {
                     getLater(vehicles, true, 2, laterWidth - 20));
             views.setViewVisibility(R.id.arrivals_widget_next_time,
                     isBothTimes ? View.VISIBLE : View.GONE);
+            if (!isBothTimes) {
+                // Without the exact time the minutes go down, so they are in the middle of the space
+                // under the line. The line has an empty space below its letters.
+                setPadding(views, R.id.arrivals_widget_tile_content, 7, 8, 5,
+                        Math.round(3 * fontScale) - 1);
+            }
         }
         // The next vehicles are more important, so the direction is only in the space after the line
         boolean hasSpace = isMetro(arrival) ? !isCell || laterWidth >= MIN_METRO_DIRECTION_WIDTH
