@@ -687,7 +687,7 @@ class ArrivalsWidgetRenderer {
             size = getTileTextSize(minutes, laterWidth);
         } else if (isTimeTile) {
             size = width < 270 ? 20 : width < 330 ? 22 : 25;
-            laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 28 - (int) (size * 2.6f);
+            laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 31 - (int) (size * 2.6f);
         } else {
             size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
             laterWidth = getSideWidth();
