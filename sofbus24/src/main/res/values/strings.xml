@@ -68,7 +68,7 @@
     <string name="app_google_play_msg">Услугите, на които разчита Софбус 24 за показване на картата, не се поддържат от устройството Ви. Моля, инсталирайте ги, за да продължите.</string>
     <string name="app_google_street_view_title">Google Street View</string>
     <string name="app_google_street_view_button">Google Street View</string>
-    <string name="app_google_street_view_msg">Услугите за Google Play, на които разчита Софбус 24 за показване на Google Street View, не се поддържат от устройството Ви. Моля, инсталирайте ги, за да продължите.</string>
+    <string name="app_google_street_view_msg">Google Street View не е достъпен за това място или на това устройство. За него е нужно приложението Google Maps.</string>
     <string name="app_send_email_subject">Проблем при стартирането на Софбус 24</string>
     <string name="app_send_email_body" formatted="false"><![CDATA[Възникна неочакван проблем при стартирането на Софбус 24…]]></string>
     <string name="app_send_email_chooser">Изпращане на мейл</string>

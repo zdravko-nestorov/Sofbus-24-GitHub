@@ -65,7 +65,7 @@
     <string name="app_google_play_msg">Services, which Sofbus 24 uses to show the map, are not supported by your device. Please install them to move on.</string>
     <string name="app_google_street_view_title">Google Street View</string>
     <string name="app_google_street_view_button">Google Street View</string>
-    <string name="app_google_street_view_msg">Google Play services, which Sofbus 24 uses to show the Google Street View, are not supported by your device. Please install them to move on.</string>
+    <string name="app_google_street_view_msg">Google Street View is not available for this place or on this device. It needs the Google Maps application.</string>
     <string name="app_send_email_subject">Sofbus 24 startup problem</string>
     <string name="app_send_email_body" formatted="false"><![CDATA[Sofbus 24 experienced an unexpected error on startup…]]></string>
     <string name="app_send_email_chooser">Send mail</string>
