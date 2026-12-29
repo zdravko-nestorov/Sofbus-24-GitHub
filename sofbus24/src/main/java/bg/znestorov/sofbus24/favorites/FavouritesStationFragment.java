@@ -42,6 +42,7 @@ import bg.znestorov.sofbus24.favorites.FavouritesSortTypeDialog.OnSortTypeChoice
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
@@ -252,7 +253,7 @@ public class FavouritesStationFragment extends ListFragment implements
                     context,
                     Html.fromHtml(String.format(context
                                     .getString(R.string.app_toast_remove_favourites),
-                            station.getName(), station.getNumber())),
+                            Utils.getHtmlStationName(station.getName()), station.getNumber())),
                     Toast.LENGTH_SHORT).show();
 
             // Check which type of station is changed (METRO or OTHER)
@@ -303,8 +304,8 @@ public class FavouritesStationFragment extends ListFragment implements
                     context,
                     Html.fromHtml(String.format(context
                                     .getString(R.string.app_toast_rename_favourites),
-                            oldStationName, station.getNumber(),
-                            newStationName, station.getNumber())),
+                            Utils.getHtmlStationName(oldStationName), station.getNumber(),
+                            Utils.getHtmlStationName(newStationName), station.getNumber())),
                     Toast.LENGTH_LONG).show();
 
             filterSearchEditText();

@@ -11,6 +11,7 @@ import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Dialog alerting the user that the station will be removed from Favorites
@@ -45,7 +46,7 @@ public class FavouritesRemoveDialog extends DialogFragment {
         builder.setIcon(R.drawable.ic_menu_delete);
         builder.setMessage(Html.fromHtml(String.format(
                 context.getString(R.string.fav_item_remove_confirmation),
-                station.getName(), station.getNumber())));
+                Utils.getHtmlStationName(station.getName()), station.getNumber())));
 
         builder.setPositiveButton(context.getString(R.string.app_button_yes),
                 new DialogInterface.OnClickListener() {

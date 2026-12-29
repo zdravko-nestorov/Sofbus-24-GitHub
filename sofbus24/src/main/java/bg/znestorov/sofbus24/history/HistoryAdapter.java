@@ -81,8 +81,8 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
         searchNumber = Utils.getNumberWithLatinX(searchNumber);
 
         viewHolder.searchImage.setImageResource(getHistoryImage(history));
-        viewHolder.searchText.setText(Html.fromHtml(getHistoryTitle(
-                historyType, searchName, searchNumber)));
+        viewHolder.searchText.setText(Html.fromHtml(Utils.getHtmlStationName(
+                getHistoryTitle(historyType, searchName, searchNumber))));
         viewHolder.searchType.setText(Html.fromHtml(getHistorySubtitle(
                 historyType, searchName, searchNumber)));
         viewHolder.searchDate.setText(Html.fromHtml(context.getString(

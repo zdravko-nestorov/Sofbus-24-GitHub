@@ -32,6 +32,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
@@ -111,6 +112,43 @@ public class FavouritesStationFragmentTest {
 
         assertEquals("Промени името на спирка " + NAME + " (1287) на:", shadowOf(window).getMessage().toString());
         assertEquals(NAME, getInput(window).getText().toString());
+    }
+
+    @Test
+    public void tagInTheName_isShownInTheRenameToast() {
+        AlertDialog window = openRenameWindow(open(NAME));
+        getInput(window).setText("Работа <до парка>");
+        window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("Спирката " + NAME + " (1287) беше преименувана на Работа <до парка> (1287).",
+                ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void tagInTheName_isShownInTheRemoveWindowAndToast() {
+        clickMenu(open(NAME), R.id.menu_favourites_remove);
+        AlertDialog window = (AlertDialog) ShadowDialog.getLatestDialog();
+        String message = shadowOf(window).getMessage().toString();
+        assertTrue(message, message.contains("спирка " + NAME + " (1287) от"));
+
+        window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Спирката " + NAME + " (1287) беше успешно премахната от Любими.",
+                ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void tagInTheName_isShownInTheToastsOfTheOtherScreens() {
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+
+        ActivityUtils.addToFavourites(activity, favourites, createStation(NUMBER, NAME));
+        assertEquals("Спирката " + NAME + " (1287) беше успешно добавена в Любими.",
+                ShadowToast.getTextOfLatestToast());
+
+        ActivityUtils.removeFromFavourites(activity, favourites, createStation(NUMBER, NAME));
+        assertEquals("Спирката " + NAME + " (1287) беше успешно премахната от Любими.",
+                ShadowToast.getTextOfLatestToast());
     }
 
     @Test

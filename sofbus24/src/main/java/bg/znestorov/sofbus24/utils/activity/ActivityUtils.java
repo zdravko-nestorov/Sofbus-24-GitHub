@@ -443,7 +443,7 @@ public class ActivityUtils {
                 context,
                 Html.fromHtml(String.format(
                         context.getString(R.string.app_toast_add_favourites),
-                        station.getName(), station.getNumber())),
+                        Utils.getHtmlStationName(station.getName()), station.getNumber())),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -475,7 +475,7 @@ public class ActivityUtils {
                 context,
                 Html.fromHtml(String.format(
                         context.getString(R.string.app_toast_remove_favourites),
-                        station.getName(), station.getNumber())),
+                        Utils.getHtmlStationName(station.getName()), station.getNumber())),
                 Toast.LENGTH_LONG).show();
     }
 

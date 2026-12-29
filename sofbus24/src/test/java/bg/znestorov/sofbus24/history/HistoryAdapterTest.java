@@ -84,6 +84,14 @@ public class HistoryAdapterTest {
         assertTrue(title, title.contains("Ж.К. МЛАДОСТ (ИЗТОК)"));
     }
 
+    @Test
+    public void nameWithATag_isShownAsItIs() {
+        String title = getTitle(createRow("Вкъщи <до парка> (1287)", VehicleTypeEnum.BTT));
+        assertEquals("Вкъщи <до парка>", title.trim());
+        title = getTitle(createRow("У-ще &quot;Васил Левски&quot; (1287)", VehicleTypeEnum.BTT));
+        assertEquals("У-ще \"Васил Левски\"", title.trim());
+    }
+
     private static String getTitle(View row) {
         return ((TextView) row.findViewById(R.id.history_item_search_text)).getText().toString();
     }
