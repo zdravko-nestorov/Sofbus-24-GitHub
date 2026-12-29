@@ -5,7 +5,7 @@
     <!-- DroidTrans -->
     <item
         android:id="@+id/action_droidtrans"
-        android:icon="@drawable/ic_menu_droidtrans"
+        android:icon="?attr/appThemeDroidTransIcon"
         android:showAsAction="always"
         android:title="@string/action_droidtrans"
         tools:ignore="AlwaysShowAction,AppCompatResource" />

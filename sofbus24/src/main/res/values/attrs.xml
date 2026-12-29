@@ -11,6 +11,7 @@
     <!-- Icons that are dark images (without a tint they keep their own colors) -->
     <attr name="appThemeIconTint" format="color" />
     <attr name="appThemeMoreIcon" format="reference" />
+    <attr name="appThemeDroidTransIcon" format="reference" />
 
     <!-- Star of the stations that are not in the favourites -->
     <attr name="appThemeStarEmpty" format="reference" />

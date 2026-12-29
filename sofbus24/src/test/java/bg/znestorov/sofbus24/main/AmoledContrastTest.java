@@ -79,6 +79,17 @@ public class AmoledContrastTest {
         checkChoices("start-choice");
     }
 
+    @Test
+    public void iconOfTheVehicles_isAsBrightAsTheNextOne() {
+        for (String density : TestSupport.DENSITIES) {
+            View window = open("main-favourites", density);
+            double vehicles = getContrast(window, window.findViewById(R.id.action_droidtrans));
+            double map = getContrast(window, window.findViewById(R.id.action_closest_stations_map));
+            System.out.printf("MEASURE icon %s vehicles %.2f map %.2f%n", density, vehicles, map);
+            assertTrue(density + ": " + vehicles + " is less than " + map, vehicles > 0.9 * map);
+        }
+    }
+
     private void checkChoices(String screen) {
         for (String density : TestSupport.DENSITIES) {
             View window = open(screen, density);

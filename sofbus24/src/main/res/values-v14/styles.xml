@@ -17,6 +17,7 @@
         <item name="appThemeWheelText">#101010</item>
         <item name="appThemeIconTint">@null</item>
         <item name="appThemeMoreIcon">@drawable/ic_menu_more</item>
+        <item name="appThemeDroidTransIcon">@drawable/ic_menu_droidtrans</item>
         <item name="appThemeStarEmpty">@drawable/ic_fav_empty</item>
         <item name="appThemeDrawerBackground">#ECECEC</item>
         <item name="appThemeDrawerSubtagBackground">#30BBBBBB</item>
@@ -98,6 +99,7 @@
         <item name="appThemeWheelText">@color/app_amoled_theme_text</item>
         <item name="appThemeIconTint">@color/app_amoled_theme_text</item>
         <item name="appThemeMoreIcon">@drawable/ic_menu_more_amoled</item>
+        <item name="appThemeDroidTransIcon">@drawable/ic_menu_droidtrans_amoled</item>
         <item name="appThemeStarEmpty">@drawable/ic_fav_empty_amoled</item>
         <item name="appThemeDrawerBackground">@color/app_amoled_theme_background</item>
         <item name="appThemeDrawerSubtagBackground">@color/app_amoled_theme_surface</item>

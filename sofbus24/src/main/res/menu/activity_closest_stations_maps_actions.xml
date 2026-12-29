@@ -13,7 +13,7 @@
     <!-- Droidtrans -->
     <item
         android:id="@+id/action_gm_map_droidtrans"
-        android:icon="@drawable/ic_menu_droidtrans"
+        android:icon="?attr/appThemeDroidTransIcon"
         android:showAsAction="never"
         android:title="@string/action_gm_map_droidtrans"
         tools:ignore="AppCompatResource" />
