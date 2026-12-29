@@ -44,7 +44,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nostra13.universalimageloader.core.ImageLoader;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -62,8 +61,8 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
-import java.nio.file.Files;
 import java.net.UnknownHostException;
+import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -1311,12 +1310,13 @@ public class ArrivalsWidgetUpdateTest {
      * Check when the next load is. The alarms are not shorter than 5 seconds, so it may be later.
      */
     private void assertSecondsToLoad(int min, int max) {
-        int seconds = 0;
+        // The clock of the computer goes on during the test, so the seconds of the test alone are not enough
+        long seconds;
         long lastAge;
         do {
             lastAge = getAge();
             passTime(1);
-            seconds++;
+            seconds = lastAge / 1000 + 1;
         } while (getAge() > lastAge && seconds < 1000);
         assertTrue("Seconds: " + seconds, seconds >= min - 1 && seconds <= max + 6);
     }

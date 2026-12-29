@@ -8,12 +8,13 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import com.nostra13.universalimageloader.core.ImageLoader;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -96,8 +97,8 @@ public class VirtualBoardsTimeFromWidgetTest {
 
         assertEquals(Collections.singletonList("94"), getShownLines(controller.get()));
         TextView times = controller.get().findViewById(R.id.cs_list_item_vehicle_time);
-        assertTrue(times.getText().toString(), times.getText().toString().contains("ic_vb_air_conditioning"));
-        assertFalse(times.getText().toString(), times.getText().toString().contains("ic_vb_doubledecker"));
+        assertEquals(1, ((Spanned) times.getText()).getSpans(0, times.length(), ImageSpan.class).length);
+        assertFalse(times.getText().toString(), times.getText().toString().contains("ic_vb_"));
         assertTrue(times.getContentDescription().toString(),
                 times.getContentDescription().toString().contains("Климатик Двуетажен"));
     }
