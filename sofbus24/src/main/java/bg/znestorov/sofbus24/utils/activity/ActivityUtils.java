@@ -97,6 +97,8 @@ import bg.znestorov.sofbus24.utils.Utils;
 @SuppressLint("InlinedApi")
 public class ActivityUtils {
 
+    static final String TAG_GOOGLE_PLAY_DIALOG = "GooglePlayServicesErrorDialog";
+
     // Used when the application object is not a GlobalEntity
     private static GlobalEntity restrictedGlobalContext;
 
@@ -1010,7 +1012,7 @@ public class ActivityUtils {
 
         if (!globalContext.areServicesAvailable()) {
             // The start screen tries again on every return, and the message may be still open
-            if (fragmentManager.findFragmentByTag("GooglePlayServicesErrorDialog") != null) {
+            if (fragmentManager.findFragmentByTag(TAG_GOOGLE_PLAY_DIALOG) != null) {
                 return;
             }
 
@@ -1018,7 +1020,7 @@ public class ActivityUtils {
                     .newInstance(context
                             .getString(R.string.app_google_play_msg));
             googlePlayServicesErrorDialog.show(fragmentManager,
-                    "GooglePlayServicesErrorDialog");
+                    TAG_GOOGLE_PLAY_DIALOG);
         } else {
             if (isDirectStart) {
                 // In case of a Huawei tablet, firstly check if the GPS is enabled

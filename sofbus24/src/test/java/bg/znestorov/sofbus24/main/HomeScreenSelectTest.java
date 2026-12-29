@@ -11,8 +11,11 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.ComponentName;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.sqlite.SQLiteDatabase;
@@ -420,6 +423,64 @@ public class HomeScreenSelectTest {
     public void mapWithoutGooglePlayServices_showsTheMessageOnEveryReturn() {
         application.setServicesAvailable(false);
         assertMapIsReplacedWithAMessage(GooglePlayServicesErrorDialog.class);
+
+        application.setServicesAvailable(true);
+        assertMapOpensOnReturn();
+    }
+
+    /**
+     * There is nothing behind the message, so the standard home screen is opened for this start only
+     */
+    @Test
+    public void mapWithoutGooglePlayServices_laterAndBackOpenTheStandardHomeScreen() {
+        for (boolean isLater : new boolean[]{true, false}) {
+            for (boolean isRotated : new boolean[]{false, true}) {
+                application.setServicesAvailable(false);
+                chooseHomeScreen(MAP);
+                messageController = startScreen();
+                assertOnlyMessage(GooglePlayServicesErrorDialog.class);
+                if (isRotated) {
+                    messageController.recreate();
+                    assertOnlyMessage(GooglePlayServicesErrorDialog.class);
+                }
+
+                Dialog message = findMessages(GooglePlayServicesErrorDialog.class).get(0).getDialog();
+                if (isLater) {
+                    ((AlertDialog) message).getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
+                } else {
+                    message.cancel();
+                }
+                runDelayed();
+                assertEquals(homeScreens(Sofbus24.class), finishStart(messageController));
+                assertEquals(0, findMessages(GooglePlayServicesErrorDialog.class).size());
+                assertEquals(MAP, (int) NavDrawerHomeScreenPreferences.getUserHomeScreenChoice(messageController.get()));
+
+                // The user closes the home screen, and it is the end. The map is not opened also when
+                // Google Play Services are already there
+                application.setServicesAvailable(true);
+                returnFromHomeScreen(messageController, HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH);
+                assertTrue(messageController.get().isFinishing());
+                assertEquals(homeScreens(), finishStart(messageController));
+            }
+        }
+
+        // The next start with Google Play Services opens the map
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(startScreen()));
+    }
+
+    @Test
+    public void mapWithoutGooglePlayServices_installOpensTheStoreAndThenTheMap() {
+        application.setServicesAvailable(false);
+        chooseHomeScreen(MAP);
+        messageController = startScreen();
+        assertOnlyMessage(GooglePlayServicesErrorDialog.class);
+
+        ((AlertDialog) findMessages(GooglePlayServicesErrorDialog.class).get(0).getDialog())
+                .getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        runDelayed();
+        assertEquals("market://details?id=com.google.android.gms",
+                shadowOf((Activity) messageController.get()).getNextStartedActivity().getDataString());
+        assertEquals(homeScreens(), finishStart(messageController));
 
         application.setServicesAvailable(true);
         assertMapOpensOnReturn();

@@ -373,6 +373,16 @@ public class HomeScreenSelect extends FragmentActivity implements
     }
 
     /**
+     * The map is the chosen home screen, but it can't be opened on this device. The choice of the user
+     * is not changed, because Google Play Services can be installed later
+     */
+    public void startWithoutMap() {
+        isHomeScreenPostponed = false;
+        shouldExecuteOnResume = false;
+        startSofbus24();
+    }
+
+    /**
      * Actions after the AsyncTask is finished
      */
     private void startHomeScreen() {

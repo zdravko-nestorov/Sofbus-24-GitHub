@@ -3,14 +3,15 @@ package bg.znestorov.sofbus24.utils.activity;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.Spanned;
 
 import androidx.fragment.app.DialogFragment;
 
+import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 
 /**
@@ -55,9 +56,24 @@ public class GooglePlayServicesErrorDialog extends DialogFragment {
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(title).setMessage(message)
-                .setNegativeButton(negativeBtn, null)
+                .setNegativeButton(negativeBtn, (dialog, i) -> continueWithoutMap())
                 .setPositiveButton(positiveBtn, positiveOnClickListener);
 
         return builder.create();
+    }
+
+    @Override
+    public void onCancel(DialogInterface dialog) {
+        super.onCancel(dialog);
+        continueWithoutMap();
+    }
+
+    /**
+     * The map is the home screen, so there is nothing behind this message
+     */
+    private void continueWithoutMap() {
+        if (getActivity() instanceof HomeScreenSelect && ActivityUtils.TAG_GOOGLE_PLAY_DIALOG.equals(getTag())) {
+            ((HomeScreenSelect) getActivity()).startWithoutMap();
+        }
     }
 }
