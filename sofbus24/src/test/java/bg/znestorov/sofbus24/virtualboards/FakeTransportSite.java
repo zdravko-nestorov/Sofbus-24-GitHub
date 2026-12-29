@@ -47,6 +47,7 @@ public final class FakeTransportSite extends HttpURLConnection {
      * Every "#" in them is replaced with the number of the request for cookies
      */
     private static List<String> cookies;
+    private static IOException cookiesError;
 
     /**
      * It is called before each answer, so a test can do something while a request is running
@@ -112,6 +113,11 @@ public final class FakeTransportSite extends HttpURLConnection {
 
     public static void cookies(String... cookies) {
         FakeTransportSite.cookies = Arrays.asList(cookies);
+        cookiesError = null;
+    }
+
+    public static void cookies(IOException error) {
+        cookiesError = error;
     }
 
     public static void beforeAnswer(Runnable action) {
@@ -128,7 +134,8 @@ public final class FakeTransportSite extends HttpURLConnection {
             if (beforeAnswer != null) {
                 beforeAnswer.run();
             }
-            answer = isForCookies ? new Object[]{200, ""} : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
+            answer = isForCookies ? new Object[]{cookiesError == null ? 200 : cookiesError, ""}
+                    : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
         }
         if (answer[0] instanceof IOException) {
             throw (IOException) answer[0];

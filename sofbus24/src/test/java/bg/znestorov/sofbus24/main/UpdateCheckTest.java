@@ -51,13 +51,14 @@ import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.updates.check.CheckForUpdatesAsync;
+import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Tests with the check for a new version at the start of the application
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(shadows = UpdateCheckTest.FakeUpdateSite.class)
+@Config(shadows = {UpdateCheckTest.FakeUpdateSite.class, UpdateCheckTest.FakeCookies.class})
 public class UpdateCheckTest {
 
     private static final List<UpdateTypeEnum> ONE_CHECK = Arrays.asList(UpdateTypeEnum.APP, UpdateTypeEnum.DB);
@@ -252,6 +253,17 @@ public class UpdateCheckTest {
         // A task that cancels itself interrupts its thread, here this is the thread of the test
         Thread.interrupted();
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * The home screen prepares the cookies for the arrivals, but the tests do not need a network
+     */
+    @Implements(SkgtCookiesCacheUtils.class)
+    public static class FakeCookies {
+
+        @Implementation
+        protected static void prepareCookies() {
+        }
     }
 
     /**

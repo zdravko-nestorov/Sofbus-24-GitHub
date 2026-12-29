@@ -5,7 +5,10 @@ import static bg.znestorov.sofbus24.utils.Constants.VB_COOKIES_SOFIA_TRAFFIC_SES
 import static bg.znestorov.sofbus24.utils.Constants.VB_COOKIES_XSRF_TOKEN_API;
 import static bg.znestorov.sofbus24.utils.Constants.VB_URL_COOKIES_API;
 
+import android.os.AsyncTask;
+
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.util.Calendar;
 import java.util.Date;
@@ -15,6 +18,23 @@ public class SkgtCookiesCacheUtils {
 
     private static Date expiresAt;
     private static String[] cookies;
+
+    /**
+     * Take the cookies before they are needed, so the first arrivals are shown faster
+     */
+    public static void prepareCookies() {
+        new AsyncTask<Void, Void, Void>() {
+            @Override
+            protected Void doInBackground(Void... params) {
+                try {
+                    getCookies();
+                } catch (IOException | RuntimeException e) {
+                    // The user has not asked for anything yet, and the arrivals will try again
+                }
+                return null;
+            }
+        }.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+    }
 
     /**
      * Get the cookies for a request. Both are always from the same answer of the site, because the
@@ -57,15 +77,30 @@ public class SkgtCookiesCacheUtils {
     private static String[] fetchCookies(Object... params) throws IOException {
         // Create a new URL connection to download the cookies
         HttpURLConnection connection = Utils.openConnection(String.format(VB_URL_COOKIES_API, params));
+        boolean isReadToTheEnd = false;
 
         // Retrieve the list of cookies
         try {
             // The method for the headers hides the network errors, so ask for the code first
-            connection.getResponseCode();
+            int code = connection.getResponseCode();
 
-            return processCookies(connection.getHeaderFields().get("Set-Cookie"));
+            String[] tokenAndSession = processCookies(connection.getHeaderFields().get("Set-Cookie"));
+
+            // After that the request for the arrivals can use the same connection
+            if (code == HttpURLConnection.HTTP_OK) {
+                try (InputStream answer = connection.getInputStream()) {
+                    while (answer.read() != -1) {
+                        // The answer itself is not needed
+                    }
+                }
+                isReadToTheEnd = true;
+            }
+
+            return tokenAndSession;
         } finally {
-            connection.disconnect();
+            if (!isReadToTheEnd) {
+                connection.disconnect();
+            }
         }
     }
 

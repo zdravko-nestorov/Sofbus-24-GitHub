@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -19,10 +20,13 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 
+import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
@@ -166,6 +170,65 @@ public class RetrieveVirtualBoardsApiTest {
         open(HtmlRequestCodesEnum.SINGLE_RESULT);
 
         assertEquals(Arrays.asList("cookies", "arrivals", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void preparedCookies_areUsedForTheFirstArrivals() {
+        SkgtCookiesCacheUtils.prepareCookies();
+        assertEquals(Collections.singletonList("cookies"), FakeTransportSite.REQUESTS);
+
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertArrivalsAreOpened();
+        assertEquals(Arrays.asList("cookies", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void cookiesCannotBePrepared_nothingIsShownAndTheArrivalsTryAgain() {
+        for (IOException error : new IOException[]{new UnknownHostException("www.sofiatraffic.bg"),
+                new SocketTimeoutException()}) {
+            FakeTransportSite.reset();
+            SkgtCookiesCacheUtils.clearCookiesCache();
+            FakeTransportSite.cookies(error);
+            SkgtCookiesCacheUtils.prepareCookies();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertNull(ShadowToast.getLatestToast());
+
+            FakeTransportSite.reset();
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+            assertArrivalsAreOpened();
+        }
+    }
+
+    @Test
+    public void siteDoesNotAnswerWhileTheCookiesArePrepared_theArrivalsDoNotWaitForIt() throws Exception {
+        CountDownLatch request = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        Thread preparation = new Thread(SkgtCookiesCacheUtils::prepareCookies);
+        FakeTransportSite.beforeAnswer(() -> {
+            if (Thread.currentThread() == preparation) {
+                request.countDown();
+                try {
+                    answer.await();
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        });
+        preparation.start();
+        assertTrue("The cookies are not requested", request.await(10, TimeUnit.SECONDS));
+
+        try {
+            FakeTransportSite.answer(200, GOOD_ANSWER);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+            assertArrivalsAreOpened();
+            assertTrue(preparation.isAlive());
+        } finally {
+            answer.countDown();
+            preparation.join();
+        }
     }
 
     @Test

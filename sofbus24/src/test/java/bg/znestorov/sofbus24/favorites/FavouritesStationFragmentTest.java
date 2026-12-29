@@ -220,6 +220,13 @@ public class FavouritesStationFragmentTest {
     }
 
     @Test
+    public void tap_loadsTheArrivalsAtOnce() {
+        getRow(open(NAME)).findViewById(R.id.favourites_item_bar).performClick();
+
+        assertTrue(ShadowDialog.getLatestDialog() instanceof ProgressDialog);
+    }
+
+    @Test
     public void expandedFavourites_havePictures() {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, true).commit();
