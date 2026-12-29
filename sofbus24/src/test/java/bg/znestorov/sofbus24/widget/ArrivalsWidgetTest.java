@@ -31,6 +31,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.text.SimpleDateFormat;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,6 +41,7 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Set;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.TreeSet;
 
 import bg.znestorov.sofbus24.TestSupport;
@@ -203,6 +205,60 @@ public class ArrivalsWidgetTest {
 
         assertEquals(Arrays.asList("204 08:00", "204 08:05", "N1 00:16", "N1 01:16"), getArrivals(data));
         assertTrue(data.arrivals.get(2).time > data.updatedAt);
+    }
+
+    /**
+     * On the last Sunday of October the hour from 03:00 to 03:59 comes twice
+     */
+    @Test
+    public void arrivals_whenTheClockGoesBack() {
+        // In the first of both hours
+        assertEquals(10, getMinutes("2026-10-25T02:50+03:00", "03:00"));
+        assertEquals(10, getMinutes("2026-10-25T03:00+03:00", "03:10"));
+        assertEquals(0, getMinutes("2026-10-25T03:50+03:00", "03:50"));
+        assertEquals(10, getMinutes("2026-10-25T03:50+03:00", "03:00"));
+        assertEquals(75, getMinutes("2026-10-25T03:50+03:00", "04:05"));
+
+        // In the second one
+        assertEquals(0, getMinutes("2026-10-25T03:00+02:00", "03:00"));
+        assertEquals(10, getMinutes("2026-10-25T03:00+02:00", "03:10"));
+        assertEquals(-2, getMinutes("2026-10-25T03:50+02:00", "03:48"));
+        assertEquals(15, getMinutes("2026-10-25T03:50+02:00", "04:05"));
+
+        // The day before, late in the longer day and the day after
+        assertEquals(4 * 60 + 10, getMinutes("2026-10-24T23:00+03:00", "03:10"));
+        assertEquals(-10, getMinutes("2026-10-25T00:05+03:00", "23:55"));
+        assertEquals(-10, getMinutes("2026-10-26T00:05+02:00", "23:55"));
+        assertEquals(10, getMinutes("2026-10-26T03:00+02:00", "03:10"));
+    }
+
+    /**
+     * On the last Sunday of March the clock goes from 03:00 to 04:00
+     */
+    @Test
+    public void arrivals_whenTheClockGoesForward() {
+        assertEquals(20, getMinutes("2026-03-29T02:50+02:00", "04:10"));
+        assertEquals(10, getMinutes("2026-03-29T04:00+03:00", "04:10"));
+        assertEquals(-10, getMinutes("2026-03-29T00:05+02:00", "23:55"));
+        assertEquals(15, getMinutes("2026-03-29T23:50+03:00", "24:05"));
+        assertEquals(-10, getMinutes("2026-03-30T00:05+03:00", "23:55"));
+        assertEquals(10, getMinutes("2026-03-30T03:00+03:00", "03:10"));
+    }
+
+    /**
+     * Get the minutes from the load of the widget to a vehicle
+     */
+    private static long getMinutes(String updatedAt, String time) {
+        TimeZone defaultTimeZone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Sofia"));
+        try {
+            ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+            data.updatedAt = OffsetDateTime.parse(updatedAt).toInstant().toEpochMilli() + 30000;
+            data.setArrivals(Collections.singletonList(createVehicle("N1", VehicleTypeEnum.BUS, time)));
+            return (data.arrivals.get(0).time - data.updatedAt + 30000) / 60000;
+        } finally {
+            TimeZone.setDefault(defaultTimeZone);
+        }
     }
 
     /**
