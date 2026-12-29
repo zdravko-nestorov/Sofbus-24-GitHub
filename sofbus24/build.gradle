@@ -43,6 +43,10 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // All tests run in one process, and it keeps several versions of Android in the memory
+            all {
+                maxHeapSize = '3g'
+            }
         }
     }
 
