@@ -24,10 +24,12 @@ public class EdgeToEdgeUtils {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Inset representing the action bars for displaying status (top).
                 Insets statusBarInsets = insets.getInsets(WindowInsets.Type.statusBars());
-                // Inset representing all system bars (bottom, or left and right in landscape).
-                Insets systemBarInsets = insets.getInsets(WindowInsets.Type.systemBars());
-                view.setPadding(systemBarInsets.left, statusBarInsets.top,
-                        systemBarInsets.right, systemBarInsets.bottom);
+                // Inset representing all system bars (bottom, or left and right in landscape) and the
+                // camera in the screen (left or right in landscape).
+                Insets sideInsets = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout());
+                view.setPadding(sideInsets.left, statusBarInsets.top,
+                        sideInsets.right, sideInsets.bottom);
             }
             return insets;
         });
