@@ -92,6 +92,17 @@ public class HistoryAdapterTest {
         assertEquals("У-ще \"Васил Левски\"", title.trim());
     }
 
+    /**
+     * The history keeps the Latin spellings of the previous versions too
+     */
+    @Test
+    public void metroStation_isShownWithoutTheWordInEveryLatinSpelling() {
+        for (String word : new String[]{"METROSTANTSIA", "METROSTANCIYA"}) {
+            String title = getTitle(createRow(word + " SERDIKA (2965)", VehicleTypeEnum.BTT));
+            assertEquals("SERDIKA", title.trim());
+        }
+    }
+
     private static String getTitle(View row) {
         return ((TextView) row.findViewById(R.id.history_item_search_text)).getText().toString();
     }

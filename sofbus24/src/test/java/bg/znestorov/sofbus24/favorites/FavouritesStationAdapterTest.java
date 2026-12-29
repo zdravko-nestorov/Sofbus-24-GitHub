@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.preference.PreferenceManager;
 import android.view.View;
+import android.widget.TextView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -12,6 +13,7 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
@@ -19,7 +21,9 @@ import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.SortTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 
 /**
  * Tests with the search in the favourites
@@ -54,6 +58,22 @@ public class FavouritesStationAdapterTest {
             assertEquals(language, language.equals("en") ? Arrays.asList("2698") : new ArrayList<String>(),
                     search(adapter, "славейков"));
         }
+    }
+
+    @Test
+    public void metroStation_isShownWithoutTheWordInTheEnglishApp() {
+        Activity activity = TestSupport.createActivity();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        String name = TranslatorCyrillicToLatin.translate(activity, "МЕТРОСТАНЦИЯ СЕРДИКА");
+        List<StationEntity> rows = Collections.singletonList(
+                new StationEntity("1", "2965", name, "42.7", "23.3", VehicleTypeEnum.METRO1, ""));
+
+        View row = new FavouritesStationAdapter(activity, false, new View(activity), null, rows)
+                .getView(0, null, null);
+
+        TextView shown = row.findViewById(R.id.favourites_item_station_name);
+        assertEquals("SERDIKA", shown.getText().toString());
     }
 
     private static List<String> search(FavouritesStationAdapter adapter, String text) throws Exception {

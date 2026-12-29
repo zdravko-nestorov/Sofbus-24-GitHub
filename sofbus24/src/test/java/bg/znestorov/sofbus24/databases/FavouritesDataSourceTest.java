@@ -416,7 +416,7 @@ public class FavouritesDataSourceTest {
 
         // The user presses OK without a change of the name
         StationEntity station = favourites.getStation("2");
-        assertEquals("Pri Shterjo", station.getName());
+        assertEquals("Pri Shteryo", station.getName());
         favourites.updateStation(station);
 
         assertEquals(Arrays.asList("БУЛ. КРЪСТЬО ПАСТУХОВ", "При Щерьо", "ТРЕТА"), getSavedNames());
@@ -444,11 +444,11 @@ public class FavouritesDataSourceTest {
         stations.open();
         StationEntity station = stations.getStation("2698");
         stations.close();
-        assertEquals("ZASLON BAJ KRYSTJO - PO ZHELANIE", station.getName());
+        assertEquals("ZASLON BAY KRASTYO - PO ZHELANIE", station.getName());
 
         StationEntity favourite = favourites.createStation(station);
 
-        assertEquals("ZASLON BAJ KRYSTJO - PO ZHELANIE", favourite.getName());
+        assertEquals("ZASLON BAY KRASTYO - PO ZHELANIE", favourite.getName());
         assertEquals(Collections.singletonList("ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ"), getSavedNames());
     }
 

@@ -128,6 +128,7 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
             default:
                 historyTitle = searchName;
                 if (historyTitle.startsWith("METR. ")
+                        || historyTitle.startsWith("METROSTANTSIA ")
                         || historyTitle.startsWith("METROSTANCIYA ")
                         || historyTitle.startsWith("МЕТР. ")
                         || historyTitle.startsWith("МЕТРОСТАНЦИЯ "))

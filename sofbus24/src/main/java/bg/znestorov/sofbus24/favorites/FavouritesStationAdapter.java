@@ -354,6 +354,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                 || stationType == VehicleTypeEnum.METRO4) {
 
             if (stationName.startsWith("METR. ")
+                    || stationName.startsWith("METROSTANTSIA ")
                     || stationName.startsWith("METROSTANCIYA ")
                     || stationName.startsWith("МЕТР. ")
                     || stationName.startsWith("МЕТРОСТАНЦИЯ "))

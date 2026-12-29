@@ -9,13 +9,15 @@ import java.util.Map;
 
 /**
  * Class which is used to transcode the <b>Cyrillic</b> text to a <b>Latin</b>
- * one using a table with the symbol translations
+ * one with the official rules of the Bulgarian Transliteration Act (2009)
  *
  * @author Zdravko Nestorov
  * @version 1.0
  */
 public class TranslatorCyrillicToLatin {
 
+    // The table of the previous versions with the small letters. The official one is different only for
+    // the letters in toOfficialSymbol()
     private static final Map<String, String> translatorMap;
 
     static {
@@ -50,36 +52,6 @@ public class TranslatorCyrillicToLatin {
         translatorMap.put("ь", "j");
         translatorMap.put("ю", "yu");
         translatorMap.put("я", "ya");
-        translatorMap.put("А", "A");
-        translatorMap.put("Б", "B");
-        translatorMap.put("В", "V");
-        translatorMap.put("Г", "G");
-        translatorMap.put("Д", "D");
-        translatorMap.put("Е", "E");
-        translatorMap.put("Ж", "Zh");
-        translatorMap.put("З", "Z");
-        translatorMap.put("И", "I");
-        translatorMap.put("Й", "J");
-        translatorMap.put("К", "K");
-        translatorMap.put("Л", "L");
-        translatorMap.put("М", "M");
-        translatorMap.put("Н", "N");
-        translatorMap.put("О", "O");
-        translatorMap.put("П", "P");
-        translatorMap.put("Р", "R");
-        translatorMap.put("С", "S");
-        translatorMap.put("Т", "T");
-        translatorMap.put("У", "U");
-        translatorMap.put("Ф", "F");
-        translatorMap.put("Х", "H");
-        translatorMap.put("Ц", "C");
-        translatorMap.put("Ч", "Ch");
-        translatorMap.put("Ш", "Sh");
-        translatorMap.put("Щ", "Sht");
-        translatorMap.put("Ъ", "Y");
-        translatorMap.put("Ь", "J");
-        translatorMap.put("Ю", "Yu");
-        translatorMap.put("Я", "Ya");
     }
 
     private TranslatorCyrillicToLatin() {
@@ -144,56 +116,52 @@ public class TranslatorCyrillicToLatin {
     }
 
     /**
-     * Translate the input Cyrillic text to a Latin one using a table with the
-     * translation
+     * Translate the input Cyrillic text to a Latin one. A word with capital letters stays with capital
+     * letters, also where one letter becomes two or three
      *
      * @param context the current activity context
-     * @param input   the input text in Latin
+     * @param input   the input text in Cyrillic
      * @return the transcoded Cyrillic text in a Latin format
      */
     public static String translate(Context context, String input) {
         StringBuilder output = new StringBuilder("");
         Locale currentLocale = new Locale(LanguageChange.getUserLocale(context));
 
-        if (input != null && !"".equals(input)) {
-            boolean capitalFlag = false;
-
+        if (input != null) {
             for (int i = 0; i < input.length(); i++) {
-                // Check if the first letter (but not last) is a Capital one
-                if (i == 0 && i < input.length() - 1) {
-                    capitalFlag = Character.isUpperCase(input.charAt(i + 1));
-                }
+                String latinSymbol = toOfficialSymbol(input, i);
 
-                // Check if a letter between the first and last is a Capital one
-                if (i > 0 && i < input.length() - 1) {
-                    capitalFlag = (Character.isUpperCase(input.charAt(i - 1)) || input
-                            .charAt(i - 1) == ' ')
-                            && (Character.isUpperCase(input.charAt(i + 1)) || input
-                            .charAt(i + 1) == ' ')
-                            && !(input.charAt(i - 1) == ' ' && input
-                            .charAt(i + 1) == ' ');
+                if (Character.isUpperCase(input.charAt(i))
+                        && translatorMap.containsKey(String.valueOf(Character.toLowerCase(input.charAt(i))))) {
+                    int capitals = isInCapitals(input, i) ? latinSymbol.length() : 1;
+                    latinSymbol = latinSymbol.substring(0, capitals).toUpperCase(currentLocale)
+                            + latinSymbol.substring(capitals);
                 }
-
-                // Check if the last letter (but not first) is a Capital one
-                if (i > 0 && i == input.length() - 1) {
-                    capitalFlag = Character.isUpperCase(input.charAt(i - 1));
-                }
-
-                String cyrillicSymbol = input.charAt(i) + "";
-                String latinSymbol = translatorMap.get(cyrillicSymbol);
-
-                if (latinSymbol == null) {
-                    output.append(cyrillicSymbol);
-                } else {
-                    if (capitalFlag) {
-                        latinSymbol = latinSymbol.toUpperCase(currentLocale);
-                    }
-                    output.append(latinSymbol);
-                }
+                output.append(latinSymbol);
             }
         }
 
         return output.toString();
+    }
+
+    /**
+     * Check if a capital letter is in a word with capital letters. It is decided by the next letter of
+     * the word, or by the previous one for the last letter. A word of one letter ("Ж.К.") is decided
+     * by the next letter of the text
+     */
+    private static boolean isInCapitals(String input, int i) {
+        boolean isLastLetter = i + 1 == input.length() || !Character.isLetter(input.charAt(i + 1));
+        if (isLastLetter && i > 0 && Character.isLetter(input.charAt(i - 1))) {
+            return Character.isUpperCase(input.charAt(i - 1));
+        }
+
+        for (int next = i + 1; next < input.length(); next++) {
+            if (Character.isLetter(input.charAt(next))) {
+                return Character.isUpperCase(input.charAt(next));
+            }
+        }
+
+        return true;
     }
 
     /**
