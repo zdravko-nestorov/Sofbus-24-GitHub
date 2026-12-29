@@ -11,6 +11,8 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -30,6 +32,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.RemoteViews;
 import android.widget.TextView;
 
 import org.junit.Before;
@@ -789,7 +792,7 @@ public class ArrivalsWidgetTest {
             assertEquals(text, getColor(widget, vehicles.length == 0
                     ? R.id.arrivals_widget_text : R.id.arrivals_widget_minutes));
 
-            Drawable icon = ((TextView) find(widget, R.id.arrivals_widget_refresh)).getCompoundDrawablesRelative()[2];
+            Drawable icon = ((TextView) find(widget, R.id.arrivals_widget_refresh)).getCompoundDrawables()[2];
             Integer iconId = shadowOf(icon).getCreatedFromResId();
             assertEquals(Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                     ? isNight ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light
@@ -1376,6 +1379,46 @@ public class ArrivalsWidgetTest {
             }
         }
         return false;
+    }
+
+    /**
+     * A home screen may measure the head before it knows if the texts go from left to right. The arrow
+     * has to be counted then too, or the hour is cut. One letter is 1 px wide here.
+     */
+    @Test
+    @Config(sdk = {24, 30, 35}, qualifiers = "420dpi")
+    public void hour_hasAPlaceBeforeTheDirectionIsKnown() {
+        ApplicationInfo launcherInfo = new ApplicationInfo(activity.getApplicationInfo());
+        launcherInfo.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        Context launcher = new ContextWrapper(activity) {
+            @Override
+            public ApplicationInfo getApplicationInfo() {
+                return launcherInfo;
+            }
+        };
+        String hour = new String(new char[80]).replace('\0', '1');
+
+        for (int[] size : new int[][]{{305, 175}, {120, 233}}) {
+            RemoteViews views = createRenderer(activity, createData(createVehicle("204", VehicleTypeEnum.BUS,
+                    getTime(5, "kk:mm"))), size[0], size[1]).createViews(1);
+            if (size[0] == 305) {
+                views.setTextViewText(R.id.arrivals_widget_refresh, hour);
+            }
+            FrameLayout host = new FrameLayout(launcher);
+            View widget = views.apply(launcher, host);
+            host.addView(widget);
+            host.measure(View.MeasureSpec.makeMeasureSpec(size[0] * 420 / 160, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(size[1] * 420 / 160, View.MeasureSpec.EXACTLY));
+
+            TextView refresh = (TextView) find(widget, R.id.arrivals_widget_refresh);
+            assertNotNull("No arrow on the right: " + size[0], refresh.getCompoundDrawables()[2]);
+            int needed = refresh.getText().length() + refresh.getPaddingLeft() + refresh.getPaddingRight()
+                    + refresh.getCompoundDrawables()[2].getIntrinsicWidth() + refresh.getCompoundDrawablePadding();
+            assertTrue(size[0] + ": " + refresh.getMeasuredWidth() + " of " + needed,
+                    refresh.getMeasuredWidth() >= needed);
+            assertTrue(size[0] + ": The hour is under the arrow", refresh.getCompoundPaddingRight()
+                    >= refresh.getCompoundDrawables()[2].getIntrinsicWidth());
+        }
     }
 
     private View drawSigned(Context context, ArrivalsWidgetData data, int[] size) {

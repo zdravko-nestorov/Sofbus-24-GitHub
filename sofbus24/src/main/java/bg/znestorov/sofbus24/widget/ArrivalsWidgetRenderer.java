@@ -251,7 +251,9 @@ class ArrivalsWidgetRenderer {
         if (hasHeader) {
             RemoteViews header = createHeader(widgetId);
             if (isFixed) {
-                header.setTextViewCompoundDrawablesRelative(R.id.arrivals_widget_refresh, 0, 0, isNight
+                // "Right" and not "end": a home screen may measure the text before it knows where the
+                // end is, and then there is no place for the hour next to the arrow
+                header.setTextViewCompoundDrawables(R.id.arrivals_widget_refresh, 0, 0, isNight
                         ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light, 0);
             }
             // In the battery saver only an opened application has internet

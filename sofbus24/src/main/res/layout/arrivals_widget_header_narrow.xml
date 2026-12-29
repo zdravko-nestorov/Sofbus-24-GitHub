@@ -41,7 +41,7 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_marginStart="-28dp"
-        android:drawableEnd="@drawable/arrivals_widget_refresh"
+        android:drawableRight="@drawable/arrivals_widget_refresh"
         android:gravity="end|center_vertical"
         android:includeFontPadding="false"
         android:minWidth="48dp"
