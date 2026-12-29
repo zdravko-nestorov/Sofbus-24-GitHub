@@ -586,26 +586,9 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
         barView.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                Handler handler = new Handler();
-                Runnable r = new Runnable() {
-                    public void run() {
-                        stationStreetView.setPressed(true);
-                        stationStreetView.invalidate();
-                        stationStreetView.performClick();
-
-                        Handler handler1 = new Handler();
-                        Runnable r1 = new Runnable() {
-                            public void run() {
-                                stationStreetView.setPressed(false);
-                                stationStreetView.invalidate();
-
-                            }
-                        };
-                        handler1.postDelayed(r1, 150);
-
-                    }
-                };
-                handler.postDelayed(r, 150);
+                stationStreetView.setPressed(true);
+                stationStreetView.performClick();
+                new Handler().postDelayed(() -> stationStreetView.setPressed(false), 150);
             }
         });
     }

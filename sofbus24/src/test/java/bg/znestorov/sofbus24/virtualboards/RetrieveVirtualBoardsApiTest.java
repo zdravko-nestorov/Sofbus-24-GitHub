@@ -23,6 +23,9 @@ import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
@@ -166,6 +169,65 @@ public class RetrieveVirtualBoardsApiTest {
         open(HtmlRequestCodesEnum.SINGLE_RESULT);
 
         assertEquals(Arrays.asList("cookies", "arrivals", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void preparedCookies_areUsedForTheFirstArrivals() {
+        SkgtCookiesCacheUtils.prepareCookies();
+        assertEquals(Collections.singletonList("cookies"), FakeTransportSite.REQUESTS);
+
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertArrivalsAreOpened();
+        assertEquals(Arrays.asList("cookies", "arrivals"), FakeTransportSite.REQUESTS);
+    }
+
+    @Test
+    public void siteDoesNotAnswerWhileTheCookiesArePrepared_theUserDoesNotWaitTwice() throws Exception {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        runWhileTheCookiesArePrepared(() -> open(HtmlRequestCodesEnum.SINGLE_RESULT));
+
+        assertOnlyMessage(SITE_ERROR);
+        assertEquals(Collections.singletonList("cookies"), FakeTransportSite.REQUESTS);
+
+        // The next try is new
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+        assertArrivalsAreOpened();
+    }
+
+    @Test
+    public void siteDoesNotAnswerWhileTheCookiesArePrepared_theyAreNotPreparedAgain() throws Exception {
+        runWhileTheCookiesArePrepared(SkgtCookiesCacheUtils::prepareCookies);
+
+        assertEquals(Collections.singletonList("cookies"), FakeTransportSite.REQUESTS);
+    }
+
+    /**
+     * The site gives an error for the cookies after the action starts to wait for them
+     */
+    private static void runWhileTheCookiesArePrepared(Runnable action) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        FakeTransportSite.cookies(new SocketTimeoutException(), latch);
+        Thread preparation = new Thread(SkgtCookiesCacheUtils::prepareCookies);
+        preparation.start();
+        FakeTransportSite.waitForTheCookiesRequest();
+
+        Thread user = Thread.currentThread();
+        Thread site = new Thread(() -> {
+            // The thread may be blocked for a moment also by something else
+            for (int i = 0, blocked = 0; i < 500 && blocked < 10; i++) {
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(10));
+                blocked = user.getState() == Thread.State.BLOCKED ? blocked + 1 : 0;
+            }
+            latch.countDown();
+        });
+        site.start();
+        action.run();
+        preparation.join();
+        site.join();
     }
 
     @Test

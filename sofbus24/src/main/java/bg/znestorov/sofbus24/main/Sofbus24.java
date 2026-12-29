@@ -21,6 +21,7 @@ import bg.znestorov.sofbus24.navigation.NavDrawerArrayAdapter;
 import bg.znestorov.sofbus24.navigation.NavDrawerHelper;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -64,6 +65,9 @@ public class Sofbus24 extends FragmentActivity {
         if (savedInstanceState == null) {
             Utils.checkForUpdate(context, UpdateTypeEnum.APP);
             Utils.checkForUpdate(context, UpdateTypeEnum.DB);
+
+            // The user will most likely open some arrivals
+            SkgtCookiesCacheUtils.prepareCookies();
         }
 
         // Resolve the issue of the action bar overlapping on Android 16+

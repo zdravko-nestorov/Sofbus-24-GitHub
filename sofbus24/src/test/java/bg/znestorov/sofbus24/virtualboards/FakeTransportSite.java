@@ -18,6 +18,8 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Answers the requests to the transport site, so the tests do not need a network
@@ -41,6 +43,13 @@ final class FakeTransportSite extends HttpURLConnection {
     private static final Deque<Object[]> ANSWERS = new ArrayDeque<>();
 
     private static List<String> cookies;
+
+    /**
+     * The error in the place of the cookies (if any). It comes when the latch is opened
+     */
+    private static IOException cookiesError;
+    private static CountDownLatch cookiesLatch;
+    private static CountDownLatch cookiesRequest;
 
     private final boolean isForCookies;
     private Object[] answer;
@@ -68,6 +77,7 @@ final class FakeTransportSite extends HttpURLConnection {
     static void reset() {
         REQUESTS.clear();
         ANSWERS.clear();
+        cookiesError = null;
         cookies("XSRF-TOKEN=token%3D; path=/", "sofia_traffic_session=session%3D; path=/");
     }
 
@@ -83,13 +93,38 @@ final class FakeTransportSite extends HttpURLConnection {
         FakeTransportSite.cookies = Arrays.asList(cookies);
     }
 
+    static void cookies(IOException error, CountDownLatch latch) {
+        cookiesError = error;
+        cookiesLatch = latch;
+        cookiesRequest = new CountDownLatch(1);
+    }
+
+    static void waitForTheCookiesRequest() throws InterruptedException {
+        if (!cookiesRequest.await(10, TimeUnit.SECONDS)) {
+            throw new AssertionError("The cookies are not requested");
+        }
+    }
+
+    private static Object[] answerCookies() {
+        if (cookiesError == null) {
+            return new Object[]{200, ""};
+        }
+        try {
+            cookiesRequest.countDown();
+            cookiesLatch.await();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        return new Object[]{cookiesError};
+    }
+
     /**
      * Send the request, if it is not sent yet
      */
     private Object[] send() throws IOException {
         if (answer == null) {
             REQUESTS.add(isForCookies ? "cookies" : "arrivals");
-            answer = isForCookies ? new Object[]{200, ""} : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
+            answer = isForCookies ? answerCookies() : ANSWERS.size() > 1 ? ANSWERS.poll() : ANSWERS.peek();
         }
         if (answer[0] instanceof IOException) {
             throw (IOException) answer[0];
