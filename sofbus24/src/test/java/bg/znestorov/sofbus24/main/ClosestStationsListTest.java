@@ -113,9 +113,8 @@ public class ClosestStationsListTest {
 
         controller.get().finish();
         controller.pause().stop().destroy();
-        shadowOf(Looper.getMainLooper()).idleFor(TIME_LIMIT);
 
-        assertTrue(waitFor(() -> !isWaitingForLocation()));
+        assertTrue(waitForTheTimeLimit(() -> !isWaitingForLocation()));
         assertNull(ShadowToast.getTextOfLatestToast());
     }
 
@@ -129,9 +128,8 @@ public class ClosestStationsListTest {
         assertEquals("1287", getFirstStation(activity));
 
         swipeDown(activity);
-        shadowOf(Looper.getMainLooper()).idleFor(TIME_LIMIT);
 
-        assertTrue(waitFor(() -> !isRefreshing(activity)));
+        assertTrue(waitForTheTimeLimit(() -> !isRefreshing(activity)));
         assertEquals("0682", getFirstStation(activity));
     }
 
@@ -307,9 +305,7 @@ public class ClosestStationsListTest {
     }
 
     private void assertRefreshEnds(ClosestStationsList activity) throws Exception {
-        shadowOf(Looper.getMainLooper()).idleFor(TIME_LIMIT);
-
-        assertTrue(waitFor(() -> !isRefreshing(activity)));
+        assertTrue(waitForTheTimeLimit(() -> !isRefreshing(activity)));
         assertFalse(isWaitingForLocation());
         assertEquals("1287", getFirstStation(activity));
     }
@@ -349,9 +345,21 @@ public class ClosestStationsListTest {
      * Wait up to 5 seconds for a result from the background
      */
     private boolean waitFor(BooleanSupplier condition) throws InterruptedException {
+        return waitFor(condition, Duration.ZERO);
+    }
+
+    /**
+     * The time limit starts in another thread, which can be late on a slow computer. So the clock is
+     * moved again on every check
+     */
+    private boolean waitForTheTimeLimit(BooleanSupplier condition) throws InterruptedException {
+        return waitFor(condition, TIME_LIMIT);
+    }
+
+    private boolean waitFor(BooleanSupplier condition, Duration step) throws InterruptedException {
         for (int i = 0; i < 100 && !condition.getAsBoolean(); i++) {
             Thread.sleep(50);
-            shadowOf(Looper.getMainLooper()).idle();
+            shadowOf(Looper.getMainLooper()).idleFor(step);
         }
         return condition.getAsBoolean();
     }

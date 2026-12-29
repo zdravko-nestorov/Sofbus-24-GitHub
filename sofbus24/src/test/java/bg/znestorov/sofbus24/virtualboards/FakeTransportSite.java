@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
@@ -71,9 +72,19 @@ public final class FakeTransportSite extends HttpURLConnection {
             return;
         }
         isInstalled = true;
+        // It keeps the real connection, because Robolectric downloads the Android versions with it
+        URL maven;
+        try {
+            maven = new URL("https://repo1.maven.org/");
+        } catch (MalformedURLException e) {
+            throw new IllegalStateException(e);
+        }
         URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null : new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) throws IOException {
+                if (maven.getHost().equals(url.getHost())) {
+                    return new URL(maven, url.toString()).openConnection();
+                }
                 if (!"www.sofiatraffic.bg".equals(url.getHost())
                         && !Constants.CONFIGURATION_SOFBUS_24_DB_URL.equals(url.toString())) {
                     throw new IOException("No network in the tests: " + url);
