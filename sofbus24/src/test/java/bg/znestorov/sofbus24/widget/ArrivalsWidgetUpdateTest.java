@@ -228,7 +228,7 @@ public class ArrivalsWidgetUpdateTest {
     public void screenIsOff_nothingIsLoaded() {
         FakeTransportSite.answer(200, createAnswer(5));
         save(createData(LINE, 5));
-        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).turnScreenOn(false);
+        setScreenOn(false);
 
         assertNothingIsLoadedForAnHour();
     }
@@ -281,6 +281,49 @@ public class ArrivalsWidgetUpdateTest {
         setLocked(false);
         passTime(5);
         assertEquals(1, getLoads());
+    }
+
+    /**
+     * Music or navigation may keep the device awake for hours
+     */
+    @Test
+    public void screenIsOff_theChecksAreNotOften() {
+        for (boolean isLocked : new boolean[]{true, false}) {
+            save(createData(LINE, 5));
+            setLocked(isLocked);
+            setScreenOn(false);
+            update();
+            for (int i = 0; i < 3; i++) {
+                assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() >= 30000);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
+            }
+            assertEquals(1, getAlarms().getScheduledAlarms().size());
+        }
+    }
+
+    /**
+     * The process was stopped while the screen was off, so only the alarm is left. Android gives
+     * it when the screen is turned on.
+     */
+    @Test
+    public void screenIsTurnedOn_theOldArrivalsAreLoadedSecondsAfterTheUnlock() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        setLocked(true);
+        setScreenOn(false);
+        update();
+        passTime(600);
+
+        setScreenOn(true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 5000);
+        passTime(60);
+        assertEquals(0, getLoads());
+
+        setLocked(false);
+        passTime(5);
+        assertEquals(1, getLoads());
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
     }
 
     @Test
@@ -846,6 +889,10 @@ public class ArrivalsWidgetUpdateTest {
 
     private void setLocked(boolean isLocked) {
         shadowOf((KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE)).setKeyguardLocked(isLocked);
+    }
+
+    private void setScreenOn(boolean isOn) {
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).turnScreenOn(isOn);
     }
 
     private ShadowAlarmManager getAlarms() {

@@ -37,13 +37,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
     private static final long MINUTE_MS = TimeUnit.MINUTES.toMillis(1);
     /**
-     * Android delays the alarms with up to 75%, so the minutes are right after at most a minute
+     * Android delays the alarms with up to 75%, so the minutes are right after at most a minute.
+     * It is also the time to the next check while the screen is off. Such an alarm is received
+     * when the screen is turned on or when something else needs the device.
      */
     private static final long TICK_MS = TimeUnit.SECONDS.toMillis(34);
     /**
      * The shortest time of an alarm. Android doesn't delay such alarms, so it is also the time to
-     * the next check if the phone is used. If it comes while the screen is off, it is received
-     * when the screen is turned on.
+     * the next check while the screen is on, but the phone is still locked.
      */
     private static final long MIN_TICK_MS = TimeUnit.SECONDS.toMillis(5);
     /**
@@ -165,7 +166,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
             if (isPhoneUsed(context)) {
                 draw(context, manager, widgetId);
             } else {
-                scheduleTick(context, widgetId, MIN_TICK_MS);
+                scheduleCheck(context, widgetId);
             }
         } else if (ACTION_LOAD.equals(action) || ACTION_REFRESH.equals(action)) {
             loadInBackground(context, manager,
@@ -177,8 +178,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     /**
      * Load the old arrivals at once when the phone is unlocked. The receiver lives as long as the
-     * process. If it is stopped, or Android holds this message back, the tick does the same after
-     * {@link #MIN_TICK_MS}.
+     * process. If it is stopped, or Android holds this message back, the tick does the same. It
+     * comes when the screen is turned on, and then on every {@link #MIN_TICK_MS}.
      */
     private static synchronized void registerUnlockReceiver(Context context) {
         if (unlockReceiver == null) {
@@ -196,8 +197,12 @@ public class ArrivalsWidget extends AppWidgetProvider {
         }
     }
 
+    private static boolean isScreenOn(Context context) {
+        return ((PowerManager) context.getSystemService(Context.POWER_SERVICE)).isInteractive();
+    }
+
     private static boolean isPhoneUsed(Context context) {
-        return ((PowerManager) context.getSystemService(Context.POWER_SERVICE)).isInteractive()
+        return isScreenOn(context)
                 && !((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
     }
 
@@ -212,6 +217,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static void scheduleTick(Context context, int widgetId, long delay) {
         ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME,
                 SystemClock.elapsedRealtime() + delay, createTick(context, widgetId));
+    }
+
+    /**
+     * Check later if the phone is used. While the screen is off, music or navigation may keep the
+     * device awake for hours, so the check is not often.
+     */
+    private static void scheduleCheck(Context context, int widgetId) {
+        scheduleTick(context, widgetId, isScreenOn(context) ? MIN_TICK_MS : TICK_MS);
     }
 
     private static PendingIntent createTick(Context context, int widgetId) {
@@ -331,7 +344,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
                 landscape.createViews(widgetId), portrait.createViews(widgetId)));
 
         if (!isPhoneUsed(context)) {
-            scheduleTick(context, widgetId, MIN_TICK_MS);
+            scheduleCheck(context, widgetId);
             return;
         }
 
