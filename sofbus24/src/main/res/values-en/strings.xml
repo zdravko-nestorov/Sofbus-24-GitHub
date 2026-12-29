@@ -447,7 +447,7 @@
     <string name="route_changes_label_valid_from" formatted="false"><![CDATA[Valid from: %s]]></string>
     <string name="route_changes_loading" formatted="false"><![CDATA[Looking for route changes…]]></string>
     <string name="route_changes_general_title">Public transport</string>
-    <string name="route_changes_credit"><![CDATA[Data: Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>]]></string>
+    <string name="route_changes_credit"><![CDATA[Data: Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>]]></string>
     <string name="route_changes_list_empty_text">There are no route changes in Sofia at the moment.</string>
 
     <!-- Google Cloud Messages -->

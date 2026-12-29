@@ -457,7 +457,7 @@
     <string name="route_changes_label_valid_from" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Валидна от: %s]]></string>
     <string name="route_changes_loading" formatted="false"><![CDATA[Търсене на маршрутни промени…]]></string>
     <string name="route_changes_general_title">Градски транспорт</string>
-    <string name="route_changes_credit"><![CDATA[Данни: Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>]]></string>
+    <string name="route_changes_credit"><![CDATA[Данни: Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>]]></string>
     <string name="route_changes_list_empty_text">В момента няма обявени промени по линиите на градския транспорт в София.</string>
 
     <!-- Google Cloud Messages -->
