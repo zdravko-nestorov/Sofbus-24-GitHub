@@ -5,13 +5,12 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Dialog that notify the user that he/she can rate the application if wants
@@ -48,20 +47,7 @@ public class GcmRateDialog extends DialogFragment {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 GcmPreferences.storeRated(context, true);
-
-                Intent intent;
-                String appPackageName = context.getPackageName();
-                try {
-                    intent = new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("market://details?id=" + appPackageName));
-                } catch (android.content.ActivityNotFoundException anfe) {
-                    intent = new Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("http://play.google.com/store/apps/details?id="
-                                    + appPackageName));
-                }
-
-                context.startActivity(intent);
+                ActivityUtils.openStorePage(context, context.getPackageName());
             }
         };
 

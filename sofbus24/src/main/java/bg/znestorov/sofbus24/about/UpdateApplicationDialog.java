@@ -5,8 +5,6 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.Spanned;
@@ -14,6 +12,7 @@ import android.text.Spanned;
 import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Dialog informing the user that an update is available
@@ -48,17 +47,7 @@ public class UpdateApplicationDialog extends DialogFragment {
         OnClickListener positiveOnClickListener = new OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                String appPackageName = context.getPackageName();
-
-                try {
-                    context.startActivity(new Intent(Intent.ACTION_VIEW, Uri
-                            .parse("market://details?id=" + appPackageName)));
-                } catch (android.content.ActivityNotFoundException anfe) {
-                    context.startActivity(new Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("http://play.google.com/store/apps/details?id="
-                                    + appPackageName)));
-                }
+                ActivityUtils.openStorePage(context, context.getPackageName());
             }
         };
 

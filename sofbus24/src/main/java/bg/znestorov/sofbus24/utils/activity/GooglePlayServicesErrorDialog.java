@@ -3,11 +3,8 @@ package bg.znestorov.sofbus24.utils.activity;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.DialogInterface.OnClickListener;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.Spanned;
@@ -51,34 +48,8 @@ public class GooglePlayServicesErrorDialog extends DialogFragment {
         String positiveBtn = getString(R.string.app_button_install);
 
         OnClickListener positiveOnClickListener = new OnClickListener() {
-            @SuppressWarnings("deprecation")
             public void onClick(DialogInterface dialog, int i) {
-                // Try the new HTTP method
-                try {
-                    Intent intent = new Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("http://play.google.com/store/apps/details?id=com.google.android.gms"));
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_WHEN_TASK_RESET);
-                    intent.setPackage("com.android.vending");
-                    startActivity(intent);
-                } catch (ActivityNotFoundException e) {
-                    // Try the market method
-                    try {
-                        Intent intent = new Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("market://details?id=com.google.android.gms"));
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_WHEN_TASK_RESET);
-                        intent.setPackage("com.android.vending");
-                        startActivity(intent);
-                    } catch (ActivityNotFoundException f) {
-                        // Show the website
-                        Intent intent = new Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("http://play.google.com/store/apps/details?id=com.google.android.gms"));
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_WHEN_TASK_RESET);
-                        startActivity(intent);
-                    }
-                }
+                ActivityUtils.openStorePage(getActivity(), "com.google.android.gms");
             }
         };
 

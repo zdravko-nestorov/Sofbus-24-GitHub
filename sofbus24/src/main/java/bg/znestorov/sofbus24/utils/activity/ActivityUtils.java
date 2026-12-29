@@ -9,6 +9,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.ComponentName;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -16,6 +17,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
@@ -254,6 +256,27 @@ public class ActivityUtils {
                 .build();
 
         return displayImageOptions;
+    }
+
+    /**
+     * Open the page of an application in the store, or on its site if there is no store
+     *
+     * @param context     current Activity context
+     * @param packageName the package of the application
+     */
+    public static void openStorePage(Activity context, String packageName) {
+        for (String address : new String[]{"market://details?id=", "https://play.google.com/store/apps/details?id="}) {
+            try {
+                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address + packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_WHEN_TASK_RESET));
+                return;
+            } catch (ActivityNotFoundException e) {
+                // Try the next address
+            }
+        }
+
+        // There is no store and no browser
+        Toast.makeText(context, R.string.app_store_error, Toast.LENGTH_LONG).show();
     }
 
     /**

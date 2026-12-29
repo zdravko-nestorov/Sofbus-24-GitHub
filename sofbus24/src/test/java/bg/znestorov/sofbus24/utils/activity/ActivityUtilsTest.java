@@ -19,6 +19,7 @@ import android.view.MotionEvent;
 import androidx.fragment.app.FragmentActivity;
 
 import org.junit.Before;
+import org.robolectric.shadows.ShadowToast;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -197,5 +198,20 @@ public class ActivityUtilsTest {
     private void clearMap(ClosestStationsMap map) {
         shadowOf((Activity) map).clickMenuItem(R.id.action_gm_map_clear);
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * A phone can have no store and no browser
+     */
+    @Test
+    public void openStorePage_opensTheFirstThatIsThere() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ActivityUtils.openStorePage(activity, "a.b");
+        assertEquals("market://details?id=a.b", shadowOf(activity).getNextStartedActivity().getDataString());
+
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+        ActivityUtils.openStorePage(activity, "a.b");
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertEquals(activity.getString(R.string.app_store_error), ShadowToast.getTextOfLatestToast());
     }
 }

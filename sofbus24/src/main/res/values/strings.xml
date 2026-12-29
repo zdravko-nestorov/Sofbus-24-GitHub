@@ -66,6 +66,7 @@
     <string name="app_toast_rename_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</b></i> беше преименувана на <b><i>%s (%s)</b></i>.]]></string>
     <string name="app_google_play_title">Услуги за Google Play</string>
     <string name="app_google_play_msg">Услугите, на които разчита Софбус 24 за показване на картата, не се поддържат от устройството Ви. Моля, инсталирайте ги, за да продължите.</string>
+    <string name="app_store_error">На устройството няма магазин за приложения или браузър.</string>
     <string name="app_google_street_view_title">Google Street View</string>
     <string name="app_google_street_view_button">Google Street View</string>
     <string name="app_google_street_view_msg">Google Street View не е достъпен за това място или на това устройство. За него е нужно приложението Google Maps.</string>
