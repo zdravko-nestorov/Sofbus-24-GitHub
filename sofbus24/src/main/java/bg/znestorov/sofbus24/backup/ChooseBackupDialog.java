@@ -32,7 +32,7 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
  */
 public class ChooseBackupDialog extends DialogFragment {
 
-    private static final String BACKUP_CHOICE = "BACKUP CHOICE";
+    static final String BACKUP_CHOICE = "BACKUP CHOICE";
 
     public static ChooseBackupDialog newInstance() {
         return new ChooseBackupDialog();
@@ -60,9 +60,9 @@ public class ChooseBackupDialog extends DialogFragment {
             boolean isImport = choice.getInt(BACKUP_CHOICE) == 0;
             try {
                 if (isImport) {
-                    // The pickers can't filter by extension. The backup has an unknown type, but as it contains
-                    // only text, some cloud storages may recognize it as a text file
-                    importLauncher.launch(new String[]{"application/octet-stream", "text/plain"});
+                    // The pickers can't filter by extension, and the storages give different types to the
+                    // backup, so show all files (a wrong one is refused)
+                    importLauncher.launch(new String[]{"*/*"});
                 } else {
                     exportLauncher.launch("sofbus24_backup.sofbus24");
                 }
