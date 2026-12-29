@@ -477,6 +477,11 @@
     <string name="arrivals_widget_choose">Choose a stop</string>
     <string name="arrivals_widget_loading">Loading…</string>
     <string name="arrivals_widget_no_arrivals">No vehicles are expected at the moment.</string>
+    <!-- The same messages for the small sizes -->
+    <string name="arrivals_widget_no_arrivals_short">No vehicles</string>
+    <string name="arrivals_widget_number_changed_short">The stop has a new number</string>
+    <string name="arrivals_widget_internet_error_short">No internet</string>
+    <string name="arrivals_widget_site_error_short">The site does not answer</string>
     <string name="arrivals_widget_search_info">Type the name of a stop or the number on its sign.\n\nThe stops that you add to Favorites will be shown here.</string>
     <string name="arrivals_widget_not_found">No stops are found for “%1$s”.</string>
     <string name="arrivals_widget_to">to %1$s</string>

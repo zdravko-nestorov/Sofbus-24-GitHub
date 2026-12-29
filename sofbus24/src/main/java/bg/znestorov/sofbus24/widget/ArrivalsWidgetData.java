@@ -89,6 +89,10 @@ class ArrivalsWidgetData {
      * arrivals may still be shown.
      */
     String message;
+    /**
+     * The same reason for the small sizes
+     */
+    String shortMessage;
     List<Arrival> arrivals = new ArrayList<>();
 
     ArrivalsWidgetData(StationEntity station, VehicleEntity line) {
@@ -189,10 +193,13 @@ class ArrivalsWidgetData {
             setArrivals(vehicles);
             if (!arrivals.isEmpty()) {
                 message = null;
+                shortMessage = null;
             } else if (dbStation != null) {
-                message = (line == null ? "" : line + ": ")
-                        + context.getString(R.string.arrivals_widget_no_arrivals);
+                String prefix = line == null ? "" : line + ": ";
+                message = prefix + context.getString(R.string.arrivals_widget_no_arrivals);
+                shortMessage = prefix + context.getString(R.string.arrivals_widget_no_arrivals_short);
             } else {
+                shortMessage = context.getString(R.string.arrivals_widget_number_changed_short);
                 message = Html.fromHtml(context.getString(R.string.app_station_number_changed,
                         Utils.getHtmlStationName(station.getName()) + " (" + station.getNumber() + ")")).toString();
             }
@@ -205,8 +212,10 @@ class ArrivalsWidgetData {
         checkedAt = System.currentTimeMillis();
         errors++;
         errorRandom = Math.random();
-        message = context.getString(e instanceof UnknownHostException || !Utils.haveNetworkConnection(context)
-                ? R.string.app_internet_error : R.string.app_site_error);
+        boolean isInternetError = e instanceof UnknownHostException || !Utils.haveNetworkConnection(context);
+        message = context.getString(isInternetError ? R.string.app_internet_error : R.string.app_site_error);
+        shortMessage = context.getString(isInternetError ? R.string.arrivals_widget_internet_error_short
+                : R.string.arrivals_widget_site_error_short);
 
         // The old arrivals are still more useful than an error, for example in the metro
         if (isUserRefresh || arrivals.isEmpty()

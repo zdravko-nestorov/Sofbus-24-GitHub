@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="arrivals_widget_background">#FFFFFF</color>
+    <!-- Before Android 12 the widget chooses the mode of its background and icon itself -->
+    <color name="arrivals_widget_background_light">#FFFFFF</color>
+    <color name="arrivals_widget_background_dark">#1C1D20</color>
+    <color name="arrivals_widget_background">@color/arrivals_widget_background_light</color>
     <color name="arrivals_widget_text">#1B1C1E</color>
-    <color name="arrivals_widget_secondary_text">#50555C</color>
+    <color name="arrivals_widget_secondary_text_light">#50555C</color>
+    <color name="arrivals_widget_secondary_text_dark">#C9CDD3</color>
+    <color name="arrivals_widget_secondary_text">@color/arrivals_widget_secondary_text_light</color>
     <color name="arrivals_widget_tile">#EEF0F3</color>
 
     <!-- Softer versions of the colors of the vehicles in Sofia -->

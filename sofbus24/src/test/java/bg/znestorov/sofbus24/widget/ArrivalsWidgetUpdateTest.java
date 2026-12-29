@@ -19,6 +19,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
@@ -577,6 +578,40 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("5", getText(R.id.arrivals_widget_minutes));
         assertEquals("ПЛ. ОРЛОВ МОСТ", getText(R.id.arrivals_widget_station));
         assertEquals(2, getLoads());
+    }
+
+    /**
+     * The long messages do not fit in the smallest size
+     */
+    @Test
+    public void smallestSize_hasShortMessages() {
+        Bundle options = new Bundle();
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 74);
+        AppWidgetManager.getInstance(activity).updateAppWidgetOptions(widgetId, options);
+
+        FakeTransportSite.answer(200, "{}");
+        assertMessage("Няма превозни средства", STATION, null);
+        assertMessage("94: Няма превозни средства", STATION, LINE);
+        assertMessage("Номерът на спирката е променен", new StationEntity(
+                "1", "9999", "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""), null);
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(500, "error");
+        assertMessage("Сайтът не отговаря", STATION, LINE);
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        assertMessage("Няма интернет", STATION, LINE);
+
+        // All vehicles have left, and the next load is still not needed
+        save(createData(LINE, -5));
+        update();
+        assertEquals("Няма превозни средства", getText(R.id.arrivals_widget_text));
+    }
+
+    private void assertMessage(String message, StationEntity station, VehicleEntity line) {
+        save(new ArrivalsWidgetData(station, line));
+        update();
+        assertEquals(message, getText(R.id.arrivals_widget_text));
     }
 
     @Test

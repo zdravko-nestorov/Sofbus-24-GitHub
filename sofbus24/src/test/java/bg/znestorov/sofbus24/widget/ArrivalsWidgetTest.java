@@ -5,11 +5,18 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.text.Html;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -20,6 +27,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -276,12 +284,106 @@ public class ArrivalsWidgetTest {
                         createVehicle("11", VehicleTypeEnum.TRAM, getTime(5, "kk:mm"), getTime(12, "kk:mm")),
                         createVehicle("11", VehicleTypeEnum.BUS, getTime(6, "kk:mm"), getTime(130, "kk:mm")),
                         createVehicle("304", VehicleTypeEnum.BUS, getTime(27, "kk:mm"), getTime(40, "kk:mm")));
-                widget.measure(View.MeasureSpec.makeMeasureSpec(size[0], View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(size[1], View.MeasureSpec.EXACTLY));
-                widget.layout(0, 0, size[0], size[1]);
+                layout(widget, size);
                 assertTextsAreWhole(timeType + " " + size[0] + "x" + size[1], widget);
             }
         }
+    }
+
+    /**
+     * The launcher changes its mode before the widget is drawn again
+     */
+    @Test
+    public void darkModeBeforeAndroid12_everythingIsFromTheModeOfTheDrawing() {
+        int sdk = Build.VERSION.SDK_INT;
+        ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", Build.VERSION_CODES.R);
+        try {
+            for (boolean isNight : new boolean[]{false, true}) {
+                for (int[] size : new int[][]{{110, 233}, {280, 233}}) {
+                    assertMode(createContext("bg", isNight), createContext("bg", !isNight), isNight, size);
+                }
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", sdk);
+        }
+    }
+
+    @Test
+    public void darkMode_everythingIsFromTheModeOfTheLauncher() {
+        for (boolean isNight : new boolean[]{false, true}) {
+            assertMode(createContext("bg", !isNight), createContext("bg", isNight), isNight, new int[]{280, 233});
+        }
+    }
+
+    private void assertMode(Context widgetContext, Context launcherContext, boolean isNight, int[] size) {
+        Context expected = createContext("bg", isNight);
+        int text = expected.getColor(R.color.arrivals_widget_text);
+        int secondaryText = expected.getColor(R.color.arrivals_widget_secondary_text);
+        for (VehicleEntity[] vehicles : new VehicleEntity[][]{{}, {createVehicle(
+                "204", VehicleTypeEnum.BUS, getTime(5, "kk:mm"), getTime(12, "kk:mm"))}}) {
+            View widget = createRenderer(widgetContext, createData(vehicles), size[0], size[1])
+                    .createViews(1).apply(launcherContext, new FrameLayout(activity));
+
+            assertEquals(expected.getColor(R.color.arrivals_widget_background),
+                    ((GradientDrawable) widget.getBackground()).getColor().getDefaultColor());
+            assertEquals(text, getColor(widget, R.id.arrivals_widget_station));
+            assertEquals(secondaryText, getColor(widget, R.id.arrivals_widget_station_number));
+            assertEquals(secondaryText, getColor(widget, R.id.arrivals_widget_refresh));
+            assertEquals(text, getColor(widget, vehicles.length == 0
+                    ? R.id.arrivals_widget_text : R.id.arrivals_widget_minutes));
+
+            Drawable icon = ((TextView) find(widget, R.id.arrivals_widget_refresh)).getCompoundDrawablesRelative()[2];
+            Integer iconId = shadowOf(icon).getCreatedFromResId();
+            assertEquals(Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                    ? isNight ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light
+                    : R.drawable.arrivals_widget_refresh, iconId.intValue());
+        }
+    }
+
+    private static int getColor(View widget, int viewId) {
+        return ((TextView) find(widget, viewId)).getCurrentTextColor();
+    }
+
+    private Context createContext(String language, boolean isNight) {
+        Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+        configuration.setLocale(new Locale(language));
+        configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (isNight ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        return activity.createConfigurationContext(configuration);
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void message_isWholeInEverySize() {
+        int[][] messages = {{R.string.app_internet_error, R.string.arrivals_widget_internet_error_short},
+                {R.string.app_site_error, R.string.arrivals_widget_site_error_short},
+                {R.string.arrivals_widget_no_arrivals, R.string.arrivals_widget_no_arrivals_short},
+                {R.string.app_station_number_changed, R.string.arrivals_widget_number_changed_short}};
+        for (String language : new String[]{"bg", "en"}) {
+            Context context = createContext(language, false);
+            for (int[] ids : messages) {
+                ArrivalsWidgetData data = createData();
+                data.message = Html.fromHtml(context.getString(ids[0], "ПЛ. ОРЛОВ МОСТ (1287)")).toString();
+                data.shortMessage = context.getString(ids[1]);
+                for (int[] size : SIZES) {
+                    View widget = createRenderer(context, data, size[0], size[1])
+                            .createViews(1).apply(context, new FrameLayout(activity));
+                    layout(widget, size);
+                    TextView view = widget.findViewById(R.id.arrivals_widget_text);
+                    assertTrue(size[0] + "x" + size[1] + ": " + view.getText(),
+                            view.getLayout().getHeight() <= view.getHeight());
+                    if (size[0] >= 280 && size[1] >= 125) {
+                        assertEquals(data.message, view.getText().toString());
+                    }
+                }
+            }
+        }
+    }
+
+    private static void layout(View widget, int[] size) {
+        widget.measure(View.MeasureSpec.makeMeasureSpec(size[0], View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(size[1], View.MeasureSpec.EXACTLY));
+        widget.layout(0, 0, size[0], size[1]);
     }
 
     @Test
@@ -337,16 +439,25 @@ public class ArrivalsWidgetTest {
     }
 
     private View drawWidget(int width, int height, boolean hasSameNumbers, VehicleEntity... vehicles) {
+        ArrivalsWidgetData data = createData(vehicles);
+        data.hasSameNumbers = hasSameNumbers;
+        return createRenderer(activity, data, width, height).createViews(1)
+                .apply(activity, new FrameLayout(activity));
+    }
+
+    private static ArrivalsWidgetData createData(VehicleEntity... vehicles) {
         ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
         data.updatedAt = System.currentTimeMillis();
-        data.hasSameNumbers = hasSameNumbers;
         data.setArrivals(Arrays.asList(vehicles));
+        return data;
+    }
 
+    private static ArrivalsWidgetRenderer createRenderer(Context context, ArrivalsWidgetData data,
+                                                         int width, int height) {
         Bundle options = new Bundle();
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width);
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height);
-        return new ArrivalsWidgetRenderer(activity, data, options, true).createViews(1)
-                .apply(activity, new FrameLayout(activity));
+        return new ArrivalsWidgetRenderer(context, data, options, true);
     }
 
     private static String getTime(int minutes, String format) {

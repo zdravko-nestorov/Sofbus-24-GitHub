@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -71,6 +72,8 @@ class ArrivalsWidgetRenderer {
     private final int width;
     private final int height;
     private final boolean isNarrow;
+    private final boolean isSmall;
+    private final boolean hasHeader;
     private final boolean isArrivalTime;
     private final boolean isBothTimes;
 
@@ -101,6 +104,8 @@ class ArrivalsWidgetRenderer {
         this.width = (int) ((optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth) / fontScale);
         this.height = (int) ((optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight) / fontScale);
         this.isNarrow = width < 150;
+        this.isSmall = isNarrow || height < 130;
+        this.hasHeader = height >= (isNarrow ? 115 : 68);
 
         this.lines = getLines();
 
@@ -133,7 +138,14 @@ class ArrivalsWidgetRenderer {
 
     RemoteViews createViews(int widgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget);
-        boolean isSmall = isNarrow || height < 130;
+        // On Android 12+ the background and the icon follow the launcher together with the colors
+        boolean isFixed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
+        boolean isNight = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (isFixed) {
+            views.setInt(android.R.id.background, "setBackgroundResource", isNight
+                    ? R.drawable.arrivals_widget_background_dark : R.drawable.arrivals_widget_background_light);
+        }
         setPadding(views, android.R.id.background, isSmall ? 9 : 5, isSmall ? 6 : 5);
         setPadding(views, R.id.arrivals_widget_header, isSmall ? 3 : 9, 0);
 
@@ -143,14 +155,19 @@ class ArrivalsWidgetRenderer {
 
         // The views may be applied on the old ones, so they should be removed
         views.removeAllViews(R.id.arrivals_widget_header);
-        if (height >= (isNarrow ? 115 : 68)) {
+        if (hasHeader) {
             RemoteViews header = createHeader();
+            if (isFixed) {
+                header.setTextViewCompoundDrawablesRelative(R.id.arrivals_widget_refresh, 0, 0, isNight
+                        ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light, 0);
+            }
             header.setOnClickPendingIntent(R.id.arrivals_widget_refresh, PendingIntent.getBroadcast(
                     context, widgetId, ArrivalsWidget.createRefreshIntent(context, widgetId), flags));
             views.addView(R.id.arrivals_widget_header, header);
         }
 
         views.setTextViewText(R.id.arrivals_widget_text, getText());
+        setColor(views, R.id.arrivals_widget_text, "setTextColor", R.color.arrivals_widget_text);
         views.setViewVisibility(R.id.arrivals_widget_text, isEmpty() ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.arrivals_widget_rows, isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -172,7 +189,7 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
-     * Get the text that is shown if there are no vehicles
+     * Get the text that is shown if there are no vehicles. It is shorter if there isn't enough space.
      */
     private String getText() {
         if (data.updatedAt == 0) {
@@ -180,7 +197,15 @@ class ArrivalsWidgetRenderer {
         }
 
         // All vehicles may have left after the last load
-        return data.message != null ? data.message : context.getString(R.string.arrivals_widget_no_arrivals);
+        String text = data.message != null ? data.message
+                : context.getString(R.string.arrivals_widget_no_arrivals);
+        String shortText = data.shortMessage != null ? data.shortMessage
+                : context.getString(R.string.arrivals_widget_no_arrivals_short);
+
+        // A letter takes about 7.5dp and a row 15dp. The ends of the rows are empty.
+        double textRows = Math.ceil(text.length() * 7.5 / (width - 26)) + 1;
+        int textHeight = height - 12 - (hasHeader ? isNarrow ? 29 : 22 : 0);
+        return textRows * 15 > textHeight ? shortText : text;
     }
 
     /**
@@ -283,6 +308,9 @@ class ArrivalsWidgetRenderer {
         RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
                 ? R.layout.arrivals_widget_header_narrow : R.layout.arrivals_widget_header);
         views.setTextViewText(R.id.arrivals_widget_station, data.station.getName());
+        setColor(views, R.id.arrivals_widget_station, "setTextColor", R.color.arrivals_widget_text);
+        setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
+        setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
         if (isNarrow) {
             // There is no space for the long numbers of the metro stations
             views.setTextViewText(R.id.arrivals_widget_station_number,

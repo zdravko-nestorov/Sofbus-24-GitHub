@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="arrivals_widget_background">#1C1D20</color>
+    <color name="arrivals_widget_background">@color/arrivals_widget_background_dark</color>
     <color name="arrivals_widget_text">#F1F2F4</color>
-    <color name="arrivals_widget_secondary_text">#C9CDD3</color>
+    <color name="arrivals_widget_secondary_text">@color/arrivals_widget_secondary_text_dark</color>
     <color name="arrivals_widget_tile">#2D3034</color>
 
     <!-- Softer versions of the colors of the vehicles in Sofia -->

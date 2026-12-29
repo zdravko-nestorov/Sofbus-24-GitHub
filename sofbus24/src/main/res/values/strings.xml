@@ -487,6 +487,11 @@
     <string name="arrivals_widget_choose">Изберете спирка</string>
     <string name="arrivals_widget_loading">Зареждане…</string>
     <string name="arrivals_widget_no_arrivals">В момента не се очакват превозни средства.</string>
+    <!-- The same messages for the small sizes -->
+    <string name="arrivals_widget_no_arrivals_short">Няма превозни средства</string>
+    <string name="arrivals_widget_number_changed_short">Номерът на спирката е променен</string>
+    <string name="arrivals_widget_internet_error_short">Няма интернет</string>
+    <string name="arrivals_widget_site_error_short">Сайтът не отговаря</string>
     <string name="arrivals_widget_search_info">Напишете име на спирка или номера от табелата.\n\nСпирките, които добавите в Любими, ще се показват тук.</string>
     <string name="arrivals_widget_not_found">Няма намерени спирки за „%1$s“.</string>
     <string name="arrivals_widget_to">към %1$s</string>
