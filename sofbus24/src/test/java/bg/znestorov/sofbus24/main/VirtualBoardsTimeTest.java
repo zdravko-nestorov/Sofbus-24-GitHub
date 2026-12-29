@@ -19,6 +19,12 @@ import android.widget.TextView;
 
 import com.nostra13.universalimageloader.core.ImageLoader;
 
+import static org.junit.Assert.assertNull;
+import android.app.AlertDialog;
+import bg.znestorov.sofbus24.entity.GlobalEntity;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowToast;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -96,6 +102,25 @@ public class VirtualBoardsTimeTest {
             assertEquals(height, activity.findViewById(R.id.vb_time_street_view_image).getHeight());
             assertEquals(height, activity.findViewById(R.id.vb_time_street_view).getHeight());
         }
+    }
+
+    /**
+     * Google Maps can be switched off. The stop has coordinates, so the message is not about them
+     */
+    @Test
+    public void streetView_noApplicationForIt() throws Exception {
+        GlobalEntity application = (GlobalEntity) RuntimeEnvironment.getApplication();
+        application.setServicesAvailable(true);
+        application.setGoogleStreetViewAvailable(true);
+        Activity activity = open(SHORT_NAME);
+        shadowOf(application).checkActivities(true);
+
+        activity.findViewById(R.id.vb_time_street_view_button).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertNull(ShadowToast.getLatestToast());
+        assertEquals(activity.getString(R.string.app_google_street_view_msg),
+                shadowOf((AlertDialog) ShadowDialog.getLatestDialog()).getMessage().toString());
     }
 
     @Test

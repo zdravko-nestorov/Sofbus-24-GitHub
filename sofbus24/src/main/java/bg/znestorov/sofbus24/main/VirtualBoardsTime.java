@@ -269,7 +269,8 @@ public class VirtualBoardsTime extends FragmentActivity {
                                 streetViewIntent.setPackage("com.google.android.apps.maps");
                                 startActivity(streetViewIntent);
                             } catch (ActivityNotFoundException anfe) {
-                                ActivityUtils.showNoCoordinatesToast(context);
+                                // For example Google Maps is switched off
+                                ActivityUtils.showGoogleStreetViewErrorDialog(VirtualBoardsTime.this);
                             }
                         } else {
                             ActivityUtils.showNoCoordinatesToast(context);
