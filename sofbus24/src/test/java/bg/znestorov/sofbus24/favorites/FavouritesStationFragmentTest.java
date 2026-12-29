@@ -112,7 +112,7 @@ public class FavouritesStationFragmentTest {
     public void tagInTheName_isShownInTheRenameWindow() {
         AlertDialog window = openRenameWindow(open(NAME));
 
-        assertEquals("Промени името на спирка " + NAME + " (1287) на:", shadowOf(window).getMessage().toString());
+        assertEquals("Променете името на спирка " + NAME + " (1287) на:", shadowOf(window).getMessage().toString());
         assertEquals(NAME, getInput(window).getText().toString());
     }
 
