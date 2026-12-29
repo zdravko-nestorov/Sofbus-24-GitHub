@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -124,6 +125,22 @@ public class HomeScreenSelectTest {
 
         chooseHomeScreen(DROIDTRANS);
         assertEquals(homeScreens(DroidTrans.class), finishStart(startScreen()));
+    }
+
+    /**
+     * New stops may be installed without a restart of the application
+     */
+    @Test
+    public void start_loadsTheVehiclesFromTheCurrentDatabase() {
+        for (int homeScreen : new int[]{STANDARD, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            finishStart(startScreen());
+            DroidTransLoadInfo oldInfo = DroidTransLoadInfo.getInstance(TestSupport.createActivity());
+
+            finishStart(startScreen());
+
+            assertNotSame(oldInfo, DroidTransLoadInfo.getInstance(TestSupport.createActivity()));
+        }
     }
 
     /**
@@ -697,7 +714,7 @@ public class HomeScreenSelectTest {
     private void breakOnlyDroidTrans(Activity activity) {
         ScheduleLoadVehicles.resetInstance(activity);
         breakDatabase();
-        DroidTransLoadInfo.resetInstance(activity);
+        DroidTransLoadInfo.clearInstance();
     }
 
     /**

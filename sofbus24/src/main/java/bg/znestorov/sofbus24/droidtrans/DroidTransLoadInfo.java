@@ -47,8 +47,11 @@ public class DroidTransLoadInfo {
         return instance;
     }
 
-    public static void resetInstance(Activity context) {
-        instance = newInstance(context);
+    /**
+     * The next call loads the information again, because the database may be a new one
+     */
+    public static void clearInstance() {
+        instance = null;
     }
 
     /**

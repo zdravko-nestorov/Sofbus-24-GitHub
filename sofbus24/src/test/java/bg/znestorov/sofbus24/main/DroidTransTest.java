@@ -102,7 +102,7 @@ public class DroidTransTest {
     public void damagedData_isExplainedAndClosesTheScreen() {
         assertTrue(application.deleteDatabase(Sofbus24SQLite.DB_NAME));
         assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
-        DroidTransLoadInfo.resetInstance(TestSupport.createActivity());
+        DroidTransLoadInfo.clearInstance();
 
         for (boolean isHomeScreen : new boolean[]{true, false}) {
             ShadowToast.reset();

@@ -608,6 +608,9 @@ public class HomeScreenSelect extends FragmentActivity implements
 
             GlobalEntity globalContext = ActivityUtils.getGlobalContext(context);
 
+            // The droidtrans info is loaded from the current database when its screen is opened
+            DroidTransLoadInfo.clearInstance();
+
             if (globalContext.isHasToRestart()) {
                 globalContext.setHasToRestart(false);
 
@@ -617,13 +620,8 @@ public class HomeScreenSelect extends FragmentActivity implements
                 // Reset all metro stations from the Database, so use them
                 // lately
                 MetroLoadStations.resetInstance(context);
-
-                // Reset all droidtrans information from the Database, so use
-                // them lately
-                DroidTransLoadInfo.resetInstance(context);
             } else {
-                // Load all vehicles from the Database, so use them lately (the
-                // droidtrans info is loaded when its screen is opened)
+                // Load all vehicles from the Database, so use them lately
                 ScheduleLoadVehicles.getInstance(context);
             }
 
