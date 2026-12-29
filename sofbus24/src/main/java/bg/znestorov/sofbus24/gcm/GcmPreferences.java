@@ -49,21 +49,4 @@ public class GcmPreferences {
         editor.apply();
     }
 
-    /**
-     * Store the user's choice when a rate dialog appears. If the user choose
-     * LATER - false will be saved, NO THANKS or RATE IT - true will be saved
-     *
-     * @param context the current context
-     * @param isRated indicates the user's choice
-     */
-    public static void storeRated(Context context, Boolean isRated) {
-
-        SharedPreferences prefs = context.getSharedPreferences(
-                Constants.GCM_PREFERENCES_NAME, Context.MODE_PRIVATE);
-
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putBoolean(Constants.GCM_PREFERENCES_IS_RATED, isRated);
-        editor.apply();
-    }
-
 }

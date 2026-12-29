@@ -22,7 +22,6 @@ import org.robolectric.android.controller.ActivityController;
 import java.util.Collections;
 import java.util.List;
 
-import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the question for the permissions
@@ -59,8 +58,11 @@ public class PermissionsUtilsTest {
 
     @Test
     public void launch_doesNotAskTwice() {
-        launch(Collections.singletonList(task(Constants.GLOBAL_GRANT_PERMISSION_ACTIVITY)));
-        assertEquals(0, answers);
+        for (String application : new String[]{"packageinstaller", "permissioncontroller"}) {
+            launch(Collections.singletonList(task(
+                    "com.android." + application + ".permission.ui.GrantPermissionsActivity")));
+            assertEquals(application, 0, answers);
+        }
     }
 
     private void launch(List<ActivityManager.RunningTaskInfo> tasks) {

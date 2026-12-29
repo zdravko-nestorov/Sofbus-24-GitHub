@@ -1,16 +1,13 @@
 package bg.znestorov.sofbus24.gcm;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Looper;
 
 import androidx.fragment.app.FragmentActivity;
 
@@ -67,21 +64,6 @@ public class GcmUtilsTest {
         ShadowDialog.reset();
         openScreen();
         assertNull(ShadowDialog.getLatestDialog());
-    }
-
-    @Test
-    public void rateLater_isSaved() {
-        settings.edit()
-                .putString("notificationType", "RATE_APP")
-                .putString("notificationData", "rate")
-                .commit();
-        openScreen();
-        assertTrue(settings.getBoolean("isRated", false));
-
-        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
-        shadowOf(Looper.getMainLooper()).idle();
-
-        assertFalse(settings.getBoolean("isRated", true));
     }
 
     private static FragmentActivity openScreen() {

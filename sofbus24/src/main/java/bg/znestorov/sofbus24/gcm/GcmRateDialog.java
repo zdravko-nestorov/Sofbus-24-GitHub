@@ -36,33 +36,18 @@ public class GcmRateDialog extends DialogFragment {
         String positiveBtn = getString(R.string.app_button_rate);
         String neutralBtn = getString(R.string.app_button_remind_later);
 
-        OnClickListener negativeOnClickListener = new OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                GcmPreferences.storeRated(context, true);
-            }
-        };
-
         OnClickListener positiveOnClickListener = new OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                GcmPreferences.storeRated(context, true);
                 ActivityUtils.openStorePage(context, context.getPackageName());
-            }
-        };
-
-        OnClickListener neutralOnClickListener = new OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                GcmPreferences.storeRated(context, false);
             }
         };
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(title).setMessage(message)
-                .setNegativeButton(negativeBtn, negativeOnClickListener)
+                .setNegativeButton(negativeBtn, null)
                 .setPositiveButton(positiveBtn, positiveOnClickListener)
-                .setNeutralButton(neutralBtn, neutralOnClickListener);
+                .setNeutralButton(neutralBtn, null);
 
         return builder.create();
     }

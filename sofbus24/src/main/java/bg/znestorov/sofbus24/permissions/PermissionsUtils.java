@@ -87,7 +87,7 @@ public class PermissionsUtils {
 
         // The system doesn't always say which screen is on top
         ComponentName cn = Utils.isEmpty(runningTasks) ? null : runningTasks.get(0).topActivity;
-        if (cn != null && Constants.GLOBAL_GRANT_PERMISSION_ACTIVITY.equals(cn.getClassName())) {
+        if (cn != null && cn.getClassName().endsWith(Constants.GRANT_PERMISSION_ACTIVITY)) {
             return;
         }
 
