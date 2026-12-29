@@ -38,14 +38,4 @@
         <item name="android:windowIsTranslucent">true</item>
     </style>
 
-    <!-- ANDROID TRANSPARENT THEME -->
-    <style name="TransparentTheme" parent="Theme.AppCompat.Light">
-        <item name="windowNoTitle">true</item>
-        <item name="background">@android:color/transparent</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:colorBackgroundCacheHint">@null</item>
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation</item>
-    </style>
-
 </resources>

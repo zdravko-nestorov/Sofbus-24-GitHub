@@ -44,24 +44,6 @@
         <item name="timeBoth">timeBoth</item>
     </string-array>
 
-    <!-- Local schedule -->
-    <string-array name="numberOfDays">
-        <item name="10">10 дни</item>
-        <item name="15">15 дни</item>
-        <item name="20">20 дни</item>
-        <item name="30">30 дни</item>
-        <item name="45">45 дни</item>
-        <item name="60">60 дни</item>
-    </string-array>
-    <string-array name="numberOfDaysValues" translatable="false">
-        <item name="10">10</item>
-        <item name="15">15</item>
-        <item name="20">20</item>
-        <item name="30">30</item>
-        <item name="45">45</item>
-        <item name="60">60</item>
-    </string-array>
-
     <!-- Closest stations -->
     <string-array name="markerType">
         <item name="markerStandard">Стандартен</item>

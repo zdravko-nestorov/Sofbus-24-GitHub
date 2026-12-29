@@ -33,8 +33,7 @@ public class SafeViewPagerTest {
 
     private static final int[][] SCREENS = {
             {R.layout.activity_sofbus24_fragment, R.id.sofbus24_pager},
-            {R.layout.activity_public_transport, R.id.pt_pager},
-            {R.layout.activity_metro_schedule, R.id.metro_schedule_pager}};
+            {R.layout.activity_public_transport, R.id.pt_pager}};
     private static final int FIRST_FINGER = 0;
     private static final int SECOND_FINGER = 1;
 

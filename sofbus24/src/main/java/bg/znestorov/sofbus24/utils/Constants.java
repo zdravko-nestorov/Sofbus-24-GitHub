@@ -45,7 +45,6 @@ public class Constants {
     // ScheduleFragment --> PublicTransport --> PublicTransportFragment --> ...
     public static final String BUNDLE_PUBLIC_TRANSPORT_SCHEDULE = "PUBLIC TRANSPORT SCHEDULE";
     // Sofbus24 --> MetroFragment --> MetroStationFragment --> ...
-    public static final String BUNDLE_METRO_SCHEDULE = "METRO SCHEDULE";
     // MetroSchedule --> StationMap
     public static final String BUNDLE_STATION_MAP = "STATION MAP";
     // MetroFragment/PublicTransport --> StationRouteMap
@@ -60,7 +59,6 @@ public class Constants {
     /**
      * Preferences
      */
-    public static final String PREFERENCE_KEY_APP_COMMON_CATEGORY = "sofbusCommonCategory";
     public static final String PREFERENCE_KEY_APP_THEME = "sofbusTheme";
     public static final String PREFERENCE_DEFAULT_VALUE_APP_THEME = "sofbusThemeLight";
     public static final String PREFERENCE_KEY_APP_LANGUAGE = "appLanguage";
@@ -78,12 +76,6 @@ public class Constants {
     public static final String PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL = "timeArrival";
     public static final String PREFERENCE_KEY_VEHICLE_EXTRAS = "vehicleExtras";
     public static final boolean PREFERENCE_DEFAULT_VALUE_VEHICLE_EXTRAS = true;
-    public static final String PREFERENCE_KEY_CACHE_STATE = "cacheState";
-    public static final boolean PREFERENCE_DEFAULT_VALUE_CACHE_STATE = true;
-    public static final String PREFERENCE_KEY_NUMBER_OF_DAYS = "numberOfDays";
-    public static final String PREFERENCE_DEFAULT_VALUE_NUMBER_OF_DAYS = "20";
-    public static final String PREFERENCE_KEY_SHOW_CACHE_TOAST = "showCacheToast";
-    public static final boolean PREFERENCE_DEFAULT_VALUE_SHOW_CACHE_TOAST = true;
     public static final String PREFERENCE_KEY_MARKER_TYPE = "markerType";
     public static final String PREFERENCE_DEFAULT_VALUE_MARKER_TYPE = "markerSkgtCars";
     public static final String PREFERENCE_KEY_MARKER_OPTIONS = "markerOptions";

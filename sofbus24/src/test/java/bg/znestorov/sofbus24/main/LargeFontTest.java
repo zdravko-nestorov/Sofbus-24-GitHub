@@ -37,8 +37,7 @@ public class LargeFontTest {
 
     private static final int[] LAYOUTS = {
             R.layout.activity_home_screen_select, R.layout.activity_schedule_fragment,
-            R.layout.activity_metro_fragment, R.layout.activity_virtual_boards_time,
-            R.layout.activity_closest_stations_list, R.layout.activity_about};
+            R.layout.activity_virtual_boards_time, R.layout.activity_closest_stations_list, R.layout.activity_about};
 
     @Test
     public void largestFont_theDimensionsKeepTheirSize() throws Exception {

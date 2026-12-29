@@ -66,7 +66,6 @@ import java.lang.reflect.Method;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocation;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTimeout;
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
-import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -76,7 +75,6 @@ import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.DroidTransDialog;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
-import bg.znestorov.sofbus24.main.PreferencesHidden;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.WebPage;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -1166,20 +1164,6 @@ public class ActivityUtils {
                 station.getNumber());
 
         return stationTitle;
-    }
-
-    /**
-     * Start the PreferencesHidden activity (just to show the info dialog)
-     *
-     * @param context the current activity context
-     */
-    public static void startPreferencesHiddenActivity(Activity context) {
-
-        if (ScheduleDatabaseUtils.isAnyScheduleCacheAvailable(context)) {
-            Intent preferencesHiddenIntent = new Intent(context,
-                    PreferencesHidden.class);
-            context.startActivity(preferencesHiddenIntent);
-        }
     }
 
     /**

@@ -34,9 +34,8 @@ public class ImageDescriptionsTest {
 
     // The code gives a text to these pictures, because it depends on the content
     private static final List<Integer> TEXT_FROM_THE_CODE = Arrays.asList(
-            R.id.favourites_item_bg_image, R.id.cs_list_item_favourite, R.id.metro_schedule_favourite,
-            R.id.pt_item_favourite, R.id.vb_item_favourite,
-            R.id.navigation_drawer_list_home_img);
+            R.id.favourites_item_bg_image, R.id.cs_list_item_favourite, R.id.pt_item_favourite,
+            R.id.vb_item_favourite, R.id.navigation_drawer_list_home_img);
 
     @Test
     public void pictures_haveNamesOrAreHidden() throws Exception {

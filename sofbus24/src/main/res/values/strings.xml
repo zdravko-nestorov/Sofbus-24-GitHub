@@ -9,7 +9,6 @@
     <string name="app_navigation_drawer_close">Затвори навигационен панел</string>
     <string name="app_navigation_drawer_closed">Навигационният панел е затворен</string>
     <string name="app_empty_content" translatable="false" />
-    <string name="app_null_content" translatable="false">@null</string>
     <string name="app_button_ok">OK</string>
     <string name="app_button_submit">Потвърди</string>
     <string name="app_button_save">Запази</string>
@@ -82,10 +81,7 @@
     <string name="action_more">Повече</string>
     <string name="action_favourites_sort">Сортирай</string>
     <string name="action_favourites_remove_all">Изтрий всички</string>
-    <string name="action_metro_map_route">Маршрут</string>
-    <string name="action_metro_schedule_site">ЦГМ Разписание</string>
     <string name="action_edit_tabs">Начален екран</string>
-    <string name="action_clear_schedule_cache">Изчисти кеша</string>
     <!-- Google Maps -->
     <string name="action_gm_map_favorites">Любими</string>
     <string name="action_gm_map_droidtrans">Коли на СКГТ</string>
@@ -99,9 +95,6 @@
     <string name="action_gm_map_mode_satellite">Сателит</string>
     <string name="action_gm_map_mode_hybrid">Хибрид</string>
     <!-- Metro Schedule -->
-    <string name="action_ms_reset">Нулиране</string>
-    <string name="action_ms_refresh">Обнови</string>
-    <string name="action_ms_map">Карта</string>
     <!-- Station Map -->
     <string name="action_sm_google_street_view">Street View</string>
     <string name="action_sm_map_mode">Режим на картата</string>
@@ -150,10 +143,6 @@
     <string name="menu_fav_google_maps">Карта</string>
     <string name="menu_fav_google_street_view">Street View</string>
     <string name="menu_fav_information">Информация</string>
-    <!-- Metro Station -->
-    <string name="menu_metro_station_add">Добави в Любими</string>
-    <string name="menu_metro_station_remove">Премахни от Любими</string>
-    <string name="menu_metro_station_map">Виж на картата</string>
 
     <!-- Closest Stations List -->
     <string name="cs_list_title">Най-близки спирки</string>
@@ -205,13 +194,6 @@
     <string name="pref_category_stations_timeType_summary">Оставащо време или времена на пристигане</string>
     <string name="pref_category_stations_vehicleExtras_title">Допълнителни екстри</string>
     <string name="pref_category_stations_vehicleExtras_summary">Показване на допълнителните екстри на превозното средство</string>
-    <string name="pref_category_schedule_cache">ЛОКАЛНО РАЗПИСАНИЕ</string>
-    <string name="pref_category_schedule_cache_cacheState_title">Локално разписание</string>
-    <string name="pref_category_schedule_cache_cacheState_summary">Използване на локално разписание на колите на градския транспорт (в случаи на проблем при извличането на информацията)</string>
-    <string name="pref_category_schedule_cache_numberOfDays_title">Максимален брой дни за запазване на кеша</string>
-    <string name="pref_category_schedule_cache_numberOfDays_summary">Локалното разписание, което е по-старо от максималния брой дни, ще бъде автоматично премахнато от кеша</string>
-    <string name="pref_category_schedule_cache_showCacheToast_title">Показване на съобщение</string>
-    <string name="pref_category_schedule_cache_showCacheToast_summary">Показване на съобщение при зареждането на локалното разписание</string>
     <string name="pref_category_map">КАРТА</string>
     <string name="pref_category_map_marker_type_title">Вид на маркера върху картата</string>
     <string name="pref_category_map_marker_type_summary">Определяне на вида на картинката на маркера върху картата</string>
@@ -240,7 +222,6 @@
     <string name="edit_tabs_search_orientation" translatable="false">Търсене</string>
     <string name="edit_tabs_search_pre_honeycomb" translatable="false">Търсене</string>
     <string name="edit_tabs_schedule">Разписание</string>
-    <string name="edit_tabs_schedule_orientation" translatable="false">Разписание</string>
     <string name="edit_tabs_schedule_pre_honeycomb" translatable="false">Разписание</string>
     <string name="edit_tabs_metro">Метро</string>
     <string name="edit_tabs_metro_pre_honeycomb" translatable="false">Метро</string>
@@ -321,9 +302,6 @@
     <string name="vb_time_tram" formatted="false">Трамвай %s</string>
     <string name="vb_time_metro" formatted="false">Метролиния %s</string>
     <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Извличане времената на пристигане за <b><i>%s</b></i>…]]></string>
-    <string name="vb_time_captcha_check" formatted="false"><![CDATA[Проверка на CAPTCHA изображението…]]></string>
-    <string name="vb_time_sumc_captcha">Тест за сигурност</string>
-    <string name="vb_time_sumc_captcha_msg">Моля въведете символите от изображението (на кирилица или латиница):</string>
     <string name="vb_time_item_remaining_time" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Оставащо време: %s</font></b>]]></string>
     <string name="vb_time_item_time_of_arrival" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Часове на пристигане: %s</font></b>]]></string>
     <string name="vb_time_item_both" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Времена: %s</font></b>]]></string>
@@ -362,35 +340,11 @@
     <string name="pt_item_virtual_boards">Виртуални табла</string>
     <string name="pt_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени спирки за <b>%s</b> в посока <b>%s</b>. Моля опитайте с други критерии за търсене.]]></string>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Изчертаване на маршрута…]]></string>
-    <string name="pt_menu_clear_all_schedule_cache" formatted="false"><![CDATA[Сигурни ли сте, че искате да изтриете локалното разписание на колите на Градския Транспорт?]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_settings" formatted="false"><![CDATA[Вие изключихте използването на локалното разписание на колите на Градския Транспорт. Искате ли да премахнете запазената досега информация?]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_toast" formatted="false"><![CDATA[Локалното разписание на колите на Градския Транспорт беше успешно изтрито.]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_empty_toast" formatted="false"><![CDATA[В момента не е налично локално разписание на колите на Градския Транспорт. За да използвате офлайн разписанието, поне веднъж трябва да сте го заредили от сайта на СКГТ.]]></string>
-    <string name="pt_menu_clear_schedule_cache" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Сигурни ли сте, че искате да изтриете локалното разписание за <b>%s</b>?]]></string>
-    <string name="pt_menu_clear_schedule_cache_toast" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Локалното разписание за <b>%s</b> беше успешно изтрито.]]></string>
-    <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента не е налично локално разписание за <b>%s</b>. За да използвате офлайн разписанието, поне веднъж трябва да сте го заредили от сайта на СКГТ.]]></string>
     <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> не е в текущия списък с линии.]]></string>
-    <string name="pt_schedule_cache_loaded" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Възникна грешка при извличането на информацията за <b>%s</b>. Беше заредено локалното разписание от <b>%s</b>.]]></string>
 
     <!-- Metro Fragment -->
-    <string name="metro_search_hint">Търсене по име или номер</string>
-    <string name="metro_search_tab_direction1">Маршрут 1</string>
-    <string name="metro_search_tab_direction2">Маршрут 2</string>
-    <string name="metro_item_settings_title">Настройки</string>
-    <string name="metro_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
     <string name="metro_item_station_number_text_sign" formatted="false">Метростанция %s</string>
-    <string name="metro_item_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени метростанции за <b>%s</b> в посока <b>%s</b>. Моля опитайте с други критерии за търсене.]]></string>
-    <string name="metro_menu_map_route_loading" formatted="false"><![CDATA[Изчертаване на маршрута…]]></string>
     <string name="metro_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Извличане на разписанието за спирка <b><i>%s (%s)</b></i>…]]></string>
-
-    <!-- Metro Schedule -->
-    <string name="metro_schedule_first">Първи влак</string>
-    <string name="metro_schedule_last">Последен влак</string>
-    <string name="metro_schedule_previous">Предишен час</string>
-    <string name="metro_schedule_next">Следващ час</string>
-    <string name="metro_schedule_sofia_airport" formatted="false"><![CDATA[<sup><small><small><b><small> </small>ЛС</b></small></small></sup>]]></string>
-    <string name="metro_schedule_business_park" formatted="false"><![CDATA[<sup><small><small><b><small> </small>БП</b></small></small></sup>]]></string>
-    <string name="metro_schedule_legend" formatted="false"><![CDATA[<font color="#FF0017"><sup>*</sup> Червено - Непълни Курсове</font>, <font color="#003366">ЛС - Летище София</font>, <font color="#003366">БП - Бизнес Парк</font>]]></string>
 
     <!-- Station Route Map Fragment -->
     <string name="metro_search_tab_line1">Метролиния 1</string>
@@ -423,7 +377,6 @@
     <string name="droid_trans_type_trolley">Тролейбус</string>
     <string name="droid_trans_type_tram">Трамвай</string>
     <string name="droid_trans_type_metro">Метро</string>
-    <string name="droid_trans_type_metro_line_1">Линия 1</string>
     <string name="droid_trans_schedule">Разписание</string>
     <string name="droid_trans_no_info">Няма достатъчно информация за избраната линия. Моля опитайте с някой от другите начини за търсене.</string>
 

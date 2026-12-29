@@ -98,16 +98,9 @@
 
         <!-- Preferences -->
         <activity android:name="bg.znestorov.sofbus24.main.Preferences" />
-        <activity android:name="bg.znestorov.sofbus24.main.PreferencesPreHoneycomb" />
         <activity
             android:name="bg.znestorov.sofbus24.main.PreferencesDialog"
             android:theme="@style/PopupTheme" />
-        <activity
-            android:name="bg.znestorov.sofbus24.main.PreferencesPreHoneycombDialog"
-            android:theme="@style/PopupTheme" />
-        <activity
-            android:name="bg.znestorov.sofbus24.main.PreferencesHidden"
-            android:theme="@style/TransparentTheme" />
 
         <!-- Edit Tabs -->
         <activity android:name="bg.znestorov.sofbus24.main.EditTabs" />
@@ -141,12 +134,6 @@
 
         <!-- Station Map -->
         <activity android:name="bg.znestorov.sofbus24.main.StationMap" />
-
-        <!-- Metro Schedule -->
-        <activity android:name="bg.znestorov.sofbus24.main.MetroSchedule" />
-        <activity
-            android:name="bg.znestorov.sofbus24.main.MetroScheduleDialog"
-            android:theme="@style/PopupTheme" />
 
         <!-- DroidTrans -->
         <activity android:name="bg.znestorov.sofbus24.main.DroidTrans" />

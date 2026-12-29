@@ -11,7 +11,6 @@ import android.preference.PreferenceManager;
 
 import androidx.fragment.app.DialogFragment;
 
-import bg.znestorov.sofbus24.main.PreferencesPreHoneycomb;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.widget.ArrivalsWidget;
@@ -53,13 +52,7 @@ public class ResetSettingsDialog extends DialogFragment {
                 ActivityUtils.getGlobalContext(context)
                         .setHasToRestart(true);
 
-                if (instance instanceof OnResetSettingsListener) {
-                    ((OnResetSettingsListener) instance)
-                            .onResetSettingsClicked();
-                } else {
-                    ((PreferencesPreHoneycomb) instance)
-                            .restartApplication(true);
-                }
+                ((OnResetSettingsListener) instance).onResetSettingsClicked();
             }
         };
 

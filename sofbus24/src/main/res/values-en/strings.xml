@@ -79,10 +79,7 @@
     <string name="action_more">More</string>
     <string name="action_favourites_sort">Sort</string>
     <string name="action_favourites_remove_all">Delete All</string>
-    <string name="action_metro_map_route">Route</string>
-    <string name="action_metro_schedule_site">SKGT Schedule</string>
     <string name="action_edit_tabs">Home Screen</string>
-    <string name="action_clear_schedule_cache">Clear cache</string>
     <!-- Google Maps -->
     <string name="action_gm_map_favorites">Favourites</string>
     <string name="action_gm_map_droidtrans">SKGT Cars</string>
@@ -96,9 +93,6 @@
     <string name="action_gm_map_mode_satellite">Satellite</string>
     <string name="action_gm_map_mode_hybrid">Hybrid</string>
     <!-- Metro Schedule -->
-    <string name="action_ms_reset">Reset</string>
-    <string name="action_ms_refresh">Refresh</string>
-    <string name="action_ms_map">Map</string>
     <!-- Station Map -->
     <string name="action_sm_google_street_view">Street View</string>
     <string name="action_sm_map_mode">Map Mode</string>
@@ -147,10 +141,6 @@
     <string name="menu_fav_google_maps">Map</string>
     <string name="menu_fav_google_street_view">Street View</string>
     <string name="menu_fav_information">Information</string>
-    <!-- Metro Station -->
-    <string name="menu_metro_station_add">Add to Favorites</string>
-    <string name="menu_metro_station_remove">Remove from Favorites</string>
-    <string name="menu_metro_station_map">See on the map</string>
 
     <!-- Closest Stations List -->
     <string name="cs_list_title">Closest stations</string>
@@ -202,13 +192,6 @@
     <string name="pref_category_stations_timeType_summary">Remaining time or time of arrival</string>
     <string name="pref_category_stations_vehicleExtras_title">Additional extras</string>
     <string name="pref_category_stations_vehicleExtras_summary">Show the vehicle\'s additional extras</string>
-    <string name="pref_category_schedule_cache">LOCAL SCHEDULE</string>
-    <string name="pref_category_schedule_cache_cacheState_title">Local schedule</string>
-    <string name="pref_category_schedule_cache_cacheState_summary">Use a local schedule for the public transport vehicles (in case of a problem with the information retrieval)</string>
-    <string name="pref_category_schedule_cache_numberOfDays_title">Maximum number of days to keep the cache</string>
-    <string name="pref_category_schedule_cache_numberOfDays_summary">Files older than the maximum number of days will be automatically removed from the cache</string>
-    <string name="pref_category_schedule_cache_showCacheToast_title">Show a toast notification</string>
-    <string name="pref_category_schedule_cache_showCacheToast_summary">Show a toast notification when loading the local schedule from the cache</string>
     <string name="pref_category_map">MAP</string>
     <string name="pref_category_map_marker_type_title">Map marker type</string>
     <string name="pref_category_map_marker_type_summary">Determine the marker picture that will be shown on the map</string>
@@ -311,9 +294,6 @@
     <string name="vb_time_tram" formatted="false">Tram %s</string>
     <string name="vb_time_metro" formatted="false">Subway %s</string>
     <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Retrieving the times of arrival of <b><i>%s</b></i>…]]></string>
-    <string name="vb_time_captcha_check" formatted="false"><![CDATA[CAPTCHA image verification…]]></string>
-    <string name="vb_time_sumc_captcha">Security test</string>
-    <string name="vb_time_sumc_captcha_msg">Please enter the characters from the image (in Cyrillic or Latin):</string>
     <string name="vb_time_item_remaining_time" formatted="false"><![CDATA[<b><font color="#FF2727">Remaining time: %s</font></b>]]></string>
     <string name="vb_time_item_time_of_arrival" formatted="false"><![CDATA[<b><font color="#FF2727">Times of arrival: %s</font></b>]]></string>
     <string name="vb_time_item_both" formatted="false"><![CDATA[<b><font color="#FF2727">Times: %s</font></b>]]></string>
@@ -352,35 +332,11 @@
     <string name="pt_item_virtual_boards">Virtual boards</string>
     <string name="pt_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with other search criteria.]]></string>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Drawing the route…]]></string>
-    <string name="pt_menu_clear_all_schedule_cache" formatted="false"><![CDATA[Are you sure that you want to remove the local schedule for the Public Transport vehicles?]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_settings" formatted="false"><![CDATA[You have disabled the local schedule for the Public Transport vehicles. Do you want to remove the previously stored information?]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_toast" formatted="false"><![CDATA[The local schedule for the Public Transport vehicles was successfully deleted from the cache.]]></string>
-    <string name="pt_menu_clear_all_schedule_cache_empty_toast" formatted="false"><![CDATA[There is no available local schedule for the Public Transport vehicles. If you want to use the offline schedule you should load it from the website of SKGT at least once.]]></string>
-    <string name="pt_menu_clear_schedule_cache" formatted="false"><![CDATA[Are you sure that you want to remove the local schedule for <b>%s</b>?]]></string>
-    <string name="pt_menu_clear_schedule_cache_toast" formatted="false"><![CDATA[The local schedule for <b>%s</b> was successfully deleted from the cache.]]></string>
-    <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false"><![CDATA[There is no available local schedule for <b>%s</b>. If you want to use the offline schedule you should load it from the website of SKGT at least once.]]></string>
     <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> is not in the current list of lines.]]></string>
-    <string name="pt_schedule_cache_loaded" formatted="false"><![CDATA[An error occurred while retrieving the information for <b>%s</b>. The local schedule from <b>%s</b> was used.]]></string>
 
     <!-- Metro Fragment -->
-    <string name="metro_search_hint">Search by name or number</string>
-    <string name="metro_search_tab_direction1">Route 1</string>
-    <string name="metro_search_tab_direction2">Route 2</string>
-    <string name="metro_item_settings_title">Settings</string>
-    <string name="metro_item_station_number_text" formatted="false">Subway station number: %s</string>
     <string name="metro_item_station_number_text_sign" formatted="false">Station %s</string>
-    <string name="metro_item_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with other search criteria.]]></string>
-    <string name="metro_menu_map_route_loading" formatted="false"><![CDATA[Drawing the route…]]></string>
     <string name="metro_loading_schedule" formatted="false"><![CDATA[Retrieving the schedule for station <b><i>%s (%s)</b></i>…]]></string>
-
-    <!-- Metro Schedule -->
-    <string name="metro_schedule_first">First train</string>
-    <string name="metro_schedule_last">Last train</string>
-    <string name="metro_schedule_previous">Previous hour</string>
-    <string name="metro_schedule_next">Next hour</string>
-    <string name="metro_schedule_sofia_airport" formatted="false"><![CDATA[<sup><small><small><b><small> </small>SA</b></small></small></sup>]]></string>
-    <string name="metro_schedule_business_park" formatted="false"><![CDATA[<sup><small><small><b><small> </small>BP</b></small></small></sup>]]></string>
-    <string name="metro_schedule_legend" formatted="false"><![CDATA[<font color="#FF0017"><sup>*</sup> Red - Incomplete Courses</font>, <font color="#003366">SA - Sofia Airport</font>, <font color="#003366">BP - Business Park</font>]]></string>
 
     <!-- Station Route Map Fragment -->
     <string name="metro_search_tab_line1">Subway 1</string>
@@ -413,7 +369,6 @@
     <string name="droid_trans_type_trolley">Trolleybus</string>
     <string name="droid_trans_type_tram">Tram</string>
     <string name="droid_trans_type_metro">Subway</string>
-    <string name="droid_trans_type_metro_line_1">Line 1</string>
     <string name="droid_trans_schedule">Schedule</string>
     <string name="droid_trans_no_info">The information is not enough to retrieve the times for the chosen vehicle. Please try with some of the other search options.</string>
 
