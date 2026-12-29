@@ -81,6 +81,11 @@ class ArrivalsWidgetRenderer {
     private static final int CELL_PADDING = 2;
 
     /**
+     * Added above and below the fields of two rows of cells, otherwise they nearly touch
+     */
+    private static final int CELL_ROW_SPACE = 2;
+
+    /**
      * The width of the error sign and the space after it. A narrow widget has no place for the
      * whole space, and the sign is in the middle of the height, away from the corners.
      */
@@ -257,6 +262,10 @@ class ArrivalsWidgetRenderer {
             }
             if (hasErrorSign) {
                 rowViews.addView(R.id.arrivals_widget_row, createErrorSign(row == 0));
+            }
+            if (layoutId == R.layout.arrivals_widget_cell && rows == 2) {
+                setPadding(rowViews, R.id.arrivals_widget_row,
+                        0, row * CELL_ROW_SPACE, 0, (1 - row) * CELL_ROW_SPACE);
             }
             views.addView(R.id.arrivals_widget_rows, rowViews);
         }
