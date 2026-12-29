@@ -416,7 +416,7 @@ public class FavouritesDataSourceTest {
 
         // The user presses OK without a change of the name
         StationEntity station = favourites.getStation("2");
-        assertEquals("Pri Shteryo", station.getName());
+        assertEquals("Pri Shterjo", station.getName());
         favourites.updateStation(station);
 
         assertEquals(Arrays.asList("БУЛ. КРЪСТЬО ПАСТУХОВ", "При Щерьо", "ТРЕТА"), getSavedNames());
@@ -533,6 +533,43 @@ public class FavouritesDataSourceTest {
     /**
      * These names are not the same after a conversion to Latin letters and back
      */
+    /**
+     * The previous versions of the English application turned the shown names back to Cyrillic, also
+     * the Latin names that the user wrote
+     */
+    @Test
+    public void favouritesOfThePreviousVersion_lookAndStayTheSame() {
+        openBulgarianFavourites();
+        String[][] favouritesOfTheOldVersion = {
+                // Number, saved name, shown name in the English application
+                {"2698", "ЗАСЛОН БАЙ КРЪСТЙО - ПО ЖЕЛАНИЕ", "ZASLON BAY KRASTYO - PO ZHELANIE"},
+                {"1631", "МЕТРОСТАНЦИЯ ИСКЪРСКО ШОСЕ (5) (Ц)", "METROSTANTSIA ISKARSKO SHOSE (5) (C)"},
+                {"1287", "Мъ хоме", "My home"},
+                {"0682", "Йоб", "Job"},
+                {"1", "Мъ оффице", "My office"},
+                {"2", "При Кръстьо", "Pri Krystjo"},
+                {"3", "BUL. KRYSTJO PASTUHOV", "BUL. KRYSTJO PASTUHOV"}};
+
+        List<String> saved = new ArrayList<>();
+        List<String> shown = new ArrayList<>();
+        for (String[] favourite : favouritesOfTheOldVersion) {
+            add(favourite[0], favourite[1]);
+            saved.add(favourite[1]);
+            shown.add(favourite[2]);
+        }
+
+        for (String language : new String[]{"en", "bg", "en"}) {
+            openFavourites(language);
+
+            List<String> expected = "bg".equals(language) ? saved : shown;
+            assertEquals(language, expected, getNames(SortTypeEnum.CUSTOM));
+            for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+                favourites.updateStation(station);
+            }
+            assertEquals(language, saved, getSavedNames());
+        }
+    }
+
     @Test
     public void createStation_namesThatCannotBeConvertedBack() {
         openEnglishFavourites();

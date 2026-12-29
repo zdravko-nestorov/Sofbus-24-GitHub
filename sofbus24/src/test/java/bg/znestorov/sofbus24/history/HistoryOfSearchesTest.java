@@ -201,6 +201,30 @@ public class HistoryOfSearchesTest {
         }
     }
 
+    /**
+     * The previous versions saved the Latin platform "C" as a Cyrillic letter
+     */
+    @Test
+    public void platformOfThePreviousVersion_isShownWithTheLatinLetter() {
+        String saved = "МЕТРОСТАНЦИЯ ИСКЪРСКО ШОСЕ (5) (\u0426) (1631)";
+        Activity activity = TestSupport.createActivity();
+        getPreferences(activity).edit()
+                .putString("value_1", saved)
+                .putString("date_1", "27.12.2026, 10:00:00")
+                .putString("type_1", "BTT")
+                .putInt("next_search_number", 2).commit();
+        setLanguage(activity, "en");
+        HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+
+        String shown = "METROSTANTSIA ISKARSKO SHOSE (5) (C) (1631)";
+        HistoryEntity search = history.getHistoryOfSearches(activity).get(0);
+        assertEquals(shown, search.getHistoryValue());
+        assertEquals(shown, history.getLastHistoryEntity(activity).getHistoryValue());
+
+        history.putHistoryEntityInPreferences(activity, 1, search);
+        assertEquals(saved, getPreferences(activity).getString("value_1", null));
+    }
+
     private static StationEntity getStation(Activity activity, String number) {
         StationsDataSource stations = new StationsDataSource(activity);
         stations.open();

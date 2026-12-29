@@ -177,7 +177,7 @@ public class HistoryOfSearches {
             String originalName = historyName;
             if (!"bg".equals(language)) {
                 historyName = TranslatorCyrillicToLatin.translate(context,
-                        historyName);
+                        getWithLatinPlatform(historyName));
             }
 
             // Get the history search date
@@ -227,7 +227,7 @@ public class HistoryOfSearches {
             String originalName = historyName;
             if (!"bg".equals(language)) {
                 historyName = TranslatorCyrillicToLatin.translate(context,
-                        historyName);
+                        getWithLatinPlatform(historyName));
             }
 
             // Get the history search date
@@ -280,5 +280,13 @@ public class HistoryOfSearches {
         });
 
         return historyList;
+    }
+
+    /**
+     * The previous versions turned the Latin platform "C" of a metro station into the Cyrillic "Ц",
+     * which is now "TS"
+     */
+    private String getWithLatinPlatform(String historyName) {
+        return historyName.replace("(\u0426)", "(C)");
     }
 }

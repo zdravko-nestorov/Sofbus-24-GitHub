@@ -83,6 +83,26 @@ public class TranslatorCyrillicToLatin {
     }
 
     /**
+     * Translate a text as the previous versions did. It is for a name that the user wrote, which has
+     * to stay as it was shown
+     */
+    public static String translateAsBefore(String input) {
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < input.length(); i++) {
+            char symbol = input.charAt(i);
+            String latinSymbol = translatorMap.get(String.valueOf(Character.toLowerCase(symbol)));
+            if (latinSymbol == null) {
+                output.append(symbol);
+            } else if (Character.isUpperCase(symbol)) {
+                output.append(Character.toUpperCase(latinSymbol.charAt(0))).append(latinSymbol.substring(1));
+            } else {
+                output.append(latinSymbol);
+            }
+        }
+        return output.toString();
+    }
+
+    /**
      * Get the official Latin letters for the symbol at this place, as small letters
      */
     private static String toOfficialSymbol(String input, int i) {

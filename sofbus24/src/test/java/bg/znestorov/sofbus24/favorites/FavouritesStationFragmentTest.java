@@ -245,9 +245,9 @@ public class FavouritesStationFragmentTest {
 
         // OK without a change
         screen = Robolectric.buildActivity(Favourites.class).setup().get();
-        assertEquals("Pri Krastyo", getShownName(screen));
+        assertEquals("Pri Krystjo", getShownName(screen));
         AlertDialog window = openRenameWindow(screen);
-        assertEquals("Pri Krastyo", getInput(window).getText().toString());
+        assertEquals("Pri Krystjo", getInput(window).getText().toString());
         window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals("При Кръстьо", readNameFromTheDatabase());

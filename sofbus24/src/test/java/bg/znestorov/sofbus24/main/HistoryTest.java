@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -85,11 +86,27 @@ public class HistoryTest {
         assertEquals("Metro line M4", getLoadingText("en").replaceAll(".*(Metro line \\S\\d).*", "$1"));
     }
 
+    /**
+     * A search with the name in the old Latin spelling opens its stop by the number
+     */
+    @Test
+    public void stopWithTheOldSpelling_isOpened() {
+        HistoryEntity search = new HistoryEntity("ZASLON BAJ KRYSTJO - PO ZhELANIE (2698)",
+                "28.12.2026, 12:00:00", VehicleTypeEnum.BTT);
+
+        String text = getLoadingText("en", search);
+        assertTrue(text, text.contains("ZASLON BAY KRASTYO - PO ZHELANIE"));
+    }
+
     private String getLoadingText(String language) {
+        return getLoadingText(language,
+                new HistoryEntity("Direction (M4)", "28.12.2026, 12:00:00", VehicleTypeEnum.METRO4));
+    }
+
+    private String getLoadingText(String language, HistoryEntity search) {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
-        HistoryOfSearches.getInstance(activity).putHistoryEntityInPreferences(activity, 1,
-                new HistoryEntity("Direction (M4)", "28.12.2026, 12:00:00", VehicleTypeEnum.METRO4));
+        HistoryOfSearches.getInstance(activity).putHistoryEntityInPreferences(activity, 1, search);
         History history = Robolectric.buildActivity(History.class).setup().get();
         shadowOf(Looper.getMainLooper()).idle();
 

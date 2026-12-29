@@ -25,6 +25,7 @@ import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.NameSearch;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
+import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -177,18 +178,46 @@ public class FavouritesDataSource {
 
         String dbName = isNew ? getOriginalName(station.getNumber())
                 : getSavedName(station.getNumber());
-        if (isShownAs(dbName, stationName)) {
+        StationEntity dbStation = getDbStation(station.getNumber());
+        if (isShownAs(dbName, stationName, dbStation)) {
             return dbName;
         }
 
         // For example a station with a name that is not exactly the same as in the database
         String originalName = station.getOriginalName();
-        return isShownAs(originalName, stationName) ? originalName : stationName;
+        return isShownAs(originalName, stationName, dbStation) ? originalName : stationName;
     }
 
-    private boolean isShownAs(String name, String shownName) {
-        return name != null && TranslatorCyrillicToLatin.translate(context, name).trim()
-                .equals(shownName.trim());
+    private boolean isShownAs(String name, String shownName, StationEntity dbStation) {
+        if (name == null) {
+            return false;
+        }
+
+        String shown = shownName.trim();
+        return TranslatorCyrillicToLatin.translate(context, name).trim().equals(shown)
+                || getShownName(name, dbStation).trim().equals(shown);
+    }
+
+    /**
+     * Get the Latin name of a favourite. The name of the station gets the official spelling. A name
+     * that the user wrote is shown as in the previous versions
+     */
+    private String getShownName(String savedName, StationEntity dbStation) {
+        if (dbStation != null) {
+            String dbName = dbStation.getOriginalName().trim();
+            if (savedName.trim().equalsIgnoreCase(dbName)) {
+                return TranslatorCyrillicToLatin.translate(context, savedName);
+            }
+
+            // The previous versions turned the Latin name back to Cyrillic before saving it
+            String turnedBack = TranslatorLatinToCyrillic.translate(context,
+                    TranslatorCyrillicToLatin.translateAsBefore(dbName));
+            if (savedName.trim().equalsIgnoreCase(turnedBack)) {
+                return TranslatorCyrillicToLatin.translate(context, dbName);
+            }
+        }
+
+        return TranslatorCyrillicToLatin.translateAsBefore(savedName);
     }
 
     /**
@@ -805,15 +834,15 @@ public class FavouritesDataSource {
         // Get station number
         String stationNumber = cursor.getString(0);
 
+        // Get the station type
+        StationEntity dbStation = getDbStation(stationNumber);
+
         // Check if have to translate the station name
         String stationName = cursor.getString(1);
         if (!"bg".equals(language)) {
-            stationName = TranslatorCyrillicToLatin.translate(context,
-                    stationName);
+            stationName = getShownName(stationName, dbStation);
         }
 
-        // Get the station type
-        StationEntity dbStation = getDbStation(stationNumber);
         VehicleTypeEnum stationType = dbStation != null ? dbStation.getType() : VehicleTypeEnum.BTT;
 
         // Getting all columns of the row and setting them to a Station object
