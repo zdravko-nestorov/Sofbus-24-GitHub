@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.navigation;
 
 import android.app.ProgressDialog;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
@@ -38,6 +39,10 @@ import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
 public class NavDrawerHelper {
 
+    // In dp. The width with the normal font is the same in the layouts
+    private static final int MENU_WIDTH = 240;
+    private static final int MENU_SPACE = 48;
+
     private final FragmentActivity context;
     private final Fragment fragment;
     private final GlobalEntity globalContext;
@@ -61,10 +66,23 @@ public class NavDrawerHelper {
         this.mDrawerList = mDrawerList;
         this.navigationItems = navigationItems;
 
+        setMenuWidth();
         this.drawerItemClickListener = new DrawerItemClickListener();
         ChooseBackupDialog.registerFilePickers(context);
         this.permissionLauncher = PermissionsUtils.createPermissionLauncher(context,
                 AppPermissions.MAP, this::startClosestStationsList);
+    }
+
+    /**
+     * With a larger font the menu is wider, because its longest words do not fit
+     */
+    private void setMenuWidth() {
+        Configuration configuration = context.getResources().getConfiguration();
+        if (configuration.fontScale > 1) {
+            int width = (int) Math.min(MENU_WIDTH * configuration.fontScale,
+                    configuration.screenWidthDp - MENU_SPACE);
+            mDrawerList.getLayoutParams().width = ActivityUtils.dpToPx(context, Math.max(MENU_WIDTH, width));
+        }
     }
 
     /**
