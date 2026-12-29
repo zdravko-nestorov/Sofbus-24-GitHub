@@ -22,6 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RadioGroup;
 
+import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 
 import org.junit.Before;
@@ -31,6 +32,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
@@ -42,6 +46,7 @@ import java.util.Deque;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.closest.stations.map.LocationSourceDialog;
 import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -50,6 +55,7 @@ import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
 /**
@@ -68,6 +74,8 @@ public class HomeScreenSelectTest {
     private final Deque<Runnable> tasks = new ArrayDeque<>();
     private GlobalEntity application;
     private Intent lastHomeScreen;
+    // The start screen with a message in the place of the map
+    private ActivityController<HomeScreenSelect> messageController;
 
     @Before
     public void setUp() {
@@ -377,34 +385,69 @@ public class HomeScreenSelectTest {
      * The start screen shows only a message, so it has to try again when the user comes back
      */
     @Test
-    public void mapWithoutGooglePlayServices_startsAgainOnReturn() {
+    public void mapWithoutGooglePlayServices_showsTheMessageOnEveryReturn() {
         application.setServicesAvailable(false);
-        chooseHomeScreen(MAP);
-        ActivityController<HomeScreenSelect> controller = startScreen();
-        assertEquals(homeScreens(), finishStart(controller));
-        assertEquals(1, countServicesErrors(controller));
+        assertMapIsReplacedWithAMessage(GooglePlayServicesErrorDialog.class);
 
-        // The message is still open
-        leave(controller);
-        comeBack(controller);
-        assertEquals(homeScreens(), finishStart(controller));
-        assertEquals(1, countServicesErrors(controller));
-
-        controller.recreate();
-        assertEquals(homeScreens(), finishStart(controller));
-        assertEquals(1, countServicesErrors(controller));
-
-        closeServicesErrors(controller);
-        leave(controller);
-        comeBack(controller);
-        assertEquals(homeScreens(), finishStart(controller));
-        assertEquals(1, countServicesErrors(controller));
-
-        closeServicesErrors(controller);
         application.setServicesAvailable(true);
-        leave(controller);
-        comeBack(controller);
-        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(controller));
+        assertMapOpensOnReturn();
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw800dp-w800dp-h1280dp", shadows = HuaweiDevice.class)
+    public void mapWithoutLocationOnAHuaweiTablet_showsTheMessageOnEveryReturn() {
+        assertMapIsReplacedWithAMessage(LocationSourceDialog.class);
+
+        shadowOf(application.getSystemService(LocationManager.class))
+                .setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        assertMapOpensOnReturn();
+    }
+
+    /**
+     * Check that there is one message, and the loading is behind it and stays after it
+     */
+    private void assertMapIsReplacedWithAMessage(Class<? extends DialogFragment> message) {
+        chooseHomeScreen(MAP);
+        messageController = startScreen();
+        assertOnlyMessage(message);
+
+        // The user comes back while the message is still open
+        leave(messageController);
+        comeBack(messageController);
+        assertOnlyMessage(message);
+
+        // The screen is recreated, for example after a rotation
+        messageController.recreate();
+        assertOnlyMessage(message);
+
+        for (int i = 0; i < 2; i++) {
+            closeMessages(message);
+            waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
+            assertTrue(isLoadingVisible(messageController));
+
+            leave(messageController);
+            comeBack(messageController);
+            assertOnlyMessage(message);
+        }
+
+        // Without a message, for example after a rotation while the system settings are open
+        closeMessages(message);
+        messageController.recreate();
+        assertOnlyMessage(message);
+        closeMessages(message);
+    }
+
+    private void assertOnlyMessage(Class<? extends DialogFragment> message) {
+        assertEquals(homeScreens(), finishStart(messageController));
+        assertEquals(1, findMessages(message).size());
+        assertTrue(isLoadingVisible(messageController));
+        assertFalse(isQuestionVisible(messageController));
+    }
+
+    private void assertMapOpensOnReturn() {
+        leave(messageController);
+        comeBack(messageController);
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(messageController));
     }
 
     @Test
@@ -592,26 +635,22 @@ public class HomeScreenSelectTest {
         return dialog instanceof Sofbus24DatabaseErrorDialog;
     }
 
-    private int countServicesErrors(ActivityController<HomeScreenSelect> controller) {
-        return servicesErrors(controller).size();
-    }
-
-    private void closeServicesErrors(ActivityController<HomeScreenSelect> controller) {
-        for (GooglePlayServicesErrorDialog error : servicesErrors(controller)) {
-            error.dismiss();
+    private void closeMessages(Class<? extends DialogFragment> message) {
+        for (DialogFragment dialog : findMessages(message)) {
+            dialog.dismiss();
         }
-        assertEquals(0, countServicesErrors(controller));
+        assertEquals(0, findMessages(message).size());
     }
 
-    private List<GooglePlayServicesErrorDialog> servicesErrors(ActivityController<HomeScreenSelect> controller) {
-        controller.get().getSupportFragmentManager().executePendingTransactions();
-        List<GooglePlayServicesErrorDialog> errors = new ArrayList<>();
-        for (Fragment fragment : controller.get().getSupportFragmentManager().getFragments()) {
-            if (fragment instanceof GooglePlayServicesErrorDialog) {
-                errors.add((GooglePlayServicesErrorDialog) fragment);
+    private List<DialogFragment> findMessages(Class<? extends DialogFragment> message) {
+        messageController.get().getSupportFragmentManager().executePendingTransactions();
+        List<DialogFragment> messages = new ArrayList<>();
+        for (Fragment fragment : messageController.get().getSupportFragmentManager().getFragments()) {
+            if (message.isInstance(fragment)) {
+                messages.add((DialogFragment) fragment);
             }
         }
-        return errors;
+        return messages;
     }
 
     /**
@@ -679,5 +718,17 @@ public class HomeScreenSelectTest {
 
     private static void runDelayed() {
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * A device without the services of Google
+     */
+    @Implements(HmsUtils.class)
+    public static class HuaweiDevice {
+
+        @Implementation
+        protected static boolean isHms() {
+            return true;
+        }
     }
 }

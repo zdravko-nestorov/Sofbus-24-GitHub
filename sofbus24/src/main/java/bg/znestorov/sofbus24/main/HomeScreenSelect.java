@@ -78,7 +78,8 @@ public class HomeScreenSelect extends FragmentActivity implements
     private boolean shouldExecuteOnResume;
     // Indicates if the start data is loading (a recreated screen has to load it again)
     private boolean isStartDataLoading;
-    // Indicates if the start data is loaded while the user is away (the home screen is opened in "onResume")
+    // Indicates if the start data is loaded while the user is away, or the map can't be opened (the home
+    // screen is opened in "onResume")
     private boolean isHomeScreenPostponed;
 
     /**
@@ -427,10 +428,11 @@ public class HomeScreenSelect extends FragmentActivity implements
                 ActivityUtils.startClosestStationsMap(context,
                         getSupportFragmentManager(), true);
 
-                // The map can't be opened (there is only a message), so try again in "onResume"
+                // The map can't be opened and there is only a message, so the start is not ready. Show
+                // the loading view behind the message and try again in "onResume"
                 if (isStartDataLoading) {
-                    isStartDataLoading = false;
-                    shouldExecuteOnResume = true;
+                    isHomeScreenPostponed = true;
+                    showLoadingView();
                 }
                 break;
             case 2:

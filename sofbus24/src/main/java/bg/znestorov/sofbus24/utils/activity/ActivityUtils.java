@@ -943,7 +943,9 @@ public class ActivityUtils {
                 // This is required because of a problem with these devices
                 if (HmsUtils.isHms() && !globalContext.isPhoneDevice()
                         && !MapUtils.areLocationServicesAvailable(context)) {
-                    MapUtils.showLocationSourceDialog(fragmentManager);
+                    if (fragmentManager.findFragmentByTag("dialogFragment") == null) {
+                        MapUtils.showLocationSourceDialog(fragmentManager);
+                    }
                     return;
                 }
 
