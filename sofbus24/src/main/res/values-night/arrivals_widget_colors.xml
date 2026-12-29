@@ -22,4 +22,6 @@
     <color name="arrivals_widget_metro_2_tint">#343A66</color>
     <color name="arrivals_widget_metro_3_tint">#2B4A29</color>
     <color name="arrivals_widget_metro_4_tint">#4D411E</color>
+    <!-- A white thumb needs a darker blue than the one of the dark widget -->
+    <color name="arrivals_widget_switch_on">#4A86D8</color>
 </resources>
