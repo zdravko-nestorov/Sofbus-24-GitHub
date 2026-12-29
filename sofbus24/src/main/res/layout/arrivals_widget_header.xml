@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="22dp"
+    android:layout_height="wrap_content"
+    android:minHeight="22dp"
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
@@ -36,6 +37,7 @@
         android:drawableEnd="@drawable/arrivals_widget_refresh"
         android:drawablePadding="5dp"
         android:gravity="center_vertical"
+        android:includeFontPadding="false"
         android:paddingStart="8dp"
         android:paddingEnd="0dp"
         android:textColor="@color/arrivals_widget_secondary_text"

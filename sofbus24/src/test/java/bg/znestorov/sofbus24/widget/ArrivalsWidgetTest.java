@@ -682,6 +682,32 @@ public class ArrivalsWidgetTest {
         }
     }
 
+    /**
+     * With a large font the head of the widget is higher, so its texts are not cut
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void head_growsWithTheFont() {
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+            configuration.fontScale = fontScale;
+            Context context = activity.createConfigurationContext(configuration);
+            for (int[] size : new int[][]{{400, 233}, {190, 400}}) {
+                View widget = createRenderer(context, createData(), size[0], size[1])
+                        .createViews(1).apply(context, new FrameLayout(activity));
+                layout(widget, size);
+                for (int id : new int[]{R.id.arrivals_widget_station,
+                        R.id.arrivals_widget_station_number, R.id.arrivals_widget_refresh}) {
+                    TextView view = widget.findViewById(id);
+                    if (view.getVisibility() == View.VISIBLE && view.length() > 0) {
+                        assertTrue(fontScale + " " + size[0] + ": " + view.getText(), view.getLayout().getHeight()
+                                <= view.getHeight() - view.getPaddingTop() - view.getPaddingBottom());
+                    }
+                }
+            }
+        }
+    }
+
     private static void layout(View widget, int[] size) {
         widget.measure(View.MeasureSpec.makeMeasureSpec(size[0], View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(size[1], View.MeasureSpec.EXACTLY));
