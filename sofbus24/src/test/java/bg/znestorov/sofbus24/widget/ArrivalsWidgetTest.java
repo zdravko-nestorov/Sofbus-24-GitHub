@@ -750,7 +750,11 @@ public class ArrivalsWidgetTest {
         return activity.createConfigurationContext(configuration);
     }
 
+    /**
+     * A message is whole: no word of it is on two rows and no row is missing
+     */
     @Test
+    @Config(qualifiers = "xxhdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void message_isWholeInEverySize() {
         int[][] messages = {{R.string.app_internet_error, R.string.arrivals_widget_internet_error_short},
@@ -766,26 +770,25 @@ public class ArrivalsWidgetTest {
                 for (int[] size : SIZES) {
                     View widget = createRenderer(context, data, size[0], size[1])
                             .createViews(1).apply(context, new FrameLayout(activity));
-                    layout(widget, size);
+                    layout(widget, new int[]{size[0] * 3, size[1] * 3});
                     TextView view = widget.findViewById(R.id.arrivals_widget_text);
-                    assertTrue(size[0] + "x" + size[1] + ": " + view.getText(),
-                            view.getLayout().getHeight() <= view.getHeight());
+                    assertTrue(size[0] + "x" + size[1] + ": " + view.getText(), isWhole(view));
                     if (size[0] >= 280 && size[1] >= 125) {
                         assertEquals(data.message, view.getText().toString());
                     }
                 }
             }
         }
+
+        assertTheTapOfTheBatterySaverIsWhole();
     }
 
     /**
-     * The message of the battery saver is whole: no word of it is on two rows, no row is missing and its text is
-     * not smaller than 11 sp. With a large font the smallest widgets have no place for it.
+     * The message of the battery saver is short where the long one has no place. It is whole in all sizes and font
+     * scales and not smaller than 11 sp. Only the short Bulgarian word at the largest font has no place in the
+     * narrowest widgets, and these sizes should not grow.
      */
-    @Test
-    @Config(qualifiers = "xxhdpi")
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void message_theTapOfTheBatterySaverIsWhole() {
+    private void assertTheTapOfTheBatterySaverIsWhole() {
         shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(true);
         List<String> cut = new ArrayList<>();
         for (String language : new String[]{"bg", "en"}) {
@@ -794,23 +797,29 @@ public class ArrivalsWidgetTest {
                         .getResources().getConfiguration());
                 configuration.fontScale = fontScale;
                 Context context = activity.createConfigurationContext(configuration);
+                String longText = context.getString(R.string.arrivals_widget_tap);
+                String shortText = context.getString(R.string.arrivals_widget_tap_short);
                 float smallest = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
                         context.getResources().getDisplayMetrics());
                 for (int width : new int[]{100, 104, 110, 120, 149, 150, 180, 200, 250, 300, 360, 400}) {
                     for (int height : new int[]{50, 60, 68, 74, 90, 100, 110, 115, 129, 130, 170, 233, 400}) {
-                        if (hasNoPlaceForTheTap(language, fontScale, width, height)) {
-                            continue;
-                        }
                         View widget = createRenderer(context, new ArrivalsWidgetData(STATION, null), width, height)
                                 .createViews(1).apply(context, new FrameLayout(activity));
                         layout(widget, new int[]{width * 3, height * 3});
 
                         TextView view = widget.findViewById(R.id.arrivals_widget_text);
-                        String message = language + " " + fontScale + " " + width + "x" + height;
-                        assertEquals(message, context.getString(R.string.arrivals_widget_tap),
-                                view.getText().toString());
+                        String text = view.getText().toString();
+                        String message = language + " " + fontScale + " " + width + "x" + height + " " + text;
+                        assertTrue(message, text.equals(longText) || text.equals(shortText));
+                        if (width >= 360 && height >= 233) {
+                            assertEquals(message, longText, text);
+                        } else if ("bg".equals(language) && fontScale == 1 && width <= 120) {
+                            // Its longest word is wider than these widgets
+                            assertEquals(message, shortText, text);
+                        }
                         assertTrue(message + " " + view.getTextSize(), view.getTextSize() >= smallest - 0.01f);
-                        if (!isWhole(view)) {
+                        boolean hasNoPlace = "bg".equals(language) && fontScale == 2 && width <= 120;
+                        if (!hasNoPlace && !isWhole(view)) {
                             cut.add(message);
                         }
                     }
@@ -818,18 +827,6 @@ public class ArrivalsWidgetTest {
             }
         }
         assertEquals(cut.toString(), 0, cut.size());
-    }
-
-    /**
-     * Where the message has no place even with the text of 11 sp: the word "пристиганията" is wider than the
-     * widget, or the rows are higher than it. These sizes should not grow.
-     */
-    private static boolean hasNoPlaceForTheTap(String language, float fontScale, int width, int height) {
-        if ("bg".equals(language)) {
-            return fontScale == 1.3f && width <= 104
-                    || fontScale == 2 && (width <= 150 || width <= 300 && height <= 60);
-        }
-        return fontScale == 2 && (width <= 110 && height <= 90 || width <= 180 && height <= 60);
     }
 
     private static boolean isWhole(TextView view) {

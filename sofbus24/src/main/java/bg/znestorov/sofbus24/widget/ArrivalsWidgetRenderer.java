@@ -359,15 +359,25 @@ class ArrivalsWidgetRenderer {
     }
 
     private boolean isTextWhole(String text, int size, int side, float textHeight) {
-        int room = (int) (toPixels(widthDp) - 2 * Math.round(toPixels(side)));
-        TextPaint paint = new TextPaint(createPaint(size));
+        return hasRoomForWords(text, size, side) && StaticLayout.Builder.obtain(text, 0, text.length(),
+                new TextPaint(createPaint(size)), getTextWidth(side)).build().getHeight() <= textHeight;
+    }
+
+    private boolean hasRoomForWords(String text, int size, int side) {
+        Paint paint = createPaint(size);
         for (String word : text.split("\\s+")) {
-            if (paint.measureText(word) > room) {
+            if (paint.measureText(word) > getTextWidth(side)) {
                 return false;
             }
         }
+        return true;
+    }
 
-        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, room).build().getHeight() <= textHeight;
+    /**
+     * The width of the message in pixels
+     */
+    private int getTextWidth(int side) {
+        return (int) (toPixels(widthDp) - 2 * Math.round(toPixels(side)));
     }
 
     /**
@@ -385,8 +395,7 @@ class ArrivalsWidgetRenderer {
         // The battery saver may last for hours, so an error from before it says nothing about now
         if (data.updatedAt == 0 || data.isTooOld(now)
                 || isSavingBattery && (data.errors > 0 || data.message == null)) {
-            return context.getString(isSavingBattery
-                    ? R.string.arrivals_widget_tap : R.string.arrivals_widget_loading);
+            return isSavingBattery ? getTapText() : context.getString(R.string.arrivals_widget_loading);
         }
 
         // All vehicles may have left after the last load
@@ -395,10 +404,24 @@ class ArrivalsWidgetRenderer {
         String shortText = data.shortMessage != null ? data.shortMessage
                 : context.getString(R.string.arrivals_widget_no_arrivals_short);
 
+        return hasTooManyRows(text) ? shortText : text;
+    }
+
+    /**
+     * The message in the battery saver. The short one is for the widgets where the rows of the long one don't
+     * fit, or where its longest word would be cut on two rows.
+     */
+    private String getTapText() {
+        String text = context.getString(R.string.arrivals_widget_tap);
+        return hasTooManyRows(text) || !hasRoomForWords(text, MESSAGE_TEXT_SIZE, sideSpace)
+                ? context.getString(R.string.arrivals_widget_tap_short) : text;
+    }
+
+    private boolean hasTooManyRows(String text) {
         // A letter takes about 7.5dp and a row 15dp. The ends of the rows are empty.
         double textRows = Math.ceil(text.length() * 7.5 / (width - 2 * sideSpace)) + 1;
         int textHeight = height - (hasHeader ? isNarrow ? 52 : 46 : 12);
-        return textRows * 15 > textHeight ? shortText : text;
+        return textRows * 15 > textHeight;
     }
 
     /**
