@@ -38,6 +38,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     private static final String ACTION_TICK = "bg.znestorov.sofbus24.widget.TICK";
     private static final String ACTION_LOAD = "bg.znestorov.sofbus24.widget.LOAD";
+    private static final String ACTION_WAIT = "bg.znestorov.sofbus24.widget.WAIT";
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
     /**
      * If the user asked for the load, so it is always done and an error is shown
@@ -64,6 +65,16 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long WAITING_TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(1);
 
+    /**
+     * Android gives the messages one by one, so this is the longest time that a widget waits because
+     * of the load of another one. After 5 seconds some versions make the next messages wait more.
+     */
+    private static final long MESSAGE_LIMIT_MS = TimeUnit.SECONDS.toMillis(3);
+
+    /**
+     * The last load of each widget until its end. The same widget is never loaded twice at once.
+     */
+    private static final Map<Integer, Thread> LOADS = new ConcurrentHashMap<>();
     /**
      * The time until which the taps on each widget are ignored
      */
@@ -217,6 +228,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
         } else if (ACTION_LOAD.equals(action)) {
             loadInBackground(context, manager, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
                     intent.getBooleanExtra(EXTRA_IS_USER_REFRESH, false));
+        } else if (ACTION_WAIT.equals(action)) {
+            waitForLoad(context, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
         } else {
             super.onReceive(context, intent);
         }
@@ -291,8 +304,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     /**
      * Load the arrivals in a separate message. The one of a tap is with a high priority, so Android
-     * stops the application if it takes more than 10 seconds. The limit of this one is 60 seconds,
-     * and every widget has its own.
+     * stops the application if it takes more than 10 seconds. The limit of this one is 60 seconds.
      */
     private static void sendLoad(Context context, int widgetId, boolean isUserRefresh) {
         context.sendBroadcast(createIntent(context, ACTION_LOAD, widgetId)
@@ -301,13 +313,17 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     private void loadInBackground(Context context, AppWidgetManager manager, int widgetId,
                                   boolean isUserRefresh) {
-        long startedAt = SystemClock.elapsedRealtime();
-        if (isUserRefresh) {
-            IGNORED_TAPS.put(widgetId, startedAt + ArrivalsWidgetData.LOAD_LIMIT_MS);
-        }
+        Thread lastLoad = LOADS.get(widgetId);
+        Thread load = new Thread(() -> {
+            if (lastLoad != null) {
+                join(lastLoad, 0);
+            }
 
-        PendingResult pendingResult = goAsync();
-        new Thread(() -> {
+            long startedAt = SystemClock.elapsedRealtime();
+            if (isUserRefresh) {
+                IGNORED_TAPS.put(widgetId, startedAt + ArrivalsWidgetData.LOAD_LIMIT_MS);
+            }
+
             try {
                 load(context, manager, widgetId, isUserRefresh);
             } finally {
@@ -315,9 +331,50 @@ public class ArrivalsWidget extends AppWidgetProvider {
                     IGNORED_TAPS.put(widgetId, Math.max(startedAt + TAP_LIMIT_MS,
                             SystemClock.elapsedRealtime() + WAITING_TAP_LIMIT_MS));
                 }
-                pendingResult.finish();
+                LOADS.remove(widgetId, Thread.currentThread());
             }
+        }, "ArrivalsWidget");
+
+        // Otherwise there is already a message that waits for the last one
+        boolean isFirst = LOADS.put(widgetId, load) == null;
+        load.start();
+        if (isFirst) {
+            waitForLoad(context, widgetId);
+        }
+    }
+
+    /**
+     * Android may stop the process if it has no message, so there is one until the end of the load.
+     * It is a new one on every {@link #MESSAGE_LIMIT_MS}, so the messages of the other widgets that
+     * came meanwhile are before it.
+     */
+    private void waitForLoad(Context context, int widgetId) {
+        Thread load = LOADS.get(widgetId);
+        if (load == null) {
+            return;
+        }
+
+        PendingResult pendingResult = goAsync();
+        new Thread(() -> {
+            join(load, MESSAGE_LIMIT_MS);
+            if (LOADS.containsKey(widgetId)) {
+                context.sendBroadcast(createIntent(context, ACTION_WAIT, widgetId));
+            }
+            pendingResult.finish();
         }, "ArrivalsWidget").start();
+    }
+
+    /**
+     * Wait for the end of a thread
+     *
+     * @param limit the longest time in milliseconds or 0 if there is no limit
+     */
+    private static void join(Thread thread, long limit) {
+        try {
+            thread.join(limit);
+        } catch (InterruptedException ignored) {
+            // Nobody stops these threads
+        }
     }
 
     /**
@@ -331,7 +388,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
             return true;
         }
 
-        // The load may first wait for the one of another widget
+        // The load may first wait for the last one of the same widget
         IGNORED_TAPS.put(widgetId, now + 2 * ArrivalsWidgetData.LOAD_LIMIT_MS);
         return false;
     }

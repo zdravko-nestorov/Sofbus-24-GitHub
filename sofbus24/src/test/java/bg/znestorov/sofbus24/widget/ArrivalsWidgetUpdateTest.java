@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.widget;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -14,6 +15,7 @@ import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.appwidget.AppWidgetManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -51,6 +53,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
+import org.robolectric.shadows.ShadowBroadcastPendingResult;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
@@ -69,7 +72,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -115,6 +120,7 @@ public class ArrivalsWidgetUpdateTest {
         // The receiver of the last test belongs to another application
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
+        ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
         FakeTransportSite.reset();
         SkgtCookiesCacheUtils.clearCookiesCache();
@@ -415,7 +421,7 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
-     * The load of another widget may be slow
+     * The last load of the widget may be slow
      */
     @Test
     public void refresh_tapsBeforeTheLoadStartsAreIgnored() {
@@ -491,6 +497,113 @@ public class ArrivalsWidgetUpdateTest {
         tapRefresh();
 
         assertEquals(2, getLoads());
+    }
+
+    /**
+     * Android gives a message to the widget only after the end of the last one
+     */
+    @Test
+    public void slowLoad_doesNotStopTheOtherWidget() throws Exception {
+        FakeTransportSite.answer(200, createAnswer(5));
+        CountDownLatch siteAnswers = stopTheFirstRequest();
+        int slowId = widgetId;
+        save(createData(LINE, 50));
+        int otherId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        widgetId = otherId;
+        save(createData(LINE, 50));
+
+        BlockingQueue<Intent> messages = new LinkedBlockingQueue<>();
+        messages.add(createLoadIntent(slowId, true));
+        messages.add(createLoadIntent(otherId, true));
+        for (int i = 0; i < 2; i++) {
+            giveMessage(messages);
+        }
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        // There is always a message for the slow one, so the process is not stopped
+        widgetId = slowId;
+        assertNotEquals("5", getText(R.id.arrivals_widget_minutes));
+        assertEquals(1, messages.size());
+        giveMessage(messages);
+        assertEquals(1, messages.size());
+
+        // And its arrivals are not lost
+        siteAnswers.countDown();
+        giveMessage(messages);
+        waitForLoads();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        assertEquals(2, getLoads());
+        assertTrue(messages.isEmpty());
+    }
+
+    @Test
+    public void slowLoad_theSameWidgetIsNotLoadedTwiceAtOnce() throws Exception {
+        FakeTransportSite.answer(200, createAnswer(5));
+        CountDownLatch siteAnswers = stopTheFirstRequest();
+        save(createData(LINE, 50));
+        shiftData(300);
+
+        // The arrivals are old, and then the user taps the button
+        BlockingQueue<Intent> messages = new LinkedBlockingQueue<>();
+        messages.add(createLoadIntent(widgetId, false));
+        messages.add(createLoadIntent(widgetId, true));
+        for (int i = 0; i < 3; i++) {
+            giveMessage(messages);
+        }
+        assertEquals(1, FakeTransportSite.REQUESTS.size());
+        assertEquals(1, messages.size());
+
+        siteAnswers.countDown();
+        while (!messages.isEmpty()) {
+            giveMessage(messages);
+        }
+        waitForLoads();
+        assertEquals(2, getLoads());
+    }
+
+    /**
+     * The site does not answer the first request until the test allows it
+     */
+    private static CountDownLatch stopTheFirstRequest() {
+        CountDownLatch siteAnswers = new CountDownLatch(1);
+        FakeTransportSite.beforeAnswer(() -> {
+            FakeTransportSite.beforeAnswer(null);
+            try {
+                assertTrue(siteAnswers.await(40, TimeUnit.SECONDS));
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        return siteAnswers;
+    }
+
+    private Intent createLoadIntent(int widgetId, boolean isUserRefresh) {
+        return new Intent(activity, ArrivalsWidget.class).setAction("bg.znestorov.sofbus24.widget.LOAD")
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                .putExtra("IS USER REFRESH", isUserRefresh);
+    }
+
+    /**
+     * Give the first message to the widget and wait for its end. The new ones are added at the end.
+     */
+    private void giveMessage(BlockingQueue<Intent> messages) throws Exception {
+        BroadcastReceiver.PendingResult message = ReflectionHelpers.callStaticMethod(
+                ShadowBroadcastPendingResult.class, "create", from(int.class, 0), from(String.class, null),
+                from(Bundle.class, null), from(boolean.class, false));
+        ArrivalsWidget widget = new ArrivalsWidget();
+        ReflectionHelpers.callInstanceMethod(widget, "setPendingResult",
+                from(BroadcastReceiver.PendingResult.class, message));
+        widget.onReceive(new ContextWrapper(activity) {
+            @Override
+            public void sendBroadcast(Intent intent) {
+                messages.add(intent);
+            }
+        }, messages.remove());
+
+        // Without it the message ends at once
+        if (ReflectionHelpers.callInstanceMethod(widget, "getPendingResult") == null) {
+            shadowOf(message).getFuture().get(10, TimeUnit.SECONDS);
+        }
     }
 
     @Test
