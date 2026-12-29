@@ -458,5 +458,9 @@
     <string name="arrivals_widget_change_station">Смени спирката</string>
     <string name="arrivals_widget_all_lines">Всички линии</string>
     <string name="arrivals_widget_add">Добави уиджета</string>
+    <string name="arrivals_widget_live">На живо</string>
+    <string name="arrivals_widget_live_until">до %1$s</string>
+    <string name="arrivals_widget_live_off_description">На живо, изключено. Докоснете, за да включите за един час.</string>
+    <string name="arrivals_widget_live_on_description">На живо, включено до %1$s. Докоснете, за да изключите.</string>
 
 </resources>

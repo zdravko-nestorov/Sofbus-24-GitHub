@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -46,6 +47,11 @@ class ArrivalsWidgetRenderer {
     static final long LATE_MS = TimeUnit.MINUTES.toMillis(1);
 
     /**
+     * Older arrivals are not marked as live
+     */
+    static final long LIVE_DOT_MS = TimeUnit.MINUTES.toMillis(2);
+
+    /**
      * The width of a digit compared to the size of the text
      */
     private static final float DIGIT_WIDTH = 0.57f;
@@ -69,10 +75,27 @@ class ArrivalsWidgetRenderer {
     private static final int ERROR_PADDING = 2;
 
     /**
-     * The width of a narrow widget without the number and the hour below the name: the paddings
-     * and the arrow
+     * The sign of the live mode has words from this width, and from the second one they say when
+     * it ends together with its name
      */
-    private static final int NARROW_HEADER_CHROME = 44;
+    private static final int LIVE_WORDS_WIDTH = 300;
+    private static final int LIVE_LONG_WIDTH = 360;
+
+    /**
+     * The width of the area of a tap on the sign or on the arrow
+     */
+    private static final int TOUCH_WIDTH = 48;
+
+    /**
+     * The sign is not shown if the name of the stop would have less than this width
+     */
+    private static final int MIN_NAME_WIDTH = 70;
+
+    /**
+     * The width of the arrow together with its space to the name in a narrow widget. The rest of
+     * its area is over the name or over the empty end of the sign. It is the same as in the layout.
+     */
+    private static final int NARROW_ARROW_WIDTH = 20;
 
     /**
      * The width of a line and its direction. Only the first letters are enough for the metro,
@@ -97,9 +120,15 @@ class ArrivalsWidgetRenderer {
     private final boolean isArrivalTime;
     private final boolean isBothTimes;
 
+    /**
+     * The space from the edges of the widget to the cells
+     */
+    private final int cellMargin;
+
     private int layoutId;
     private int columns;
     private int rows;
+    private long liveLeft;
 
     ArrivalsWidgetRenderer(Context context, ArrivalsWidgetData data, Bundle options,
                            boolean isPortrait) {
@@ -127,6 +156,7 @@ class ArrivalsWidgetRenderer {
         this.isNarrow = width < 150;
         this.isSmall = isNarrow || height < 130;
         this.hasHeader = height >= (isNarrow ? 115 : 68);
+        this.cellMargin = isSmall ? 9 : 8;
 
         this.lines = data.isTooOld(now) ? new ArrayList<>() : getLines();
         // Without the time in the header the old arrivals would look like new ones
@@ -152,6 +182,11 @@ class ArrivalsWidgetRenderer {
         views.setTextViewText(R.id.arrivals_widget_text, context.getString(R.string.arrivals_widget_choose));
 
         // The views may be applied on the old ones
+        float density = context.getResources().getDisplayMetrics().density;
+        int padding = Math.round(12 * density);
+        int textPadding = Math.round(4 * density);
+        views.setViewPadding(android.R.id.background, padding, padding, padding, padding);
+        views.setViewPadding(R.id.arrivals_widget_text, textPadding, 0, textPadding, 0);
         views.removeAllViews(R.id.arrivals_widget_header);
         views.setViewVisibility(R.id.arrivals_widget_text, View.VISIBLE);
         views.setViewVisibility(R.id.arrivals_widget_rows, View.GONE);
@@ -169,9 +204,8 @@ class ArrivalsWidgetRenderer {
             views.setInt(android.R.id.background, "setBackgroundResource", isNight
                     ? R.drawable.arrivals_widget_background_dark : R.drawable.arrivals_widget_background_light);
         }
-        setPadding(views, android.R.id.background, isSmall ? 9 : 5, isSmall ? 6 : 5,
-                hasErrorSign ? ERROR_PADDING : isSmall ? 9 : 5);
-        setPadding(views, R.id.arrivals_widget_header, isSmall ? 3 : 9, 0, isSmall ? 3 : 9);
+        liveLeft = ArrivalsWidgetLive.getTimeLeft(context, widgetId, data);
+        setPaddings(views);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         views.setOnClickPendingIntent(android.R.id.background,
@@ -180,7 +214,7 @@ class ArrivalsWidgetRenderer {
         // The views may be applied on the old ones, so they should be removed
         views.removeAllViews(R.id.arrivals_widget_header);
         if (hasHeader) {
-            RemoteViews header = createHeader();
+            RemoteViews header = createHeader(widgetId);
             if (isFixed) {
                 header.setTextViewCompoundDrawablesRelative(R.id.arrivals_widget_refresh, 0, 0, isNight
                         ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light, 0);
@@ -216,6 +250,31 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
+     * The head starts at the top of the widget, so its whole height can be tapped, and the rows get
+     * the rest
+     */
+    private void setPaddings(RemoteViews views) {
+        int start = isSmall ? 9 : 5;
+        int end = hasErrorSign ? ERROR_PADDING : start;
+        int vertical = isSmall ? 6 : 5;
+        if (hasHeader) {
+            // The lowest widgets need the whole space for their rows or their message
+            int headerHeight = isNarrow ? 35 : 32;
+            int bottom = Math.max(2, Math.min(vertical, height - headerHeight - (isEmpty() ? 36 : rows * 32)));
+            setPadding(views, android.R.id.background, 0, 0, 0, bottom);
+            setPadding(views, R.id.arrivals_widget_rows, start, 0, end, 0);
+            setPadding(views, R.id.arrivals_widget_text, start + 4, 0, end + 4, 0);
+            // The name and the arrow are drawn at the same distance from the edges as the cells.
+            // Their letters and drawing have some empty space around them.
+            setPadding(views, R.id.arrivals_widget_header, cellMargin - 1, 0, cellMargin - 3, 0);
+        } else {
+            setPadding(views, android.R.id.background, start, vertical, end, vertical);
+            setPadding(views, R.id.arrivals_widget_rows, 0, 0, 0, 0);
+            setPadding(views, R.id.arrivals_widget_text, 4, 0, 4, 0);
+        }
+    }
+
+    /**
      * Get the text that is shown if there are no vehicles. It is shorter if there isn't enough space.
      */
     private String getText() {
@@ -231,7 +290,7 @@ class ArrivalsWidgetRenderer {
 
         // A letter takes about 7.5dp and a row 15dp. The ends of the rows are empty.
         double textRows = Math.ceil(text.length() * 7.5 / (width - 26)) + 1;
-        int textHeight = height - 12 - (hasHeader ? isNarrow ? 29 : 22 : 0);
+        int textHeight = height - (hasHeader ? isNarrow ? 44 : 38 : 12);
         return textRows * 15 > textHeight ? shortText : text;
     }
 
@@ -330,7 +389,7 @@ class ArrivalsWidgetRenderer {
         return new Intent[]{home, station};
     }
 
-    private RemoteViews createHeader() {
+    private RemoteViews createHeader(int widgetId) {
         String number = data.station.getFormattedNumber();
         String updatedAt = data.updatedAt == 0 ? "" : getTime(data.updatedAt);
         RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
@@ -339,13 +398,22 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_station, "setTextColor", R.color.arrivals_widget_text);
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
+        boolean hasSign = hasLiveSign(updatedAt);
         if (isNarrow) {
-            views.setTextViewText(R.id.arrivals_widget_station_number, getNumberAndTime(number, updatedAt));
+            views.setTextViewText(R.id.arrivals_widget_station_number,
+                    getNumberAndTime(number, updatedAt, hasSign));
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
-                    width < 200 ? View.GONE : View.VISIBLE);
+                    width < 200 || hasSign && !isNumberFitting(number, updatedAt) ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
+        }
+        if (hasSign) {
+            views.addView(R.id.arrivals_widget_live_place, createLiveSign());
+            if (width >= LIVE_WORDS_WIDTH) {
+                // The words must not touch the hour
+                setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
+            }
         }
         views.setContentDescription(R.id.arrivals_widget_refresh,
                 context.getString(R.string.action_vb_time_refresh)
@@ -358,24 +426,119 @@ class ArrivalsWidgetRenderer {
      * Get the second row of the head of a narrow widget. The hour is more important than the
      * number of the stop, so the number is left out if they don't fit together.
      */
-    private String getNumberAndTime(String number, String updatedAt) {
+    private String getNumberAndTime(String number, String updatedAt, boolean hasSign) {
         if (updatedAt.isEmpty()) {
             return number;
         }
 
         // There is never a place for the long numbers of the metro stations
         String both = number + " · " + updatedAt;
+        int arrowWidth = hasSign ? 2 * TOUCH_WIDTH : NARROW_ARROW_WIDTH;
         boolean isFitting = number.length() <= 4
-                && measureText(both, 11) <= toPixels(widthDp - NARROW_HEADER_CHROME);
+                && measureText(both, 11) <= toPixels(widthDp - 2 * cellMargin + 4 - arrowWidth);
 
         return isFitting ? both : updatedAt;
     }
 
+    /**
+     * The sign needs a head and a place for two areas of a tap next to the name
+     */
+    private boolean hasLiveSign(String updatedAt) {
+        return hasHeader && !ArrivalsWidgetLive.isMetroOnly(data)
+                && getNameAndSignWidth(updatedAt) - toPixels(TOUCH_WIDTH) >= toPixels(MIN_NAME_WIDTH);
+    }
+
+    /**
+     * Get the width that is left for the name, the number and the sign of the live mode
+     */
+    private float getNameAndSignWidth(String updatedAt) {
+        // The space before the hour, the one after it and the arrow
+        float arrowWidth = isNarrow ? toPixels(TOUCH_WIDTH) : Math.max(toPixels(TOUCH_WIDTH),
+                toPixels(8 + 5 + 16) + measureText(updatedAt, 12));
+        return toPixels(widthDp - 2 * cellMargin + 4) - arrowWidth;
+    }
+
+    /**
+     * The number is left out if it doesn't fit next to the name and the sign of the live mode. The
+     * sign takes the same width when it is on and off, so turning it on moves nothing else.
+     */
+    private boolean isNumberFitting(String number, String updatedAt) {
+        float signWidth = toPixels(TOUCH_WIDTH);
+        if (width >= LIVE_WORDS_WIDTH) {
+            // The sign, the spaces around it and its words
+            signWidth = Math.max(signWidth, toPixels(28) + measureText(getLongestLiveWords(), 12));
+        }
+        Paint paint = createPaint(13);
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+
+        return paint.measureText(data.station.getName()) + toPixels(5) + measureText(number, 12)
+                <= getNameAndSignWidth(updatedAt) - signWidth;
+    }
+
+    /**
+     * Create the sign of the live mode. Its words are only in the wide widgets.
+     */
+    private RemoteViews createLiveSign() {
+        boolean isLive = liveLeft > 0;
+        String until = getTime(now + liveLeft);
+        int colorId = isLive ? R.color.arrivals_widget_metro_3 : R.color.arrivals_widget_secondary_text;
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget_live);
+        views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
+                ? R.drawable.arrivals_widget_live_on : R.drawable.arrivals_widget_live_off);
+        setColor(views, R.id.arrivals_widget_live_sign, "setColorFilter", colorId);
+        if (width >= LIVE_WORDS_WIDTH) {
+            views.setTextViewText(R.id.arrivals_widget_live_words, isLive ? getLiveWords(until)
+                    : context.getString(R.string.arrivals_widget_live));
+            views.setViewVisibility(R.id.arrivals_widget_live_words, View.VISIBLE);
+            setColor(views, R.id.arrivals_widget_live_words, "setTextColor", colorId);
+            views.setTextViewText(R.id.arrivals_widget_live_space, getLongestLiveWords());
+            setPadding(views, R.id.arrivals_widget_live_row, 8, 0, 0, 0);
+        } else if (isNarrow) {
+            // The area of the arrow is over the end of the sign
+            setPadding(views, R.id.arrivals_widget_live_row, 16, 0,
+                    16 + TOUCH_WIDTH - NARROW_ARROW_WIDTH, 0);
+        }
+        views.setContentDescription(R.id.arrivals_widget_live, isLive
+                ? context.getString(R.string.arrivals_widget_live_on_description, until)
+                : context.getString(R.string.arrivals_widget_live_off_description));
+
+        return views;
+    }
+
+    /**
+     * Get the words of the sign when the live mode is on
+     */
+    private String getLiveWords(String until) {
+        String words = context.getString(R.string.arrivals_widget_live_until, until);
+        return width < LIVE_LONG_WIDTH ? words
+                : context.getString(R.string.arrivals_widget_live) + " " + words;
+    }
+
+    private String getLongestLiveWords() {
+        String off = context.getString(R.string.arrivals_widget_live);
+        String on = getLiveWords("00:00");
+        return measureText(on, 12) > measureText(off, 12) ? on : off;
+    }
+
+    /**
+     * Mark the first time of a live widget, while its arrivals are new
+     */
+    private void showLiveDot(RemoteViews views, boolean isFirst) {
+        long age = now - data.updatedAt;
+        boolean isShown = isFirst && liveLeft > 0 && data.errors == 0 && age >= 0 && age <= LIVE_DOT_MS;
+        views.setViewVisibility(R.id.arrivals_widget_live_dot, isShown ? View.VISIBLE : View.GONE);
+        setColor(views, R.id.arrivals_widget_live_dot, "setColorFilter", R.color.arrivals_widget_metro_3);
+    }
+
     private float measureText(String text, int size) {
+        return createPaint(size).measureText(text);
+    }
+
+    private Paint createPaint(int size) {
         Paint paint = new Paint();
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
                 context.getResources().getDisplayMetrics()));
-        return paint.measureText(text);
+        return paint;
     }
 
     private float toPixels(int dp) {
@@ -503,6 +666,7 @@ class ArrivalsWidgetRenderer {
             views.setViewVisibility(R.id.arrivals_widget_later,
                     later.isEmpty() ? View.GONE : View.VISIBLE);
         }
+        showLiveDot(views, isFirst);
 
         return views;
     }
@@ -632,11 +796,9 @@ class ArrivalsWidgetRenderer {
         return isClear ? getTime(arrival.time).substring(2) : getTime(arrival.time);
     }
 
-    private void setPadding(RemoteViews views, int viewId, int start, int vertical, int end) {
-        float density = context.getResources().getDisplayMetrics().density;
-        int verticalPx = Math.round(vertical * density);
-        views.setViewPadding(viewId, Math.round(start * density), verticalPx,
-                Math.round(end * density), verticalPx);
+    private void setPadding(RemoteViews views, int viewId, int start, int top, int end, int bottom) {
+        views.setViewPadding(viewId, Math.round(toPixels(start)), Math.round(toPixels(top)),
+                Math.round(toPixels(end)), Math.round(toPixels(bottom)));
     }
 
     /**

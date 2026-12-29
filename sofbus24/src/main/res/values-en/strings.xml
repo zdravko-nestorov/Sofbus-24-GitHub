@@ -451,5 +451,9 @@
     <string name="arrivals_widget_change_station">Change the stop</string>
     <string name="arrivals_widget_all_lines">All lines</string>
     <string name="arrivals_widget_add">Add the widget</string>
+    <string name="arrivals_widget_live">Live</string>
+    <string name="arrivals_widget_live_until">until %1$s</string>
+    <string name="arrivals_widget_live_off_description">Live, off. Tap to turn on for one hour.</string>
+    <string name="arrivals_widget_live_on_description">Live, on until %1$s. Tap to turn off.</string>
 
 </resources>

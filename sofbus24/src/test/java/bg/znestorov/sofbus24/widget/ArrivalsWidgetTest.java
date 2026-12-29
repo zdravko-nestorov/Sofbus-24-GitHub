@@ -11,6 +11,10 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -731,11 +735,318 @@ public class ArrivalsWidgetTest {
                 assertTrue(message, view.getPaint().measureText(text) <= view.getWidth());
                 assertTrue(message, text.endsWith(
                         new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(data.updatedAt))));
-                if (fontScale == 1 && (width == 100 || width >= 115)) {
-                    assertEquals(message, width >= 115, text.startsWith("1287 · "));
+                if (fontScale == 1) {
+                    assertTrue(message, text.startsWith("1287 · "));
+                } else if (fontScale == 2 && width == 100) {
+                    assertFalse(message, text.startsWith("1287"));
                 }
             }
         }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_isOnlyWhereThereIsAPlaceForIt() {
+        // Without a head, or without a place for two areas of a tap and the name of the stop
+        for (int[] size : new int[][]{{104, 74}, {110, 233}, {150, 100}, {180, 100}, {180, 233}, {250, 60}}) {
+            assertNull(size[0] + "x" + size[1], findSign(drawSigned(activity, createData(), size)));
+        }
+        for (int[] size : new int[][]{{200, 68}, {200, 100}, {200, 233}, {250, 110}, {400, 233}}) {
+            assertNotNull(size[0] + "x" + size[1], findSign(drawSigned(activity, createData(), size)));
+        }
+
+        // With a large font it is drawn as a narrow widget, but there is a place in it
+        assertNotNull(findSign(drawSigned(createFontContext(2), createData(), new int[]{250, 400})));
+    }
+
+    @Test
+    public void sign_isNotShownForTheMetro() {
+        StationEntity station = new StationEntity("1", "3309", "СУ СВ. КЛИМЕНТ ОХРИДСКИ", "", "",
+                VehicleTypeEnum.METRO1, "");
+        ArrivalsWidgetData data = new ArrivalsWidgetData(station, null);
+        data.updatedAt = System.currentTimeMillis();
+        ArrivalsWidgetLive.turnOn(activity, 1);
+
+        for (int[] size : new int[][]{{250, 110}, {400, 233}}) {
+            View widget = drawSigned(activity, data, size);
+            assertNull(findSign(widget));
+            assertNull(find(widget, R.id.arrivals_widget_live_dot));
+        }
+    }
+
+    @Test
+    public void sign_isShownAlsoWithoutVehiclesAndAfterAnError() {
+        ArrivalsWidgetData data = createData();
+        assertNotNull(findSign(drawSigned(activity, data, new int[]{250, 110})));
+        data.errors = 2;
+        data.message = "Няма интернет";
+        data.shortMessage = data.message;
+        assertNotNull(findSign(drawSigned(activity, data, new int[]{250, 110})));
+    }
+
+    @Test
+    public void sign_hasWordsInTheWideWidgets() {
+        String[][] words = {{"bg", "На живо", "до %s", "На живо до %s"}, {"en", "Live", "until %s", "Live until %s"}};
+        for (String[] language : words) {
+            Context context = createContext(language[0], false);
+            ArrivalsWidgetLive.turnOff(activity, 1);
+            assertNull(getText(drawSigned(context, createData(), new int[]{299, 233}),
+                    R.id.arrivals_widget_live_words));
+            assertEquals(language[1], getText(drawSigned(context, createData(), new int[]{300, 233}),
+                    R.id.arrivals_widget_live_words));
+
+            String before = getTime(60, "HH:mm");
+            ArrivalsWidgetLive.turnOn(activity, 1);
+            String shorter = getText(drawSigned(context, createData(), new int[]{300, 233}),
+                    R.id.arrivals_widget_live_words);
+            String longer = getText(drawSigned(context, createData(), new int[]{360, 233}),
+                    R.id.arrivals_widget_live_words);
+            String after = getTime(60, "HH:mm");
+            assertTrue(shorter, shorter.equals(String.format(language[2], before))
+                    || shorter.equals(String.format(language[2], after)));
+            assertTrue(longer, longer.equals(String.format(language[3], before))
+                    || longer.equals(String.format(language[3], after)));
+        }
+    }
+
+    @Test
+    public void sign_saysItsStateToAScreenReader() {
+        String[][] texts = {
+                {"bg", "На живо, изключено. Докоснете, за да включите за един час.",
+                        "На живо, включено до %s. Докоснете, за да изключите."},
+                {"en", "Live, off. Tap to turn on for one hour.", "Live, on until %s. Tap to turn off."}};
+        for (String[] language : texts) {
+            Context context = createContext(language[0], false);
+            ArrivalsWidgetLive.turnOff(activity, 1);
+            View off = findSign(drawSigned(context, createData(), new int[]{250, 110}));
+            assertEquals(language[1], off.getContentDescription().toString());
+
+            String before = getTime(60, "HH:mm");
+            ArrivalsWidgetLive.turnOn(activity, 1);
+            String on = findSign(drawSigned(context, createData(), new int[]{250, 110}))
+                    .getContentDescription().toString();
+            assertTrue(on, on.equals(String.format(language[2], before))
+                    || on.equals(String.format(language[2], getTime(60, "HH:mm"))));
+        }
+    }
+
+    /**
+     * On and off differ without the color: the sign is full and has one more pair of arcs
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_onAndOffHaveDifferentShapes() {
+        int off = countInk(R.drawable.arrivals_widget_live_off);
+        int on = countInk(R.drawable.arrivals_widget_live_on);
+        assertTrue(off + " " + on, on >= off * 1.3);
+
+        View widget = drawSigned(activity, createData(), new int[]{250, 110});
+        ImageView sign = (ImageView) find(widget, R.id.arrivals_widget_live_sign);
+        assertEquals(R.drawable.arrivals_widget_live_off,
+                shadowOf(sign.getDrawable()).getCreatedFromResId());
+        ArrivalsWidgetLive.turnOn(activity, 1);
+        sign = (ImageView) find(drawSigned(activity, createData(), new int[]{250, 110}),
+                R.id.arrivals_widget_live_sign);
+        assertEquals(R.drawable.arrivals_widget_live_on, shadowOf(sign.getDrawable()).getCreatedFromResId());
+    }
+
+    /**
+     * A tap on the first time opens the arrivals, so the areas of the sign and the arrow are only
+     * in the head
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_andArrowHaveLargeAreasOnlyInTheHead() {
+        VehicleEntity bus = createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm"));
+        Object[][] cases = {{1f, 200, 68}, {1f, 200, 110}, {1f, 250, 110}, {1f, 360, 170}, {1f, 400, 233},
+                {1.3f, 250, 233}, {2f, 250, 400}, {2f, 400, 233}};
+        for (Object[] testCase : cases) {
+            int[] size = {(int) testCase[1], (int) testCase[2]};
+            View widget = drawSigned(createFontContext((float) testCase[0]), createData(bus), size);
+            layout(widget, size);
+            String message = testCase[0] + " " + size[0] + "x" + size[1];
+            Rect sign = getRect(widget, findSign(widget));
+            Rect arrow = getRect(widget, find(widget, R.id.arrivals_widget_refresh));
+            Rect rows = getRect(widget, find(widget, R.id.arrivals_widget_rows));
+
+            assertTrue(message + " " + sign, Math.min(sign.right, arrow.left) - sign.left >= 48);
+            assertTrue(message + " " + arrow, arrow.width() >= 48);
+            assertTrue(message + " " + sign, sign.height() >= 32);
+            assertTrue(message + " " + arrow, arrow.height() >= 32);
+            assertTrue(message + " " + sign + " " + rows, sign.bottom <= rows.top);
+            assertTrue(message + " " + arrow + " " + rows, arrow.bottom <= rows.top);
+            // Nothing of the line is cut by the higher head
+            Rect time = getRect(widget, find(widget, R.id.arrivals_widget_minutes));
+            assertTrue(message + " " + time, time.bottom <= size[1] && time.height() > 0);
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_theNameOfTheStopIsWholeNextToIt() {
+        for (String language : new String[]{"bg", "en"}) {
+            Context context = createContext(language, false);
+            for (boolean isLive : new boolean[]{false, true}) {
+                if (isLive) {
+                    ArrivalsWidgetLive.turnOn(activity, 1);
+                } else {
+                    ArrivalsWidgetLive.turnOff(activity, 1);
+                }
+                for (int[] size : new int[][]{{250, 110}, {250, 233}, {300, 110}, {360, 170}, {400, 233}}) {
+                    View widget = drawSigned(context, createData(), size);
+                    layout(widget, size);
+                    assertNotNull(findSign(widget));
+                    TextView name = (TextView) find(widget, R.id.arrivals_widget_station);
+                    assertEquals(size[0] + "x" + size[1], 0, name.getLayout().getEllipsisCount(0));
+                }
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_theWordsDoNotTouchTheHour() {
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            for (String language : new String[]{"bg", "en"}) {
+                Configuration configuration = new Configuration(createContext(language, false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (boolean isLive : new boolean[]{false, true}) {
+                    if (isLive) {
+                        ArrivalsWidgetLive.turnOn(activity, 1);
+                    } else {
+                        ArrivalsWidgetLive.turnOff(activity, 1);
+                    }
+                    for (int width = 300; width <= 760; width += 5) {
+                        int[] size = {width, (int) (233 * fontScale)};
+                        View widget = drawSigned(context, createData(), size);
+                        layout(widget, size);
+                        View words = find(widget, R.id.arrivals_widget_live_words);
+                        if (words == null || words.getVisibility() != View.VISIBLE) {
+                            continue;
+                        }
+                        TextView hour = (TextView) find(widget, R.id.arrivals_widget_refresh);
+                        float hourStart = getRect(widget, hour).right - hour.getCompoundPaddingRight()
+                                - hour.getPaint().measureText(hour.getText().toString());
+                        float gap = hourStart - getRect(widget, words).right;
+
+                        assertTrue(fontScale + " " + language + " " + isLive + " " + width + ": " + gap,
+                                gap >= 7);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_noTextOfTheHeadIsCut() {
+        int[] ids = {R.id.arrivals_widget_live_words, R.id.arrivals_widget_refresh,
+                R.id.arrivals_widget_station_number};
+        ArrivalsWidgetLive.turnOn(activity, 1);
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            for (String language : new String[]{"bg", "en"}) {
+                Configuration configuration = new Configuration(createContext(language, false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (int width = 190; width <= 480; width += 5) {
+                    int[] size = {width, (int) (233 * fontScale)};
+                    View widget = drawSigned(context, createData(), size);
+                    layout(widget, size);
+                    for (int id : ids) {
+                        TextView view = (TextView) find(widget, id);
+                        if (view != null && view.length() > 0) {
+                            String message = fontScale + " " + width + ": " + view.getText();
+                            assertTrue(message, view.getPaint().measureText(view.getText().toString())
+                                    <= view.getWidth() - view.getCompoundPaddingLeft()
+                                    - view.getCompoundPaddingRight() + 1);
+                            assertTrue(message, view.getLayout().getHeight() <= view.getHeight());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void dot_isAtTheFirstTimeOnlyWhileALiveWidgetIsNew() {
+        VehicleEntity[] vehicles = {createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
+                createVehicle("94", VehicleTypeEnum.BUS, getTime(9, "kk:mm"))};
+        int[][] sizes = {{100, 120}, {250, 110}, {400, 233}};
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (int[] size : sizes) {
+                ArrivalsWidgetData data = createData(vehicles);
+                ArrivalsWidgetLive.turnOff(activity, 1);
+                assertEquals(0, countDots(drawSigned(activity, data, size)));
+
+                ArrivalsWidgetLive.turnOn(activity, 1);
+                View widget = drawSigned(activity, data, size);
+                assertEquals(timeType + " " + size[0], 1, countDots(widget));
+                assertNotNull(find(find(widget, R.id.arrivals_widget_item), R.id.arrivals_widget_live_dot));
+
+                data.errors = 1;
+                assertEquals(0, countDots(drawSigned(activity, data, size)));
+                data.errors = 0;
+                data.updatedAt = System.currentTimeMillis() - 119000;
+                assertEquals(1, countDots(drawSigned(activity, data, size)));
+                data.updatedAt = System.currentTimeMillis() - 121000;
+                assertEquals(0, countDots(drawSigned(activity, data, size)));
+            }
+        }
+    }
+
+    private View drawSigned(Context context, ArrivalsWidgetData data, int[] size) {
+        return createRenderer(context, data, size[0], size[1]).createViews(1)
+                .apply(context, new FrameLayout(activity));
+    }
+
+    private Context createFontContext(float fontScale) {
+        Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+        configuration.fontScale = fontScale;
+        return activity.createConfigurationContext(configuration);
+    }
+
+    private static View findSign(View widget) {
+        return find(widget, R.id.arrivals_widget_live);
+    }
+
+    private static int countDots(View view) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return 0;
+        }
+
+        int dots = view.getId() == R.id.arrivals_widget_live_dot ? 1 : 0;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            dots += countDots(((ViewGroup) view).getChildAt(i));
+        }
+        return dots;
+    }
+
+    /**
+     * Count the pixels of a sign that are drawn
+     */
+    private int countInk(int drawableId) {
+        Bitmap bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Drawable drawable = activity.getDrawable(drawableId);
+        drawable.setBounds(0, 0, 64, 64);
+        drawable.draw(new Canvas(bitmap));
+
+        int ink = 0;
+        for (int x = 0; x < 64; x++) {
+            for (int y = 0; y < 64; y++) {
+                ink += Color.alpha(bitmap.getPixel(x, y)) > 127 ? 1 : 0;
+            }
+        }
+        return ink;
+    }
+
+    private static Rect getRect(View widget, View view) {
+        Rect rect = new Rect(0, 0, view.getWidth(), view.getHeight());
+        ((ViewGroup) widget).offsetDescendantRectToMyCoords(view, rect);
+        return rect;
     }
 
     private static void layout(View widget, int[] size) {

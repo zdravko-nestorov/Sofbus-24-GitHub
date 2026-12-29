@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The live mode is on: a full middle and two pairs of arcs. The height and the line are the same
+     as the ones of the arrow. The widget sets the color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,9a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+    <path
+        android:pathData="M7.76,7.76a6,6 0,0 0,0 8.48M16.24,7.76a6,6 0,0 1,0 8.48M4.86,5a10,10 0,0 0,0 14M19.14,5a10,10 0,0 1,0 14"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+</vector>

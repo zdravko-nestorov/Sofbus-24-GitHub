@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign of the live mode. A tap turns the mode on or off. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/arrivals_widget_live"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:minWidth="48dp">
+
+    <!-- It keeps the place for the longer words, so turning the mode on moves nothing else -->
+    <TextView
+        android:id="@+id/arrivals_widget_live_space"
+        style="@style/ArrivalsWidgetText"
+        android:layout_gravity="start|center_vertical"
+        android:importantForAccessibility="no"
+        android:paddingStart="28dp"
+        android:visibility="invisible" />
+
+    <!-- At the start, so the sign stays at its place when its words get longer. Without words it is
+         in the middle of the 48dp. -->
+    <LinearLayout
+        android:id="@+id/arrivals_widget_live_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start|center_vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp">
+
+        <ImageView
+            android:id="@+id/arrivals_widget_live_sign"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/arrivals_widget_live_words"
+            style="@style/ArrivalsWidgetText"
+            android:layout_marginStart="4dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

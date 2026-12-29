@@ -615,9 +615,13 @@ public class ArrivalsWidget extends AppWidgetProvider {
         } else {
             delay = Math.min(delay, getAlarmDelay(timeToLoad));
         }
-        // The widget should be drawn when the live mode ends
+        // The widget should be drawn when the live mode ends and when its dot is not true anymore
         if (liveLeft > 0) {
             delay = Math.min(delay, getAlarmDelay(liveLeft));
+            long dotLeft = data.updatedAt + ArrivalsWidgetRenderer.LIVE_DOT_MS - now;
+            if (dotLeft > 0) {
+                delay = Math.min(delay, getAlarmDelay(dotLeft));
+            }
         }
         scheduleTick(context, widgetId, Math.max(MIN_TICK_MS, delay));
     }
