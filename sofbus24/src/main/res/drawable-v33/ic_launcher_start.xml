@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon of the start window. Android draws it in 288dp. The circle is 141dp, as the one that Android makes for a
+     picture. In percents, so it is right also when a phone draws it in another size. The layers don't add up their
+     paddings. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
+
+    <item>
+        <inset android:inset="25.45%">
+            <shape android:shape="oval">
+                <solid android:color="@android:color/white" />
+            </shape>
+        </inset>
+    </item>
+
+    <!-- 108dp of an icon for the 72dp that are seen -->
+    <item>
+        <inset
+            android:drawable="@drawable/ic_launcher_foreground"
+            android:inset="13.2%" />
+    </item>
+
+</layer-list>

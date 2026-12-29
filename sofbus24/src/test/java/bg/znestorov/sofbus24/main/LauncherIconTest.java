@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -96,18 +97,41 @@ public class LauncherIconTest {
     }
 
     /**
-     * Without it Android leaves out the white circle of the start window and draws the icon larger
+     * Without it Android leaves out the white circle of the start window and draws the icon larger. Android draws it
+     * in 288dp. For a picture the circle was 141dp, and the oval was 0.7 of it.
      */
     @Test
     @Config(sdk = {31, 34, 35})
-    public void startWindow_hasTheIconOnAWhiteCircleSinceAndroid13() {
+    public void startWindow_hasTheKnownIconSinceAndroid13() {
         for (int theme : new int[]{R.style.AppThemeLauncher, R.style.AppThemeLauncherAmoled}) {
             TypedArray values = new ContextThemeWrapper(context, theme).obtainStyledAttributes(new int[]{
                     android.R.attr.windowSplashScreenAnimatedIcon, android.R.attr.windowSplashScreenIconBackgroundColor});
-            boolean isNew = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
-            assertEquals(isNew ? R.drawable.ic_launcher_foreground : 0, values.getResourceId(0, 0));
-            assertEquals(isNew ? Color.WHITE : 0, values.getColor(1, 0));
+            Drawable icon = values.getDrawable(0);
+            // This color would draw a circle of 160dp
+            assertEquals(Color.TRANSPARENT, values.getColor(1, Color.TRANSPARENT));
             values.recycle();
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                assertNull(icon);
+                continue;
+            }
+
+            Bitmap bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+            draw(icon, bitmap);
+            int circle = 0;
+            int ovalStart = SIZE;
+            int ovalEnd = 0;
+            for (int x = 0; x < SIZE; x++) {
+                int color = bitmap.getPixel(x, SIZE / 2);
+                if (Color.alpha(color) > 127) {
+                    circle++;
+                    if (Color.blue(color) < 127) {
+                        ovalStart = Math.min(ovalStart, x);
+                        ovalEnd = x + 1;
+                    }
+                }
+            }
+            assertEquals(SIZE * 141 / 288f, circle, 3);
+            assertEquals(circle * 0.7f, ovalEnd - ovalStart, 2);
         }
     }
 
