@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.os.Looper;
 import android.text.Html;
 
+import com.google.gson.Gson;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -341,6 +342,64 @@ public class RetrieveVirtualBoardsApiTest {
 
         assertEquals(1, screen.refreshes);
         assertEquals(OLD_NUMBER, screen.station.getNumber());
+    }
+
+    /**
+     * The number of a favourite can be given to a stop at another place
+     */
+    @Test
+    public void favourite_messageWhenItsNumberBelongsToAnotherStop() {
+        StationEntity now = createStation("1287");
+        double lat = Double.parseDouble(now.getLat());
+        double lon = Double.parseDouble(now.getLon());
+
+        // One degree of the latitude is about 111 km
+        String message = "Номер 1287 вече е на друга спирка: " + TestSupport.query(activity,
+                "SELECT STAT_NAME FROM SOF_STAT WHERE STAT_NUMBER = 1287").get(0) + ".";
+        assertEquals(message, openFavourite(lat + 0.0095, lon));
+        assertEquals(message, openFavourite(lat, lon - 0.2));
+        assertNull(openFavourite(lat + 0.0085, lon));
+        assertNull(openFavourite(lat, lon));
+
+        // Without a place, and with the wrong ones of the old versions
+        assertNull(openFavourite(null, null));
+        assertNull(openFavourite("", ""));
+        assertNull(openFavourite("EMPTY", "EMPTY"));
+        assertNull(openFavourite(lat, lat));
+        assertNull(openFavourite(0, 0));
+    }
+
+    private String openFavourite(Object lat, Object lon) {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        ShadowToast.reset();
+        StationEntity favourite = createStation("1287");
+        favourite.setName("Работа");
+        favourite.setLat(lat == null ? null : lat.toString());
+        favourite.setLon(lon == null ? null : lon.toString());
+
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        favourites.createStation(favourite);
+        String saved = new Gson().toJson(favourites.getStation(favourite));
+        open(HtmlRequestCodesEnum.FAVOURITES, null, favourite);
+        assertArrivalsAreOpened();
+        assertEquals("The favourite is not changed", saved, new Gson().toJson(favourites.getStation(favourite)));
+        favourites.deleteStation(favourite);
+        favourites.close();
+        return ShadowToast.getTextOfLatestToast();
+    }
+
+    /**
+     * Only a favourite has its own saved place
+     */
+    @Test
+    public void otherScreens_noMessageForAMovedStop() {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        StationEntity station = createStation("1287");
+        station.setLat("42.75");
+        open(HtmlRequestCodesEnum.SINGLE_RESULT, null, station);
+        assertArrivalsAreOpened();
+        assertNull(ShadowToast.getLatestToast());
     }
 
     private void assertOnlyMessage(String message) {

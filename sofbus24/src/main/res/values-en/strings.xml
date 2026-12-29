@@ -252,6 +252,7 @@
     <string name="fav_item_rename_msg" formatted="false"><![CDATA[Change the stop\'s name <b><i>%s (%s)</i></b> to:]]></string>
     <string name="fav_item_rename_hint">Enter a new name</string>
     <string name="fav_item_empty_list" formatted="false"><![CDATA[There are no stops in <b>Favourites</b>. If you want to add a stop, find it in any of the other tabs and tap the star in front of it.]]></string>
+    <string name="fav_item_number_moved" formatted="false"><![CDATA[The number %s now belongs to another stop: <b>%s</b>.]]></string>
     <string name="fav_item_remove_title">Remove</string>
     <string name="fav_item_remove_confirmation" formatted="false"><![CDATA[Are you sure you want to remove the stop <b><i>%s (%s)</i></b> from <b>Favourites</b>?]]></string>
     <string name="fav_menu_remove_all_confirmation" formatted="false"><![CDATA[Are you sure you want to remove all stops from <b>Favourites</b>?]]></string>

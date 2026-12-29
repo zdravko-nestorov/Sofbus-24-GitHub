@@ -259,6 +259,7 @@
     <string name="fav_item_rename_msg" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Променете името на спирка <b><i>%s (%s)</i></b> на:]]></string>
     <string name="fav_item_rename_hint">Въведете ново име</string>
     <string name="fav_item_empty_list" formatted="false"><![CDATA[Няма намерени спирки в секцията <b>Любими</b>. За да добавите спирката, която търсите, намерете я в някой от останалите табове и маркирайте звездата пред нея.]]></string>
+    <string name="fav_item_number_moved" formatted="false"><![CDATA[Номер %s вече е на друга спирка: <b>%s</b>.]]></string>
     <string name="fav_item_remove_title">Премахни</string>
     <string name="fav_item_remove_confirmation" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Сигурни ли сте, че искате да премахнете спирка <b><i>%s (%s)</i></b> от <b>Любими?</b>]]></string>
     <string name="fav_menu_remove_all_confirmation" formatted="false"><![CDATA[Сигурни ли сте, че искате да премахнете всички спирки от <b>Любими?</b>]]></string>

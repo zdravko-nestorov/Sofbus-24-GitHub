@@ -7,9 +7,11 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.SQLException;
+import android.location.Location;
 import android.os.AsyncTask;
 import android.text.Html;
 import android.text.Spanned;
+import android.widget.Toast;
 
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -44,6 +46,10 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
  * @version 1.0
  */
 public class RetrieveVirtualBoardsApi {
+
+    // A stop can be moved a little and keep its number
+    private static final int MOVED_STATION_METERS = 1000;
+    private static final int WRONG_PLACE_METERS = 100000;
 
     private final Activity context;
     private final GlobalEntity globalContext;
@@ -109,6 +115,11 @@ public class RetrieveVirtualBoardsApi {
             }
 
             if (dbStation != null) {
+                if (htmlRequestCode == HtmlRequestCodesEnum.FAVOURITES && isAnotherStation(station, dbStation)) {
+                    ActivityUtils.showToast(context, Html.fromHtml(String.format(
+                            context.getString(R.string.fav_item_number_moved), dbStation.getNumber(),
+                            Utils.getHtmlStationName(dbStation.getName()))), Toast.LENGTH_LONG);
+                }
                 station = dbStation;
             } else {
                 // The number and the type of the saved station are enough for the site
@@ -121,6 +132,22 @@ public class RetrieveVirtualBoardsApi {
         RetrieveSumcInformation retrieveSumcInformation = new RetrieveSumcInformation(
                 progressDialog);
         retrieveSumcInformation.execute();
+    }
+
+    /**
+     * Check if the number of a favourite now belongs to another station. The old versions could save a
+     * wrong longitude, and such a place is very far away
+     */
+    private static boolean isAnotherStation(StationEntity favourite, StationEntity dbStation) {
+        try {
+            float[] distance = new float[1];
+            Location.distanceBetween(Double.parseDouble(favourite.getLat()), Double.parseDouble(favourite.getLon()),
+                    Double.parseDouble(dbStation.getLat()), Double.parseDouble(dbStation.getLon()), distance);
+            return distance[0] > MOVED_STATION_METERS && distance[0] < WRONG_PLACE_METERS;
+        } catch (NullPointerException | IllegalArgumentException e) {
+            // One of them has no place
+            return false;
+        }
     }
 
     /**
