@@ -27,6 +27,9 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,13 +43,14 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.history.HistoryAdapter;
 import bg.znestorov.sofbus24.history.HistoryEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 
 /**
- * The lines of a row of a list of stops, lines are together in the middle of the row, and so
+ * The lines of a row of a list of stops, lines or arrivals are together in the middle of the row, and so
  * are its star and buttons. It is measured on the drawn letters: from the top of the row to the top of the
  * capital letters of the first line, and from the baseline of the last drawn line to the bottom of the row
  */
@@ -143,6 +147,8 @@ public class RowsCentringTest {
             if (fontScale == 1 && size == 0) {
                 if (list.title.equals("lines")) {
                     assertTrue(lineCounts.toString(), lineCounts.containsAll(Arrays.asList(1, 2, 3)));
+                } else if (list.title.startsWith("arrivals")) {
+                    assertTrue(lineCounts.toString(), lineCounts.containsAll(Arrays.asList(1, 2)));
                 } else if (!list.title.startsWith("favourites")) {
                     assertTrue(list.title + " " + names, names.contains("smaller"));
                     assertTrue(list.title + " " + names, names.contains("cut"));
@@ -175,7 +181,8 @@ public class RowsCentringTest {
             failures.add(title + " cut at " + about);
         }
 
-        // The type icon of the history is beside the name, the date under it takes the whole width. The buttons of a card of a tablet are under the texts
+        // The type icon of the history and the picture of an arrival are beside the first two lines, the
+        // line under them takes the whole width. The buttons of a card of a tablet are under the texts
         for (int buttonId : list.buttonIds) {
             View button = row.findViewById(buttonId);
             if (button.getVisibility() == View.VISIBLE && !isTabletCard) {
@@ -187,7 +194,7 @@ public class RowsCentringTest {
                 // The buttons of a favourite are in its dark bar, which is at the bottom of the picture
                 double middle = isFavourite ? field.exactCenterY() : row.getHeight() / 2.0;
                 double difference = Math.abs(bounds.exactCenterY() - middle);
-                if (list.title.equals("history")) {
+                if (list.title.equals("history") || list.title.startsWith("arrivals")) {
                     record(title + " icon (not centred on purpose) " + kind, difference, about);
                 } else {
                     check(title + " buttons " + kind, difference, about + " " + bounds, kind);
@@ -398,6 +405,9 @@ public class RowsCentringTest {
                 R.id.schedule_item_image_layout);
         lines.isCard = true;
         lists.add(lines);
+        lists.add(getArrivals(activity, "arrivals remaining", "timeRemaining", stations, screen));
+        lists.add(getArrivals(activity, "arrivals at", "timeArrival", stations, screen));
+        lists.add(getArrivals(activity, "arrivals both", "timeBoth", stations, screen));
         return lists;
     }
 
@@ -414,6 +424,52 @@ public class RowsCentringTest {
                     stations.get(i).getName() + " - " + stations.get(stations.size() - 1 - i).getName()));
         }
         return vehicles;
+    }
+
+    /**
+     * Arrivals with one, a few and many times, with and without the pictures of the extras, to a stop with a
+     * short, a longer and a very long name
+     */
+    private static ListOfStops getArrivals(Activity activity, String title, String timeType,
+                                           List<StationEntity> stations, int width) {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_TIME_TYPE, timeType).commit();
+        String[] times = {"02:05", "02:17", "02:36", "02:56", "03:24", "04:35", "04:50", "05:10"};
+        // The third station of the list is the one with the too long name
+        String[] directions = {"⮕ СЕЛО БАЛША", "⮕ РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ",
+                stations.get(2).getName()};
+        VehicleTypeEnum[] types = {VehicleTypeEnum.BUS, VehicleTypeEnum.TRAM, VehicleTypeEnum.TROLLEY,
+                VehicleTypeEnum.METRO1};
+
+        ArrayList<VehicleEntity> vehicles = new ArrayList<>();
+        for (int count = 1; count <= times.length; count++) {
+            for (int extras = 0; extras < 3; extras++) {
+                VehicleEntity vehicle = new VehicleEntity("204", types[vehicles.size() % types.length],
+                        directions[vehicles.size() / 2 % directions.length]);
+                vehicle.setArrivalTimes(new ArrayList<>(Arrays.asList(times).subList(0, count)));
+                // No pictures, the two usual ones for each time, all of them for every second time
+                ArrayList<Boolean> usual = new ArrayList<>();
+                ArrayList<Boolean> rare = new ArrayList<>();
+                for (int i = 0; i < count; i++) {
+                    usual.add(extras > 0);
+                    rare.add(extras > 1 && i % 2 == 0);
+                }
+                vehicle.setIsWheelchairAccessible(usual);
+                vehicle.setHasAirConditioning(usual);
+                vehicle.setHasBicycleMount(rare);
+                vehicle.setHasWifi(rare);
+                vehicles.add(vehicle);
+            }
+        }
+
+        Date now = new GregorianCalendar(2026, Calendar.DECEMBER, 28, 2, 0).getTime();
+        return new ListOfStops(title, width,
+                createAdapter("virtualboards.VirtualBoardsTimeAdapter",
+                        ClassParameter.from(Activity.class, activity),
+                        ClassParameter.from(VirtualBoardsStationEntity.class,
+                                new VirtualBoardsStationEntity(stations.get(0), now, now, vehicles))),
+                R.id.vb_time_item_vehicle_caption, R.id.cs_list_item_vehicle_time,
+                R.id.vb_time_item_image_vehicle_layout);
     }
 
     /**

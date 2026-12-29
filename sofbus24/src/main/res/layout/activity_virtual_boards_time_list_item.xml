@@ -3,16 +3,20 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:clipToPadding="false"
     android:orientation="horizontal"
     android:padding="5sp"
     android:paddingRight="?android:attr/scrollbarSize"
     tools:ignore="RtlSymmetry">
 
-    <!-- The image and the two lines of text, the taller of them gives the height -->
+    <!-- The image and the two lines of text, the taller of them gives the height. A font has more space
+         above the capital letters than below the letters, so all is 1sp up. The margin here and the one
+         under the times keep the height. The image goes into the padding, so the row does not clip it -->
     <RelativeLayout
         android:id="@+id/vb_time_item_header"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="-1sp">
 
         <LinearLayout
             android:id="@+id/vb_time_item_image_vehicle_layout"
@@ -60,6 +64,7 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/vb_time_item_header"
         android:layout_marginLeft="3sp"
+        android:layout_marginBottom="1sp"
         android:singleLine="false"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="13sp"
