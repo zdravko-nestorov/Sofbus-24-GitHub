@@ -272,11 +272,15 @@ public class FavouritesDataSource {
      */
     private String getOriginalName(String stationNumber) {
         StationsDataSource stationsDS = new StationsDataSource(context);
-        stationsDS.open();
-        String originalName = stationsDS.getOriginalName(stationNumber);
-        stationsDS.close();
-
-        return originalName;
+        try {
+            stationsDS.open();
+            return stationsDS.getOriginalName(stationNumber);
+        } catch (SQLException e) {
+            // The database can not be opened, for example, when there is no free space
+            return null;
+        } finally {
+            stationsDS.close();
+        }
     }
 
     /**
@@ -291,22 +295,13 @@ public class FavouritesDataSource {
      * the database
      */
     private String getCoordinates(String stationNumber, String stationCoordinate, boolean isLatitude) {
-        String coordinate = Constants.GLOBAL_PARAM_EMPTY;
-
-        StationsDataSource stationsDS = new StationsDataSource(context);
-        stationsDS.open();
-
         if (stationCoordinate != null && !stationCoordinate.isEmpty()) {
-            coordinate = stationCoordinate;
-        } else {
-            StationEntity station = stationsDS.getStation(stationNumber);
-            if (station != null) {
-                coordinate = isLatitude ? station.getLat() : station.getLon();
-            }
+            return stationCoordinate;
         }
-        stationsDS.close();
 
-        return coordinate;
+        StationEntity station = getDbStation(stationNumber);
+        return station == null ? Constants.GLOBAL_PARAM_EMPTY
+                : isLatitude ? station.getLat() : station.getLon();
     }
 
     /**
@@ -839,7 +834,11 @@ public class FavouritesDataSource {
      */
     private void addStations(Cursor cursor, List<StationEntity> stations) {
         try {
-            stationsDatasource.open();
+            try {
+                stationsDatasource.open();
+            } catch (SQLException e) {
+                // It can not be opened, for example, when there is no free space. The saved names are shown.
+            }
 
             cursor.moveToFirst();
             while (!cursor.isAfterLast()) {

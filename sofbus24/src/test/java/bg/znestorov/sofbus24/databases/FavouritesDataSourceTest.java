@@ -59,6 +59,27 @@ public class FavouritesDataSourceTest {
         favourites.close();
     }
 
+    /**
+     * The database with all stations can not be opened, for example when there is no free space for it
+     */
+    @Test
+    public void noStationsDatabase_theFavouritesAreShownWithTheirSavedNames() {
+        assertTrue(activity.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        assertTrue(activity.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
+
+        // With and without coordinates
+        assertNotNull(favourites.createStation(
+                new StationEntity("1", "1287", "ПЛ. ОРЛОВ МОСТ", "42.7", "23.3", VehicleTypeEnum.BTT, "")));
+        assertNotNull(favourites.createStation(
+                new StationEntity("2", "0682", "Ж.К. ОВЧА КУПЕЛ-2", "", "", VehicleTypeEnum.BTT, "")));
+
+        List<String> names = new ArrayList<>();
+        for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+            names.add(station.getName());
+        }
+        assertEquals(Arrays.asList("ПЛ. ОРЛОВ МОСТ", "Ж.К. ОВЧА КУПЕЛ-2"), names);
+    }
+
     @Test
     public void createStation_goesToTheEnd() {
         add("1287", "ПЛ. ОРЛОВ МОСТ");
