@@ -89,6 +89,7 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCallback {
 
     public static final String BUNDLE_IS_CS_MAP_HOME_SCREEN = "IS CLOSEST STATIONS MAP HOME SCREEN";
+    private static final String BUNDLE_IS_UPDATE_CHECKED = "IS UPDATE CHECKED";
     /**
      * The user is still close to a location that is found in this time
      */
@@ -234,9 +235,13 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
         if (isCSMapHomeScreen) {
             if (savedInstanceState == null) {
-                // Check for updates (once for each start of the application)
-                Utils.checkForUpdate(context, UpdateTypeEnum.APP);
-                Utils.checkForUpdate(context, UpdateTypeEnum.DB);
+                // Check for updates (once for each start of the application). "Clear" opens the map
+                // again with the same intent, so the check is marked there
+                if (!getIntent().getBooleanExtra(BUNDLE_IS_UPDATE_CHECKED, false)) {
+                    getIntent().putExtra(BUNDLE_IS_UPDATE_CHECKED, true);
+                    Utils.checkForUpdate(context, UpdateTypeEnum.APP);
+                    Utils.checkForUpdate(context, UpdateTypeEnum.DB);
+                }
                 GcmUtils.processGcmNotification(context,
                         getSupportFragmentManager());
             }

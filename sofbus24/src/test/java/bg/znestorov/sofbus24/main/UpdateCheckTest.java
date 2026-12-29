@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentActivity;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
@@ -123,6 +124,23 @@ public class UpdateCheckTest {
 
             assertEquals(ONE_CHECK, FakeUpdateSite.CHECKS);
         }
+    }
+
+    @Test
+    public void clearedMap_isNotCheckedAgain() {
+        NavDrawerHomeScreenPreferences.setUserChoice(TestSupport.createActivity(), 1);
+        HomeScreenSelect start = Robolectric.buildActivity(HomeScreenSelect.class).setup().get();
+        ActivityController<? extends FragmentActivity> map = open(ClosestStationsMap.class,
+                homeScreenIntent(ClosestStationsMap.class));
+        ShadowActivity shadowStart = shadowOf((Activity) start);
+        while (shadowStart.getNextStartedActivityForResult() != null) {
+            // Only the map after "Clear" is needed
+        }
+
+        map.get().onOptionsItemSelected(new RoboMenuItem(R.id.action_gm_map_clear));
+        open(ClosestStationsMap.class, shadowStart.getNextStartedActivityForResult().intent);
+
+        assertEquals(ONE_CHECK, FakeUpdateSite.CHECKS);
     }
 
     @Test
