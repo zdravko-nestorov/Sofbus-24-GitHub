@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.utils.activity;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.StaticLayout;
@@ -87,18 +88,26 @@ public class NameTextView extends TextView {
     }
 
     /**
-     * Make the letters smaller, but keep the height of the line, so all rows of a list are equal
+     * Make the letters smaller, but keep the height of the line, so all rows of a list are equal. The top of
+     * the capital letters stays too, so the texts of the row stay in its middle
      */
     private CharSequence shrink(CharSequence text, float size) {
         final Paint.FontMetricsInt full = getPaint().getFontMetricsInt();
+        // The capital letters are measured big, so their height is not rounded. The baseline moves up by whole
+        // pixels, never more than the letters got shorter
+        Rect capital = new Rect();
+        TextPaint paint = new TextPaint(getPaint());
+        paint.setTextSize(1000);
+        paint.getTextBounds("H", 0, 1, capital);
+        final int up = (int) (capital.height() * (getTextSize() - size) / 1000);
         SpannableString small = new SpannableString(text);
         small.setSpan(new RelativeSizeSpan(size / getTextSize()), 0, small.length(),
                 Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         small.setSpan((LineHeightSpan) (source, start, end, spanTop, lineHeight, metrics) -> {
-            metrics.top = full.top;
-            metrics.ascent = full.ascent;
-            metrics.descent = full.descent;
-            metrics.bottom = full.bottom;
+            metrics.top = full.top + up;
+            metrics.ascent = full.ascent + up;
+            metrics.descent = full.descent + up;
+            metrics.bottom = full.bottom + up;
         }, 0, small.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         return small;
     }
