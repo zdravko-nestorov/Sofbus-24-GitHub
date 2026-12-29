@@ -14,7 +14,11 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowInsets;
@@ -22,6 +26,7 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.Collections;
@@ -58,6 +63,7 @@ public class ArrivalsWidgetActivity extends Activity {
     private ListView stationsView;
     private View chosenView;
     private GridLayout linesView;
+    private Switch liveView;
 
     private final Runnable searchTask = this::search;
 
@@ -109,6 +115,10 @@ public class ArrivalsWidgetActivity extends Activity {
         ((TextView) findViewById(R.id.arrivals_widget_setup_save)).setText(
                 savedChoice == null ? R.string.arrivals_widget_add : R.string.app_button_save);
 
+        // Android keeps the state of the switch when the screen is rotated
+        liveView.setChecked(savedChoice != null && ArrivalsWidgetLive.getTimeLeft(
+                this, widgetId, ArrivalsWidgetData.fromJson(savedChoice)) > 0);
+
         String choice = savedInstanceState == null
                 ? savedChoice : savedInstanceState.getString(BUNDLE_CHOICE);
         if (choice != null) {
@@ -149,6 +159,8 @@ public class ArrivalsWidgetActivity extends Activity {
         stationsView = (ListView) findViewById(R.id.arrivals_widget_setup_stations);
         chosenView = findViewById(R.id.arrivals_widget_setup_chosen);
         linesView = (GridLayout) findViewById(R.id.arrivals_widget_setup_station_lines);
+        liveView = (Switch) findViewById(R.id.arrivals_widget_setup_live);
+        liveView.setText(createLiveText());
 
         findViewById(R.id.arrivals_widget_setup_field).setBackground(
                 createBackground(this, R.color.arrivals_widget_tile, 0, 26, 26));
@@ -183,6 +195,20 @@ public class ArrivalsWidgetActivity extends Activity {
         View saveView = findViewById(R.id.arrivals_widget_setup_save);
         saveView.setBackground(createBackground(this, R.color.arrivals_widget_trolley, 0, 26, 26));
         saveView.setOnClickListener(view -> save());
+    }
+
+    /**
+     * The name of the switch of the live mode and a smaller text under it
+     */
+    private CharSequence createLiveText() {
+        SpannableStringBuilder text = new SpannableStringBuilder(
+                getString(R.string.arrivals_widget_live_switch)).append('\n');
+        int start = text.length();
+        text.append(getString(R.string.arrivals_widget_live_switch_info));
+        text.setSpan(new RelativeSizeSpan(0.875f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(getColor(R.color.arrivals_widget_secondary_text)), start,
+                text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     /**
@@ -252,6 +278,10 @@ public class ArrivalsWidgetActivity extends Activity {
      * Show all lines of the station as buttons. There is nothing to choose if it has a single line.
      */
     private void showLines() {
+        // The metro has no live mode
+        liveView.setVisibility(ArrivalsWidgetLive.isMetroOnly(new ArrivalsWidgetData(chosen.station, line))
+                ? View.GONE : View.VISIBLE);
+
         List<VehicleEntity> lines = chosen.lines;
         TextView allLinesView = (TextView) findViewById(R.id.arrivals_widget_setup_all_lines);
         allLinesView.setVisibility(lines.size() > 1 ? View.VISIBLE : View.GONE);
@@ -342,6 +372,12 @@ public class ArrivalsWidgetActivity extends Activity {
         ArrivalsWidgetData data = new ArrivalsWidgetData(chosen.station, line);
         data.hasSameNumbers = chosen.hasSameNumbers();
         ArrivalsWidget.save(this, widgetId, data);
+        // The hour of a widget that is already on does not start again
+        if (liveView.getVisibility() == View.VISIBLE && liveView.isChecked()) {
+            ArrivalsWidgetLive.turnOn(this, widgetId);
+        } else {
+            ArrivalsWidgetLive.turnOff(this, widgetId);
+        }
         sendBroadcast(ArrivalsWidget.createUpdateIntent(this, widgetId));
 
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));

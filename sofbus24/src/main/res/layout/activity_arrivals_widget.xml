@@ -157,6 +157,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:columnCount="4" />
+
+                <!-- A screen reader says both of its rows together with its state -->
+                <Switch
+                    android:id="@+id/arrivals_widget_setup_live"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="4dp"
+                    android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:showText="false"
+                    android:textColor="@color/arrivals_widget_text"
+                    android:textSize="16sp" />
             </LinearLayout>
         </ScrollView>
 

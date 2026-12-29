@@ -36,6 +36,7 @@ import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.Switch;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -1263,6 +1264,66 @@ public class ArrivalsWidgetUpdateTest {
             assertEquals(number, getData().station.getNumber());
             assertEquals(number, "1050".equals(number), getData().hasSameNumbers);
         }
+    }
+
+    @Test
+    public void settings_theSwitchTurnsTheLiveModeOnAndOff() {
+        Activity settings = openSettings(createData(LINE, 5));
+        Switch live = settings.findViewById(R.id.arrivals_widget_setup_live);
+        assertEquals(View.VISIBLE, live.getVisibility());
+        assertFalse(live.isChecked());
+        assertEquals("На живо за един час\nПо-чести обновявания. Спират сами.", live.getText().toString());
+
+        live.performClick();
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertTrue(getTimeLeft() > 0);
+        assertEquals(1, ShadowToast.shownToastCount());
+
+        // Saved again after 10 minutes, so its hour does not start again
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(10));
+        settings = openSettings(getData());
+        live = settings.findViewById(R.id.arrivals_widget_setup_live);
+        assertTrue(live.isChecked());
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertTrue("Left: " + getTimeLeft(), getTimeLeft() <= Duration.ofMinutes(50).toMillis());
+        assertTrue(getTimeLeft() > 0);
+
+        settings = openSettings(getData());
+        settings.findViewById(R.id.arrivals_widget_setup_live).performClick();
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals(0, getTimeLeft());
+    }
+
+    @Test
+    public void settings_theMetroHasNoSwitch() {
+        ArrivalsWidgetData data = new ArrivalsWidgetData(new StationEntity("1", "3009", "СЕРДИКА", "", "",
+                VehicleTypeEnum.METRO1, ""), null);
+        Activity settings = openSettings(data);
+        assertEquals(View.GONE, settings.findViewById(R.id.arrivals_widget_setup_live).getVisibility());
+
+        // It may have been on with another station
+        ArrivalsWidgetLive.turnOn(activity, widgetId);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals(0, getTimeLeft());
+    }
+
+    /**
+     * Open the settings of the widget with these saved data
+     */
+    private Activity openSettings(ArrivalsWidgetData data) {
+        ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
+                ArrivalsWidgetActivity.class, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
+        // Each screen has its own list of the widgets in the tests
+        Map<Integer, Object> added = ReflectionHelpers.getField(widgets, "widgetInfos");
+        ReflectionHelpers.<Map<Integer, Object>>getField(
+                shadowOf(AppWidgetManager.getInstance(controller.get())), "widgetInfos")
+                .put(widgetId, added.get(widgetId));
+        save(data);
+        return controller.setup().get();
     }
 
     @Test
