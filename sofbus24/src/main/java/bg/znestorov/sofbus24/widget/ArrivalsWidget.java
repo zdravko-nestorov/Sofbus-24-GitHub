@@ -29,6 +29,10 @@ import bg.znestorov.sofbus24.utils.LanguageChange;
  * A home screen widget with the next arrivals at one station. While the phone is used (the
  * screen is on and unlocked), the minutes are counted down without internet and the old arrivals
  * are loaded again. The times are in {@link ArrivalsWidgetData}. Otherwise nothing is loaded.
+ * <p>
+ * The arrivals are loaded in another thread, so the saved data is changed and drawn only with the
+ * lock of this class. It is never held during a load, so nobody waits for the network and the lock
+ * of the database is never taken together with it.
  */
 public class ArrivalsWidget extends AppWidgetProvider {
 
@@ -141,16 +145,31 @@ public class ArrivalsWidget extends AppWidgetProvider {
         }
     }
 
+    static synchronized void save(Context context, int widgetId, ArrivalsWidgetData data) {
+        getSettings(context).edit().putString(String.valueOf(widgetId), data.toJson()).apply();
+    }
+
+    /**
+     * Save the loaded data, if the widget is not deleted or changed during the load
+     *
+     * @param json the data before the load
+     */
+    private static synchronized void saveLoaded(Context context, int widgetId, String json,
+                                                ArrivalsWidgetData data) {
+        if (json.equals(getSettings(context).getString(String.valueOf(widgetId), null))) {
+            save(context, widgetId, data);
+        }
+    }
+
     /**
      * The names of the stations are saved in the old language, so they should be loaded again
      */
-    private static void loadOnNextDraw(Context context, int widgetId) {
-        String key = String.valueOf(widgetId);
-        String json = getSettings(context).getString(key, null);
+    private static synchronized void loadOnNextDraw(Context context, int widgetId) {
+        String json = getSettings(context).getString(String.valueOf(widgetId), null);
         if (json != null) {
             ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
             data.checkedAt = 0;
-            getSettings(context).edit().putString(key, data.toJson()).apply();
+            save(context, widgetId, data);
         }
     }
 
@@ -281,13 +300,15 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     @Override
     public void onDeleted(Context context, int[] widgetIds) {
-        SharedPreferences.Editor editor = getSettings(context).edit();
-        for (int widgetId : widgetIds) {
-            editor.remove(String.valueOf(widgetId));
-            ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
-                    .cancel(createTick(context, widgetId));
+        synchronized (ArrivalsWidget.class) {
+            SharedPreferences.Editor editor = getSettings(context).edit();
+            for (int widgetId : widgetIds) {
+                editor.remove(String.valueOf(widgetId));
+                ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
+                        .cancel(createTick(context, widgetId));
+            }
+            editor.apply();
         }
-        editor.apply();
     }
 
     private static void load(Context context, AppWidgetManager manager, int widgetId,
@@ -308,11 +329,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
         }
 
         // The widget may be deleted or changed meanwhile. The changed one is loaded again.
-        String newJson = getSettings(context).getString(key, null);
-        if (json.equals(newJson)) {
-            getSettings(context).edit().putString(key, data.toJson()).apply();
-        }
-        if (newJson != null) {
+        saveLoaded(context, widgetId, json, data);
+        if (getSettings(context).contains(key)) {
             draw(context, manager, widgetId);
         }
     }
@@ -322,9 +340,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Draw the last loaded arrivals and load new ones if they are old
+     * Draw the last loaded arrivals and load new ones if they are old. With the lock the last sent
+     * views are from the last saved data.
      */
-    private static void draw(Context context, AppWidgetManager manager, int widgetId) {
+    private static synchronized void draw(Context context, AppWidgetManager manager, int widgetId) {
         String json = getSettings(context).getString(String.valueOf(widgetId), null);
 
         // The settings are not copied to a new phone, but the launcher may keep its widgets

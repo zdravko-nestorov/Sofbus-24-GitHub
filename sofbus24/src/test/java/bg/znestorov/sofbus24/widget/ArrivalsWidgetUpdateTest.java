@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
+import static org.robolectric.util.ReflectionHelpers.ClassParameter.from;
 
 import android.app.Activity;
 import android.app.AlarmManager;
@@ -14,8 +15,10 @@ import android.app.KeyguardManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
@@ -53,6 +56,7 @@ import org.robolectric.util.ReflectionHelpers;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
+import java.lang.reflect.Proxy;
 import java.net.UnknownHostException;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
@@ -64,6 +68,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.backup.ExportDataAsync;
@@ -426,6 +432,109 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("0682", getData().station.getNumber());
         assertTrue(getData().updatedAt > 0);
         assertEquals("{\"stop\":\"0682\"}", FakeTransportSite.lastBody.toString());
+    }
+
+    /**
+     * The new choice is saved right before the load of the old one writes its arrivals
+     */
+    @Test
+    public void newChoiceAtTheEndOfALoad_isNotLost() throws Exception {
+        ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
+                ArrivalsWidgetActivity.class, new Intent());
+        widgetId = shadowOf(AppWidgetManager.getInstance(controller.get()))
+                .createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        controller.get().getIntent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        save(createData(LINE, 5));
+        Activity settings = controller.setup().get();
+        settings.findViewById(R.id.arrivals_widget_setup_all_lines).performClick();
+
+        changeAtTheEndOfALoad(() -> settings.findViewById(R.id.arrivals_widget_setup_save).performClick());
+        assertNull(getData().line);
+    }
+
+    @Test
+    public void newLanguageAtTheEndOfALoad_isNotLost() throws Exception {
+        save(createData(LINE, 5));
+        changeAtTheEndOfALoad(() -> {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+            ArrivalsWidget.onSettingChanged(activity, Constants.PREFERENCE_KEY_APP_LANGUAGE);
+        });
+        assertEquals("PL. ORLOV MOST", getText(R.id.arrivals_widget_station));
+    }
+
+    @Test
+    public void deletedAtTheEndOfALoad_isNotSavedAgain() throws Exception {
+        save(createData(LINE, 5));
+        changeAtTheEndOfALoad(() -> new ArrivalsWidget().onDeleted(activity, new int[]{widgetId}));
+        assertNull(getJson());
+        assertTrue(getAlarms().getScheduledAlarms().isEmpty());
+    }
+
+    @Test
+    public void slowDrawingOfOldData_isNotTheLastOne() throws Exception {
+        save(createData(LINE, 5));
+        AppWidgetManager manager = AppWidgetManager.getInstance(activity);
+        changeDuring(() -> {
+            save(createData(LINE, 7));
+            new ArrivalsWidget().onUpdate(activity, manager, new int[]{widgetId});
+        }, "draw", 1, from(AppWidgetManager.class, manager), from(int.class, widgetId));
+        assertEquals("7", getText(R.id.arrivals_widget_minutes));
+    }
+
+    @Test
+    public void newLanguageDuringASave_doesNotRestoreTheOldData() throws Exception {
+        save(createData(LINE, 5));
+        changeDuring(() -> ArrivalsWidget.save(activity, widgetId, createData(null, 7)),
+                "loadOnNextDraw", 1, from(int.class, widgetId));
+        assertNull(getData().line);
+    }
+
+    private void changeAtTheEndOfALoad(Runnable change) throws Exception {
+        FakeTransportSite.answer(200, createAnswer(5));
+        shiftData(300);
+        // The data is read before the load, and again to check if it is changed
+        changeDuring(change, "load", 2, from(AppWidgetManager.class, AppWidgetManager.getInstance(activity)),
+                from(int.class, widgetId), from(boolean.class, false));
+        waitForLoads();
+    }
+
+    /**
+     * Run a method of the widget in another thread, and change the widget right after this thread
+     * reads the saved data. The change may have to wait for the end of the method.
+     */
+    private void changeDuring(Runnable change, String method, int readNumber,
+                              ReflectionHelpers.ClassParameter<?>... parameters) throws Exception {
+        CountDownLatch isRead = new CountDownLatch(1);
+        CountDownLatch isChanged = new CountDownLatch(1);
+        AtomicInteger reads = new AtomicInteger();
+        SharedPreferences settings = ArrivalsWidget.getSettings(activity);
+        Object slowSettings = Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{SharedPreferences.class}, (proxy, called, arguments) -> {
+                    Object result = called.invoke(settings, arguments);
+                    if ("getString".equals(called.getName()) && reads.incrementAndGet() == readNumber) {
+                        isRead.countDown();
+                        isChanged.await(300, TimeUnit.MILLISECONDS);
+                    }
+                    return result;
+                });
+        Context slowContext = new ContextWrapper(activity) {
+            @Override
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                return "arrivals_widget".equals(name)
+                        ? (SharedPreferences) slowSettings : super.getSharedPreferences(name, mode);
+            }
+        };
+
+        List<ReflectionHelpers.ClassParameter<?>> all = new ArrayList<>(Arrays.asList(parameters));
+        all.add(0, from(Context.class, slowContext));
+        Thread thread = new Thread(() -> ReflectionHelpers.callStaticMethod(
+                ArrivalsWidget.class, method, all.toArray(new ReflectionHelpers.ClassParameter<?>[0])));
+        thread.start();
+        assertTrue(isRead.await(20, TimeUnit.SECONDS));
+        change.run();
+        isChanged.countDown();
+        thread.join();
     }
 
     @Test

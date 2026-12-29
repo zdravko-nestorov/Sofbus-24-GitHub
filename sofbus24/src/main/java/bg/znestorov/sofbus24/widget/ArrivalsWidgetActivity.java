@@ -330,7 +330,7 @@ public class ArrivalsWidgetActivity extends Activity {
     private void save() {
         ArrivalsWidgetData data = new ArrivalsWidgetData(chosen.station, line);
         data.hasSameNumbers = chosen.hasSameNumbers();
-        ArrivalsWidget.getSettings(this).edit().putString(String.valueOf(widgetId), data.toJson()).apply();
+        ArrivalsWidget.save(this, widgetId, data);
         sendBroadcast(ArrivalsWidget.createUpdateIntent(this, widgetId));
 
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
