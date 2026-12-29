@@ -7,8 +7,13 @@ import android.app.FragmentTransaction;
 import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.TtsSpan;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -43,7 +48,8 @@ public class PublicTransport extends FragmentActivity implements
     private static final int TAB_MAX_WIDTH = 180;
     private static final int TAB_PADDINGS = 32;
     private static final int TAB_HEIGHT = 46;
-    // The same as in the layout
+    private static final int TAB_HEIGHT_IN_BAR = 40;
+    // The same as in the layout and in the style
     private static final float TAB_TEXT_SIZE = 12;
 
     private final ArrayList<Fragment> fragmentsList = new ArrayList<Fragment>();
@@ -56,6 +62,7 @@ public class PublicTransport extends FragmentActivity implements
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeChange.selectTheme(this);
+        getTheme().applyStyle(R.style.DirectionsInBar, true);
         super.onCreate(savedInstanceState);
 
         LanguageChange.selectLocale(this);
@@ -182,24 +189,37 @@ public class PublicTransport extends FragmentActivity implements
             direction.setText(mSectionsPagerAdapter.getTabName(i));
             directions.add(direction);
         }
-        enlargeDirections(directions);
+        boolean areInBar = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        enlargeDirections(directions, areInBar ? TAB_HEIGHT_IN_BAR : TAB_HEIGHT);
         for (NameTextView direction : directions) {
-            actionBar.addTab(actionBar.newTab()
-                    .setText(direction.getText())
-                    .setCustomView(direction)
-                    .setTabListener(this));
+            ActionBar.Tab tab = actionBar.newTab().setTabListener(this);
+            if (areInBar) {
+                // Android shows the tabs as a list when the bar has no place for them, and then they lose their own views
+                SpannableString name = new SpannableString(direction.getShownName(
+                        ActivityUtils.dpToPx(this, TAB_MAX_WIDTH - TAB_PADDINGS)));
+                name.setSpan(new AbsoluteSizeSpan((int) direction.getTextSize()), 0, name.length(),
+                        Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+                // TalkBack reads the whole name
+                name.setSpan(new TtsSpan.TextBuilder(direction.getText().toString()).build(), 0, name.length(),
+                        Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+                tab.setText(name);
+            } else {
+                tab.setText(direction.getText()).setCustomView(direction);
+            }
+            actionBar.addTab(tab);
         }
     }
 
     /**
      * Make the directions larger for a large font, as much as there is a place for all of them. The
-     * tabs have a fixed height and the same width
+     * tabs have a fixed height and the same width: a half of the screen, or 40% when they are more than two
      */
-    private void enlargeDirections(List<NameTextView> directions) {
+    private void enlargeDirections(List<NameTextView> directions, int tabHeight) {
         float maxScale = Math.min(getResources().getConfiguration().fontScale, ActionBarTitle.MAX_SCALE);
         int screenWidth = getResources().getConfiguration().screenWidthDp;
-        int width = ActivityUtils.dpToPx(this, Math.min(TAB_MAX_WIDTH, screenWidth / 2) - TAB_PADDINGS);
-        int height = ActivityUtils.dpToPx(this, TAB_HEIGHT);
+        int tabWidth = directions.size() > 2 ? screenWidth * 2 / 5 : screenWidth / 2;
+        int width = ActivityUtils.dpToPx(this, Math.min(TAB_MAX_WIDTH, tabWidth) - TAB_PADDINGS);
+        int height = ActivityUtils.dpToPx(this, tabHeight);
         for (float textSize = TAB_TEXT_SIZE * maxScale; textSize > TAB_TEXT_SIZE; textSize -= 0.5f) {
             boolean areWhole = true;
             for (NameTextView direction : directions) {

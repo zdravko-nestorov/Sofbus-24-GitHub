@@ -43,6 +43,19 @@
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
     </style>
 
+    <!-- The directions of a line in landscape. The height of the action bar is fixed there (40dp), so the size is in dp and the lines are closer: all three are visible -->
+    <style name="DirectionsInBar">
+        <item name="android:actionBarTabTextStyle">@style/DirectionsInBar.Text</item>
+    </style>
+
+    <style name="DirectionsInBar.Text" parent="@android:style/Widget.Holo.Light.ActionBar.TabText">
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">0.9</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:textSize">12dp</item>
+    </style>
+
     <!-- ANDROID DIALOG THEME -->
     <style name="PopupTheme" parent="android:Theme.Holo.Light.Dialog">
         <item name="android:windowIsFloating">false</item>

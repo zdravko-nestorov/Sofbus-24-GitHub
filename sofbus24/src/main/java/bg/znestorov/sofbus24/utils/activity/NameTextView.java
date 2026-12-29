@@ -141,6 +141,13 @@ public class NameTextView extends TextView {
     }
 
     /**
+     * Get the name as it is shown on a place with this width
+     */
+    public CharSequence getShownName(int width) {
+        return getShownName(width, getPaint());
+    }
+
+    /**
      * Check if the whole name has a place there, without a word that continues on the next line
      */
     public boolean isWhole(int width, int height) {
