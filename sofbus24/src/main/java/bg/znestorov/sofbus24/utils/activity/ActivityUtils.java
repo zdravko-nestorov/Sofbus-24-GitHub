@@ -26,6 +26,7 @@ import android.text.Html;
 import android.text.InputFilter;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.StaticLayout;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.MotionEvent;
@@ -39,7 +40,9 @@ import android.view.WindowManager.LayoutParams;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import android.widget.EditText;
+import android.widget.GridView;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultCaller;
@@ -62,6 +65,7 @@ import com.nostra13.universalimageloader.utils.StorageUtils;
 
 import java.io.File;
 import java.lang.reflect.Method;
+import java.util.function.IntConsumer;
 
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocation;
 import bg.znestorov.sofbus24.closest.stations.map.RetrieveCurrentLocationTimeout;
@@ -274,7 +278,67 @@ public class ActivityUtils {
         }
 
         // There is no store and no browser
-        Toast.makeText(context, R.string.app_store_error, Toast.LENGTH_LONG).show();
+        showToast(context, context.getString(R.string.app_store_error), Toast.LENGTH_LONG);
+    }
+
+    /**
+     * Show a short message
+     *
+     * @param context  the current activity context
+     * @param text     the text of the message
+     * @param duration the duration from the class Toast
+     */
+    public static void showToast(Context context, CharSequence text, int duration) {
+        createToast(context, text, duration).show();
+    }
+
+    /**
+     * Since Android 12 the system cuts the text of a message after the second line, so a longer one has
+     * an own view. Android shows it only while the application is on the screen
+     */
+    private static Toast createToast(Context context, CharSequence text, int duration) {
+        Toast toast = Toast.makeText(context, text, duration);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context instanceof Activity) {
+            View view = ((Activity) context).getLayoutInflater().inflate(R.layout.long_toast, null);
+            TextView textView = view.findViewById(R.id.long_toast_text);
+            textView.setText(text);
+
+            // About the width of the text in the message of the system
+            int width = dpToPx((Activity) context, 210);
+            if (StaticLayout.Builder.obtain(text, 0, text.length(), textView.getPaint(), width)
+                    .build().getLineCount() > 2) {
+                toast.setView(view);
+            }
+        }
+        return toast;
+    }
+
+    /**
+     * Make a row of a grid as high as its highest item. The grid itself looks only at the last one
+     *
+     * @param rowView  the item that is filled
+     * @param parent   the list or the grid with the items
+     * @param position the position of the item
+     * @param count    the number of all items
+     * @param fill     fills "rowView" with the texts of another item
+     */
+    public static void setGridRowHeight(View rowView, ViewGroup parent, int position, int count, IntConsumer fill) {
+        if (!(parent instanceof GridView) || ((GridView) parent).getColumnWidth() <= 0) {
+            return;
+        }
+
+        int columns = Math.max(1, ((GridView) parent).getNumColumns());
+        int first = position - position % columns;
+        int width = View.MeasureSpec.makeMeasureSpec(((GridView) parent).getColumnWidth(), View.MeasureSpec.EXACTLY);
+        int height = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        int highest = 0;
+        rowView.setMinimumHeight(0);
+        for (int i = first; i < Math.min(first + columns, count); i++) {
+            fill.accept(i);
+            rowView.measure(width, height);
+            highest = Math.max(highest, rowView.getMeasuredHeight());
+        }
+        rowView.setMinimumHeight(highest);
     }
 
     /**
@@ -283,9 +347,9 @@ public class ActivityUtils {
      * @param context current Activity context
      */
     public static void showNoCoordinatesToast(Activity context) {
-        Toast.makeText(context,
+        showToast(context,
                 context.getString(R.string.app_coordinates_error),
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG);
     }
 
     /**
@@ -294,8 +358,8 @@ public class ActivityUtils {
      * @param context current Activity context
      */
     public static void showNoInternetToast(Activity context) {
-        Toast.makeText(context, context.getString(R.string.app_internet_error),
-                Toast.LENGTH_LONG).show();
+        showToast(context, context.getString(R.string.app_internet_error),
+                Toast.LENGTH_LONG);
     }
 
     /**
@@ -305,7 +369,7 @@ public class ActivityUtils {
      * @param msg     message to be shown on the alert dialog
      */
     public static void showNoInfoAlertToast(Activity context, Spanned msg) {
-        Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+        showToast(context, msg, Toast.LENGTH_LONG);
     }
 
     /**
@@ -314,9 +378,9 @@ public class ActivityUtils {
      * @param context current Activity context
      */
     public static void showNoInternetOrInfoToast(Activity context) {
-        Toast.makeText(context,
+        showToast(context,
                 context.getString(R.string.app_internet_or_info_error),
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG);
     }
 
     /**
@@ -460,12 +524,11 @@ public class ActivityUtils {
 
         // Show a toast message to inform the user that the station is added to
         // the favorites section
-        Toast.makeText(
-                context,
+        showToast(context,
                 Html.fromHtml(String.format(
                         context.getString(R.string.app_toast_add_favourites),
                         Utils.getHtmlStationName(station.getName()), station.getNumber())),
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG);
     }
 
     /**
@@ -492,12 +555,11 @@ public class ActivityUtils {
 
         // Show a toast message to inform the user that the station is deleted
         // from the favorites section
-        Toast.makeText(
-                context,
+        showToast(context,
                 Html.fromHtml(String.format(
                         context.getString(R.string.app_toast_remove_favourites),
                         Utils.getHtmlStationName(station.getName()), station.getNumber())),
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG);
     }
 
     /**
@@ -919,8 +981,7 @@ public class ActivityUtils {
     private static void showLongToast(Activity context, Spanned message,
                                       long millisInFuture, long countDownInterval) {
 
-        final Toast registrationToast = Toast.makeText(context, message,
-                Toast.LENGTH_LONG);
+        final Toast registrationToast = createToast(context, message, Toast.LENGTH_LONG);
         registrationToast.show();
 
         new CountDownTimer(millisInFuture, countDownInterval) {

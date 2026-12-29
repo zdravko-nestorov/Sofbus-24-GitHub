@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
-import bg.znestorov.sofbus24.entity.HtmlRequestCodesEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
@@ -27,7 +26,6 @@ import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
-import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 
 /**
  * Array Adapted user for set each row a station from the SKGT site
@@ -91,8 +89,6 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
                     .findViewById(R.id.pt_item_station_name);
             viewHolder.stationNumber = (TextView) rowView
                     .findViewById(R.id.pt_item_station_number);
-            viewHolder.stationVBTime = (ImageView) rowView
-                    .findViewById(R.id.pt_item_virtual_boards);
             rowView.setTag(viewHolder);
         } else {
             viewHolder = (ViewHolder) rowView.getTag();
@@ -113,7 +109,7 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
                 context.getString(stationNumberStringResource),
                 station.getNumber()));
 
-        // Set the actions over the ImageView and ImageButton
+        // Set the actions over the ImageView
         actionsOverFavouritesImageViews(viewHolder, station);
 
         return rowView;
@@ -233,15 +229,6 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
                         viewHolder.addToFavourites);
             }
         });
-
-        // Add onClickListener over the VirtualBoards ImageButton
-        viewHolder.stationVBTime.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                RetrieveVirtualBoardsApi retrieveVirtualBoards = new RetrieveVirtualBoardsApi(
-                        context, null, station, vehicle, HtmlRequestCodesEnum.SINGLE_RESULT);
-                retrieveVirtualBoards.getSumcInformation();
-            }
-        });
     }
 
     // Used for optimize performance of the ListView
@@ -249,6 +236,5 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
         ImageView addToFavourites;
         TextView stationName;
         TextView stationNumber;
-        ImageView stationVBTime;
     }
 }

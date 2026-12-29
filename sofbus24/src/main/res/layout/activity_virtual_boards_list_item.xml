@@ -24,12 +24,12 @@
             android:contentDescription="@string/app_empty_content" />
     </LinearLayout>
 
-    <TextView
+    <bg.znestorov.sofbus24.utils.activity.NameTextView
         android:id="@+id/vb_item_station_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_toRightOf="@+id/vb_item_image_layout"
-        android:singleLine="true"
+        android:maxLines="3"
         android:textAppearance="?android:attr/textAppearanceLarge"
         android:textSize="15sp"
         android:textStyle="bold" />
@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/vb_item_station_name"
         android:layout_toRightOf="@+id/vb_item_image_layout"
-        android:singleLine="true"
+        android:maxLines="2"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp" />

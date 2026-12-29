@@ -56,13 +56,12 @@
                 android:layout_weight="1"
                 android:padding="1dip">
 
-                <TextView
+                <bg.znestorov.sofbus24.utils.activity.NameTextView
                     android:id="@+id/favourites_item_station_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
+                    android:maxLines="3"
                     android:padding="1dip"
-                    android:singleLine="true"
                     android:textAppearance="?android:attr/textAppearanceLarge"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
@@ -75,7 +74,7 @@
                     android:layout_below="@+id/favourites_item_station_name"
                     android:layout_alignLeft="@+id/favourites_item_station_name"
                     android:padding="1dip"
-                    android:singleLine="true"
+                    android:maxLines="2"
                     android:textAppearance="?android:attr/textAppearanceSmall"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp" />

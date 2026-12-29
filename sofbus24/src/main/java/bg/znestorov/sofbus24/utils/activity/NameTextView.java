@@ -1,0 +1,82 @@
+package bg.znestorov.sofbus24.utils.activity;
+
+import android.content.Context;
+import android.text.StaticLayout;
+import android.text.TextUtils;
+import android.util.AttributeSet;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.TextView;
+
+/**
+ * Shows the whole name of a stop or a direction on up to "maxLines" lines. When they are not enough,
+ * the middle is left out, because the end of a direction is the important part
+ */
+public class NameTextView extends TextView {
+
+    private static final String DOTS = "\u2026";
+
+    // Without an initial value, because the constructor of the parent already sets the text
+    private CharSequence name;
+
+    public NameTextView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    @Override
+    public void setText(CharSequence text, BufferType type) {
+        name = text;
+        super.setText(text, type);
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && !TextUtils.isEmpty(name)) {
+            CharSequence shown = getShownName(MeasureSpec.getSize(widthMeasureSpec)
+                    - getCompoundPaddingLeft() - getCompoundPaddingRight());
+            if (!TextUtils.equals(shown, getText())) {
+                super.setText(shown, BufferType.NORMAL);
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+
+        // TalkBack reads the whole name
+        info.setText(name);
+    }
+
+    private CharSequence getShownName(int width) {
+        if (width <= 0 || isFitting(name, width)) {
+            return name;
+        }
+
+        int fitting = 0;
+        int tooLong = name.length();
+        while (tooLong - fitting > 1) {
+            int length = (fitting + tooLong) / 2;
+            if (isFitting(leaveOutMiddle(length), width)) {
+                fitting = length;
+            } else {
+                tooLong = length;
+            }
+        }
+        return leaveOutMiddle(fitting);
+    }
+
+    private CharSequence leaveOutMiddle(int length) {
+        int start = length / 2;
+        return TextUtils.concat(name.subSequence(0, start), DOTS,
+                name.subSequence(name.length() - (length - start), name.length()));
+    }
+
+    private boolean isFitting(CharSequence text, int width) {
+        return getPaint().measureText(text, 0, text.length()) <= width
+                || StaticLayout.Builder.obtain(text, 0, text.length(), getPaint(), width)
+                .setBreakStrategy(getBreakStrategy())
+                .setHyphenationFrequency(getHyphenationFrequency())
+                .build().getLineCount() <= getMaxLines();
+    }
+}

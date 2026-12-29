@@ -115,12 +115,12 @@ public class RetrieveRouteChangesApi extends
         }
 
         if (routeChangesList == null) {
-            Toast.makeText(context, context.getString(isSiteError
-                    ? R.string.app_site_error : R.string.app_internet_error), Toast.LENGTH_LONG).show();
+            ActivityUtils.showToast(context, context.getString(isSiteError
+                    ? R.string.app_site_error : R.string.app_internet_error), Toast.LENGTH_LONG);
         } else if (routeChangesList.isEmpty()) {
-            Toast.makeText(context,
+            ActivityUtils.showToast(context,
                     context.getString(R.string.route_changes_list_empty_text),
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG);
         }
 
         if (loadType == LoadTypeEnum.REFRESH) {

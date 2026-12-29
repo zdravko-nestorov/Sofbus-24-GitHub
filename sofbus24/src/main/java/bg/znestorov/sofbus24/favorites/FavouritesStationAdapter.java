@@ -406,7 +406,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
         viewHolder.expandStation.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
-                boolean isExpanded = viewHolder.favItemLayout.getHeight() >= getExpandedStationImageHeight();
+                boolean isExpanded = viewHolder.stationStreetView.getVisibility() == View.VISIBLE;
 
                 if (!isExpanded) {
                     expandListItem(viewHolder, station);

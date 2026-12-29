@@ -68,7 +68,11 @@ public class FavouritesRenameDialog extends DialogFragment {
         // Set an EditText view to get user input
         input = new EditText(context);
         input.setHint(context.getString(R.string.fav_item_rename_hint));
-        input.setMaxLines(1);
+
+        // The whole name is visible, but it is still one text without new lines
+        input.setSingleLine();
+        input.setHorizontallyScrolling(false);
+        input.setMaxLines(3);
         input.setText(inputText);
         input.setSelection(inputText.length());
         builder.setView(input);

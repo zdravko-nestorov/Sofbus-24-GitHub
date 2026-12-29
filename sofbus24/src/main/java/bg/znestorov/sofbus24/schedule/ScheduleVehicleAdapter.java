@@ -68,7 +68,7 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
     @SuppressLint("InflateParams")
     public View getView(int position, View convertView, ViewGroup parent) {
         View rowView = convertView;
-        ViewHolder viewHolder;
+        final ViewHolder viewHolder;
 
         // Reuse views
         if (rowView == null) {
@@ -96,6 +96,13 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
             rowView.setPadding(pixels, pixels, pixels, pixels);
         }
 
+        ActivityUtils.setGridRowHeight(rowView, parent, position, getCount(), i -> fillRow(viewHolder, i));
+        fillRow(viewHolder, position);
+
+        return rowView;
+    }
+
+    private void fillRow(ViewHolder viewHolder, int position) {
         VehicleEntity vehicle = filteredVehicles.get(position);
         int vehicleImage = getVehicleImage(context, vehicle);
         String vehicleCaptionText = getVehicleCaption(context, vehicle);
@@ -104,8 +111,6 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
         viewHolder.vehicleType.setImageResource(vehicleImage);
         viewHolder.vehicleCaption.setText(vehicleCaptionText);
         viewHolder.vehicleDirection.setText(vehicleDirectionText);
-
-        return rowView;
     }
 
     @Override

@@ -113,10 +113,9 @@ public class History extends ListActivity implements
                             .newInstance();
                     dialogFragment.show(getSupportFragmentManager(), "dialog");
                 } else {
-                    Toast.makeText(
-                            context,
+                    ActivityUtils.showToast(context,
                             Html.fromHtml(getString(R.string.history_menu_remove_all_empty_toast)),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 }
 
                 return true;
@@ -246,10 +245,9 @@ public class History extends ListActivity implements
         historyList.clear();
         historyAdapter.notifyDataSetChanged();
 
-        Toast.makeText(
-                context,
+        ActivityUtils.showToast(context,
                 Html.fromHtml(getString(R.string.history_menu_remove_all_toast)),
-                Toast.LENGTH_SHORT).show();
+                Toast.LENGTH_SHORT);
     }
 
     /**

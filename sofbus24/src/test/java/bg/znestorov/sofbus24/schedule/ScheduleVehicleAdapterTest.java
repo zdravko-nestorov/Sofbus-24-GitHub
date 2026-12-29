@@ -8,7 +8,6 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.os.Looper;
 import android.preference.PreferenceManager;
-import android.text.Layout;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.GridView;
@@ -42,6 +41,8 @@ import bg.znestorov.sofbus24.utils.Constants;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ScheduleVehicleAdapterTest {
 
+    private static final int HEIGHT_OF_ALL_ROWS = 200000;
+
     @Test
     @Config(qualifiers = "bg-w320dp-h568dp-port-xhdpi")
     public void smallPhone_theWholeDirectionIsVisible() {
@@ -66,20 +67,25 @@ public class ScheduleVehicleAdapterTest {
     @Test
     @Config(qualifiers = "bg-sw600dp-w600dp-h960dp-port-xhdpi")
     public void smallTablet_theWholeDirectionIsVisible() {
-        // The rows of the grid have two lines, and that is not enough for the longest names
-        assertGridIsRight(54);
+        assertGridIsRight(true);
     }
 
     @Test
     @Config(qualifiers = "bg-sw600dp-w960dp-h600dp-land-xhdpi")
     public void smallTabletInLandscape_theWholeDirectionIsVisible() {
-        assertGridIsRight(Integer.MAX_VALUE);
+        assertGridIsRight(true);
     }
 
     @Test
     @Config(qualifiers = "bg-sw800dp-w1280dp-h800dp-land-xhdpi")
     public void largeTablet_theWholeDirectionIsVisible() {
-        assertGridIsRight(Integer.MAX_VALUE);
+        assertGridIsRight(true);
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw600dp-w600dp-h960dp-port-xhdpi", fontScale = 1.3f)
+    public void smallTabletWithALargeFont_theEndOfTheDirectionIsVisible() {
+        assertGridIsRight(false);
     }
 
     /**
@@ -127,28 +133,56 @@ public class ScheduleVehicleAdapterTest {
     }
 
     /**
-     * The grid takes the height of a row from its last item only, so all of them have the same one
+     * The grid looks only at the last item of a row, so all items of a row must be as high as the highest one
      */
-    private static void assertGridIsRight(int longestName) {
-        List<View> rows = createRows();
-        Set<Integer> heights = new HashSet<>();
-        for (View row : rows) {
-            heights.add(row.getHeight());
-        }
+    private static void assertGridIsRight(boolean isEachWhole) {
+        Activity activity = TestSupport.createActivityWithStationsDb();
+        DisplayMetrics screen = activity.getResources().getDisplayMetrics();
+        View list = activity.getLayoutInflater().inflate(R.layout.activity_schedule_vehicle_fragment, null);
+        GridView grid = list.findViewById(R.id.schedule_vehicle_list_grid_view);
+        List<VehicleEntity> vehicles = getVehicles(activity);
+        grid.setAdapter(new ScheduleVehicleAdapter(activity, null, null, "", vehicles));
+        grid.getLayoutParams().height = HEIGHT_OF_ALL_ROWS;
+        list.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(HEIGHT_OF_ALL_ROWS, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, screen.widthPixels, HEIGHT_OF_ALL_ROWS);
 
-        for (String direction : getCutDirections(rows)) {
-            assertTrue(direction, direction.length() > longestName);
+        int columns = grid.getNumColumns();
+        assertTrue(columns > 1);
+        assertEquals("All rows are on the screen, " + grid.getHeight(), vehicles.size(), grid.getChildCount());
+        Set<Integer> heights = new HashSet<>();
+        for (int first = 0; first < vehicles.size(); first += columns) {
+            Set<Integer> rowHeights = new HashSet<>();
+            int highestText = 0;
+            for (int position = first; position < Math.min(first + columns, vehicles.size()); position++) {
+                View item = grid.getChildAt(position);
+                TextView direction = getDirection(item);
+                assertIsWholeOrHasItsEnd(vehicles.get(position).getDirection(), direction.getText().toString(), isEachWhole);
+                rowHeights.add(item.getHeight());
+                highestText = Math.max(highestText, direction.getBottom() + item.getPaddingBottom());
+            }
+            assertEquals("row " + first / columns + ": " + rowHeights, 1, rowHeights.size());
+            assertTrue(rowHeights.iterator().next() >= highestText);
+            heights.addAll(rowHeights);
         }
-        assertEquals("heights " + heights, 1, heights.size());
+        assertTrue("A row is higher only when it needs that: " + heights, heights.size() > 1);
+    }
+
+    private static void assertIsWholeOrHasItsEnd(String direction, String shown, boolean isWhole) {
+        int dots = shown.indexOf('\u2026');
+        if (isWhole || dots < 0) {
+            assertEquals(direction, shown);
+        } else {
+            assertTrue(shown, shown.length() > 40 && direction.endsWith(shown.substring(dots + 1)));
+        }
     }
 
     private static List<String> getCutDirections(List<View> rows) {
         List<String> cut = new ArrayList<>();
         for (View row : rows) {
-            TextView direction = getDirection(row);
-            Layout layout = direction.getLayout();
-            if (layout.getEllipsisCount(layout.getLineCount() - 1) > 0) {
-                cut.add(direction.getText().toString());
+            String direction = getDirection(row).getText().toString();
+            if (direction.contains("\u2026")) {
+                cut.add(direction);
             }
         }
         return cut;
@@ -159,6 +193,17 @@ public class ScheduleVehicleAdapterTest {
      */
     private static List<View> createRows() {
         Activity activity = TestSupport.createActivityWithStationsDb();
+        List<VehicleEntity> vehicles = getVehicles(activity);
+        ScheduleVehicleAdapter adapter = new ScheduleVehicleAdapter(activity, null, null, "", vehicles);
+        List<View> rows = new ArrayList<>();
+        int width = activity.getResources().getDisplayMetrics().widthPixels;
+        for (int i = 0; i < vehicles.size(); i++) {
+            rows.add(layoutRow(adapter.getView(i, null, null), width));
+        }
+        return rows;
+    }
+
+    private static List<VehicleEntity> getVehicles(Activity activity) {
         List<VehicleEntity> vehicles = new ArrayList<>();
         VehiclesDataSource vehiclesDatasource = new VehiclesDataSource(activity);
         vehiclesDatasource.open();
@@ -168,14 +213,7 @@ public class ScheduleVehicleAdapterTest {
         }
         vehiclesDatasource.close();
         assertFalse(vehicles.isEmpty());
-
-        ScheduleVehicleAdapter adapter = new ScheduleVehicleAdapter(activity, null, null, "", vehicles);
-        List<View> rows = new ArrayList<>();
-        int width = getRowWidth(activity);
-        for (int i = 0; i < vehicles.size(); i++) {
-            rows.add(layoutRow(adapter.getView(i, null, null), width));
-        }
-        return rows;
+        return vehicles;
     }
 
     private static View createRow(String direction, int width) {
@@ -183,17 +221,6 @@ public class ScheduleVehicleAdapterTest {
                 new VehicleEntity("98", VehicleTypeEnum.BUS, direction));
         return layoutRow(new ScheduleVehicleAdapter(TestSupport.createActivity(), null, null, "", vehicles)
                 .getView(0, null, null), width);
-    }
-
-    private static int getRowWidth(Activity activity) {
-        DisplayMetrics screen = activity.getResources().getDisplayMetrics();
-        View list = activity.getLayoutInflater().inflate(R.layout.activity_schedule_vehicle_fragment, null);
-        list.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(screen.heightPixels, View.MeasureSpec.EXACTLY));
-
-        // Only the tablets have a grid
-        GridView grid = list.findViewById(R.id.schedule_vehicle_list_grid_view);
-        return grid == null ? screen.widthPixels : grid.getColumnWidth();
     }
 
     private static View layoutRow(View row, int width) {

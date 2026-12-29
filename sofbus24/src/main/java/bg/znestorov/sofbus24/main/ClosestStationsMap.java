@@ -661,8 +661,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 return true;
             case R.id.action_gm_map_clear:
                 ActivityUtils.recreateActivity(context, isCSMapHomeScreen);
-                Toast.makeText(context, getString(R.string.cs_map_clear_info),
-                        Toast.LENGTH_SHORT).show();
+                ActivityUtils.showToast(context, getString(R.string.cs_map_clear_info),
+                        Toast.LENGTH_SHORT);
 
                 return true;
             case R.id.action_gm_map_route:
@@ -671,14 +671,14 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                     if (selectedMarkerLatLng != null) {
                         openDirections();
                     } else {
-                        Toast.makeText(context,
+                        ActivityUtils.showToast(context,
                                 getString(R.string.cs_map_route_error),
-                                Toast.LENGTH_SHORT).show();
+                                Toast.LENGTH_SHORT);
                     }
                 } else {
-                    Toast.makeText(context,
+                    ActivityUtils.showToast(context,
                             getString(R.string.cs_map_location_error),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 }
 
                 return true;
@@ -699,9 +699,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                                     .showGoogleStreetViewErrorDialog(ClosestStationsMap.this);
                         }
                     } else {
-                        Toast.makeText(context,
+                        ActivityUtils.showToast(context,
                                 getString(R.string.app_no_station_selected_error),
-                                Toast.LENGTH_SHORT).show();
+                                Toast.LENGTH_SHORT);
                     }
                 } else {
                     ActivityUtils
@@ -717,14 +717,14 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
                 if (csMap.isTrafficEnabled()) {
                     csMap.setTrafficEnabled(false);
-                    Toast.makeText(context,
+                    ActivityUtils.showToast(context,
                             getString(R.string.cs_map_traffic_off_info),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 } else {
                     csMap.setTrafficEnabled(true);
-                    Toast.makeText(context,
+                    ActivityUtils.showToast(context,
                             getString(R.string.cs_map_traffic_on_info),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 }
 
                 return true;
@@ -736,9 +736,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 csMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_normal)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
 
             case R.id.action_gm_map_mode_terrain:
@@ -748,9 +748,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 csMap.setMapType(GoogleMap.MAP_TYPE_TERRAIN);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_terrain)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
 
             case R.id.action_gm_map_mode_satellite:
@@ -760,9 +760,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 csMap.setMapType(GoogleMap.MAP_TYPE_SATELLITE);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_satellite)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
 
             case R.id.action_gm_map_mode_hybrid:
@@ -772,9 +772,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 csMap.setMapType(GoogleMap.MAP_TYPE_HYBRID);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_hybrid)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
 
             default:
@@ -1027,13 +1027,13 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
             String distance = MapUtils.getMapDistance(context,
                     new LatLng(previousLocation.getLatitude(), previousLocation.getLongitude()),
                     selectedMarkerLatLng);
-            Toast.makeText(context,
+            ActivityUtils.showToast(context,
                     String.format(getString(R.string.app_distance), distance),
-                    Toast.LENGTH_SHORT).show();
+                    Toast.LENGTH_SHORT);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(context,
+            ActivityUtils.showToast(context,
                     getString(R.string.cs_map_fetch_route_error),
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG);
         }
     }
 

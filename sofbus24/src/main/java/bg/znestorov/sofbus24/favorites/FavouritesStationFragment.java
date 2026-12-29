@@ -134,10 +134,9 @@ public class FavouritesStationFragment extends ListFragment implements
                     dialogFragment.setTargetFragment(this, 0);
                     dialogFragment.show(getFragmentManager(), "dialog");
                 } else {
-                    Toast.makeText(
-                            context,
+                    ActivityUtils.showToast(context,
                             Html.fromHtml(getString(R.string.fav_menu_remove_all_empty_toast)),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 }
 
                 break;
@@ -148,10 +147,9 @@ public class FavouritesStationFragment extends ListFragment implements
                     dialogFragment.setTargetFragment(this, 0);
                     dialogFragment.show(getFragmentManager(), "dialog");
                 } else {
-                    Toast.makeText(
-                            context,
+                    ActivityUtils.showToast(context,
                             Html.fromHtml(getString(R.string.fav_menu_remove_all_empty_toast)),
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT);
                 }
 
                 break;
@@ -166,9 +164,9 @@ public class FavouritesStationFragment extends ListFragment implements
         getFavouritesStationAdapter().notifyDataSetChanged();
 
         FavouritesDatabaseUtils.deleteFavouriteDatabase(context);
-        Toast.makeText(context,
+        ActivityUtils.showToast(context,
                 Html.fromHtml(getString(R.string.fav_menu_remove_all_toast)),
-                Toast.LENGTH_SHORT).show();
+                Toast.LENGTH_SHORT);
 
         filterSearchEditText();
     }
@@ -224,9 +222,9 @@ public class FavouritesStationFragment extends ListFragment implements
 
         getFavouritesStationAdapter().notifyDataSetChanged();
 
-        Toast.makeText(context,
+        ActivityUtils.showToast(context,
                 Html.fromHtml(getString(R.string.fav_menu_sort_success)),
-                Toast.LENGTH_SHORT).show();
+                Toast.LENGTH_SHORT);
 
         filterSearchEditText();
     }
@@ -249,12 +247,11 @@ public class FavouritesStationFragment extends ListFragment implements
             favouritesStations.addAll(loadFavouritesList(null));
             getFavouritesStationAdapter().notifyDataSetChanged();
 
-            Toast.makeText(
-                    context,
+            ActivityUtils.showToast(context,
                     Html.fromHtml(String.format(context
                                     .getString(R.string.app_toast_remove_favourites),
                             Utils.getHtmlStationName(station.getName()), station.getNumber())),
-                    Toast.LENGTH_SHORT).show();
+                    Toast.LENGTH_SHORT);
 
             // Check which type of station is changed (METRO or OTHER)
             if (stationsDataSource == null) {
@@ -300,13 +297,12 @@ public class FavouritesStationFragment extends ListFragment implements
             favouritesStations.addAll(loadFavouritesList(null));
             getFavouritesStationAdapter().notifyDataSetChanged();
 
-            Toast.makeText(
-                    context,
+            ActivityUtils.showToast(context,
                     Html.fromHtml(String.format(context
                                     .getString(R.string.app_toast_rename_favourites),
                             Utils.getHtmlStationName(oldStationName), station.getNumber(),
                             Utils.getHtmlStationName(newStationName), station.getNumber())),
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG);
 
             filterSearchEditText();
         }

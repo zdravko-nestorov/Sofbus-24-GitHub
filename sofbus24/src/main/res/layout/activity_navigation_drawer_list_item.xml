@@ -38,8 +38,7 @@
             android:layout_marginRight="5dp"
             android:layout_toLeftOf="@+id/navigation_drawer_list_home_img"
             android:layout_toRightOf="@id/navigation_drawer_list_img"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textColor="@android:color/black"
             android:textSize="16sp" />
 

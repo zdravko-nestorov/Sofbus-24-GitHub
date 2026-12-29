@@ -299,9 +299,9 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                                     .showGoogleStreetViewErrorDialog(StationRouteMap.this);
                         }
                     } else {
-                        Toast.makeText(context,
+                        ActivityUtils.showToast(context,
                                 getString(R.string.app_no_station_selected_error),
-                                Toast.LENGTH_SHORT).show();
+                                Toast.LENGTH_SHORT);
                     }
                 } else {
                     ActivityUtils
@@ -315,9 +315,9 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 }
 
                 stationMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_normal)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
             case R.id.action_sm_map_mode_terrain:
                 if (stationMap == null) {
@@ -326,9 +326,9 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 }
 
                 stationMap.setMapType(GoogleMap.MAP_TYPE_TERRAIN);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_terrain)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
             case R.id.action_sm_map_mode_satellite:
                 if (stationMap == null) {
@@ -337,9 +337,9 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 }
 
                 stationMap.setMapType(GoogleMap.MAP_TYPE_SATELLITE);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_satellite)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
             case R.id.action_sm_map_mode_hybrid:
                 if (stationMap == null) {
@@ -348,9 +348,9 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 }
 
                 stationMap.setMapType(GoogleMap.MAP_TYPE_HYBRID);
-                Toast.makeText(context,
+                ActivityUtils.showToast(context,
                         Html.fromHtml(getString(R.string.cs_map_hybrid)),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT);
                 return true;
             default:
                 return super.onOptionsItemSelected(item);

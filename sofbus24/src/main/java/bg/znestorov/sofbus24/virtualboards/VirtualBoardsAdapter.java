@@ -52,7 +52,7 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
     @SuppressLint("InflateParams")
     public View getView(int position, View convertView, ViewGroup parent) {
         View rowView = convertView;
-        ViewHolder viewHolder;
+        final ViewHolder viewHolder;
 
         // Reuse views
         if (rowView == null) {
@@ -81,12 +81,21 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
         }
 
         // Fill the data
+        ActivityUtils.setGridRowHeight(rowView, parent, position, getCount(), i -> fillTexts(viewHolder, i));
+        fillTexts(viewHolder, position);
         StationEntity station = stations.get(position);
 
         // Favorites button
         setFavouritesStation(context, favouritesDatasource, station, viewHolder.addToFavourites);
 
-        // Station name & number
+        // Set the actions over the ImageView
+        actionsOverFavouritesImageViews(viewHolder, station);
+
+        return rowView;
+    }
+
+    private void fillTexts(ViewHolder viewHolder, int position) {
+        StationEntity station = stations.get(position);
         viewHolder.stationName.setText(Html.fromHtml(station.getName()));
 
         String stationTitle = station.isMetroStationByType()
@@ -95,11 +104,6 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
         viewHolder.stationNumber.setText(String.format(
                 stationTitle,
                 station.getNumber()));
-
-        // Set the actions over the ImageView
-        actionsOverFavouritesImageViews(viewHolder, station);
-
-        return rowView;
     }
 
     @Override

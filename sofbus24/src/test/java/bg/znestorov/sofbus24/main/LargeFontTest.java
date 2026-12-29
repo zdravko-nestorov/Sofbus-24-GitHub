@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.res.Resources;
@@ -8,6 +9,7 @@ import android.graphics.Rect;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -72,6 +74,33 @@ public class LargeFontTest {
         Rect bounds = TestSupport.getBounds(root, R.id.schedule_layout);
         assertEquals(30, bounds.left);
         assertEquals(width - 30, bounds.right);
+    }
+
+    /**
+     * The tabs that do not fit on the screen can be moved
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void innerTabs_noWordIsCut() {
+        int[] tabs = {R.id.schedule_bus_tab, R.id.schedule_trolley_tab, R.id.schedule_tram_tab, R.id.schedule_metro_tab};
+        for (String screen : new String[]{"bg-w360dp-h640dp-normal-port-xhdpi", "bg-w320dp-h568dp-normal-port-xhdpi",
+                "en-w320dp-h568dp-normal-port-xhdpi", "bg-sw600dp-w600dp-h960dp-large-port-xhdpi"}) {
+            for (float font : new float[]{1f, 1.3f, LARGEST_FONT}) {
+                View root = createActivity(screen, font).getLayoutInflater().inflate(R.layout.activity_schedule_fragment, null);
+                TestSupport.layoutRow(root);
+                for (int tab : tabs) {
+                    TextView view = root.findViewById(tab);
+                    String text = screen + ", " + font + ", " + view.getText();
+                    assertEquals(text, 1, view.getLineCount());
+                    assertTrue(text, view.getLayout().getLineWidth(0)
+                            <= view.getWidth() - view.getPaddingLeft() - view.getPaddingRight());
+                }
+
+                // With the normal font there is a place for all of them
+                ViewGroup scroll = root.findViewById(R.id.schedule_layout);
+                assertTrue(screen + ", " + font, scroll.getChildAt(0).getWidth() == scroll.getWidth() || font > 1f);
+            }
+        }
     }
 
     private static Activity createActivity(String screen, float fontScale) {

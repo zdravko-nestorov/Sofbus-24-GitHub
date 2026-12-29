@@ -11,6 +11,7 @@ import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -163,8 +164,12 @@ public class PublicTransport extends FragmentActivity implements
 
         // For each of the sections in the app, add a tab to the action bar
         for (int i = 0; i < mSectionsPagerAdapter.getCount(); i++) {
+            TextView direction = (TextView) getLayoutInflater()
+                    .inflate(R.layout.activity_public_transport_tab, null);
+            direction.setText(mSectionsPagerAdapter.getTabName(i));
             actionBar.addTab(actionBar.newTab()
                     .setText(mSectionsPagerAdapter.getTabName(i))
+                    .setCustomView(direction)
                     .setTabListener(this));
         }
     }

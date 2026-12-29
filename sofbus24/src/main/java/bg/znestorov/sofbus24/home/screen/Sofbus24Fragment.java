@@ -484,8 +484,8 @@ public class Sofbus24Fragment extends Fragment implements
                 setActionBarSubtitle(fragmentsList.get(mViewPager.getCurrentItem()));
 
                 // Show a message that the home screen is changed
-                Toast.makeText(context, getString(R.string.edit_tabs_toast),
-                        Toast.LENGTH_SHORT).show();
+                ActivityUtils.showToast(context, getString(R.string.edit_tabs_toast),
+                        Toast.LENGTH_SHORT);
 
                 // Reset to default
                 globalContext.setHomeScreenChanged(false);

@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.schedule;
 
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -189,6 +190,10 @@ public class ScheduleFragment extends Fragment {
 
         // TalkBack says that this tab is the chosen one
         textView.setSelected(true);
+
+        // With a large font not all tabs are on the screen
+        textView.post(() -> textView.requestRectangleOnScreen(
+                new Rect(0, 0, textView.getWidth(), textView.getHeight()), true));
     }
 
     /**

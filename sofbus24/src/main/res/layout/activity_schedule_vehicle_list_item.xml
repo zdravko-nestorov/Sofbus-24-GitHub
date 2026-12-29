@@ -34,15 +34,13 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
-    <TextView
+    <bg.znestorov.sofbus24.utils.activity.NameTextView
         android:id="@+id/schedule_item_vehicle_direction"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/schedule_item_vehicle_caption"
         android:layout_toRightOf="@+id/schedule_item_image_layout"
-        android:ellipsize="end"
-        android:maxLines="@integer/schedule_direction_max_lines"
-        android:minLines="@integer/schedule_direction_min_lines"
+        android:maxLines="3"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp" />

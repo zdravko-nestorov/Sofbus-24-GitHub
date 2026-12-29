@@ -16,6 +16,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Looper;
 import android.preference.PreferenceManager;
+import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
@@ -23,18 +24,19 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import com.nostra13.universalimageloader.core.ImageLoader;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
-import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -169,6 +171,21 @@ public class FavouritesStationFragmentTest {
 
         assertEquals(NAME + " (9999)",
                 ((TextView) screen.findViewById(R.id.vb_time_station_caption)).getText().toString());
+    }
+
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void rename_theWholeLongNameIsVisible() {
+        EditText input = getInput(openRenameWindow(open("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ")));
+        input.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+
+        assertEquals(2, input.getLineCount());
+        assertTrue(input.getMeasuredHeight() >= input.getLayout().getHeight());
+
+        // The button of the keyboard is for the end of the text, not for a new line
+        assertEquals(0, input.getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE);
     }
 
     @Test

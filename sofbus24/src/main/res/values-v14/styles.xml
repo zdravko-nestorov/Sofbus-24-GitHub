@@ -23,9 +23,10 @@
         <item name="android:height">150dp</item>
     </style>
 
+    <!-- The height of the action bar is fixed, so a larger title hides the text below it. That one is also in dp in Android -->
     <style name="MyTheme.ActionBar.TitleTextStyle" parent="@android:style/TextAppearance">
         <item name="android:textStyle">bold</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">16dp</item>
     </style>
 
     <!-- ANDROID DARK THEME -->

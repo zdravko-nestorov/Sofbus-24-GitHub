@@ -26,13 +26,12 @@
             android:contentDescription="@string/app_empty_content" />
     </LinearLayout>
 
-    <TextView
+    <bg.znestorov.sofbus24.utils.activity.NameTextView
         android:id="@+id/pt_item_station_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_toLeftOf="@+id/pt_item_vb_layout"
         android:layout_toRightOf="@+id/pt_item_image_layout"
-        android:singleLine="true"
+        android:maxLines="3"
         android:textAppearance="?android:attr/textAppearanceLarge"
         android:textSize="15sp"
         android:textStyle="bold" />
@@ -42,31 +41,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_below="@+id/pt_item_station_name"
-        android:layout_toLeftOf="@+id/pt_item_vb_layout"
         android:layout_toRightOf="@+id/pt_item_image_layout"
-        android:singleLine="true"
+        android:maxLines="2"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="12sp" />
-
-    <LinearLayout
-        android:id="@+id/pt_item_vb_layout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentRight="true"
-        android:layout_centerInParent="true"
-        android:layout_marginLeft="12sp"
-        android:layout_marginRight="10sp"
-        android:minWidth="33sp"
-        android:minHeight="33sp">
-
-        <ImageView
-            android:id="@+id/pt_item_virtual_boards"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/pt_item_virtual_boards"
-            android:src="@drawable/ic_virtual_boards"
-            android:visibility="gone" />
-    </LinearLayout>
 
 </RelativeLayout>

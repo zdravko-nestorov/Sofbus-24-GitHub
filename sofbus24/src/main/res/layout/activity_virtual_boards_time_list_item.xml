@@ -42,14 +42,13 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <TextView
+        <bg.znestorov.sofbus24.utils.activity.NameTextView
             android:id="@+id/vb_time_item_vehicle_direction"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@+id/vb_time_item_vehicle_caption"
             android:layout_toRightOf="@+id/vb_time_item_image_vehicle_layout"
-            android:ellipsize="end"
-            android:maxLines="2"
+            android:maxLines="3"
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp" />

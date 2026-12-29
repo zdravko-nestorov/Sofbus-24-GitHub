@@ -41,8 +41,6 @@
     <!-- Schedule -->
     <dimen name="schedule_image_vehicle_type_height">40dp</dimen>
     <dimen name="schedule_image_vehicle_type_width">40dp</dimen>
-    <integer name="schedule_direction_min_lines">1</integer>
-    <integer name="schedule_direction_max_lines">3</integer>
 
     <!-- Metro Schedule -->
 

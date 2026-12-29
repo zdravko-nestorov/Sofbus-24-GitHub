@@ -12,14 +12,17 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.Intent;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Looper;
 import android.os.Process;
 import android.view.MotionEvent;
+import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.fragment.app.FragmentActivity;
 
 import org.junit.Before;
-import org.robolectric.shadows.ShadowToast;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -27,9 +30,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowProcess;
+import org.robolectric.shadows.ShadowToast;
 
+import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
@@ -213,5 +219,41 @@ public class ActivityUtilsTest {
         ActivityUtils.openStorePage(activity, "a.b");
         assertNull(shadowOf(activity).getNextStartedActivity());
         assertEquals(activity.getString(R.string.app_store_error), ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * Android 12 cuts a message after its second line
+     */
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", sdk = {30, 34})
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void longMessage_hasItsOwnView() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        String longText = activity.getString(R.string.app_internet_error);
+        ActivityUtils.showToast(activity, longText, Toast.LENGTH_LONG);
+        assertEquals(longText, ShadowToast.getTextOfLatestToast());
+
+        View view = ShadowToast.getLatestToast().getView();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            TestSupport.layoutRow(view);
+            TextView textView = view.findViewById(R.id.long_toast_text);
+            assertEquals(longText, textView.getText().toString());
+            assertTrue(textView.getHeight() > textView.getLayout().getHeight());
+        } else {
+            assertTrue(view == null || view.findViewById(R.id.long_toast_text) == null);
+        }
+
+        ActivityUtils.showToast(activity, "Hybrid беше активиран.", Toast.LENGTH_SHORT);
+        view = ShadowToast.getLatestToast().getView();
+        assertTrue(view == null || view.findViewById(R.id.long_toast_text) == null);
+    }
+
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void largestFont_aShorterMessageHasItsOwnView() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ActivityUtils.showToast(activity, activity.getString(R.string.app_store_error), Toast.LENGTH_SHORT);
+        assertNotNull(ShadowToast.getLatestToast().getView().findViewById(R.id.long_toast_text));
     }
 }

@@ -54,12 +54,11 @@
                 android:textColor="@color/arrivals_widget_text"
                 android:textSize="16sp" />
 
-            <TextView
+            <bg.znestorov.sofbus24.utils.activity.NameTextView
                 android:id="@+id/arrivals_widget_setup_direction"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="3"
                 android:textColor="@color/arrivals_widget_text"
                 android:textSize="14sp" />
 

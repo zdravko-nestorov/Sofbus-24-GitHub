@@ -132,8 +132,8 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
 
         } else {
             // For example, a line from the history that is removed with an update of the stations
-            Toast.makeText(context, Html.fromHtml(context.getString(R.string.pt_line_missing,
-                    ActivityUtils.getVehicleTitle(context, vehicle))), Toast.LENGTH_LONG).show();
+            ActivityUtils.showToast(context, Html.fromHtml(context.getString(R.string.pt_line_missing,
+                    ActivityUtils.getVehicleTitle(context, vehicle))), Toast.LENGTH_LONG);
         }
 
         dismissLoadingView();

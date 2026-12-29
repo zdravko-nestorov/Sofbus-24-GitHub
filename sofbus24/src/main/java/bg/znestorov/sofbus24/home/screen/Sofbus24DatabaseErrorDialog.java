@@ -108,9 +108,9 @@ public class Sofbus24DatabaseErrorDialog extends DialogFragment {
             startActivity(Intent.createChooser(emailIntent,
                     getString(R.string.app_send_email_chooser)));
         } catch (android.content.ActivityNotFoundException ex) {
-            Toast.makeText(context,
+            ActivityUtils.showToast(context,
                     getString(R.string.app_send_email_chooser_error),
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG);
         }
     }
 
