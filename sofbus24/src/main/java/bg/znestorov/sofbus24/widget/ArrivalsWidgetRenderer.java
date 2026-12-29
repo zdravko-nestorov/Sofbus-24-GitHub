@@ -477,16 +477,26 @@ class ArrivalsWidgetRenderer {
         } else if (height < 130) {
             layoutId = R.layout.arrivals_widget_cell;
             columns = width < 250 ? 2 : width < 330 ? 3 : 4;
+            rows = Math.max(1, bodyHeight / 36);
             // The direction of the metro doesn't fit next to the longer text of the time
             if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))
                     || data.hasSameNumbers && getSideWidth() < getIconAndLineWidth(lines)
                     || (hasErrorSign || isArrivalTime) && getSideWidth() < getIconAndLineWidth(lines) - ICON_WIDTH) {
                 columns--;
             }
-            rows = bodyHeight / 36;
+            // The estimates above keep the space between the columns. A number that is still wider than its
+            // place is measured here, because without its last character it is of another line. Only the
+            // icons that tell the same numbers apart keep their place.
+            while (columns > 1 && !areNumbersWhole(data.hasSameNumbers)) {
+                columns--;
+            }
         } else if (isArrivalTime) {
             layoutId = R.layout.arrivals_widget_time_tile;
             columns = width < 250 ? 1 : 2;
+            rows = Math.max(1, bodyHeight / 49);
+            if (columns == 2 && !areNumbersWhole(data.hasSameNumbers)) {
+                columns = 1;
+            }
             rows = bodyHeight / (columns == 1 ? 38 : 49);
         } else {
             layoutId = R.layout.arrivals_widget_tile;
@@ -733,9 +743,17 @@ class ArrivalsWidgetRenderer {
     }
 
     private float measureName(String text) {
-        Paint paint = createLayoutPaint(13);
+        return createStrongPaint(createLayoutPaint(13).getTextSize()).measureText(text);
+    }
+
+    /**
+     * The paint of the medium font of the names and the numbers, with a size in pixels
+     */
+    private static Paint createStrongPaint(float textSize) {
+        Paint paint = new Paint();
+        paint.setTextSize(textSize);
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return paint.measureText(text);
+        return paint;
     }
 
     /**
@@ -748,7 +766,7 @@ class ArrivalsWidgetRenderer {
         return paint;
     }
 
-    private Paint createPaint(int size) {
+    private Paint createPaint(float size) {
         Paint paint = new Paint();
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
                 context.getResources().getDisplayMetrics()));
@@ -757,6 +775,10 @@ class ArrivalsWidgetRenderer {
 
     private float toPixels(int dp) {
         return dp * context.getResources().getDisplayMetrics().density;
+    }
+
+    private int toWholePixels(int dp) {
+        return Math.round(toPixels(dp));
     }
 
     /**
@@ -793,20 +815,22 @@ class ArrivalsWidgetRenderer {
             laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 18;
             size = getTileTextSize(minutes, laterWidth);
         } else if (isTimeTile) {
-            size = width < 270 ? 20 : width < 330 ? 22 : 25;
+            size = getMinutesSize(arrival);
             laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 31 - (int) (size * 2.6f);
         } else {
-            size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
+            size = getMinutesSize(arrival);
             // The field of an exact time and the space after it are 3dp wider than getSideWidth() counts
             laterWidth = getSideWidth() - (isArrivalTime ? 3 : 0);
             laterLimit = 1;
         }
 
-        // The small sizes have no icons, but then only the color would distinguish the same numbers
+        // The small sizes have no icons, but then only the color would distinguish the same numbers. Without
+        // a place for all numbers with their icons the cells and the tiles with the time have no icons.
         int iconId = getIconId(arrival.type);
         boolean hasIcon = iconId != 0 && (data.hasSameNumbers
                 || !isLine && !(isCell && (width < 250 || isArrivalTime)))
-                && (!hasErrorSign || getSideWidth() >= getIconAndLineWidth(lines));
+                && (!hasErrorSign || getSideWidth() >= getIconAndLineWidth(lines))
+                && (isTile || isLine || areNumbersWhole(true));
         boolean hasTime = isBothTimes;
         float lineSize = LINE_TEXT_SIZE;
         if (isLine) {
@@ -926,6 +950,77 @@ class ArrivalsWidgetRenderer {
         int padding = sideSpace + (hasErrorSign ? ERROR_WIDTH + getErrorPadding() : sideSpace);
         int minutesWidth = isArrivalTime ? 44 : 32;
         return width - (padding + minutesWidth + 7 + (hasIcon ? ICON_WIDTH : 0)) / fontScale;
+    }
+
+    /**
+     * Get the size of the text of the minutes in dp, in all sizes but the large tiles
+     */
+    private int getMinutesSize(Arrival arrival) {
+        if (layoutId == R.layout.arrivals_widget_time_tile) {
+            return width < 270 ? 20 : width < 330 ? 22 : 25;
+        }
+
+        return isArrivalTime ? 15 : getMinutes(arrival) > 99 ? 17
+                : layoutId == R.layout.arrivals_widget_line ? 21 : 20;
+    }
+
+    /**
+     * Get the width in pixels of the field of the minutes, or of their text in a tile without a field for them
+     */
+    private int getMinutesWidth(Arrival arrival) {
+        String text = isArrivalTime ? getTime(arrival.time) : String.valueOf(getMinutes(arrival));
+        int textWidth = (int) Math.ceil(createStrongPaint(toPixels(getMinutesSize(arrival))).measureText(text));
+        if (layoutId == R.layout.arrivals_widget_time_tile) {
+            return textWidth;
+        }
+
+        // The field has a padding around the text and a smallest width
+        return Math.max(toWholePixels(32), textWidth + 2 * toWholePixels(3));
+    }
+
+    /**
+     * Get the width in pixels that is left next to the minutes, for the number of the line and the texts after
+     * it. The spaces are the same as in setPaddings() and in the layouts.
+     */
+    private int getColumnWidth(Arrival arrival) {
+        boolean isTimeTile = layoutId == R.layout.arrivals_widget_time_tile;
+        boolean isCell = layoutId == R.layout.arrivals_widget_cell;
+        int start = isTimeTile ? sideSpace - 3 : sideSpace;
+        int end = hasErrorSign ? getErrorPadding() : isCell ? sideSpace - CELL_PADDING : start;
+        int rowWidth = toWholePixels(widthDp) - toWholePixels(start) - toWholePixels(end)
+                - (hasErrorSign ? toWholePixels(ERROR_WIDTH) : 0);
+        int itemWidth = rowWidth / columns - getMinutesWidth(arrival);
+        if (isTimeTile) {
+            // The margins and the paddings of the tile
+            return itemWidth - 2 * toWholePixels(3) - toWholePixels(7) - toWholePixels(12);
+        }
+
+        // The space after the minutes, and the one after a cell
+        return itemWidth - toWholePixels(3) - (isCell ? toWholePixels(CELL_PADDING) : 0);
+    }
+
+    /**
+     * Get the width in pixels of an icon and its space
+     */
+    private int getIconWidth() {
+        return toWholePixels(layoutId == R.layout.arrivals_widget_time_tile ? 12 : 11) + toWholePixels(3);
+    }
+
+    /**
+     * Whether the number of each shown line has a place next to its minutes, with its icon if asked
+     */
+    private boolean areNumbersWhole(boolean withIcons) {
+        int textSize = layoutId == R.layout.arrivals_widget_time_tile ? 13 : 12;
+        Paint paint = createStrongPaint(createLayoutPaint(textSize).getTextSize());
+        for (int i = 0; i < Math.min(rows * columns, lines.size()); i++) {
+            Arrival arrival = lines.get(i).get(0);
+            int iconWidth = withIcons && !isMetro(arrival) ? getIconWidth() : 0;
+            if (iconWidth + Math.ceil(paint.measureText(arrival.line)) > getColumnWidth(arrival)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
