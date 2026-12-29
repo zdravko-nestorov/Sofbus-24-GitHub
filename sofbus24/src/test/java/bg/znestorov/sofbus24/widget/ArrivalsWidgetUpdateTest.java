@@ -109,7 +109,7 @@ public class ArrivalsWidgetUpdateTest {
     private static final String INTERNET_ERROR = "Възникна грешка при извличането на информацията."
             + " Моля проверете вашата интернет връзка и опитайте отново.";
     private static final String SITE_ERROR =
-            "Сайтът за градска мобилност не отговаря в момента. Моля опитайте пак по-късно.";
+            "Сайтът на ЦГМ не отговаря в момента. Моля, опитайте пак по-късно.";
 
     private Activity activity;
     private ShadowAppWidgetManager widgets;

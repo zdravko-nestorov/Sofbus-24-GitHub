@@ -32,10 +32,10 @@
     <string name="app_dialog_title_rate">Оценете приложението</string>
     <string name="app_database_error" formatted="false"><![CDATA[Възникна неочакван проблем при стартирането на <b><i>Софбус 24</i></b>. Моля опитайте отново като <b><i>рестартирате</i></b> приложението. Ако грешката продължава да се появява, моля свържете се с мен чрез <b><i>имейл бутона</i></b> отдолу.]]></string>
     <string name="app_internet_error">Възникна грешка при извличането на информацията. Моля проверете вашата интернет връзка и опитайте отново.</string>
-    <string name="app_site_error">Сайтът за градска мобилност не отговаря в момента. Моля опитайте пак по-късно.</string>
-    <string name="app_info_error" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента сайтът за градска мобилност не предоставя информация за <b>%s</b>. Моля опитайте пак по-късно.]]></string>
+    <string name="app_site_error">Сайтът на ЦГМ не отговаря в момента. Моля, опитайте пак по-късно.</string>
+    <string name="app_info_error" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента сайтът на ЦГМ не дава информация за <b>%s</b>. Моля, опитайте пак по-късно.]]></string>
     <string name="app_station_number_changed" formatted="false"><![CDATA[Номерът на спирка <b>%s</b> е променен. Моля потърсете спирката по име.]]></string>
-    <string name="app_captcha_error" formatted="false"><![CDATA[Трябва да въведете символите от изображението (<b>captcha код</b>), за да преминете теста за сигурност на <b>СКГТ</b> и да извлечете нужната информация.]]></string>
+    <string name="app_captcha_error" formatted="false"><![CDATA[Трябва да въведете символите от изображението (<b>captcha код</b>), за да преминете теста за сигурност на <b>ЦГМ</b> и да извлечете нужната информация.]]></string>
     <string name="app_internet_or_info_error">В момента няма намерена информация. Моля проверете вашата интернет връзка или опитайте по-късно.</string>
     <string name="app_loading_current_location" formatted="false"><![CDATA[Локализиране на текущото местоположение…]]></string>
     <string name="app_loading_closest_station" formatted="false"><![CDATA[Търсене на най-близката спирка…]]></string>
@@ -76,7 +76,7 @@
 
     <!-- Action Bar -->
     <!-- Sofbus24 -->
-    <string name="action_droidtrans">Коли на СКГТ</string>
+    <string name="action_droidtrans">Коли на ЦГМ</string>
     <string name="action_closest_stations_map">Карта</string>
     <string name="action_more">Повече</string>
     <string name="action_favourites_sort">Сортирай</string>
@@ -84,7 +84,7 @@
     <string name="action_edit_tabs">Начален екран</string>
     <!-- Google Maps -->
     <string name="action_gm_map_favorites">Любими</string>
-    <string name="action_gm_map_droidtrans">Коли на СКГТ</string>
+    <string name="action_gm_map_droidtrans">Коли на ЦГМ</string>
     <string name="action_gm_map_clear">Изчисти</string>
     <string name="action_gm_map_route">Маршрут</string>
     <string name="action_gm_map_gsv">Street View</string>
@@ -120,7 +120,7 @@
     <string name="action_vb_time_map">Карта</string>
     <!-- Public Transport -->
     <string name="action_pt_route_map">Маршрут</string>
-    <string name="action_pt_site">ЦГМ Разписание</string>
+    <string name="action_pt_site">Разписание от ЦГМ</string>
     <!-- History -->
     <string name="action_history_top">Най-отгоре</string>
     <string name="action_history_delete_all">Изтрий всички</string>
@@ -370,7 +370,7 @@
     <string name="history_item_search_date" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<i><font color="#FF4747">[%s] Търсене от %s</font></i>]]></string>
 
     <!-- DroidTrans -->
-    <string name="droid_trans_title">Коли на СКГТ</string>
+    <string name="droid_trans_title">Коли на ЦГМ</string>
     <string name="droid_trans_type_bus">Автобус</string>
     <string name="droid_trans_type_trolley">Тролейбус</string>
     <string name="droid_trans_type_tram">Трамвай</string>
@@ -382,7 +382,7 @@
     <string name="navigation_drawer_home">Начален екран</string>
     <string name="navigation_drawer_home_standard">Стандартен</string>
     <string name="navigation_drawer_home_map">Карта</string>
-    <string name="navigation_drawer_home_cars">Коли на СКГТ</string>
+    <string name="navigation_drawer_home_cars">Коли на ЦГМ</string>
     <string name="navigation_drawer_home_chosen">Избран</string>
     <string name="navigation_drawer_cs">Най-близки спирки</string>
     <string name="navigation_drawer_route_changes">Маршрутни промени</string>
@@ -402,7 +402,7 @@
     <string name="home_screen_summary">Вижте кога идва вашият транспорт в София.</string>
 
     <!-- Web Page -->
-    <string name="web_page_title">ЦГМ - Разписания</string>
+    <string name="web_page_title">Разписания от ЦГМ</string>
     <string name="web_page_error" formatted="false"><![CDATA[Страницата, която опитвате да достъпите, може би е временно недостъпна или преместена на друг адрес. Моля <b><i>проверете вашата Интернет връзка</i></b> и/или <b><i>опитайте да презаредите страницата</i></b>.]]></string>
 
     <!-- Route Changes -->

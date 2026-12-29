@@ -47,7 +47,7 @@
     <!-- Closest stations -->
     <string-array name="markerType">
         <item name="markerStandard">Стандартен</item>
-        <item name="markerSkgtCars">Коли на СКГТ</item>
+        <item name="markerSkgtCars">Коли на ЦГМ</item>
     </string-array>
     <string-array name="markerTypeValues" translatable="false">
         <item name="markerStandard">markerStandard</item>

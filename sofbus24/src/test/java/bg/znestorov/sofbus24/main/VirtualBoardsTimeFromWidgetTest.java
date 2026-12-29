@@ -82,8 +82,8 @@ public class VirtualBoardsTimeFromWidgetTest {
         FakeTransportSite.answer(200, "{}");
         shadowOf(controller.get()).clickMenuItem(R.id.action_vb_time_refresh);
         shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("В момента сайтът за градска мобилност не предоставя информация за ПЛ. ОРЛОВ МОСТ (9999)."
-                + " Моля опитайте пак по-късно.", getEmptyText(controller.get()));
+        assertEquals("В момента сайтът на ЦГМ не дава информация за ПЛ. ОРЛОВ МОСТ (9999)."
+                + " Моля, опитайте пак по-късно.", getEmptyText(controller.get()));
     }
 
     /**

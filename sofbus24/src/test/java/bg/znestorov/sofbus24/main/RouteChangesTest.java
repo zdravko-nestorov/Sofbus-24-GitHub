@@ -48,7 +48,7 @@ import bg.znestorov.sofbus24.virtualboards.FakeTransportSite;
 public class RouteChangesTest {
 
     private static final int ROUTE_CHANGES = 5;
-    private static final String SITE_ERROR = "Сайтът за градска мобилност не отговаря";
+    private static final String SITE_ERROR = "Сайтът на ЦГМ не отговаря";
     private static final byte[] NO_NOTICES = {10, 5, 10, 3, '2', '.', '0'};
 
     @Before

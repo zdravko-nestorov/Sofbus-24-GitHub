@@ -46,7 +46,7 @@ public class EnglishTextsTest {
     public void arrivalsErrors_theImportantWordsAreBold() {
         assertEquals(Arrays.asList("ORLOV MOST (1287)"),
                 getBoldTexts(context.getString(R.string.app_info_error, "ORLOV MOST (1287)")));
-        assertEquals(Arrays.asList("captcha code", "SKGT"),
+        assertEquals(Arrays.asList("captcha code", "CGM"),
                 getBoldTexts(context.getString(R.string.app_captcha_error)));
     }
 
