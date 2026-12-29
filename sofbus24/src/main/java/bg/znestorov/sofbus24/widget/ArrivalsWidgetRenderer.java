@@ -498,7 +498,8 @@ class ArrivalsWidgetRenderer {
 
     /**
      * The number of a line in a narrow widget is smaller if it doesn't fit, but it is not smaller
-     * than the smallest text, while there is a space at the sides that it can take
+     * than the smallest text, while there is a space at the sides that it can take. The hour in the
+     * head takes a part of this space too, because it is never cut.
      */
     private void fitSideSpace() {
         for (int i = 0; i < Math.min(rows, lines.size()); i++) {
@@ -508,6 +509,12 @@ class ArrivalsWidgetRenderer {
             int free = (int) ((width - MIN_TEXT_SIZE * getDigits(arrival.line)) * fontScale)
                     - (isArrivalTime ? 44 : 32) - 7 - (hasIcon ? ICON_WIDTH : 0);
             int space = hasErrorSign ? free - ERROR_WIDTH - getErrorPadding() : free / 2;
+            sideSpace = Math.max(MIN_SIDE_SPACE, Math.min(sideSpace, space));
+        }
+        if (hasHeader && data.updatedAt > 0) {
+            float hourWidth = measureText(getTime(data.updatedAt), 11) / toPixels(1);
+            // 1dp is spare, because the paddings are rounded to whole pixels
+            int space = (int) (widthDp + 3 - NARROW_ARROW_WIDTH - hourWidth) / 2;
             sideSpace = Math.max(MIN_SIDE_SPACE, Math.min(sideSpace, space));
         }
     }
@@ -716,13 +723,23 @@ class ArrivalsWidgetRenderer {
     }
 
     private float measureText(String text, int size) {
-        return createPaint(size).measureText(text);
+        return createLayoutPaint(size).measureText(text);
     }
 
     private float measureName(String text) {
-        Paint paint = createPaint(13);
+        Paint paint = createLayoutPaint(13);
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return paint.measureText(text);
+    }
+
+    /**
+     * The paint of a text whose size is in a layout. There the size is rounded to whole pixels, so
+     * without this a text that seems to fit may be cut.
+     */
+    private Paint createLayoutPaint(int size) {
+        Paint paint = createPaint(size);
+        paint.setTextSize(Math.round(paint.getTextSize()));
+        return paint;
     }
 
     private Paint createPaint(int size) {

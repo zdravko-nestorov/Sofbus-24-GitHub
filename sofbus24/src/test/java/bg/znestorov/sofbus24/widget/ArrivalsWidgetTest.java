@@ -877,6 +877,31 @@ public class ArrivalsWidgetTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void narrowHead_theHourIsWholeAndTheNumberOnlyIfItFits() {
+        assertNarrowHeads(106);
+    }
+
+    /**
+     * On the denser screens the size of a text is rounded to whole pixels, and the paddings too
+     */
+    @Test
+    @Config(qualifiers = "hdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void narrowHead_theHourIsWholeOnAScreenOf240Dpi() {
+        assertNarrowHeads(110);
+    }
+
+    @Test
+    @Config(qualifiers = "xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void narrowHead_theHourIsWholeOnAScreenOf480Dpi() {
+        assertNarrowHeads(108);
+    }
+
+    /**
+     * @param numberWidth the smallest width in dp with the number of the stop at the normal font
+     */
+    private void assertNarrowHeads(int numberWidth) {
+        float density = activity.getResources().getDisplayMetrics().density;
         for (float fontScale : new float[]{1, 1.3f, 2}) {
             Configuration configuration = new Configuration(activity.getResources().getConfiguration());
             configuration.fontScale = fontScale;
@@ -886,15 +911,16 @@ public class ArrivalsWidgetTest {
                 ArrivalsWidgetData data = createData();
                 View widget = createRenderer(context, data, size[0], size[1])
                         .createViews(1).apply(context, new FrameLayout(activity));
-                layout(widget, size);
+                layout(widget, new int[]{Math.round(size[0] * density), Math.round(size[1] * density)});
                 TextView view = widget.findViewById(R.id.arrivals_widget_station_number);
                 String text = view.getText().toString();
                 String message = fontScale + " " + width + ": " + text;
                 assertTrue(message, view.getPaint().measureText(text) <= view.getWidth());
+                assertEquals(message, 1, view.getLayout().getLineCount());
                 assertTrue(message, text.endsWith(
                         new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(data.updatedAt))));
                 if (fontScale == 1) {
-                    assertTrue(message, text.startsWith("1287 · "));
+                    assertEquals(message, width >= numberWidth, text.startsWith("1287 · "));
                 } else if (fontScale == 2 && width == 100) {
                     assertFalse(message, text.startsWith("1287"));
                 }
