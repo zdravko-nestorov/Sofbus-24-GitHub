@@ -36,11 +36,14 @@ public class AppTextsTest {
             mistake("\\b(kilo)?meters\\b"),
             mistake("\\bcenter"),
             mistake("\\bSKGT\\b"),
-            mistake("\\bCUM\\b"));
+            mistake("\\bCUM\\b"),
+            mistake("virtual boards?"));
 
     // "във" goes before a word that starts with "в" or "ф", "със" before "с" or "з"
     private static final List<Pattern> BULGARIAN_MISTAKES = Arrays.asList(
             mistake("СКГТ"),
+            mistake("\\bSKGT\\b"),
+            mistake("виртуалн\\p{L}* табл\\p{L}*"),
             mistake("(?<!\\p{L})кеш"),
             mistake("офлайн"),
             mistake("локално(то)? разписание"),

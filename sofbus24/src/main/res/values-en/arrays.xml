@@ -23,7 +23,7 @@
     <!-- Closest stations -->
     <string-array name="markerType">
         <item name="markerStandard">Standard</item>
-        <item name="markerSkgtCars">CGM cars</item>
+        <item name="markerSkgtCars">Vehicles</item>
     </string-array>
     <string-array name="markerOptions">
         <item name="markerInfo">Information snippet</item>

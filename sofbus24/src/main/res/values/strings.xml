@@ -76,7 +76,7 @@
 
     <!-- Action Bar -->
     <!-- Sofbus24 -->
-    <string name="action_droidtrans">Коли на ЦГМ</string>
+    <string name="action_droidtrans">Линии на ЦГМ</string>
     <string name="action_closest_stations_map">Карта</string>
     <string name="action_more">Повече</string>
     <string name="action_favourites_sort">Сортирай</string>
@@ -84,7 +84,7 @@
     <string name="action_edit_tabs">Начален екран</string>
     <!-- Google Maps -->
     <string name="action_gm_map_favorites">Любими</string>
-    <string name="action_gm_map_droidtrans">Коли на ЦГМ</string>
+    <string name="action_gm_map_droidtrans">Линии на ЦГМ</string>
     <string name="action_gm_map_clear">Изчисти</string>
     <string name="action_gm_map_route">Маршрут</string>
     <string name="action_gm_map_gsv">Street View</string>
@@ -293,7 +293,7 @@
     <string name="vb_item_search_list" formatted="false"><![CDATA[Моля, въведете вашите критерии за търсене (<b>номерът от табелата (пр. 0013)</b> или <b>име (цифра/и или букви на кирилица или латиница)</b> на спирката). Ако търсите по име е нужно да въведете <b>поне 3 символа</b>.]]></string>
 
     <!-- Virtual Boards Time Fragment -->
-    <string name="vb_time_title">Виртуални табла</string>
+    <string name="vb_time_title">Пристигания</string>
     <string name="vb_time_current_time" formatted="false" tools:ignore="StringFormatInvalid">Информация към %s</string>
     <string name="vb_time_bus" formatted="false">Автобус %s</string>
     <string name="vb_time_trolley" formatted="false">Тролей %s</string>
@@ -335,7 +335,7 @@
     <string name="pt_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="pt_item_metro_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Спирка %s</string>
-    <string name="pt_item_virtual_boards">Виртуални табла</string>
+    <string name="pt_item_virtual_boards">Пристигания</string>
     <string name="pt_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени спирки за <b>%s</b> в посока <b>%s</b>. Моля, опитайте с други критерии за търсене.]]></string>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Изчертаване на маршрута…]]></string>
     <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> не е в текущия списък с линии.]]></string>
@@ -370,19 +370,19 @@
     <string name="history_item_search_date" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<i><font color="#FF4747">[%s] Търсене от %s</font></i>]]></string>
 
     <!-- DroidTrans -->
-    <string name="droid_trans_title">Коли на ЦГМ</string>
+    <string name="droid_trans_title">Линии на ЦГМ</string>
     <string name="droid_trans_type_bus">Автобус</string>
     <string name="droid_trans_type_trolley">Тролейбус</string>
     <string name="droid_trans_type_tram">Трамвай</string>
     <string name="droid_trans_type_metro">Метро</string>
-    <string name="droid_trans_schedule">Разписание</string>
+    <string name="droid_trans_schedule">Пристигания</string>
     <string name="droid_trans_no_info">Няма достатъчно информация за избраната линия. Моля, опитайте с някой от другите начини за търсене.</string>
 
     <!-- Navigation Drawer -->
     <string name="navigation_drawer_home">Начален екран</string>
     <string name="navigation_drawer_home_standard">Стандартен</string>
     <string name="navigation_drawer_home_map">Карта</string>
-    <string name="navigation_drawer_home_cars">Коли на ЦГМ</string>
+    <string name="navigation_drawer_home_cars">Линии на ЦГМ</string>
     <string name="navigation_drawer_home_chosen">Избран</string>
     <string name="navigation_drawer_cs">Най-близки спирки</string>
     <string name="navigation_drawer_route_changes">Маршрутни промени</string>
