@@ -94,6 +94,10 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
      */
     private static final long NEW_LOCATION_NANOS = TimeUnit.MINUTES.toNanos(5);
     /**
+     * The first location from the device may be an old one, that is only saved
+     */
+    private static final long JUST_FOUND_LOCATION_NANOS = TimeUnit.SECONDS.toNanos(30);
+    /**
      * The closest stations may be wrong, if the location is less accurate (in meters)
      */
     private static final float GOOD_ACCURACY = 500;
@@ -365,7 +369,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Proceed with all needed actions when a new
                 // location is found
                 onLocationChanged(currentLocation);
-            } else if (currentLocation != null) {
+            } else if (currentLocation != null && isJustFound(currentLocation)) {
                 // The map is already over my location
                 isMyLocationAlreadyFocused = true;
             }
@@ -485,7 +489,15 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
     private static boolean isNewAndAccurate(Location location) {
         return location != null && location.getAccuracy() <= GOOD_ACCURACY
-                && SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos() < NEW_LOCATION_NANOS;
+                && getAge(location) < NEW_LOCATION_NANOS;
+    }
+
+    private static boolean isJustFound(Location location) {
+        return getAge(location) < JUST_FOUND_LOCATION_NANOS;
+    }
+
+    private static long getAge(Location location) {
+        return SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos();
     }
 
     /**
@@ -815,8 +827,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // Check if the map should be focused over the new location
         if (positionFocus || isPressed || !isMyLocationAlreadyFocused) {
 
-            // Check if the current location was already focused and not a map click
-            if (!isMyLocationAlreadyFocused && !isPressed) {
+            // Check if the current location was already focused and not a map click. After an old
+            // location the map still has to move to the real one
+            if (!isMyLocationAlreadyFocused && !isPressed && isJustFound(location)) {
                 isMyLocationAlreadyFocused = true;
             }
 

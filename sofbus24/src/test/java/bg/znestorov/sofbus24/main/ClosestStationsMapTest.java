@@ -216,6 +216,29 @@ public class ClosestStationsMapTest {
         assertEquals(42.71, getShownLatitude(map), 0);
     }
 
+    /**
+     * The device often gives first a saved location, and the real one some seconds later
+     */
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void newLocation_movesTheMapAlsoAfterASavedOne() {
+        for (double saved : new double[]{42.7, 42.705}) {
+            setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofMinutes(4));
+            ClosestStationsMap map = openMap();
+            findLocation(map, saved, Duration.ofMinutes(3));
+            int moves = FakeGoogleMap.moves;
+
+            findLocation(map, 42.71);
+            assertEquals(moves + 1, FakeGoogleMap.moves);
+            assertEquals(42.71, getShownLatitude(map), 0);
+
+            // The user may look at another place already
+            findLocation(map, 42.72);
+            assertEquals(moves + 1, FakeGoogleMap.moves);
+        }
+    }
+
     @Test
     @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
             FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
@@ -291,7 +314,12 @@ public class ClosestStationsMapTest {
     }
 
     private static void findLocation(ClosestStationsMap map, double latitude) {
+        findLocation(map, latitude, Duration.ZERO);
+    }
+
+    private static void findLocation(ClosestStationsMap map, double latitude, Duration age) {
         Location location = new Location("test");
+        location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos() - age.toNanos());
         location.setLatitude(latitude);
         location.setLongitude(23.3);
         LocationCallback callback = ReflectionHelpers.getField(map, "locationCallback");
