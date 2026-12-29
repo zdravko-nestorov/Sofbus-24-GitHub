@@ -8,12 +8,14 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -229,7 +231,8 @@ class ArrivalsWidgetRenderer {
             layoutId = R.layout.arrivals_widget_cell;
             columns = width < 250 ? 2 : width < 330 ? 3 : 4;
             // The direction of the metro doesn't fit next to the longer text of the time
-            if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))) {
+            if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))
+                    || data.hasSameNumbers && getSideWidth() < getIconAndLineWidth(lines)) {
                 columns--;
             }
             rows = bodyHeight / 36;
@@ -321,8 +324,19 @@ class ArrivalsWidgetRenderer {
             laterWidth = (width - 10) / columns - 28 - (int) (size * 2.6f);
         } else {
             size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
-            laterWidth = (width - 18) / columns - (isArrivalTime ? 53 : 43);
+            laterWidth = getSideWidth();
             laterLimit = 1;
+        }
+
+        // The small sizes have no icons, but then only the color would distinguish the same numbers
+        int iconId = getIconId(arrival.type);
+        boolean hasIcon = iconId != 0 && (data.hasSameNumbers
+                || !isLine && !(isCell && (width < 250 || isArrivalTime)));
+        boolean hasTime = isBothTimes;
+        if (isLine && hasIcon) {
+            // They are on the same row
+            laterWidth -= getIconAndLineWidth(Collections.singletonList(vehicles)) + 4;
+            hasTime &= laterWidth >= 3 * SMALL_TEXT_DIGIT_WIDTH;
         }
 
         // There is a place only for one of them next to the minutes
@@ -353,8 +367,6 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_direction, "setTextColor", R.color.arrivals_widget_secondary_text);
         views.setTextViewText(R.id.arrivals_widget_line, arrival.line);
 
-        int iconId = getIconId(arrival.type);
-        boolean hasIcon = iconId != 0 && !isLine && !(isCell && (width < 250 || isArrivalTime));
         views.setViewVisibility(R.id.arrivals_widget_icon, hasIcon ? View.VISIBLE : View.GONE);
         if (hasIcon) {
             views.setImageViewResource(R.id.arrivals_widget_icon, iconId);
@@ -363,14 +375,10 @@ class ArrivalsWidgetRenderer {
 
         views.setTextViewText(R.id.arrivals_widget_minutes, isArrivalTime
                 ? getTime(arrival.time) : String.valueOf(minutes));
-        if (!isArrivalTime) {
-            views.setContentDescription(R.id.arrivals_widget_minutes,
-                    minutes + context.getString(R.string.app_remaining_minutes));
-        }
         views.setTextViewTextSize(R.id.arrivals_widget_minutes, TypedValue.COMPLEX_UNIT_DIP, size);
         views.setTextViewText(R.id.arrivals_widget_time, getTime(arrival.time).substring(2));
         views.setViewVisibility(R.id.arrivals_widget_time,
-                isBothTimes ? View.VISIBLE : View.GONE);
+                hasTime ? View.VISIBLE : View.GONE);
         views.setTextViewText(R.id.arrivals_widget_later, later);
         if (isTile) {
             views.setTextViewText(R.id.arrivals_widget_next_time,
@@ -384,12 +392,61 @@ class ArrivalsWidgetRenderer {
         views.setTextViewText(R.id.arrivals_widget_direction, arrival.direction);
         views.setViewVisibility(R.id.arrivals_widget_direction,
                 hasSpace ? View.VISIBLE : View.GONE);
+        views.setContentDescription(R.id.arrivals_widget_item,
+                getDescription(vehicles, hasSpace || isMetro(arrival)));
         if (isCell || isTimeTile) {
             views.setViewVisibility(R.id.arrivals_widget_later,
                     later.isEmpty() ? View.GONE : View.VISIBLE);
         }
 
         return views;
+    }
+
+    /**
+     * Get the width next to the minutes in the small sizes
+     */
+    private int getSideWidth() {
+        return (width - 18) / columns - (isArrivalTime ? 53 : 43);
+    }
+
+    /**
+     * Get the width of the icon and the longest number of the lines
+     */
+    private static int getIconAndLineWidth(List<List<Arrival>> lines) {
+        int length = 0;
+        for (List<Arrival> vehicles : lines) {
+            length = Math.max(length, vehicles.get(0).line.length());
+        }
+
+        return 14 + 8 * length;
+    }
+
+    /**
+     * Get what a screen reader says for a line. The type of the vehicle is only an icon or a color
+     * on the screen.
+     */
+    private String getDescription(List<Arrival> vehicles, boolean hasDirection) {
+        Arrival arrival = vehicles.get(0);
+        List<Integer> minutes = new ArrayList<>();
+        List<String> times = new ArrayList<>();
+        for (Arrival vehicle : vehicles.subList(0, Math.min(3, vehicles.size()))) {
+            minutes.add(getMinutes(vehicle));
+            times.add(getTime(vehicle.time));
+        }
+
+        String description = context.getString(getNameId(arrival.type)) + " " + arrival.line;
+        if (hasDirection) {
+            description += " " + context.getString(R.string.arrivals_widget_to, arrival.direction);
+        }
+        if (!isArrivalTime) {
+            description += " " + context.getResources().getQuantityString(R.plurals.arrivals_widget_in_minutes,
+                    minutes.get(minutes.size() - 1), TextUtils.join(", ", minutes));
+        }
+        if (isArrivalTime || isBothTimes) {
+            description += " " + context.getString(R.string.arrivals_widget_at, TextUtils.join(", ", times));
+        }
+
+        return description;
     }
 
     /**
@@ -492,6 +549,22 @@ class ArrivalsWidgetRenderer {
                 return R.drawable.arrivals_widget_tram;
             default:
                 return 0;
+        }
+    }
+
+    /**
+     * Get the name of a type
+     */
+    static int getNameId(VehicleTypeEnum type) {
+        switch (type) {
+            case BUS:
+                return R.string.sch_search_tab_bus;
+            case TROLLEY:
+                return R.string.sch_search_tab_trolley;
+            case TRAM:
+                return R.string.sch_search_tab_tram;
+            default:
+                return R.string.sch_search_tab_metro;
         }
     }
 

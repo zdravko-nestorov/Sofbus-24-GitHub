@@ -49,6 +49,16 @@ public final class TestSupport {
     }
 
     /**
+     * The arrivals are in whole minutes, so a test that compares them should not start at the end of one
+     */
+    public static void waitForTheMinute(long testMs) throws InterruptedException {
+        long left = 60000 - System.currentTimeMillis() % 60000;
+        if (left < testMs) {
+            Thread.sleep(left);
+        }
+    }
+
+    /**
      * Read the first column of a query from the stations database. It is changed for every version of the
      * application, so the tests ask it for the numbers that they expect
      */

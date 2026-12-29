@@ -490,6 +490,12 @@
     <string name="arrivals_widget_search_info">Напишете име на спирка или номера от табелата.\n\nСпирките, които добавите в Любими, ще се показват тук.</string>
     <string name="arrivals_widget_not_found">Няма намерени спирки за „%1$s“.</string>
     <string name="arrivals_widget_to">към %1$s</string>
+    <!-- For the screen readers, for example "Автобус 204 след 5, 12, 40 минути" or "Автобус 204 в 10:05" -->
+    <plurals name="arrivals_widget_in_minutes">
+        <item quantity="one">след %1$s минута</item>
+        <item quantity="other">след %1$s минути</item>
+    </plurals>
+    <string name="arrivals_widget_at">в %1$s</string>
     <string name="arrivals_widget_change_station">Смени спирката</string>
     <string name="arrivals_widget_all_lines">Всички линии</string>
     <string name="arrivals_widget_add">Добави уиджета</string>

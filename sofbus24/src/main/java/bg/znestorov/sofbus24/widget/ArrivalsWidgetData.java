@@ -62,6 +62,11 @@ class ArrivalsWidgetData {
      */
     final String line;
     final VehicleTypeEnum lineType;
+    /**
+     * If vehicles of different types have the same number at the station. Not all of them are
+     * always expected.
+     */
+    boolean hasSameNumbers;
 
     /**
      * The time of the last update or 0 if there isn't one

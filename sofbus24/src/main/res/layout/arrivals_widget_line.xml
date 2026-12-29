@@ -45,6 +45,15 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- Only if vehicles of different types have the same number -->
+            <ImageView
+                android:id="@+id/arrivals_widget_icon"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_marginEnd="3dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/arrivals_widget_line"
                 style="@style/ArrivalsWidgetText.Strong"

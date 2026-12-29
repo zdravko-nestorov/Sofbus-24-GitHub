@@ -42,6 +42,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
@@ -99,7 +100,8 @@ public class ArrivalsWidgetUpdateTest {
     private int widgetId;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
+        TestSupport.waitForTheMinute(5000);
         // The receiver of the last test belongs to another application
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
@@ -575,6 +577,25 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("5", getText(R.id.arrivals_widget_minutes));
         assertEquals("ПЛ. ОРЛОВ МОСТ", getText(R.id.arrivals_widget_station));
         assertEquals(2, getLoads());
+    }
+
+    @Test
+    public void settings_saveIfVehiclesHaveTheSameNumber() {
+        for (String number : new String[]{"1050", "1287"}) {
+            // Every activity has its own widgets here
+            ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
+                    ArrivalsWidgetActivity.class, new Intent());
+            widgetId = shadowOf(AppWidgetManager.getInstance(controller.get()))
+                    .createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+            controller.get().getIntent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+            save(new ArrivalsWidgetData(new StationEntity(
+                    "1", number, "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""), null));
+
+            controller.setup().get().findViewById(R.id.arrivals_widget_setup_save).performClick();
+
+            assertEquals(number, getData().station.getNumber());
+            assertEquals(number, "1050".equals(number), getData().hasSameNumbers);
+        }
     }
 
     /**

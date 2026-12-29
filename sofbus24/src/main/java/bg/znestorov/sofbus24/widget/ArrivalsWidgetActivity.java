@@ -282,9 +282,7 @@ public class ArrivalsWidgetActivity extends Activity {
         if (iconId != 0) {
             iconView.setImageResource(iconId);
             iconView.setColorFilter(getColor(colorId));
-            view.setContentDescription(getString(type == VehicleTypeEnum.BUS
-                    ? R.string.sch_search_tab_bus : type == VehicleTypeEnum.TROLLEY
-                    ? R.string.sch_search_tab_trolley : R.string.sch_search_tab_tram)
+            view.setContentDescription(getString(ArrivalsWidgetRenderer.getNameId(type))
                     + " " + vehicle.getNumber());
         }
 
@@ -330,8 +328,9 @@ public class ArrivalsWidgetActivity extends Activity {
     }
 
     private void save() {
-        ArrivalsWidget.getSettings(this).edit().putString(String.valueOf(widgetId),
-                new ArrivalsWidgetData(chosen.station, line).toJson()).apply();
+        ArrivalsWidgetData data = new ArrivalsWidgetData(chosen.station, line);
+        data.hasSameNumbers = chosen.hasSameNumbers();
+        ArrivalsWidget.getSettings(this).edit().putString(String.valueOf(widgetId), data.toJson()).apply();
         sendBroadcast(ArrivalsWidget.createUpdateIntent(this, widgetId));
 
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));

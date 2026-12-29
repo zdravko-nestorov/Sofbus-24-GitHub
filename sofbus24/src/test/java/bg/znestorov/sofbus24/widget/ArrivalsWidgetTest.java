@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.widget;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -18,6 +19,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -43,11 +45,19 @@ public class ArrivalsWidgetTest {
 
     private static final StationEntity STATION = new StationEntity(
             "1", "1287", "ПЛ. ОРЛОВ МОСТ", "", "", VehicleTypeEnum.BTT, "");
+    private static final String[] TIME_TYPES = {Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE,
+            Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL, "timeBoth"};
+    /**
+     * The width and the height of a widget in dp: the narrow ones, the low ones and a large one
+     */
+    private static final int[][] SIZES = {{104, 74}, {110, 74}, {110, 233}, {120, 233}, {149, 120}, {150, 100},
+            {170, 70}, {200, 100}, {250, 100}, {290, 100}, {340, 125}, {280, 233}};
 
     private Activity activity;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
+        TestSupport.waitForTheMinute(10000);
         activity = TestSupport.createActivityWithStationsDb();
     }
 
@@ -177,7 +187,7 @@ public class ArrivalsWidgetTest {
     }
 
     @Test
-    public void widget_remainingTime() throws Exception {
+    public void widget_remainingTime() {
         View widget = drawWidget(280, 233);
 
         assertEquals("ПЛ. ОРЛОВ МОСТ", getText(widget, R.id.arrivals_widget_station));
@@ -189,7 +199,7 @@ public class ArrivalsWidgetTest {
     }
 
     @Test
-    public void widget_timeOfArrival() throws Exception {
+    public void widget_timeOfArrival() {
         setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
         View widget = drawWidget(280, 233);
 
@@ -198,7 +208,7 @@ public class ArrivalsWidgetTest {
     }
 
     @Test
-    public void widget_bothTimes() throws Exception {
+    public void widget_bothTimes() {
         setTimeType("timeBoth");
         View widget = drawWidget(280, 233);
 
@@ -207,11 +217,100 @@ public class ArrivalsWidgetTest {
     }
 
     @Test
-    public void widget_smallestSizeHasNoTitle() throws Exception {
+    public void widget_smallestSizeHasNoTitle() {
         View widget = drawWidget(110, 74);
 
         assertNull(getText(widget, R.id.arrivals_widget_station));
         assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
+    }
+
+    @Test
+    public void screenReader_saysTheTypeAndTheMinutes() {
+        // The direction is said if it is visible, and always for the metro
+        assertEquals("Автобус 204 към ТЕСТ след 5, 12, 40 минути", getDescription(drawWidget(280, 233)));
+        assertEquals("Автобус 204 след 5, 12, 40 минути", getDescription(drawWidget(110, 74)));
+        assertEquals("Трамвай 5 след 1 минута", getDescription(drawWidget(110, 233, false,
+                createVehicle("5", VehicleTypeEnum.TRAM, getTime(1, "kk:mm")))));
+        assertEquals("Метро M1 към ТЕСТ след 0, 21 минути", getDescription(drawWidget(110, 233, false,
+                createVehicle("M1", VehicleTypeEnum.METRO1, getTime(0, "kk:mm"), getTime(21, "kk:mm")))));
+        assertNull(find(drawWidget(280, 233), R.id.arrivals_widget_minutes).getContentDescription());
+    }
+
+    @Test
+    public void screenReader_saysTheChosenTypeOfTheTime() {
+        setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
+        String times = getTime(5, "HH:mm") + ", " + getTime(12, "HH:mm") + ", " + getTime(40, "HH:mm");
+        assertEquals("Автобус 204 в " + times, getDescription(drawWidget(110, 74)));
+
+        setTimeType("timeBoth");
+        assertEquals("Автобус 204 след 5, 12, 40 минути в " + times, getDescription(drawWidget(110, 74)));
+    }
+
+    /**
+     * At some stops a bus and a tram have the same number, and only one of them may be expected
+     */
+    @Test
+    public void icon_isShownInEverySizeForTheSameNumbers() {
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (int[] size : SIZES) {
+                String message = timeType + " " + size[0] + "x" + size[1];
+                View widget = drawWidget(size[0], size[1], true,
+                        createVehicle("11", VehicleTypeEnum.TRAM, getTime(5, "kk:mm")));
+                assertNotNull(message, find(widget, R.id.arrivals_widget_icon));
+            }
+        }
+
+        setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE);
+        assertNull(find(drawWidget(110, 233), R.id.arrivals_widget_icon));
+        assertNull(find(drawWidget(200, 100), R.id.arrivals_widget_icon));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void icon_leavesSpaceForTheTexts() {
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (int[] size : SIZES) {
+                View widget = drawWidget(size[0], size[1], true,
+                        createVehicle("11", VehicleTypeEnum.TRAM, getTime(5, "kk:mm"), getTime(12, "kk:mm")),
+                        createVehicle("11", VehicleTypeEnum.BUS, getTime(6, "kk:mm"), getTime(130, "kk:mm")),
+                        createVehicle("304", VehicleTypeEnum.BUS, getTime(27, "kk:mm"), getTime(40, "kk:mm")));
+                widget.measure(View.MeasureSpec.makeMeasureSpec(size[0], View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(size[1], View.MeasureSpec.EXACTLY));
+                widget.layout(0, 0, size[0], size[1]);
+                assertTextsAreWhole(timeType + " " + size[0] + "x" + size[1], widget);
+            }
+        }
+    }
+
+    @Test
+    public void station_withTheSameNumbers() {
+        assertTrue(createStation("1050").hasSameNumbers());
+        assertFalse(createStation("1287").hasSameNumbers());
+    }
+
+    private ArrivalsWidgetStation createStation(String number) {
+        return ArrivalsWidgetStation.create(activity, Collections.singletonList(new StationEntity(
+                "1", number, "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""))).get(0);
+    }
+
+    /**
+     * Check that no text of the lines is cut
+     */
+    private static void assertTextsAreWhole(String message, View view) {
+        if (view.getVisibility() != View.VISIBLE || view.getId() == R.id.arrivals_widget_header) {
+            return;
+        }
+        if (view instanceof TextView && view.getId() != R.id.arrivals_widget_direction) {
+            TextView textView = (TextView) view;
+            String text = message + ": " + textView.getText();
+            assertTrue(text, textView.getPaint().measureText(textView.getText().toString().split("\n")[0])
+                    <= textView.getWidth() - textView.getPaddingLeft() - textView.getPaddingRight() + 1);
+        }
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            assertTextsAreWhole(message, ((ViewGroup) view).getChildAt(i));
+        }
     }
 
     @Test
@@ -232,17 +331,16 @@ public class ArrivalsWidgetTest {
     /**
      * Draw a widget with one bus after 5, 12 and 40 minutes
      */
-    private View drawWidget(int width, int height) throws Exception {
-        // The minutes should not change during the test
-        long left = 60000 - System.currentTimeMillis() % 60000;
-        if (left < 5000) {
-            Thread.sleep(left);
-        }
+    private View drawWidget(int width, int height) {
+        return drawWidget(width, height, false, createVehicle("204", VehicleTypeEnum.BUS,
+                getTime(5, "kk:mm"), getTime(12, "kk:mm"), getTime(40, "kk:mm")));
+    }
 
+    private View drawWidget(int width, int height, boolean hasSameNumbers, VehicleEntity... vehicles) {
         ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
         data.updatedAt = System.currentTimeMillis();
-        data.setArrivals(Collections.singletonList(createVehicle("204", VehicleTypeEnum.BUS,
-                getTime(5, "kk:mm"), getTime(12, "kk:mm"), getTime(40, "kk:mm"))));
+        data.hasSameNumbers = hasSameNumbers;
+        data.setArrivals(Arrays.asList(vehicles));
 
         Bundle options = new Bundle();
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width);
@@ -260,18 +358,27 @@ public class ArrivalsWidgetTest {
      * Get the text of the first visible view with this id or null if there isn't one
      */
     private static String getText(View view, int viewId) {
+        TextView textView = (TextView) find(view, viewId);
+        return textView == null ? null : textView.getText().toString();
+    }
+
+    private static String getDescription(View view) {
+        return find(view, R.id.arrivals_widget_item).getContentDescription().toString();
+    }
+
+    private static View find(View view, int viewId) {
         if (view.getVisibility() != View.VISIBLE) {
             return null;
         }
         if (view.getId() == viewId) {
-            return ((TextView) view).getText().toString();
+            return view;
         }
 
-        String text = null;
-        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount() && text == null; i++) {
-            text = getText(((ViewGroup) view).getChildAt(i), viewId);
+        View found = null;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount() && found == null; i++) {
+            found = find(((ViewGroup) view).getChildAt(i), viewId);
         }
-        return text;
+        return found;
     }
 
     private static ArrivalsWidgetData createData(VehicleEntity line, int hour, int minute,

@@ -4,10 +4,12 @@ import android.app.Activity;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.databases.StationsDataSource;
@@ -57,6 +59,18 @@ class ArrivalsWidgetStation {
         }
 
         return null;
+    }
+
+    /**
+     * Check if vehicles of different types have the same number, for example a bus and a tram
+     */
+    boolean hasSameNumbers() {
+        Set<String> numbers = new HashSet<>();
+        for (VehicleEntity line : lines) {
+            numbers.add(line.getNumber());
+        }
+
+        return numbers.size() < lines.size();
     }
 
     /**
