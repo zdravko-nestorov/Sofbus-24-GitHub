@@ -10,6 +10,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.util.List;
+
 import bg.znestorov.sofbus24.TestSupport;
 
 /**
@@ -57,12 +59,13 @@ public class StopNameTest {
     @Test
     public void namesTurnedBackFromLatin_keepTheEnding() {
         Activity activity = TestSupport.createActivityWithStationsDb();
-        for (String name : TestSupport.query(activity, "SELECT DISTINCT STAT_NAME FROM SOF_STAT")) {
-            if (StopName.isOnRequest(name)) {
-                String turnedBack = TranslatorLatinToCyrillic.translate(activity,
-                        TranslatorCyrillicToLatin.translateAsBefore(name));
-                assertTrue(turnedBack, StopName.isOnRequest(turnedBack));
-            }
+        List<String> names = TestSupport.query(activity,
+                "SELECT DISTINCT STAT_NAME FROM SOF_STAT WHERE STAT_NAME LIKE '_%-%ПО ЖЕЛАНИЕ'");
+        assertFalse(names.isEmpty());
+        for (String name : names) {
+            String turnedBack = TranslatorLatinToCyrillic.translate(activity,
+                    TranslatorCyrillicToLatin.translateAsBefore(name));
+            assertTrue(turnedBack, StopName.isOnRequest(turnedBack));
         }
     }
 }
