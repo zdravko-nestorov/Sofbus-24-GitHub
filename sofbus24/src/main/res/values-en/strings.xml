@@ -28,14 +28,14 @@
     <string name="app_dialog_title_important">Important</string>
     <string name="app_dialog_title_error">Error</string>
     <string name="app_dialog_title_rate">Rate this app</string>
-    <string name="app_database_error" formatted="false"><![CDATA[<b><i>Sofbus 24</i></b> experienced an unexpected error on startup. Please <b><i>restart</i></b> the application and if the problem still persists, contact me with the <b><i>email button</i></b> below.]]></string>
+    <string name="app_database_error" formatted="false"><![CDATA[<b><i>Sofbus 24</i></b> experienced an unexpected error on startup. Please <b><i>restart</i></b> the application and if the problem still persists, write to the author with the <b><i>email button</i></b> below.]]></string>
     <string name="app_internet_error">An error occurred while retrieving the information. Please check your Internet connection and try again.</string>
     <string name="app_site_error">The CGM website does not answer at the moment. Please try again later.</string>
     <string name="app_info_error" formatted="false"><![CDATA[At the moment the CGM website gives no information about <b>%s</b>. Please try again later.]]></string>
     <string name="app_station_number_changed" formatted="false"><![CDATA[The number of the stop <b>%s</b> has changed. Please search for the stop by its name.]]></string>
     <string name="app_captcha_error" formatted="false"><![CDATA[You have to enter the characters from the image (<b>captcha code</b>) to pass the <b>CGM</b> website security test and retrieve the needed information.]]></string>
     <string name="app_internet_or_info_error">No information is found at the moment. Please check your Internet connection or try again later.</string>
-    <string name="app_loading_current_location" formatted="false"><![CDATA[Finding the current location…]]></string>
+    <string name="app_loading_current_location" formatted="false"><![CDATA[Finding your location…]]></string>
     <string name="app_loading_closest_station" formatted="false"><![CDATA[Finding the nearest stop…]]></string>
     <string name="app_location_access_error" formatted="false"><![CDATA[Please activate the option <b><i>\"Access to my location\"</i></b>, so <b><i>Sofbus 24</i></b> can use your location information.]]></string>
     <string name="app_location_permission_error" formatted="false"><![CDATA[<b><i>Sofbus 24</i></b> does not have a permission to use your location. Please open the settings of the application and allow the access to <b><i>\"Location\"</i></b>.]]></string>
@@ -45,7 +45,7 @@
     <string name="app_nearest_station_init_error">Finding the nearest stop was unsuccessful. The closest to the centre of Sofia will be used by default.</string>
     <string name="app_nearest_station_modules_error">Please turn on at least one of the device\'s modules (Network, WiFi or GPS) to find the closest stop near you and try again.</string>
     <string name="app_nearest_station_timeout_error">Finding the nearest stop took too long. Please try again.</string>
-    <string name="app_location_timeout_map_error">Finding the current location took too long. The map will be focused on the Sofia center until you have been localized.</string>
+    <string name="app_location_timeout_map_error">Finding the current location took too long. The map will show the centre of Sofia until your location is found.</string>
     <string name="app_coordinates_error">The stop could not be visualised (its coordinates are not found in the database).</string>
     <string name="app_no_station_selected_error">Please select a stop from the map to be visualised using Google Street View.</string>
     <string name="app_distance" formatted="false">Distance: ~%s</string>
@@ -172,7 +172,7 @@
     <string name="cs_map_hybrid" formatted="false"><![CDATA[The layer <b><i>Hybrid</i></b> was activated.]]></string>
 
     <!-- Preferences -->
-    <string name="pref_reset">Are you sure that you want to reset all settings and return them to their original state?</string>
+    <string name="pref_reset">Are you sure that you want to reset all settings to their first values?</string>
     <string name="pref_title">Settings</string>
     <string name="pref_restart_app" formatted="false"><![CDATA[You need to restart the application for the changes to take effect. Do you want to restart <b>Sofbus 24</b> now?]]></string>
     <string name="pref_category_common">GENERAL</string>
@@ -182,7 +182,7 @@
     <string name="pref_category_common_theme_summary">Select an application theme</string>
     <string name="pref_category_visual">VISUAL</string>
     <string name="pref_category_visual_fav_title">Favourites</string>
-    <string name="pref_category_visual_fav_summary">Visualize the favorite stations with a Google Street View image shown (home screen)</string>
+    <string name="pref_category_visual_fav_summary">A Google Street View photo for every favourite stop (home screen)</string>
     <string name="pref_category_visual_hs_tabs_title">Home screen</string>
     <string name="pref_category_visual_hs_tabs_summary">Preview of the home screen tabs (icon and/or title)</string>
     <string name="pref_category_visual_blind_view_title">Blind people</string>
@@ -200,7 +200,7 @@
     <string name="pref_category_map_radius_title">Current location radius</string>
     <string name="pref_category_map_radius_summary">The size of the current location or a selected point radius in which the stops have to be displayed</string>
     <string name="pref_category_map_position_title">Focus current position</string>
-    <string name="pref_category_map_position_summary">Focus the map when the current location changes</string>
+    <string name="pref_category_map_position_summary">Move the map when your location changes</string>
     <string name="pref_category_more">OTHER</string>
     <string name="pref_category_more_automatic_update_title">Automatic update of the stops</string>
     <string name="pref_category_more_automatic_update_summary">Automatic update when there are new stops and lines (at most once a week)</string>
@@ -219,7 +219,7 @@
     <string name="edit_tabs_metro">Metro</string>
     <string name="edit_tabs_toast">The home screen has been modified.</string>
     <string name="edit_tabs_not_saved_title">Confirmation</string>
-    <string name="edit_tabs_not_saved_msg">You have made a change to the home screen. Are you sure you want to continue without saving the changes?</string>
+    <string name="edit_tabs_not_saved_msg">You have changed the home screen. Are you sure you want to continue without saving the changes?</string>
 
     <!-- About -->
     <string name="about_subtitle" formatted="false"><![CDATA[Version %s]]></string>
@@ -272,7 +272,7 @@
     <string name="fav_menu_sort_order_last">Bottom</string>
     <string name="fav_menu_sort_success" formatted="false"><![CDATA[<b>Favourites</b> stops were successfully sorted.]]></string>
     <string name="fav_info_real_name">Real name</string>
-    <string name="fav_info_favourites_name">Favourite\'s name</string>
+    <string name="fav_info_favourites_name">Name in Favourites</string>
     <string name="fav_info_date_added">Added date</string>
     <string name="fav_info_date_last_access">Date of last use</string>
     <string name="fav_info_usage_count">Frequency of use</string>
@@ -313,7 +313,7 @@
     <string name="sch_item_trolley" formatted="false">Trolleybus %s</string>
     <string name="sch_item_tram" formatted="false">Tram %s</string>
     <string name="sch_item_metro" formatted="false">Metro line %s</string>
-    <string name="sch_item_empty_list" formatted="false"><![CDATA[No results are found for <b>%s</b> in section <b>%s</b>. Please try again with other search criteria.]]></string>
+    <string name="sch_item_empty_list" formatted="false"><![CDATA[No results are found for <b>%s</b> in section <b>%s</b>. Please try again with another name or number.]]></string>
     <string name="sch_item_direction_choice">Choose a direction</string>
 
     <!-- Public Transport -->
@@ -406,7 +406,7 @@
     <string name="route_changes_list_empty_text">There are no route changes in Sofia at the moment.</string>
 
     <!-- Google Cloud Messages -->
-    <string name="gcm_dialog_message_rate">If you enjoy using this app, would you mind taking a moment to rate it (sorry if you already did it)? It won\'t take more than a minute. Thank you for your support!</string>
+    <string name="gcm_dialog_message_rate">If you enjoy using this app, would you mind taking a moment to rate it (sorry if you already did)? It won\'t take more than a minute. Thank you for your support!</string>
 
     <!-- Backup -->
     <string name="backup_import_export_choice">Backup</string>

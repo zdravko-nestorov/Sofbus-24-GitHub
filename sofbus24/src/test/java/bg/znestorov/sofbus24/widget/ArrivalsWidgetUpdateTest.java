@@ -107,7 +107,7 @@ public class ArrivalsWidgetUpdateTest {
             "1", "1287", "ПЛ. ОРЛОВ МОСТ", "", "", VehicleTypeEnum.BTT, "");
     private static final VehicleEntity LINE = new VehicleEntity("94", VehicleTypeEnum.BUS, "");
     private static final String INTERNET_ERROR = "Възникна грешка при извличането на информацията."
-            + " Моля проверете вашата интернет връзка и опитайте отново.";
+            + " Моля, проверете вашата интернет връзка и опитайте отново.";
     private static final String SITE_ERROR =
             "Сайтът на ЦГМ не отговаря в момента. Моля, опитайте пак по-късно.";
 

@@ -153,7 +153,7 @@ public class RetrieveCurrentLocationTest {
     public void refusedPermission_list() throws Exception {
         assertPermissionDialog(startWithoutPermission(
                 RetrieveCurrentLocationTypeEnum.CS_LIST_INIT), "Софбус 24 няма разрешение да използва "
-                + "вашето местоположение. Моля отворете настройките на приложението и разрешете достъпа до "
+                + "вашето местоположение. Моля, отворете настройките на приложението и разрешете достъпа до "
                 + "\"Местоположение\".");
     }
 
@@ -171,7 +171,7 @@ public class RetrieveCurrentLocationTest {
     public void refusedPermission_refreshOfLines() throws Exception {
         assertPermissionDialog(startWithoutPermission(
                 RetrieveCurrentLocationTypeEnum.DT_REFRESH), "Софбус 24 няма разрешение да използва "
-                + "вашето местоположение. Моля отворете настройките на приложението и разрешете достъпа до "
+                + "вашето местоположение. Моля, отворете настройките на приложението и разрешете достъпа до "
                 + "\"Местоположение\".");
     }
 

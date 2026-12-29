@@ -53,12 +53,12 @@ public class RetrieveVirtualBoardsApiTest {
                     + " Моля, опитайте пак по-късно.";
     private static final String OLD_NUMBER = "9999";
     private static final String NUMBER_CHANGED =
-            "Номерът на спирка ПЛ. ОРЛОВ МОСТ (9999) е променен. Моля потърсете спирката по име.";
+            "Номерът на спирка ПЛ. ОРЛОВ МОСТ (9999) е променен. Моля, потърсете спирката по име.";
     private static final String SITE_ERROR =
             "Сайтът на ЦГМ не отговаря в момента. Моля, опитайте пак по-късно.";
     private static final String INTERNET_ERROR =
             "Възникна грешка при извличането на информацията."
-                    + " Моля проверете вашата интернет връзка и опитайте отново.";
+                    + " Моля, проверете вашата интернет връзка и опитайте отново.";
 
     private Activity activity;
 

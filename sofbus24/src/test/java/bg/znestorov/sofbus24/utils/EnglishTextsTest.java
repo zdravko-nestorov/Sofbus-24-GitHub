@@ -54,7 +54,7 @@ public class EnglishTextsTest {
     public void locationTimeout_hasNoMistake() {
         String text = context.getString(R.string.app_location_timeout_map_error);
 
-        assertTrue(text, text.contains("The map will be focused on"));
+        assertTrue(text, text.contains("The map will show the centre of Sofia"));
     }
 
     private static List<String> getBoldTexts(String html) {

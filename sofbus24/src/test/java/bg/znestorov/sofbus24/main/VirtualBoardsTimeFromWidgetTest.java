@@ -68,7 +68,7 @@ public class VirtualBoardsTimeFromWidgetTest {
         FakeTransportSite.answer(200, "{}");
         ActivityController<VirtualBoardsTime> controller = start("9999", Runnable::run);
 
-        assertEquals("Номерът на спирка ПЛ. ОРЛОВ МОСТ (9999) е променен. Моля потърсете спирката по име.",
+        assertEquals("Номерът на спирка ПЛ. ОРЛОВ МОСТ (9999) е променен. Моля, потърсете спирката по име.",
                 getEmptyText(controller.get()));
     }
 
