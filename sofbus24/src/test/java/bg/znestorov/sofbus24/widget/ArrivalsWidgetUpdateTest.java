@@ -267,8 +267,9 @@ public class ArrivalsWidgetUpdateTest {
                 update();
                 long interval = getInterval(line != null, minutes, 0, 0);
                 long passed = 0;
-                int alarms = 0;
-                for (; getLoads() == 0 && alarms < 10; alarms++) {
+                // The clock of the computer does not move with the alarms, so at the end of a minute all of them
+                // are after 5 seconds
+                for (int alarms = 0; getLoads() == 0 && alarms < 20; alarms++) {
                     ShadowAlarmManager.ScheduledAlarm alarm = getAlarms().peekNextScheduledAlarm();
                     long delay = alarm.getTriggerAtMs() - SystemClock.elapsedRealtime();
                     delay = delay < 10000 ? delay : delay * 7 / 4;
@@ -278,10 +279,9 @@ public class ArrivalsWidgetUpdateTest {
                     getAlarms().fireAlarm(alarm);
                     waitForLoads();
                 }
-                String result = line + ", " + minutes + ": " + passed / 1000 + " s for " + interval + ", " + alarms;
+                String result = line + ", " + minutes + ": " + passed / 1000 + " s for " + interval;
                 assertEquals(result, 1, getLoads());
                 assertTrue(result, passed <= (interval + 5) * 1000);
-                assertTrue(result, alarms <= 6);
             }
         }
     }
