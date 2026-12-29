@@ -9,8 +9,10 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
+import android.text.Layout;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.AbsoluteSizeSpan;
 import android.text.style.TtsSpan;
 import android.view.View;
 import android.view.ViewGroup;
@@ -134,12 +136,35 @@ public class PublicTransportDirectionsTest {
     }
 
     /**
-     * A part of the screen can be wider than high, too. Then two directions have no place in the bar
+     * A part of the screen can be wider than high, too. Then two directions have no place in the bar, and a
+     * tab is narrower
      */
     @Test
     @Config(qualifiers = "bg-w411dp-h380dp-land-xhdpi")
     public void splitScreen_theNameOfTheChosenOneIsVisible() {
         assertVisibleAfterSwipes(VehicleTypeEnum.TROLLEY, "1");
+        assertVisibleAfterSwipes(VehicleTypeEnum.BUS, "24");
+    }
+
+    @Test
+    @Config(qualifiers = "bg-w360dp-h340dp-land-xhdpi")
+    public void splitScreenOfASmallPhone_theNameOfTheChosenOneIsVisible() {
+        assertVisibleAfterSwipes(VehicleTypeEnum.TROLLEY, "1");
+    }
+
+    /**
+     * On Android 7.0 a text in capital letters lost its spans
+     */
+    @Test
+    @Config(sdk = 24, qualifiers = LANDSCAPE, fontScale = 1.3f)
+    public void androidSeven_theLettersAreLargerAndTalkBackGetsTheWholeName() {
+        String name = "ХИЖА АЛЕКО - ЗООПАРКА";
+        TextView direction = findDirection(getBar(open(VehicleTypeEnum.BUS, "1",
+                Arrays.asList(name, "ЗООПАРКА - ХИЖА АЛЕКО"))), name);
+        Spanned drawn = (Spanned) direction.getLayout().getText();
+        assertEquals(31, drawn.getSpans(0, drawn.length(), AbsoluteSizeSpan.class)[0].getSize());
+        Spanned read = (Spanned) direction.createAccessibilityNodeInfo().getText();
+        assertEquals(name, read.getSpans(0, read.length(), TtsSpan.class)[0].getArgs().getString(TtsSpan.ARG_TEXT));
     }
 
     /**
@@ -213,8 +238,14 @@ public class PublicTransportDirectionsTest {
 
     private static void assertChosenIsVisible(PublicTransport screen, List<String> names, String when) {
         String chosen = names.get(screen.getActionBar().getSelectedNavigationIndex());
-        assertNotNull(chosen + " is not visible " + when + ", the bar has only " + getTexts(getBar(screen)),
-                findDirection(getBar(screen), chosen));
+        TextView direction = findDirection(getBar(screen), chosen);
+        assertNotNull(chosen + " is not visible " + when + ", the bar has only " + getTexts(getBar(screen)), direction);
+
+        // The end is the important part
+        Layout layout = direction.getLayout();
+        assertEquals("The end of " + direction.getText() + " is cut", 0, layout.getEllipsisCount(layout.getLineCount() - 1));
+        assertTrue(direction.getText() + " is higher than the bar: " + layout.getHeight() + " > " + direction.getHeight(),
+                layout.getHeight() <= direction.getHeight());
     }
 
     private List<String> getDirections(VehicleTypeEnum type, String number) {

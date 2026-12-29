@@ -49,6 +49,8 @@ public class PublicTransport extends FragmentActivity implements
     private static final int TAB_PADDINGS = 32;
     private static final int TAB_HEIGHT = 46;
     private static final int TAB_HEIGHT_IN_BAR = 40;
+    // The icon, the two buttons and the spaces between them
+    private static final int BAR_WITHOUT_TABS = 176;
     // The same as in the layout and in the style
     private static final float TAB_TEXT_SIZE = 12;
 
@@ -186,17 +188,17 @@ public class PublicTransport extends FragmentActivity implements
             // The tab is a "LinearLayout", so with it the place in the middle from the layout is used
             NameTextView direction = (NameTextView) getLayoutInflater()
                     .inflate(R.layout.activity_public_transport_tab, new LinearLayout(this), false);
-            direction.setText(mSectionsPagerAdapter.getTabName(i));
+            direction.setText(mSectionsPagerAdapter.getTabName(i).toUpperCase());
             directions.add(direction);
         }
         boolean areInBar = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        enlargeDirections(directions, areInBar ? TAB_HEIGHT_IN_BAR : TAB_HEIGHT);
+        int width = getTextWidth(directions.size(), areInBar);
+        enlargeDirections(directions, width, areInBar ? TAB_HEIGHT_IN_BAR : TAB_HEIGHT);
         for (NameTextView direction : directions) {
             ActionBar.Tab tab = actionBar.newTab().setTabListener(this);
             if (areInBar) {
                 // Android shows the tabs as a list when the bar has no place for them, and then they lose their own views
-                SpannableString name = new SpannableString(direction.getShownName(
-                        ActivityUtils.dpToPx(this, TAB_MAX_WIDTH - TAB_PADDINGS)));
+                SpannableString name = new SpannableString(direction.getShownName(width));
                 name.setSpan(new AbsoluteSizeSpan((int) direction.getTextSize()), 0, name.length(),
                         Spanned.SPAN_INCLUSIVE_INCLUSIVE);
                 // TalkBack reads the whole name
@@ -211,14 +213,20 @@ public class PublicTransport extends FragmentActivity implements
     }
 
     /**
-     * Make the directions larger for a large font, as much as there is a place for all of them. The
-     * tabs have a fixed height and the same width: a half of the screen, or 40% when they are more than two
+     * Get the width of the text in a tab. A tab gets up to a half of the place, or 40% when they are more than two
      */
-    private void enlargeDirections(List<NameTextView> directions, int tabHeight) {
+    private int getTextWidth(int tabs, boolean areInBar) {
+        int place = getResources().getConfiguration().screenWidthDp - (areInBar ? BAR_WITHOUT_TABS : 0);
+        int tabWidth = tabs > 2 ? place * 2 / 5 : place / 2;
+        return ActivityUtils.dpToPx(this, Math.min(TAB_MAX_WIDTH, tabWidth) - TAB_PADDINGS);
+    }
+
+    /**
+     * Make the directions larger for a large font, as much as there is a place for all of them. The
+     * tabs have a fixed height and the same width
+     */
+    private void enlargeDirections(List<NameTextView> directions, int width, int tabHeight) {
         float maxScale = Math.min(getResources().getConfiguration().fontScale, ActionBarTitle.MAX_SCALE);
-        int screenWidth = getResources().getConfiguration().screenWidthDp;
-        int tabWidth = directions.size() > 2 ? screenWidth * 2 / 5 : screenWidth / 2;
-        int width = ActivityUtils.dpToPx(this, Math.min(TAB_MAX_WIDTH, tabWidth) - TAB_PADDINGS);
         int height = ActivityUtils.dpToPx(this, tabHeight);
         for (float textSize = TAB_TEXT_SIZE * maxScale; textSize > TAB_TEXT_SIZE; textSize -= 0.5f) {
             boolean areWhole = true;
