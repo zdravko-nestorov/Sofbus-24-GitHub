@@ -2246,6 +2246,43 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * The check has seen the lock screen, so it has loaded nothing. The next one is 5 seconds later.
+     */
+    @Test
+    public void unlockWhileACheckDraws_theArrivalsAreLoadedAtOnce() {
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        shiftData(100);
+
+        Intent check = shadowOf(getAlarms().peekNextScheduledAlarm().operation).getSavedIntent();
+        ArrivalsWidget widget = new ArrivalsWidget();
+        ReflectionHelpers.callInstanceMethod(widget, "setPendingResult",
+                from(BroadcastReceiver.PendingResult.class, ReflectionHelpers.callStaticMethod(
+                        ShadowBroadcastPendingResult.class, "create", from(int.class, 0), from(String.class, null),
+                        from(Bundle.class, null), from(boolean.class, false))));
+        widget.onReceive(new ContextWrapper(activity) {
+            @Override
+            public Object getSystemService(String name) {
+                // The next check is planned after the look at the lock screen
+                if (Context.ALARM_SERVICE.equals(name)) {
+                    setLocked(false);
+                }
+                return super.getSystemService(name);
+            }
+        }, check);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));
+        waitForLoads();
+        assertEquals(1, getLoads());
+
+        // The next check has nothing to load
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5000));
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    /**
      * An hour with the screen on and a vehicle of the line every 10 minutes. The times of the
      * vehicles are whole minutes of the clock of the computer, so the numbers differ a little from
      * one run to the next one.

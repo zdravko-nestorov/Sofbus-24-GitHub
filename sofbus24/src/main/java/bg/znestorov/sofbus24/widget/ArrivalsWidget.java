@@ -310,9 +310,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
             if (isScreenOn(context) && !isScreensaverOn || areAlarmsHeldBack(context)) {
                 // On the lock screen too, so the minutes are right at the moment of the unlock. The
                 // unlock may also be missed, if the process was stopped.
+                // The unlock may come while the widget is drawn, so ask before that
+                boolean isUsed = isPhoneUsed(context);
                 draw(context, manager, widgetId,
                         intent.getBooleanExtra(EXTRA_WAS_NOT_USED, false) ? UNLOCK_MAX_AGE_MS : ANY_AGE);
-                if (!isPhoneUsed(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                if (!isUsed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     waitForUnlock(context);
                 }
             } else {
