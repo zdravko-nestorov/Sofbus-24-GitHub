@@ -64,6 +64,18 @@ public class AppTextsTest {
         assertNoMistake(BULGARIAN_MISTAKES);
     }
 
+    @Test
+    @Config(qualifiers = "en")
+    public void englishPhone_theNameOfTheApplicationIsInLatinLetters() {
+        assertEquals("Sofbus 24", RuntimeEnvironment.getApplication().getString(R.string.app_name));
+    }
+
+    @Test
+    @Config(qualifiers = "bg")
+    public void bulgarianPhone_theNameOfTheApplicationIsInCyrillicLetters() {
+        assertEquals("Софбус 24", RuntimeEnvironment.getApplication().getString(R.string.app_name));
+    }
+
     private static void assertNoMistake(List<Pattern> mistakes) throws Exception {
         List<String> found = new ArrayList<>();
         for (Map.Entry<String, String> text : getTexts().entrySet()) {

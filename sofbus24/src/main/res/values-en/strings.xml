@@ -2,6 +2,7 @@
 <resources>
 
     <!-- Global labels -->
+    <string name="app_name">Sofbus 24</string>
     <string name="app_sofbus24">Sofbus 24</string>
     <string name="app_button_ok">OK</string>
     <string name="app_navigation_drawer_open">Open navigation drawer</string>

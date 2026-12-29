@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Global labels -->
-    <string name="app_name" translatable="false">Софбус 24</string>
+    <string name="app_name">Софбус 24</string>
     <string name="app_sofbus24">Софбус 24</string>
     <string name="app_navigation_drawer_open">Отвори навигационен панел</string>
     <string name="app_navigation_drawer_opened">Навигационният панел е отворен</string>
