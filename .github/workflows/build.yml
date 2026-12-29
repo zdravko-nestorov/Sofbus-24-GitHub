@@ -28,11 +28,21 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      # The unit tests download the Android system (about 200 MB) from Maven Central
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The Android systems for the unit tests (about 700 MB) are kept between the runs, also when a test fails later
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: libraries
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('sofbus24/build.gradle', 'sofbus24/src/test/resources/robolectric.properties') }}
+          key: test-libraries-${{ hashFiles('.github/load-test-libraries.sh', 'sofbus24/build.gradle') }}
+
+      - name: Load the libraries of the unit tests
+        run: .github/load-test-libraries.sh
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.libraries.outputs.cache-hit != 'true'
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.libraries.outputs.cache-primary-key }}
 
       - name: Build the debug APK
         run: ./gradlew :sofbus24:assembleDebug --console=plain
