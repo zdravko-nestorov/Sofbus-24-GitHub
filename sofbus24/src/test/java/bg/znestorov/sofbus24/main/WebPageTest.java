@@ -1,18 +1,23 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.Parcel;
+import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
@@ -83,6 +88,66 @@ public class WebPageTest {
     @Test
     public void oldPages_areNotShownFromTheCache() {
         assertEquals(WebSettings.LOAD_DEFAULT, getWebView(open()).getSettings().getCacheMode());
+    }
+
+    @Test
+    public void refreshBeforeTheFirstPage_loadsThePage() {
+        ActivityController<WebPage> controller = open();
+
+        refresh(controller);
+
+        assertEquals(Constants.SUMC_SITE_SCHEDULE_URL_ADDRESS, getLoadedAddress(controller));
+    }
+
+    @Test
+    public void refresh_loadsTheOpenPage() {
+        ActivityController<WebPage> controller = open();
+        shadowOf(Looper.getMainLooper()).idleFor(LOAD_DELAY);
+        shadowOf(getWebView(controller)).pushEntryToHistory(OTHER_PAGE);
+
+        refresh(controller);
+
+        assertEquals(OTHER_PAGE, getLoadedAddress(controller));
+    }
+
+    @Test
+    public void stoppedProcessOfThePage_theScreenHasAnErrorAndCanBeRefreshed() {
+        ActivityController<WebPage> controller = open();
+        shadowOf(Looper.getMainLooper()).idleFor(LOAD_DELAY);
+        WebView stopped = getWebView(controller);
+        WebViewClient client = shadowOf(stopped).getWebViewClient();
+        client.onPageStarted(stopped, OTHER_PAGE, null);
+
+        assertTrue("The system stops the application", client.onRenderProcessGone(stopped, null));
+
+        assertTrue(shadowOf(stopped).wasDestroyCalled());
+        assertNotSame(stopped, getWebView(controller));
+        assertEquals(View.VISIBLE, controller.get().findViewById(R.id.web_page_error).getVisibility());
+        assertEquals(View.GONE, controller.get().findViewById(R.id.web_page_loading).getVisibility());
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, controller.get().getRequestedOrientation());
+
+        refresh(controller);
+
+        assertEquals(Constants.SUMC_SITE_SCHEDULE_URL_ADDRESS, getLoadedAddress(controller));
+        assertEquals(View.GONE, controller.get().findViewById(R.id.web_page_error).getVisibility());
+    }
+
+    @Test
+    public void stoppedProcessOfThePage_afterTheScreenIsClosed() {
+        ActivityController<WebPage> controller = open();
+        WebView stopped = getWebView(controller);
+        controller.pause().stop().destroy();
+
+        assertTrue("The system stops the application",
+                shadowOf(stopped).getWebViewClient().onRenderProcessGone(stopped, null));
+    }
+
+    /**
+     * Click on "Refresh" and check only the address that is loaded after that
+     */
+    private static void refresh(ActivityController<WebPage> controller) {
+        controller.get().onOptionsItemSelected(new RoboMenuItem(R.id.action_web_page_refresh));
+        shadowOf(Looper.getMainLooper()).idleFor(LOAD_DELAY);
     }
 
     private static ActivityController<WebPage> open() {

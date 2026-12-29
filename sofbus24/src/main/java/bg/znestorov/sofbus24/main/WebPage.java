@@ -12,6 +12,7 @@ import android.util.DisplayMetrics;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebSettings;
 import android.webkit.WebSettings.RenderPriority;
@@ -149,7 +150,8 @@ public class WebPage extends Activity {
                 return true;
             case R.id.action_web_page_refresh:
                 setActionBarTitles();
-                loadWebPage(webPage.getUrl());
+                // There is no address before the first page
+                loadWebPage(webPage.getUrl() != null ? webPage.getUrl() : createStationUrlAddress());
 
                 return true;
             default:
@@ -409,6 +411,28 @@ public class WebPage extends Activity {
             }
 
             ActivityUtils.unlockScreenOrientation(context);
+        }
+
+        /**
+         * The system has stopped the process of the web view (for example, there is not enough
+         * memory). The old view can't be used anymore, so there is a new one with the error text
+         */
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+
+            if (!isFinishing() && !isDestroyed()) {
+                setContentView(R.layout.activity_web_page);
+                initLayoutFields();
+                initWebView();
+
+                initErrorView();
+                setErrorViewsState(webPage, webPageLoading, WebPage.this.webPageError);
+                ActivityUtils.unlockScreenOrientation(context);
+            }
+            view.destroy();
+
+            // The application is not stopped
+            return true;
         }
 
         /**
