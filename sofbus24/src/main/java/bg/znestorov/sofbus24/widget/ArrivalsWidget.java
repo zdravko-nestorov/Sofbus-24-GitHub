@@ -353,21 +353,29 @@ public class ArrivalsWidget extends AppWidgetProvider {
             return;
         }
 
-        long now = System.currentTimeMillis();
+        // If the drawing fails once, the next one still comes
         ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
+        scheduleNextDraw(context, widgetId, data);
+
         Context localizedContext = createLocalizedContext(context);
         Bundle options = manager.getAppWidgetOptions(widgetId);
         ArrivalsWidgetRenderer portrait = new ArrivalsWidgetRenderer(localizedContext, data, options, true);
         ArrivalsWidgetRenderer landscape = new ArrivalsWidgetRenderer(localizedContext, data, options, false);
         manager.updateAppWidget(widgetId, new RemoteViews(
                 landscape.createViews(widgetId), portrait.createViews(widgetId)));
+    }
 
+    /**
+     * Plan the next drawing, when the shown minutes change, and load the arrivals if they are old
+     */
+    private static void scheduleNextDraw(Context context, int widgetId, ArrivalsWidgetData data) {
         if (!isPhoneUsed(context)) {
             scheduleCheck(context, widgetId);
             return;
         }
 
         // All vehicles come at whole minutes, so the shown minutes change together
+        long now = System.currentTimeMillis();
         long delay = Math.min(TICK_MS, MINUTE_MS - now % MINUTE_MS);
         long timeToLoad = data.getTimeToLoad(now);
         if (timeToLoad == 0) {

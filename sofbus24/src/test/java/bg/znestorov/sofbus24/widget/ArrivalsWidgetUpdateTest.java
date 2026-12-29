@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.robolectric.Shadows.shadowOf;
 import static org.robolectric.util.ReflectionHelpers.ClassParameter.from;
 
@@ -173,6 +174,22 @@ public class ArrivalsWidgetUpdateTest {
         passTime(120);
         assertNull(getText(R.id.arrivals_widget_minutes));
         assertEquals(INTERNET_ERROR, getText(R.id.arrivals_widget_text));
+    }
+
+    @Test
+    public void tick_comesAlsoAfterAnErrorInTheDrawing() {
+        JsonObject broken = JsonParser.parseString(createData(LINE, 5).toJson()).getAsJsonObject();
+        broken.remove("station");
+        save(ArrivalsWidgetData.fromJson(broken.toString()));
+        try {
+            new ArrivalsWidget().onUpdate(activity, AppWidgetManager.getInstance(activity), new int[]{widgetId});
+            fail("The widget is drawn without a stop");
+        } catch (NullPointerException ignored) {
+        }
+
+        save(createData(LINE, 5));
+        passTime(35);
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
     }
 
     /**
