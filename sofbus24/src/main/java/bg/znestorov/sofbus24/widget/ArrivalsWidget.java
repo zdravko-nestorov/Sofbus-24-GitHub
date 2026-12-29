@@ -57,6 +57,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long MIN_TICK_MS = TimeUnit.SECONDS.toMillis(5);
     /**
+     * Android delays only the alarms that are later than this
+     */
+    private static final long EXACT_ALARM_MS = TimeUnit.SECONDS.toMillis(10);
+    /**
      * A second tap on the refresh button is ignored for this time
      */
     private static final long TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(5);
@@ -295,6 +299,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * Draw the widget again after some time. This type of alarm doesn't wake the device. If its
      * time comes while the device sleeps, it is received when the screen is turned on.
      */
+    /**
+     * Android delays the alarms after 10 or more seconds with up to 75%. Such an alarm is planned
+     * earlier, and the next one is for the rest of the time.
+     */
+    static long getAlarmDelay(long time) {
+        return time < EXACT_ALARM_MS ? time : time * 4 / 7;
+    }
+
     private static void scheduleTick(Context context, int widgetId, long delay) {
         ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME,
                 SystemClock.elapsedRealtime() + delay, createTick(context, widgetId));
@@ -500,7 +512,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
         if (timeToLoad == 0) {
             sendLoad(context, widgetId, false);
         } else {
-            delay = Math.min(delay, timeToLoad);
+            delay = Math.min(delay, getAlarmDelay(timeToLoad));
         }
         scheduleTick(context, widgetId, Math.max(MIN_TICK_MS, delay));
     }

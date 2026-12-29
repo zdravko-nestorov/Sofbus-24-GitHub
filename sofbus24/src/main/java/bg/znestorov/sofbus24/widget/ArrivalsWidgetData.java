@@ -30,14 +30,16 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 class ArrivalsWidgetData {
 
     /**
-     * How often a widget is loaded by itself while the phone is used. The site often corrects the
-     * last minutes. If all lines are shown, there is almost always a close vehicle, so the site
-     * would be overloaded.
+     * How often a widget is loaded by itself while the phone is used. The last minutes before the
+     * vehicle matter most, and the site often corrects them. If all lines are shown, there is almost
+     * always a close vehicle, so the site would be overloaded with the times for one line.
      */
+    private static final long SOON_VEHICLE_MS = TimeUnit.MINUTES.toMillis(3);
     private static final long CLOSE_VEHICLE_MS = TimeUnit.MINUTES.toMillis(10);
+    private static final long LOAD_SOON_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(30);
+    private static final long LOAD_SOON_ALL_LINES_MS = TimeUnit.SECONDS.toMillis(40);
     private static final long LOAD_CLOSE_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(60);
-    private static final long LOAD_CLOSE_ALL_LINES_MS = TimeUnit.SECONDS.toMillis(90);
-    private static final long LOAD_LATER_MS = TimeUnit.MINUTES.toMillis(3);
+    private static final long LOAD_LATER_MS = TimeUnit.SECONDS.toMillis(90);
     private static final long LOAD_NO_VEHICLES_MS = TimeUnit.MINUTES.toMillis(5);
     private static final long LOAD_FIRST_ERROR_MS = TimeUnit.MINUTES.toMillis(2);
     private static final long LOAD_NEXT_ERROR_MS = TimeUnit.MINUTES.toMillis(5);
@@ -72,7 +74,8 @@ class ArrivalsWidgetData {
      */
     long updatedAt;
     /**
-     * The time of the last try to update them. It is later than the other one after an error.
+     * The end of the last try to update them. A slow load can be longer than the time between two
+     * loads, so that time is counted from here. Otherwise the loads would have no pause.
      */
     long checkedAt;
     /**
@@ -124,11 +127,11 @@ class ArrivalsWidgetData {
         if (nextVehicleMs == null) {
             return LOAD_NO_VEHICLES_MS;
         }
-        if (nextVehicleMs > CLOSE_VEHICLE_MS) {
-            return LOAD_LATER_MS;
+        if (nextVehicleMs <= SOON_VEHICLE_MS) {
+            return isOneLine ? LOAD_SOON_ONE_LINE_MS : LOAD_SOON_ALL_LINES_MS;
         }
 
-        return isOneLine ? LOAD_CLOSE_ONE_LINE_MS : LOAD_CLOSE_ALL_LINES_MS;
+        return isOneLine && nextVehicleMs <= CLOSE_VEHICLE_MS ? LOAD_CLOSE_ONE_LINE_MS : LOAD_LATER_MS;
     }
 
     /**
@@ -187,7 +190,7 @@ class ArrivalsWidgetData {
             station = dbStation == null ? station : dbStation;
             List<VehicleEntity> vehicles = readVehicles(context, startedAt);
             updatedAt = now;
-            checkedAt = now;
+            checkedAt = System.currentTimeMillis();
             errors = 0;
             setArrivals(vehicles);
             if (!arrivals.isEmpty()) {

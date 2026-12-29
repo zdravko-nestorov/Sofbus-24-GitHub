@@ -136,11 +136,20 @@ public class ArrivalsWidgetUpdateTest {
     @Test
     public void loadInterval() {
         double random = 0;
-        assertEquals(60, getInterval(true, 0, 0, random));
+        assertEquals(30, getInterval(true, 0, 0, random));
+        assertEquals(30, getInterval(true, 3, 0, random));
+        assertEquals(30000, ArrivalsWidgetData.getLoadInterval(true, 180000L, 0, random));
+        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 180001L, 0, random));
+        assertEquals(60, getInterval(true, 4, 0, random));
         assertEquals(60, getInterval(true, 10, 0, random));
+        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 600000L, 0, random));
+        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(true, 600001L, 0, random));
+        assertEquals(90, getInterval(true, 11, 0, random));
+        assertEquals(40, getInterval(false, 0, 0, random));
+        assertEquals(40000, ArrivalsWidgetData.getLoadInterval(false, 180000L, 0, random));
+        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(false, 180001L, 0, random));
         assertEquals(90, getInterval(false, 10, 0, random));
-        assertEquals(180, getInterval(true, 11, 0, random));
-        assertEquals(180, getInterval(false, 11, 0, random));
+        assertEquals(90, getInterval(false, 45, 0, random));
         assertEquals(300, getInterval(true, null, 0, random));
         assertEquals(300, getInterval(false, null, 0, random));
         // After an error it does not matter if there are vehicles
@@ -157,12 +166,14 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(20, getTimeToLoad(LINE, 40, 0, 5, 30));
         assertEquals(0, getTimeToLoad(LINE, 60, 0, 5, 30));
         assertEquals(90, getTimeToLoad(null, 0, 0, 5, 30));
-        assertEquals(180, getTimeToLoad(null, 0, 0, 12, 30));
+        assertEquals(90, getTimeToLoad(null, 0, 0, 12, 30));
+        assertEquals(40, getTimeToLoad(null, 0, 0, 3, 30));
+        assertEquals(30, getTimeToLoad(LINE, 0, 0, 3, 30));
         assertEquals(300, getTimeToLoad(null, 0, 0));
         // The first vehicle has left, so the next one matters
-        assertEquals(180, getTimeToLoad(LINE, 0, 0, -3, 30));
+        assertEquals(90, getTimeToLoad(LINE, 0, 0, -3, 30));
         // All vehicles have left
-        assertEquals(60, getTimeToLoad(LINE, 0, 0, -3));
+        assertEquals(30, getTimeToLoad(LINE, 0, 0, -3));
         // The clock is moved back
         assertEquals(0, getTimeToLoad(LINE, -60, 0, 5));
     }
@@ -221,8 +232,54 @@ public class ArrivalsWidgetUpdateTest {
     public void phoneIsUsed_theOldArrivalsAreLoaded() {
         assertLoads(LINE, 5, 60);
         assertLoads(null, 5, 90);
-        assertLoads(LINE, 30, 180);
-        assertLoads(null, 30, 180);
+        assertLoads(LINE, 30, 90);
+        assertLoads(null, 30, 90);
+        assertLoads(LINE, 2, 30);
+        assertLoads(null, 2, 40);
+    }
+
+    /**
+     * Without other alarms Android gives an alarm after 10 or more seconds at its latest moment
+     */
+    @Test
+    public void load_isOnTimeAlsoWithTheLongestDelayOfTheAlarms() {
+        for (int interval : new int[]{30, 40, 60, 90}) {
+            double passed = 0;
+            int alarms = 0;
+            while (passed < interval) {
+                double delay = Math.max(5, Math.min(34,
+                        ArrivalsWidget.getAlarmDelay((long) ((interval - passed) * 1000)) / 1000.0));
+                passed += delay < 10 ? delay : delay * 1.75;
+                alarms++;
+            }
+            assertTrue(interval + ": " + passed, passed <= interval + 5);
+            assertTrue(interval + ": " + alarms, alarms <= 4);
+        }
+    }
+
+    /**
+     * A load can take 45 seconds, that is more than the time between two loads
+     */
+    @Test
+    public void slowSite_theNextLoadComesAfterAPause() {
+        FakeTransportSite.answer(200, createAnswer(2));
+        FakeTransportSite.beforeAnswer(() -> {
+            FakeTransportSite.beforeAnswer(null);
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        save(createData(LINE, 2));
+        shiftData(60);
+        update();
+
+        ArrivalsWidgetData data = getData();
+        assertEquals(1, getLoads());
+        assertTrue(data.checkedAt - data.updatedAt >= 1500);
+        assertEquals(30000, data.getTimeToLoad(data.checkedAt));
+        assertEquals(1, getAlarms().getScheduledAlarms().size());
     }
 
     @Test
@@ -241,9 +298,9 @@ public class ArrivalsWidgetUpdateTest {
         FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
         save(createData(LINE, 100));
         update();
-        assertSecondsToLoad(180, 180);
+        assertSecondsToLoad(90, 90);
         // The arrivals are still useful
-        assertEquals("97", getText(R.id.arrivals_widget_minutes));
+        assertTrue(Arrays.asList("98", "99").contains(getText(R.id.arrivals_widget_minutes)));
         assertSecondsToLoad(120, 140);
         assertSecondsToLoad(300, 320);
         assertSecondsToLoad(300, 320);
@@ -1216,11 +1273,13 @@ public class ArrivalsWidgetUpdateTest {
         FakeTransportSite.answer(200, createAnswer(-5));
         update();
         assertEquals("В момента не се очакват превозни средства.", getText(R.id.arrivals_widget_text));
-        passTime(55);
+        passTime(25);
         assertEquals(0, getLoads());
         passTime(10);
         assertEquals(1, getLoads());
-        passTime(50);
+
+        // The answer has no vehicles that are still expected
+        passTime(20);
         assertEquals(1, getLoads());
     }
 
