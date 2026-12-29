@@ -31,11 +31,11 @@
     <string name="app_database_error" formatted="false"><![CDATA[<b><i>Sofbus 24</i></b> experienced an unexpected error on startup. Please <b><i>restart</i></b> the application and if the problem still persists, contact me with the <b><i>email button</i></b> below.]]></string>
     <string name="app_internet_error">An error occurred while retrieving the information. Please check your Internet connection and try again.</string>
     <string name="app_site_error">The transport site does not answer at the moment. Please try again later.</string>
-    <string name="app_info_error" formatted="false"><![CDATA[Currently, the SKGT site does not provide any information about </b>%s<b>. Please try again later.]]></string>
+    <string name="app_info_error" formatted="false"><![CDATA[Currently, the SKGT site does not provide any information about <b>%s</b>. Please try again later.]]></string>
     <string name="app_station_number_changed" formatted="false"><![CDATA[The number of the stop <b>%s</b> has changed. Please search for the stop by its name.]]></string>
-    <string name="app_captcha_error" formatted="false"><![CDATA[You have to enter the characters from the image (</b>captcha code<b>) to pass the <b>SKGT</b> site security test and retrieve the needed information.]]></string>
+    <string name="app_captcha_error" formatted="false"><![CDATA[You have to enter the characters from the image (<b>captcha code</b>) to pass the <b>SKGT</b> site security test and retrieve the needed information.]]></string>
     <string name="app_internet_or_info_error">No information is found at the moment. Please check your Internet connection or try again later.</string>
-    <string name="app_loading_current_location" formatted="false"><![CDATA[Localize the current location…]]></string>
+    <string name="app_loading_current_location" formatted="false"><![CDATA[Finding the current location…]]></string>
     <string name="app_loading_closest_station" formatted="false"><![CDATA[Finding the nearest station…]]></string>
     <string name="app_location_access_error" formatted="false"><![CDATA[Please activate the option <b><i>\"Access to my location\"</i></b>, so <b><i>Sofbus 24</i></b> can use your location information.]]></string>
     <string name="app_location_permission_error" formatted="false"><![CDATA[<b><i>Sofbus 24</i></b> does not have a permission to use your location. Please open the settings of the application and allow the access to <b><i>\"Location\"</i></b>.]]></string>
@@ -45,7 +45,7 @@
     <string name="app_nearest_station_init_error">Finding the nearest station was unsuccessful. The closest to the center of Sofia will be used by default.</string>
     <string name="app_nearest_station_modules_error">Please turn on at least one of the device\'s modules (Network, WiFi or GPS) to find the closest station near you and try again.</string>
     <string name="app_nearest_station_timeout_error">Finding the nearest station took too long. Please try again.</string>
-    <string name="app_location_timeout_map_error">Finding the current location took too long. The map will me focused on the Sofia center until you have been localized.</string>
+    <string name="app_location_timeout_map_error">Finding the current location took too long. The map will be focused on the Sofia center until you have been localized.</string>
     <string name="app_coordinates_error">The station could not be visualized (its coordinates are not found in the database).</string>
     <string name="app_no_station_selected_error">Please select a station from the map to be visualized using Google Street View.</string>
     <string name="app_distance" formatted="false">Distance: ~%s</string>
@@ -154,7 +154,7 @@
     <!-- Closest Stations List -->
     <string name="cs_list_title">Closest stations</string>
     <string name="cs_list_search_hint">Search by name or number</string>
-    <string name="cs_list_item_empty_list">There are no stations found within 100 km radius for this search. Please try other criteria or be come closer to Sofia.</string>
+    <string name="cs_list_item_empty_list">There are no stations found within 100 km radius for this search. Please try other criteria or come closer to Sofia.</string>
 
     <!-- Closest Stations Map -->
     <string name="cs_map_title">Map</string>
@@ -181,7 +181,7 @@
     <string name="cs_map_hybrid" formatted="false"><![CDATA[The layer <b><i>Hybrid</i></b> was activated.]]></string>
 
     <!-- Preferences -->
-    <string name="pref_reset">Are you sure that you want to reset all settings and return them in their original position?</string>
+    <string name="pref_reset">Are you sure that you want to reset all settings and return them to their original state?</string>
     <string name="pref_title">Settings</string>
     <string name="pref_restart_app" formatted="false"><![CDATA[You need to restart the application for the changes to take effect. Do you want to restart <b>Sofbus 24</b> now?]]></string>
     <string name="pref_category_common">GENERAL</string>
@@ -191,7 +191,7 @@
     <string name="pref_category_common_theme_summary">Select an application theme</string>
     <string name="pref_category_visual">VISUAL</string>
     <string name="pref_category_visual_fav_title">Favorites</string>
-    <string name="pref_category_visual_fav_summary">Visualize the favorites stations with a Google Street View image shown (home screen)</string>
+    <string name="pref_category_visual_fav_summary">Visualize the favorite stations with a Google Street View image shown (home screen)</string>
     <string name="pref_category_visual_hs_tabs_title">Home screen</string>
     <string name="pref_category_visual_hs_tabs_summary">Preview of the home screen tabs (icon and/or title)</string>
     <string name="pref_category_visual_blind_view_title">Blind people</string>
@@ -216,7 +216,7 @@
     <string name="pref_category_map_radius_title">Current location radius</string>
     <string name="pref_category_map_radius_summary">The size of the current location or a selected point radius in which the stations have to be displayed</string>
     <string name="pref_category_map_position_title">Focus current position</string>
-    <string name="pref_category_map_position_summary">Focus the map when the current location change</string>
+    <string name="pref_category_map_position_summary">Focus the map when the current location changes</string>
     <string name="pref_category_more">OTHER</string>
     <string name="pref_category_more_automatic_update_title">Automatic station update</string>
     <string name="pref_category_more_automatic_update_summary">Automatic update when new stations or SKGT cars are available (a few times each month)</string>
@@ -235,13 +235,13 @@
     <string name="edit_tabs_metro">Subway</string>
     <string name="edit_tabs_toast">The home screen has been modified.</string>
     <string name="edit_tabs_not_saved_title">Confirmation</string>
-    <string name="edit_tabs_not_saved_msg">You have made a change over the home screen. Are you sure you want to continue without saving the changes.</string>
+    <string name="edit_tabs_not_saved_msg">You have made a change to the home screen. Are you sure you want to continue without saving the changes?</string>
 
     <!-- About -->
     <string name="about_subtitle" formatted="false"><![CDATA[Version %s]]></string>
     <string name="about_information" formatted="false">
-<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>An Android application, giving an information about the public
-		transport in Sofia, as the time of arrival in real time, the schedule of the vehicles, the position of the stations, as well as locating the 
+<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>An Android application, giving information about the public
+		transport in Sofia, such as the time of arrival in real time, the schedule of the vehicles, the position of the stations, as well as locating the 
 		closest stations, depending on the current location.<br><br>
         <font color="#FF0000"><i><b>Important: Sofbus 24 has no ads and no accounts, and your favorites and search history are kept only on your phone and in its own backup. The app is not officially
         affiliated with the Sofia Urban Mobility Center (CUM), Sofia Municipality, or any other government institution. All public transport data
@@ -254,8 +254,8 @@
     <string name="about_update_app" formatted="false"><![CDATA[Checking for a new version of the application…]]></string>
     <string name="about_update_app_last" formatted="false"><![CDATA[You are using the latest version of the application - <b>Sofbus 24 - version %s</b>. Please try again later.]]></string>
     <string name="about_update_app_new" formatted="false"><![CDATA[A new version is available - <b>Sofbus 24 - version %s</b>. Would you like to update the application?]]></string>
-    <string name="about_update_db" formatted="false"><![CDATA[Checking for a stations update…]]></string>
-    <string name="about_update_db_last">There is no available stations update. Please try again later.</string>
+    <string name="about_update_db" formatted="false"><![CDATA[Checking for a station update…]]></string>
+    <string name="about_update_db_last">There is no available station update. Please try again later.</string>
     <string name="about_update_db_new">A station update is available. Would you like to add the new stops?</string>
     <string name="about_update_db_copy" formatted="false"><![CDATA[Updating the public transport stations…]]></string>
     <string name="about_update_db_restart" formatted="false"><![CDATA[The new stations were added successfully. You have to restart the application for the changes to take effect. Do you want to restart <b>Sofbus 24</b> now?]]></string>
@@ -334,7 +334,7 @@
     <string name="sch_item_trolley" formatted="false">Trolleybus %s</string>
     <string name="sch_item_tram" formatted="false">Tram %s</string>
     <string name="sch_item_metro" formatted="false">Subway %s</string>
-    <string name="sch_item_empty_list" formatted="false"><![CDATA[No results are found for <b>%s</b> in section <b>%s</b>. Please try again with another search criteria.]]></string>
+    <string name="sch_item_empty_list" formatted="false"><![CDATA[No results are found for <b>%s</b> in section <b>%s</b>. Please try again with other search criteria.]]></string>
     <string name="sch_item_direction_choice">Choose a direction</string>
 
     <!-- Public Transport -->
@@ -349,7 +349,7 @@
     <string name="pt_item_metro_number_text" formatted="false">Subway number: %s</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Station %s</string>
     <string name="pt_item_virtual_boards">Virtual boards</string>
-    <string name="pt_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with another search criteria.]]></string>
+    <string name="pt_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with other search criteria.]]></string>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Drawing the route…]]></string>
     <string name="pt_menu_clear_all_schedule_cache" formatted="false"><![CDATA[Are you sure that you want to remove the local schedule for the Public Transport vehicles?]]></string>
     <string name="pt_menu_clear_all_schedule_cache_settings" formatted="false"><![CDATA[You have disabled the local schedule for the Public Transport vehicles. Do you want to remove the previously stored information?]]></string>
@@ -367,7 +367,7 @@
     <string name="metro_item_settings_title">Settings</string>
     <string name="metro_item_station_number_text" formatted="false">Subway station number: %s</string>
     <string name="metro_item_station_number_text_sign" formatted="false">Station %s</string>
-    <string name="metro_item_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with another search criteria.]]></string>
+    <string name="metro_item_empty_list" formatted="false"><![CDATA[No stations are found for <b>%s</b> in direction <b>%s</b>. Please try again with other search criteria.]]></string>
     <string name="metro_menu_map_route_loading" formatted="false"><![CDATA[Drawing the route…]]></string>
     <string name="metro_loading_schedule" formatted="false"><![CDATA[Retrieving the schedule for station <b><i>%s (%s)</b></i>…]]></string>
 
@@ -459,7 +459,7 @@
     <string name="backup_import_success">Your settings were successfully restored. The application will automatically restart in order for the changes to take effect.</string>
     <string name="backup_import_failed">A problem occurred while restoring your settings. Please try again.</string>
     <string name="backup_import_confirm_title">Confirmation</string>
-    <string name="backup_import_confirm_msg" formatted="false"><![CDATA[Do you want to replace all of your settings with these from the file named <b><i>%s</i></b>?]]></string>
+    <string name="backup_import_confirm_msg" formatted="false"><![CDATA[Do you want to replace all of your settings with those from the file named <b><i>%s</i></b>?]]></string>
     <string name="backup_export_loading" formatted="false"><![CDATA[Saving your settings and data…]]></string>
     <string name="backup_export_success" formatted="false"><![CDATA[Your settings were successfully saved - <b>%s</b>. They can be restored at any time.]]></string>
     <string name="backup_export_failed">A problem occurred while saving your settings. Please try again.</string>
