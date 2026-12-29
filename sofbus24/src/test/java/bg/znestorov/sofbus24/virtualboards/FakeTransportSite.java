@@ -28,7 +28,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 public final class FakeTransportSite extends HttpURLConnection {
 
     /**
-     * The requests that were sent: "cookies", "arrivals" or "database"
+     * The requests that were sent: "cookies", "arrivals", "alerts" or "database"
      */
     public static final List<String> REQUESTS = Collections.synchronizedList(new ArrayList<>());
 
@@ -87,6 +87,7 @@ public final class FakeTransportSite extends HttpURLConnection {
                     return new URL(maven, url.toString()).openConnection();
                 }
                 if (!"www.sofiatraffic.bg".equals(url.getHost())
+                        && !Constants.ROUTE_CHANGES_API_URL_ADDRESS.equals(url.toString())
                         && !Constants.CONFIGURATION_SOFBUS_24_DB_URL.equals(url.toString())) {
                     throw new IOException("No network in the tests: " + url);
                 }
@@ -104,6 +105,10 @@ public final class FakeTransportSite extends HttpURLConnection {
     }
 
     public static void answer(int code, String body) {
+        ANSWERS.add(new Object[]{code, body});
+    }
+
+    public static void answer(int code, byte[] body) {
         ANSWERS.add(new Object[]{code, body});
     }
 
@@ -129,7 +134,8 @@ public final class FakeTransportSite extends HttpURLConnection {
      */
     private Object[] send() throws IOException {
         if (answer == null) {
-            REQUESTS.add(isForCookies ? "cookies" : url.getPath().endsWith(".db") ? "database" : "arrivals");
+            REQUESTS.add(isForCookies ? "cookies" : url.getPath().endsWith(".db") ? "database"
+                    : url.getPath().endsWith("/alerts") ? "alerts" : "arrivals");
             cookiesRequests += isForCookies ? 1 : 0;
             if (beforeAnswer != null) {
                 beforeAnswer.run();
@@ -156,7 +162,9 @@ public final class FakeTransportSite extends HttpURLConnection {
         if (getResponseCode() >= 400) {
             throw new FileNotFoundException(url.toString());
         }
-        return new ByteArrayInputStream(((String) send()[1]).getBytes(StandardCharsets.UTF_8));
+        Object body = send()[1];
+        return new ByteArrayInputStream(body instanceof byte[]
+                ? (byte[]) body : ((String) body).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override

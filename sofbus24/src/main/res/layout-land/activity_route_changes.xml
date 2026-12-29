@@ -67,12 +67,4 @@
         </RelativeLayout>
     </RelativeLayout>
 
-    <ProgressBar
-        android:id="@+id/route_changes_loading"
-        style="?android:attr/progressBarStyleInverse"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:visibility="gone" />
-
 </RelativeLayout>

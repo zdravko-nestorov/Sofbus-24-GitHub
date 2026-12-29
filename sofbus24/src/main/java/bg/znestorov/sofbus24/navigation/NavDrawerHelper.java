@@ -103,20 +103,20 @@ public class NavDrawerHelper {
                 PermissionsUtils.launchPermissionLauncher(context, AppPermissions.MAP,
                         permissionLauncher);
                 break;
-            /* case 5:
+            case 5:
                 if (ActivityUtils.haveNetworkConnection(context)) {
+                    ProgressDialog progressDialog = new ProgressDialog(context);
                     progressDialog.setMessage(context
                             .getString(R.string.route_changes_loading));
 
-                    RetrieveRouteChangesApi retrieveRouteChangesApi;
-                    retrieveRouteChangesApi = new RetrieveRouteChangesApi(context,
-                            progressDialog, LoadTypeEnum.INIT);
+                    RetrieveRouteChangesApi retrieveRouteChangesApi = new RetrieveRouteChangesApi(
+                            context, progressDialog, LoadTypeEnum.INIT);
                     retrieveRouteChangesApi.execute();
                 } else {
                     ActivityUtils.showNoInternetToast(context);
                 }
-                break; */
-            case 5:
+                break;
+            case 6:
                 Intent historyIntent;
                 if (globalContext.isPhoneDevice()) {
                     historyIntent = new Intent(context, History.class);
@@ -125,7 +125,7 @@ public class NavDrawerHelper {
                 }
                 context.startActivity(historyIntent);
                 break;
-            case 6:
+            case 7:
                 Intent preferencesIntent;
                 if (globalContext.isPhoneDevice()) {
                     preferencesIntent = new Intent(context, Preferences.class);
@@ -134,7 +134,7 @@ public class NavDrawerHelper {
                 }
                 context.startActivity(preferencesIntent);
                 break;
-            case 7:
+            case 8:
                 Intent aboutIntent;
                 if (globalContext.isPhoneDevice()) {
                     aboutIntent = new Intent(context, About.class);
@@ -143,17 +143,17 @@ public class NavDrawerHelper {
                 }
                 context.startActivity(aboutIntent);
                 break;
-            case 8:
+            case 9:
                 if (ActivityUtils.haveNetworkConnection(context)) {
                     startChooseUpdateDialog();
                 } else {
                     ActivityUtils.showNoInternetToast(context);
                 }
                 break;
-            case 9:
+            case 10:
                 ChooseBackupDialog.newInstance().show(context.getSupportFragmentManager(), "dialogFragment");
                 break;
-            case 10:
+            case 11:
                 context.setResult(HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH);
                 context.finish();
                 break;

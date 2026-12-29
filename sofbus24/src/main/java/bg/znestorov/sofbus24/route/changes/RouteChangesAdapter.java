@@ -2,7 +2,6 @@ package bg.znestorov.sofbus24.route.changes;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.text.Html;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,8 +56,6 @@ public class RouteChangesAdapter extends ArrayAdapter<RouteChangesEntity>
                     .findViewById(R.id.route_changes_item_title);
             viewHolder.roadChangesValidFromDate = (TextView) rowView
                     .findViewById(R.id.route_changes_item_valid_from_date);
-            viewHolder.roadChangesValidToDate = (TextView) rowView
-                    .findViewById(R.id.route_changes_item_valid_to_date);
             rowView.setTag(viewHolder);
         } else {
             viewHolder = (ViewHolder) rowView.getTag();
@@ -67,14 +64,12 @@ public class RouteChangesAdapter extends ArrayAdapter<RouteChangesEntity>
         // Fill the data
         RouteChangesEntity routeChanges = roadChangesList.get(position);
 
-        viewHolder.roadChangesTitle.setText(Html.fromHtml(routeChanges
-                .getTitle()));
+        viewHolder.roadChangesTitle.setText(routeChanges.getTitle());
+        ((View) viewHolder.roadChangesValidFromDate.getParent()).setVisibility(
+                routeChanges.getValidFromDate().isEmpty() ? View.GONE : View.VISIBLE);
         viewHolder.roadChangesValidFromDate.setText(context.getString(
                 R.string.route_changes_label_valid_from,
                 routeChanges.getValidFromDate()));
-        viewHolder.roadChangesValidToDate.setText(context.getString(
-                R.string.route_changes_label_valid_to,
-                routeChanges.getValidToDate()));
 
         return rowView;
     }
@@ -83,7 +78,6 @@ public class RouteChangesAdapter extends ArrayAdapter<RouteChangesEntity>
     static class ViewHolder {
         TextView roadChangesTitle;
         TextView roadChangesValidFromDate;
-        TextView roadChangesValidToDate;
     }
 
 }

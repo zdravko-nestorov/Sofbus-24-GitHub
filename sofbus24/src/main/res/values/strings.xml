@@ -138,9 +138,6 @@
     <string name="action_web_page_refresh">Обнови</string>
     <!-- Route Changes -->
     <string name="action_route_changes_refresh">Обнови</string>
-    <!-- Route Changes List -->
-    <string name="action_route_changes_copy_link">Копирай линк</string>
-    <string name="action_route_changes_open_browser">Отвори в браузър</string>
 
     <!-- Context Menu -->
     <!-- Favourites -->
@@ -458,12 +455,10 @@
     <!-- Route Changes -->
     <string name="route_changes_title">Маршрутни промени</string>
     <string name="route_changes_label_valid_from" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Валидна от: %s]]></string>
-    <string name="route_changes_label_valid_to" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Валидна до: %s]]></string>
     <string name="route_changes_loading" formatted="false"><![CDATA[Търсене на маршрутни промени…]]></string>
-    <string name="route_changes_list_empty_text">В момента няма обявени промени на маршрутите на колите на Градския Транспорт в София.</string>
-    <string name="route_changes_news_loading" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на <b><i>%s</i></b>…]]></string>
-    <string name="route_changes_news_copy_link">Линкът е копиран</string>
-    <string name="route_changes_news_choose_browser">Изберете браузър</string>
+    <string name="route_changes_general_title">Градски транспорт</string>
+    <string name="route_changes_credit"><![CDATA[Данни: Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>]]></string>
+    <string name="route_changes_list_empty_text">В момента няма обявени промени по линиите на градския транспорт в София.</string>
 
     <!-- Google Cloud Messages -->
     <string name="gcm_dialog_message_rate">Ако приложението Ви харесва, моля отделете минутка, за да го оцените (извинете, ако вече сте го направили). За мен вашият глас е от съществено значение. Благодаря Ви за подкрепата!</string>

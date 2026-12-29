@@ -2,22 +2,15 @@ package bg.znestorov.sofbus24.main;
 
 import android.app.ActionBar;
 import android.app.Activity;
-import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
-import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.annotation.RequiresApi;
 import androidx.fragment.app.FragmentActivity;
 
 import bg.znestorov.sofbus24.entity.RouteChangesEntity;
-import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
@@ -58,57 +51,13 @@ public class RouteChangesNews extends FragmentActivity {
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.activity_route_changes_news_actions, menu);
-
-        return super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    @RequiresApi(Build.VERSION_CODES.HONEYCOMB)
     public boolean onOptionsItemSelected(MenuItem item) {
-
-        // Select the current locale - we need to put this here, as this
-        // activity won't recreate on orientation change
-        LanguageChange.selectLocale(this);
-
-        // Get the URL address and the device Android version
-        String urlAddress = String.format(Constants.ROUTE_CHANGES_NEWS_API_URL_BROWSER_ADDRESS,
-                routeChanges.getId());
-
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                finish();
-                return true;
-            case R.id.action_route_changes_copy_link:
-
-                android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
-                        getSystemService(Context.CLIPBOARD_SERVICE);
-                android.content.ClipData clip = android.content.ClipData
-                        .newPlainText(urlAddress, urlAddress);
-                clipboard.setPrimaryClip(clip);
-
-                Toast.makeText(context,
-                        getString(R.string.route_changes_news_copy_link),
-                        Toast.LENGTH_SHORT).show();
-
-                return true;
-            case R.id.action_route_changes_open_browser:
-
-                if (!urlAddress.startsWith("http://")
-                        && !urlAddress.startsWith("https://")) {
-                    urlAddress = "http://" + urlAddress;
-                }
-
-                Intent browserIntent;
-                browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(urlAddress));
-                startActivity(Intent.createChooser(browserIntent,
-                        getString(R.string.route_changes_news_choose_browser)));
-
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
         }
+
+        return super.onOptionsItemSelected(item);
     }
 
     /**
@@ -127,21 +76,20 @@ public class RouteChangesNews extends FragmentActivity {
     private void initLayoutFields() {
 
         TextView routeChangesNewsTitle = (TextView) findViewById(R.id.route_changes_news_title);
-        routeChangesNewsTitle.setText(Html.fromHtml(routeChanges.getTitle()));
+        routeChangesNewsTitle.setText(routeChanges.getTitle());
 
+        if (routeChanges.getValidFromDate().isEmpty()) {
+            findViewById(R.id.route_changes_news_valid_from).setVisibility(View.GONE);
+        }
         TextView routeChangesNewsValidFromDate = (TextView) findViewById(R.id.route_changes_news_valid_from_date);
-        routeChangesNewsValidFromDate.setText(Html.fromHtml(getString(
+        routeChangesNewsValidFromDate.setText(getString(
                 R.string.route_changes_label_valid_from,
-                routeChanges.getValidFromDate())));
+                routeChanges.getValidFromDate()));
 
-        TextView routeChangesNewsValidToDate = (TextView) findViewById(R.id.route_changes_news_valid_to_date);
-        routeChangesNewsValidToDate.setText(Html.fromHtml(getString(
-                R.string.route_changes_label_valid_to,
-                routeChanges.getValidToDate())));
-
+        // It has no source of images, so nothing is loaded from other addresses
         TextView routeChangesNewsArticleBody = (TextView) findViewById(R.id.route_changes_news_article_body);
-        routeChangesNewsArticleBody.setText(Html.fromHtml(routeChanges
-                .getArticleBody()));
-    }
+        routeChangesNewsArticleBody.setText(Html.fromHtml(routeChanges.getArticleBody()));
 
+        RouteChanges.showCredit((TextView) findViewById(R.id.route_changes_credit));
+    }
 }

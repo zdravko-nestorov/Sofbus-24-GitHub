@@ -135,9 +135,6 @@
     <string name="action_web_page_refresh">Refresh</string>
     <!-- Route Changes -->
     <string name="action_route_changes_refresh">Refresh</string>
-    <!-- Route Changes List -->
-    <string name="action_route_changes_copy_link">Copy Link</string>
-    <string name="action_route_changes_open_browser">Open in Browser</string>
 
     <!-- Context Menu -->
     <!-- Favourites -->
@@ -446,14 +443,12 @@
     <string name="web_page_error" formatted="false"><![CDATA[The Web page you tried to access might be temporarily down or it may have moved permanently to a new web address. Please <b><i>check to make sure your device has a signal and data connection</i></b> and/or <b><i>reload this web page later.</i></b>]]></string>
 
     <!-- Route Changes -->
-    <string name="route_changes_title">Route Changes</string>
+    <string name="route_changes_title">Route changes</string>
     <string name="route_changes_label_valid_from" formatted="false"><![CDATA[Valid from: %s]]></string>
-    <string name="route_changes_label_valid_to" formatted="false"><![CDATA[Valid to: %s]]></string>
-    <string name="route_changes_loading" formatted="false"><![CDATA[Looking for a route changes…]]></string>
-    <string name="route_changes_list_empty_text">No changes of the Sofia Public Transport routes are announced.</string>
-    <string name="route_changes_news_loading" formatted="false"><![CDATA[Loading information about <b><i>%s</i></b>…]]></string>
-    <string name="route_changes_news_copy_link">Linked copied</string>
-    <string name="route_changes_news_choose_browser">Choose a browser</string>
+    <string name="route_changes_loading" formatted="false"><![CDATA[Looking for route changes…]]></string>
+    <string name="route_changes_general_title">Public transport</string>
+    <string name="route_changes_credit"><![CDATA[Data: Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>]]></string>
+    <string name="route_changes_list_empty_text">There are no route changes in Sofia at the moment.</string>
 
     <!-- Google Cloud Messages -->
     <string name="gcm_dialog_message_rate">If you enjoy using this app, would you mind taking a moment to rate it (sorry if you already did it)? It won\'t take more than a minute. Thank you for your support!</string>

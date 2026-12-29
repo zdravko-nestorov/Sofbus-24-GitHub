@@ -21,6 +21,7 @@
             android:textStyle="bold" />
 
         <LinearLayout
+            android:id="@+id/route_changes_news_valid_from"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="3sp"
@@ -48,31 +49,6 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="3sp"
-            android:layout_marginRight="3sp"
-            android:gravity="center_vertical|left"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="15dp"
-                android:layout_height="15dp"
-                android:layout_marginRight="7dp"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_route_changes_valid_to" />
-
-            <TextView
-                android:id="@+id/route_changes_news_valid_to_date"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textColor="#848484"
-                android:textSize="12sp" />
-        </LinearLayout>
-
         <View
             android:layout_width="match_parent"
             android:layout_height="1sp"
@@ -88,6 +64,8 @@
             android:padding="7sp"
             android:textAppearance="?android:attr/textAppearanceLarge"
             android:textSize="13sp" />
+
+        <include layout="@layout/activity_route_changes_credit" />
     </LinearLayout>
 
 </ScrollView>

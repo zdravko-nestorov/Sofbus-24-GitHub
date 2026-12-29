@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentActivity;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -1073,8 +1074,8 @@ public class Utils {
         navigationItems.add(context
                 .getString(R.string.navigation_drawer_home_cars));
         navigationItems.add(context.getString(R.string.navigation_drawer_cs));
-        // navigationItems.add(context
-        //         .getString(R.string.navigation_drawer_route_changes));
+        navigationItems.add(context
+                .getString(R.string.navigation_drawer_route_changes));
         navigationItems.add(context
                 .getString(R.string.navigation_drawer_history));
         navigationItems.add(context
@@ -1523,6 +1524,25 @@ public class Utils {
             return scanner.useDelimiter("\\A").next();
         } catch (FileNotFoundException fnfe) {
             return "{}";
+        }
+    }
+
+    /**
+     * Read all bytes from a given URL
+     *
+     * @param url the URL that will be read
+     * @return the content of the URL address
+     * @throws IOException if the server does not answer or answers with an error
+     */
+    public static byte[] readUrlBytes(String url) throws IOException {
+        try (InputStream in = openConnection(url).getInputStream();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = in.read(buffer)) > 0) {
+                out.write(buffer, 0, length);
+            }
+            return out.toByteArray();
         }
     }
 

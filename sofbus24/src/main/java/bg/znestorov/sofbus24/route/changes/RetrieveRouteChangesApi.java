@@ -6,19 +6,18 @@ import android.app.ProgressDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.AsyncTask;
-import android.os.Bundle;
 import android.widget.Toast;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
+import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 
+import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.LoadTypeEnum;
 import bg.znestorov.sofbus24.entity.RouteChangesEntity;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.RouteChanges;
 import bg.znestorov.sofbus24.main.RouteChangesDialog;
@@ -44,6 +43,11 @@ public class RetrieveRouteChangesApi extends
     private final ProgressDialog progressDialog;
     private final LoadTypeEnum loadType;
 
+    /**
+     * Shows that the site does not answer or its answer is damaged
+     */
+    private boolean isSiteError;
+
     public RetrieveRouteChangesApi(Activity context,
                                    ProgressDialog progressDialog, LoadTypeEnum loadType) {
 
@@ -52,39 +56,6 @@ public class RetrieveRouteChangesApi extends
 
         this.progressDialog = progressDialog;
         this.loadType = loadType;
-    }
-
-    /**
-     * Processing the route changes JSON result, so take the needed data in an array list
-     *
-     * @param jsonResult the JSON result retrieved from the SKGT site
-     * @return a list with all articles retrieved from the given JSON input
-     */
-    private static ArrayList<RouteChangesEntity> getRouteChangesList(String jsonResult) {
-
-        ArrayList<RouteChangesEntity> routeChangesList = new ArrayList<>();
-
-        // Get all articles from this Articles page
-        JsonArray articleJsonArray;
-        try {
-            articleJsonArray = new JsonParser().parse(jsonResult).getAsJsonObject()
-                    .getAsJsonArray(Constants.ROUTE_CHANGES_NEWS_API_RESULTS);
-        } catch (Exception e) {
-            return routeChangesList;
-        }
-
-        // Iterate the JSON Array and create Java objects
-        for (JsonElement articleJsonElement : articleJsonArray) {
-
-            JsonObject articleJsonObject = articleJsonElement.getAsJsonObject();
-            routeChangesList.add(new RouteChangesEntity(
-                    articleJsonObject.get(Constants.ROUTE_CHANGES_NEWS_API_ID),
-                    articleJsonObject.get(Constants.ROUTE_CHANGES_NEWS_API_TITLE),
-                    articleJsonObject.get(Constants.ROUTE_CHANGES_NEWS_VALID_FROM_DATE),
-                    articleJsonObject.get(Constants.ROUTE_CHANGES_NEWS_VALID_TO_DATE)));
-        }
-
-        return routeChangesList;
     }
 
     @Override
@@ -96,23 +67,16 @@ public class RetrieveRouteChangesApi extends
     @Override
     protected ArrayList<RouteChangesEntity> doInBackground(Void... arg0) {
 
-        ArrayList<RouteChangesEntity> routeChangesList = new ArrayList<>();
+        ArrayList<RouteChangesEntity> routeChangesList;
 
         try {
-            for (int page = 1; page < 6; page++) {
-
-                // Get all articles from this page and transform them to Java objects
-                try {
-                    String jsonResult = Utils.readUrl(
-                            String.format(Constants.ROUTE_CHANGES_API_URL_ADDRESS, page));
-                    routeChangesList.addAll(getRouteChangesList(jsonResult));
-                } catch (Exception e) {
-                    // Just in case of error - do nothing
-                }
-            }
-
+            routeChangesList = new ProcessRouteChanges(context,
+                    Utils.readUrlBytes(Constants.ROUTE_CHANGES_API_URL_ADDRESS), getVehicles())
+                    .getRouteChangesList(System.currentTimeMillis());
         } catch (Exception e) {
             routeChangesList = null;
+            isSiteError = !(e instanceof UnknownHostException)
+                    && Utils.haveNetworkConnection(context);
         }
 
         // In case the progress dialog is dismissed - cancel the async task
@@ -123,40 +87,50 @@ public class RetrieveRouteChangesApi extends
         return routeChangesList;
     }
 
+    /**
+     * Get all vehicles for the titles. The notices are more important, so an error is not shown
+     */
+    private Collection<VehicleEntity> getVehicles() {
+        try {
+            VehiclesDataSource vehiclesDatasource = new VehiclesDataSource(context);
+            vehiclesDatasource.open();
+            try {
+                return vehiclesDatasource.getAllVehicles();
+            } finally {
+                vehiclesDatasource.close();
+            }
+        } catch (RuntimeException e) {
+            return Collections.emptyList();
+        }
+    }
+
     @Override
     protected void onPostExecute(ArrayList<RouteChangesEntity> routeChangesList) {
         super.onPostExecute(routeChangesList);
 
+        // The user may leave the screen before the answer
+        if (context.isFinishing() || context.isDestroyed()) {
+            dismissLoadingView();
+            return;
+        }
+
         if (routeChangesList == null) {
-            ActivityUtils.showNoInternetToast(context);
-        } else if (routeChangesList.size() == 0) {
+            Toast.makeText(context, context.getString(isSiteError
+                    ? R.string.app_site_error : R.string.app_internet_error), Toast.LENGTH_LONG).show();
+        } else if (routeChangesList.isEmpty()) {
             Toast.makeText(context,
                     context.getString(R.string.route_changes_list_empty_text),
                     Toast.LENGTH_LONG).show();
-        } else {
-            switch (loadType) {
-                case INIT:
-                    Bundle bundle = new Bundle();
-                    bundle.putSerializable(
-                            RouteChanges.BUNDLE_ROUTE_CHANGES_NEWS_LIST,
-                            routeChangesList);
+        }
 
-                    Intent routeChangesIntent;
-                    if (globalContext.isPhoneDevice()) {
-                        routeChangesIntent = new Intent(context, RouteChanges.class);
-                    } else {
-                        routeChangesIntent = new Intent(context,
-                                RouteChangesDialog.class);
-                    }
-
-                    routeChangesIntent.putExtras(bundle);
-                    context.startActivity(routeChangesIntent);
-                    break;
-                default:
-                    ((RouteChanges) context)
-                            .refreshRouteChangesList(routeChangesList);
-                    break;
-            }
+        if (loadType == LoadTypeEnum.REFRESH) {
+            ((RouteChanges) context).refreshRouteChangesList(routeChangesList);
+        } else if (routeChangesList != null && !routeChangesList.isEmpty()) {
+            Intent routeChangesIntent = new Intent(context, globalContext.isPhoneDevice()
+                    ? RouteChanges.class : RouteChangesDialog.class);
+            routeChangesIntent.putExtra(RouteChanges.BUNDLE_ROUTE_CHANGES_NEWS_LIST,
+                    routeChangesList);
+            context.startActivity(routeChangesIntent);
         }
 
         dismissLoadingView();

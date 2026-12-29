@@ -48,7 +48,7 @@ public class NavDrawerArrayAdapter extends ArrayAdapter<String> {
                 R.drawable.ic_slide_menu_home_map,
                 R.drawable.ic_slide_menu_home_cars,
                 R.drawable.ic_slide_menu_cs_list,
-                // R.drawable.ic_slide_menu_route_changes,
+                R.drawable.ic_slide_menu_route_changes,
                 R.drawable.ic_slide_menu_history,
                 R.drawable.ic_slide_menu_options,
                 R.drawable.ic_slide_menu_info,

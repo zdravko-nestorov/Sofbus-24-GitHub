@@ -93,6 +93,24 @@ public class VehiclesDataSource {
     }
 
     /**
+     * Get all vehicles
+     *
+     * @return a list with all vehicles in the DB
+     */
+    public List<VehicleEntity> getAllVehicles() {
+        List<VehicleEntity> vehicles = new ArrayList<>();
+
+        try (Cursor cursor = database.query(Sofbus24SQLite.TABLE_SOF_VEHI, allColumns,
+                null, null, null, null, Sofbus24SQLite.COLUMN_PK_VEHI_ID)) {
+            while (cursor.moveToNext()) {
+                vehicles.add(cursorToVehicle(cursor));
+            }
+        }
+
+        return vehicles;
+    }
+
+    /**
      * Get the vehicles which NUMBER or DIRECTION contains the searched text
      *
      * @param type       the type of the Vehicle

@@ -183,27 +183,9 @@ public class Constants {
     public static final String CHECK_FOR_UPDATES_PREFERENCES_DB_LAST_CHECK = "db_last_successful_check";
 
     /**
-     * Route Changes
+     * Route Changes (the notices of Sofia Urban Mobility Centre, open data in the format GTFS Realtime)
      */
-    public static final String ROUTE_CHANGES_URL_ADDRESS = "http://forum.sofiatraffic.bg/forum/route_changes_all.php";
-    public static final String ROUTE_CHANGES_REGEX = "<a\\s+href=\\\"routechanges\\S+id=(\\d+)\\\">(.*?)[|](.*?)<\\/a>[^^]*?<span\\s+style=\".*?\">(.*?)<\\/span>";
-    public static final String ROUTE_CHANGES_FROM = "from";
-    public static final String ROUTE_CHANGES_NEWS_URL_ADDRESS = "http://forum.sofiatraffic.bg/forum/routechanges.php?id=%s";
-    public static final String ROUTE_CHANGES_IMAGE_REGEX = "<a href=.*?>.*?<\\/a>(<br.*?>)?";
-    public static final String ROUTE_CHANGES_NEW_LINES_REGEX = "(<br.*?>){2,}";
-
-    /**
-     * Route Changes API
-     */
-    public static final String ROUTE_CHANGES_API_URL_ADDRESS = "https://www.sofiatraffic.bg/bg/api/v1/cms/route-changes/?page=%s";
-    public static final String ROUTE_CHANGES_NEWS_API_URL_ADDRESS = "https://www.sofiatraffic.bg/bg/api/v1/cms/route-changes/%s/";
-    public static final String ROUTE_CHANGES_NEWS_API_URL_BROWSER_ADDRESS = "https://www.sofiatraffic.bg/bg/transport/routeChanges/%s/";
-    public static final String ROUTE_CHANGES_NEWS_API_RESULTS = "results";
-    public static final String ROUTE_CHANGES_NEWS_API_ID = "id";
-    public static final String ROUTE_CHANGES_NEWS_API_TITLE = "title";
-    public static final String ROUTE_CHANGES_NEWS_VALID_FROM_DATE = "valid_from";
-    public static final String ROUTE_CHANGES_NEWS_VALID_TO_DATE = "valid_to";
-    public static final String ROUTE_CHANGES_NEWS_API_CONTENT = "content";
+    public static final String ROUTE_CHANGES_API_URL_ADDRESS = "https://gtfs.sofiatraffic.bg/api/v1/alerts";
 
     /**
      * Google Cloud Messaging

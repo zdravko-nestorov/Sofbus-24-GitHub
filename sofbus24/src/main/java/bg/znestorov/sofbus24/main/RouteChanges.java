@@ -3,13 +3,15 @@ package bg.znestorov.sofbus24.main;
 import android.app.ActionBar;
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Html;
+import android.text.method.LinkMovementMethod;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ListView;
-import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -18,13 +20,11 @@ import java.util.ArrayList;
 import bg.znestorov.sofbus24.entity.LoadTypeEnum;
 import bg.znestorov.sofbus24.entity.RouteChangesEntity;
 import bg.znestorov.sofbus24.route.changes.RetrieveRouteChangesApi;
-import bg.znestorov.sofbus24.route.changes.RetrieveRouteChangesNewsApi;
 import bg.znestorov.sofbus24.route.changes.RouteChangesAdapter;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
-import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.ListActivity;
 
 /**
@@ -37,11 +37,11 @@ import bg.znestorov.sofbus24.utils.activity.ListActivity;
 public class RouteChanges extends ListActivity {
 
     public static final String BUNDLE_ROUTE_CHANGES_NEWS_LIST = "ROUTE CHANGES NEWS LIST";
+    private static final String BUNDLE_LOAD_TIME = "LOAD TIME";
     private Activity context;
-    private ProgressBar loadingRouteChanges;
-    private View routeChangesContent;
     private SwipeRefreshLayout routeChangesSwipeRefresh;
     private RouteChangesAdapter routeChangesAdapter;
+    private String loadTime;
     private ArrayList<RouteChangesEntity> routeChangesList = new ArrayList<RouteChangesEntity>();
 
     @Override
@@ -61,11 +61,13 @@ public class RouteChanges extends ListActivity {
             routeChangesList = (ArrayList<RouteChangesEntity>) getIntent()
                     .getExtras()
                     .getSerializable(BUNDLE_ROUTE_CHANGES_NEWS_LIST);
+            loadTime = Utils.getCurrentDateTime();
         } else {
             routeChangesList.clear();
             routeChangesList
                     .addAll((ArrayList<RouteChangesEntity>) savedInstanceState
                             .getSerializable(BUNDLE_ROUTE_CHANGES_NEWS_LIST));
+            loadTime = savedInstanceState.getString(BUNDLE_LOAD_TIME);
         }
 
         // Initialize the ActionBar and the Layout fields
@@ -83,6 +85,7 @@ public class RouteChanges extends ListActivity {
 
         savedInstanceState.putSerializable(BUNDLE_ROUTE_CHANGES_NEWS_LIST,
                 routeChangesList);
+        savedInstanceState.putString(BUNDLE_LOAD_TIME, loadTime);
     }
 
     @Override
@@ -113,20 +116,12 @@ public class RouteChanges extends ListActivity {
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
 
-        if (Utils.haveNetworkConnection(context)) {
-            RouteChangesEntity routeChanges = (RouteChangesEntity) getListAdapter()
-                    .getItem(position);
-
-            ProgressDialog progressDialog = new ProgressDialog(context);
-            progressDialog.setMessage(Html.fromHtml(getString(
-                    R.string.route_changes_news_loading,
-                    routeChanges.getTitle())));
-
-            RetrieveRouteChangesNewsApi retrieveRouteChangesNewsApi = new RetrieveRouteChangesNewsApi(
-                    context, progressDialog, routeChanges);
-            retrieveRouteChangesNewsApi.execute();
-        } else {
-            ActivityUtils.showNoInternetToast(context);
+        // The last row shows where the information is from
+        if (position < routeChangesList.size()) {
+            Intent routeChangesNewsIntent = new Intent(context, RouteChangesNews.class);
+            routeChangesNewsIntent.putExtra(RouteChangesNews.BUNDLE_ROUTE_CHANGES_NEWS,
+                    routeChangesList.get(position));
+            startActivity(routeChangesNewsIntent);
         }
     }
 
@@ -138,16 +133,13 @@ public class RouteChanges extends ListActivity {
         actionBar.setNavigationMode(ActionBar.NAVIGATION_MODE_STANDARD);
         actionBar.setDisplayHomeAsUpEnabled(true);
         actionBar.setTitle(getString(R.string.route_changes_title));
-        actionBar.setSubtitle(Utils.getCurrentDateTime());
+        showLoadTime(loadTime);
     }
 
     /**
      * Initialize the Layout fields
      */
     private void initLayoutFields() {
-        loadingRouteChanges = (ProgressBar) findViewById(R.id.route_changes_loading);
-        routeChangesContent = findViewById(R.id.route_changes_content);
-
         // Configure the SwipeRefresh layout
         routeChangesSwipeRefresh = findViewById(R.id.route_changes_swipe_refresh);
         routeChangesSwipeRefresh.setOnRefreshListener(this::actionsOnRefresh);
@@ -157,6 +149,11 @@ public class RouteChanges extends ListActivity {
      * Set the list adapter
      */
     private void setListAdapter() {
+        TextView credit = (TextView) getLayoutInflater().inflate(
+                R.layout.activity_route_changes_credit, getListView(), false);
+        showCredit(credit);
+        getListView().addFooterView(credit, null, false);
+
         routeChangesAdapter = new RouteChangesAdapter(context, routeChangesList);
         setListAdapter(routeChangesAdapter);
     }
@@ -165,9 +162,6 @@ public class RouteChanges extends ListActivity {
      * Actions on refresh the route changes news
      */
     private void actionsOnRefresh() {
-
-        // loadingRouteChanges.setVisibility(View.VISIBLE);
-        // routeChangesContent.setVisibility(View.GONE);
 
         ProgressDialog progressDialog = new ProgressDialog(context);
         progressDialog.setMessage(getString(R.string.route_changes_loading));
@@ -180,33 +174,40 @@ public class RouteChanges extends ListActivity {
     /**
      * Refresh the content of the route changes list
      *
-     * @param newRouteChangesList the list with the new route changes entities
+     * @param newRouteChangesList the list with the new route changes entities (null if they are not
+     *                            loaded, then the old ones stay)
      */
     public void refreshRouteChangesList(
             ArrayList<RouteChangesEntity> newRouteChangesList) {
 
-        ListView listView = getListView();
+        if (newRouteChangesList != null) {
+            routeChangesList.clear();
+            routeChangesList.addAll(newRouteChangesList);
+            routeChangesAdapter.notifyDataSetChanged();
 
-        // Check if the ListView is already created
-        if (listView != null) {
-
-            // If there are some items in the list after the refresh, scroll the
-            // ListView to the top
-            if (newRouteChangesList != null && newRouteChangesList.size() > 0) {
-                routeChangesList.clear();
-                routeChangesList.addAll(newRouteChangesList);
-
-                loadingRouteChanges.setVisibility(View.GONE);
-                routeChangesContent.setVisibility(View.VISIBLE);
-
-                routeChangesAdapter.notifyDataSetChanged();
-
-                listView.setSelectionFromTop(0, 0);
-            }
+            getListView().setSelectionFromTop(0, 0);
+            showLoadTime(Utils.getCurrentDateTime());
         }
 
         // Notify the widget that refresh has stopped
         routeChangesSwipeRefresh.setRefreshing(false);
     }
 
+    /**
+     * Show when the information is loaded
+     */
+    private void showLoadTime(String time) {
+        loadTime = time;
+        getActionBar().setSubtitle(time);
+    }
+
+    /**
+     * Show where the information is from, with a link to the licence
+     *
+     * @param credit the view for the text
+     */
+    static void showCredit(TextView credit) {
+        credit.setText(Html.fromHtml(credit.getContext().getString(R.string.route_changes_credit)));
+        credit.setMovementMethod(LinkMovementMethod.getInstance());
+    }
 }

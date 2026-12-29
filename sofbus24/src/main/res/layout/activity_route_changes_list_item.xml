@@ -14,9 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_marginRight="3sp"
         android:ellipsize="end"
-        android:fadingEdge="horizontal"
-        android:lines="2"
-        android:maxLines="2"
+        android:maxLines="4"
         android:textAppearance="?android:attr/textAppearanceLarge"
         android:textSize="15sp"
         android:textStyle="bold" />
@@ -44,32 +42,6 @@
             android:singleLine="true"
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textColor="#FF7000"
-            android:textSize="13sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2sp"
-        android:gravity="center_vertical|left"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:layout_width="15dp"
-            android:layout_height="15dp"
-            android:layout_marginRight="7dp"
-            android:importantForAccessibility="no"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_route_changes_valid_to" />
-
-        <TextView
-            android:id="@+id/route_changes_item_valid_to_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginRight="2sp"
-            android:singleLine="true"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:textColor="#848484"
             android:textSize="13sp" />
     </LinearLayout>
 
