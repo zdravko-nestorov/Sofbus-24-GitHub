@@ -253,13 +253,22 @@ public class ArrivalsWidgetTest {
      */
     @Test
     public void widget_threeDigitsAreWholeOrMissing() {
-        Set<String> shown = new HashSet<>();
-        for (int width = 104; width <= 300; width++) {
-            shown.add(getText(drawWidget(width, 233, false, createVehicle("204", VehicleTypeEnum.BUS,
-                    getTime(5, "kk:mm"), getTime(12, "kk:mm"), getTime(130, "kk:mm"))), R.id.arrivals_widget_later));
+        VehicleEntity[] lines = new VehicleEntity[4];
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = createVehicle(String.valueOf(204 + i), VehicleTypeEnum.BUS,
+                    getTime(10, "kk:mm"), getTime(12, "kk:mm"), getTime(130, "kk:mm"));
         }
 
-        assertEquals(new HashSet<>(Arrays.asList("12", "12\n130")), shown);
+        Set<String> shown = new HashSet<>();
+        for (int height : new int[]{100, 233}) {
+            for (int width = 104; width <= 400; width++) {
+                String later = getText(drawWidget(width, height, false, lines), R.id.arrivals_widget_later);
+                shown.addAll(Arrays.asList(String.valueOf(later).split("\\D+")));
+            }
+        }
+
+        shown.remove("");
+        assertEquals(new HashSet<>(Arrays.asList("12", "130")), shown);
     }
 
     @Test
