@@ -792,6 +792,11 @@ public class ActivityUtils {
 
         activity.getWindow().setAttributes(
                 params);
+
+        // The screen under the popup is black too
+        if (ThemeChange.isAmoledTheme(activity)) {
+            activity.getWindow().setBackgroundDrawableResource(R.drawable.popup_amoled);
+        }
     }
 
     /**

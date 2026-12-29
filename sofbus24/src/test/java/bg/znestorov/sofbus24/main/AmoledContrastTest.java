@@ -130,6 +130,25 @@ public class AmoledContrastTest {
         assertEquals("#e6e6e6", String.format("#%06x", name.getCurrentTextColor() & 0xFFFFFF));
     }
 
+    /**
+     * On a tablet some screens are smaller windows over the home screen, that is black too
+     */
+    @Test
+    public void windowsOnTablet_haveABorder() {
+        RuntimeEnvironment.setQualifiers("bg-sw800dp-w800dp-h1280dp-xlarge-port-mdpi");
+        application.setPhoneDevice(false);
+        for (String theme : new String[]{"Amoled", "Dark"}) {
+            ThemeScreens.prepare(TestSupport.createActivity(), theme);
+            View window = Robolectric.buildActivity(PreferencesDialog.class).setup().get().getWindow().getDecorView();
+            Bitmap picture = Bitmap.createBitmap(window.getWidth(), window.getHeight(), Bitmap.Config.ARGB_8888);
+            window.draw(new Canvas(picture));
+            int middle = window.getHeight() / 2;
+            boolean hasBorder = ColorUtils.calculateContrast(picture.getPixel(0, middle), picture.getPixel(3, middle)) > 1.5;
+            assertEquals(theme, theme.equals("Amoled"), hasBorder);
+            picture.recycle();
+        }
+    }
+
     private static void findTexts(View view, List<TextView> texts) {
         if (view instanceof TextView) {
             texts.add((TextView) view);
