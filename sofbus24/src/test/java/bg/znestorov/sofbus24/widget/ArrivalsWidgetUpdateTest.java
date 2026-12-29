@@ -119,6 +119,7 @@ public class ArrivalsWidgetUpdateTest {
         TestSupport.waitForTheMinute(5000);
         // The receiver of the last test belongs to another application
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isScreensaverOn", false);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
@@ -295,6 +296,30 @@ public class ArrivalsWidgetUpdateTest {
         activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
         waitForLoads();
         assertEquals(1, getLoads());
+    }
+
+    /**
+     * On a dock without a lock the screen is on and unlocked during the whole night
+     */
+    @Test
+    public void screensaver_nothingIsLoadedByItself() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        update();
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STARTED));
+        assertNothingIsLoadedForAnHour();
+
+        // A tap of the user always loads
+        activity.sendBroadcast(ArrivalsWidget.createRefreshIntent(activity, widgetId));
+        waitForLoads();
+        assertEquals(1, getLoads());
+
+        // After it the old arrivals are loaded at once
+        shiftData(300);
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STOPPED));
+        waitForLoads();
+        assertEquals(2, getLoads());
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
     }
 
     /**

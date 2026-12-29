@@ -80,9 +80,15 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final Map<Integer, Long> IGNORED_TAPS = new ConcurrentHashMap<>();
     /**
-     * Receives that the phone is unlocked. The manifest can't be used for it on Android 8+.
+     * Receives that the phone is unlocked and that the screensaver is started or stopped. The
+     * manifest can't be used for them on Android 8+.
      */
     private static BroadcastReceiver unlockReceiver;
+    /**
+     * If the screensaver is on. The screen is on and may be unlocked, but nobody sees the widget.
+     * Android can't be asked for it, so a new process doesn't know it until the next message.
+     */
+    private static volatile boolean isScreensaverOn;
 
     /**
      * Get the saved {@link ArrivalsWidgetData} of all widgets. The keys are the ids of the widgets.
@@ -236,23 +242,27 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Load the old arrivals at once when the phone is unlocked. The receiver lives as long as the
-     * process. If it is stopped, or Android holds this message back, the tick does the same. It
-     * comes when the screen is turned on, and then on every {@link #MIN_TICK_MS}.
+     * Load the old arrivals at once when the phone is unlocked or the screensaver is stopped. The
+     * receiver lives as long as the process. If it is stopped, or Android holds this message back,
+     * the tick does the same. It comes when the screen is turned on, and then on every
+     * {@link #MIN_TICK_MS}.
      */
     private static synchronized void registerUnlockReceiver(Context context) {
         if (unlockReceiver == null) {
             unlockReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
+                    isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
                     AppWidgetManager manager = AppWidgetManager.getInstance(context);
                     for (int widgetId : getWidgetIds(context, manager)) {
                         draw(context, manager, widgetId);
                     }
                 }
             };
-            context.getApplicationContext().registerReceiver(
-                    unlockReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT));
+            IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
+            filter.addAction(Intent.ACTION_DREAMING_STARTED);
+            filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+            context.getApplicationContext().registerReceiver(unlockReceiver, filter);
         }
     }
 
@@ -261,7 +271,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     private static boolean isPhoneUsed(Context context) {
-        return isScreenOn(context)
+        return isScreenOn(context) && !isScreensaverOn
                 && !((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
     }
 
