@@ -9,6 +9,9 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.ProgressDialog;
+import android.preference.PreferenceManager;
+import android.widget.TextView;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
@@ -33,6 +36,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLocationManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
@@ -46,6 +50,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
+import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -124,7 +129,93 @@ public class ClosestStationsMapTest {
         ReflectionHelpers.callInstanceMethod(map, "visualizeFavouritesStations",
                 ReflectionHelpers.ClassParameter.from(List.class, stations));
 
-        assertEquals(Arrays.asList("100% ПАРК (2696)", "100% ПАРК (2696)"), FakeGoogleMap.TITLES);
+        assertEquals(Arrays.asList("100% ПАРК", "100% ПАРК"), FakeGoogleMap.TITLES);
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void onRequest_theEndingIsUnderTheName() {
+        ClosestStationsMap map = openMapWithStations("visualizeClosestStations",
+                createStation("2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"),
+                createStation("0682", "ПАРК"));
+
+        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "ПАРК"), FakeGoogleMap.TITLES);
+        String type = " · " + map.getString(R.string.cs_map_type_bus);
+        assertEquals("Спирка номер: 2696" + type + " · по желание", getSnippet(0));
+        assertEquals("Спирка номер: 0682" + type, getSnippet(1).replace(map.getString(
+                R.string.cs_map_type_bus_trolley), map.getString(R.string.cs_map_type_bus)));
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void onRequest_favourites() {
+        openMapWithStations("visualizeFavouritesStations",
+                createStation("2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"),
+                createStation("2697", "МОЯТА - ПО ЖЕЛАНИЕ"));
+
+        // A name that the user wrote is shown as it is written
+        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "МОЯТА - ПО ЖЕЛАНИЕ"),
+                FakeGoogleMap.TITLES);
+        assertTrue(getSnippet(0), getSnippet(0).startsWith("Спирка номер: 2696 · "));
+        assertTrue(getSnippet(0), getSnippet(0).endsWith(" · по желание"));
+        assertTrue(getSnippet(1), getSnippet(1).startsWith("Спирка номер: 2697 · "));
+        assertFalse(getSnippet(1), getSnippet(1).contains("по желание"));
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void metro_hasItsOwnWordForTheNumber() {
+        openMapWithStations("visualizeClosestStations", new StationEntity("", "100001", "СЛИВНИЦА", "42.72",
+                "23.26", VehicleTypeEnum.METRO1, ""));
+
+        assertEquals("СЛИВНИЦА", FakeGoogleMap.TITLES.get(0));
+        assertTrue(getSnippet(0), getSnippet(0).startsWith("Метростанция номер: 100001 · "));
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void aTapOnTheWindowOfAMarkerIsForItsStop() {
+        for (String method : new String[]{"visualizeClosestStations", "visualizeFavouritesStations"}) {
+            openMapWithStations(method,
+                    createStation("2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"),
+                    createStation("2697", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"));
+
+            FakeGoogleMap.infoWindowClickListener.onInfoWindowClick(FakeGoogleMap.MARKERS.get(1));
+            shadowOf(Looper.getMainLooper()).idle();
+
+            ProgressDialog dialog = (ProgressDialog) ShadowDialog.getLatestDialog();
+            String message = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
+            assertTrue(message, message.contains("ПО ЖЕЛАНИЕ (2697)"));
+        }
+    }
+
+    private static StationEntity createStation(String number, String name) {
+        return new StationEntity("", number, name, "42.62", "23.297", VehicleTypeEnum.BTT, "");
+    }
+
+    private static ClosestStationsMap openMapWithStations(String method, StationEntity... stations) {
+        Activity activity = TestSupport.createActivityWithStationsDb();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "bg").commit();
+        ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
+        ReflectionHelpers.setField(map, "csMap", FakeGoogleMap.create());
+
+        List<ReflectionHelpers.ClassParameter<?>> parameters = new ArrayList<>();
+        if ("visualizeClosestStations".equals(method)) {
+            parameters.add(ReflectionHelpers.ClassParameter.from(Location.class, new Location("test")));
+        }
+        parameters.add(ReflectionHelpers.ClassParameter.from(List.class, Arrays.asList(stations)));
+        ReflectionHelpers.callInstanceMethod(map, method,
+                parameters.toArray(new ReflectionHelpers.ClassParameter<?>[0]));
+        return map;
+    }
+
+    private static String getSnippet(int marker) {
+        return FakeGoogleMap.MARKERS.get(marker).getSnippet();
     }
 
     @Test

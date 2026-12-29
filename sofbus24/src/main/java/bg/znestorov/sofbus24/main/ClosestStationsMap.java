@@ -74,6 +74,7 @@ import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -940,9 +941,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(String.format("%s (%s)", station.getName(),
-                                station.getNumber()))
-                        .snippet(getStationTypeText(station));
+                        .title(StopName.getName(context, station.getOriginalName(), station.getName()))
+                        .snippet(StopName.getMarkerText(context, station, station.getOriginalName(),
+                                getStationTypeText(station)));
 
                 // Assign an icon to the marker (according to the user choice)
                 if (Constants.PREFERENCE_DEFAULT_VALUE_MARKER_TYPE
@@ -984,12 +985,15 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 LatLng stationLocation = new LatLng(Double.parseDouble(station
                         .getLat()), Double.parseDouble(station.getLon()));
 
+                // A favourite can have a name that the user wrote
+                String nameOfStop = StopName.getNameOfStop(context, station);
+
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(String.format("%s (%s)", station.getName(),
-                                station.getNumber()))
-                        .snippet(getStationTypeText(station));
+                        .title(StopName.getName(context, nameOfStop, station.getName()))
+                        .snippet(StopName.getMarkerText(context, station, nameOfStop,
+                                getStationTypeText(station)));
 
                 // Assign an icon to the marker (according to the user choice)
                 if (!Constants.PREFERENCE_DEFAULT_VALUE_MARKER_TYPE

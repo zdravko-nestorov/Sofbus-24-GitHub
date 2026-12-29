@@ -42,6 +42,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -357,20 +358,9 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                            MetroStationEntity metroStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format("%s (%s)", metroStation.getName(),
-                        metroStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(metroStation)));
-
-        // Check if the user is already localized
-        if (currentLocation != null) {
-            stationMarkerOptions = stationMarkerOptions.snippet(String.format(
-                    context.getString(R.string.app_distance), MapUtils
-                            .getMapDistance(context, currentLocation,
-                                    metroStation)));
-        } else {
-            stationMarkerOptions = stationMarkerOptions.snippet(context.getString(R.string.app_distance_none));
-        }
+        setMarkerTexts(stationMarkerOptions, metroStation, currentLocation);
 
         Marker stationMarker = stationMap.addMarker(stationMarkerOptions);
         stationMarker.showInfoWindow();
@@ -386,21 +376,9 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                         PublicTransportStationEntity ptStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format("%s (%s)", ptStation.getName(),
-                        ptStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(ptStation)));
-
-        // Check if the user is already localized
-        if (currentLocation != null) {
-            stationMarkerOptions = stationMarkerOptions
-                    .snippet(String.format(context
-                                    .getString(R.string.app_distance),
-                            MapUtils.getMapDistance(context, currentLocation,
-                                    ptStation)));
-        } else {
-            stationMarkerOptions = stationMarkerOptions.snippet(context.getString(R.string.app_distance_none));
-        }
+        setMarkerTexts(stationMarkerOptions, ptStation, currentLocation);
 
         Marker stationMarker = stationMap.addMarker(stationMarkerOptions);
         stationMarker.showInfoWindow();
@@ -416,23 +394,26 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                                             VirtualBoardsStationEntity vbTimeStation) {
         MarkerOptions stationMarkerOptions = new MarkerOptions()
                 .position(centerStationLocation)
-                .title(String.format("%s (%s)", vbTimeStation.getName(),
-                        vbTimeStation.getNumber()))
                 .icon(BitmapDescriptorFactory
                         .fromResource(getMarkerIcon(vbTimeStation)));
-
-        // Check if the user is already localized
-        if (currentLocation != null) {
-            stationMarkerOptions = stationMarkerOptions.snippet(String.format(
-                    context.getString(R.string.app_distance), MapUtils
-                            .getMapDistance(context, currentLocation,
-                                    vbTimeStation)));
-        } else {
-            stationMarkerOptions = stationMarkerOptions.snippet(context.getString(R.string.app_distance_none));
-        }
+        setMarkerTexts(stationMarkerOptions, vbTimeStation, currentLocation);
 
         Marker stationMarker = stationMap.addMarker(stationMarkerOptions);
         stationMarker.showInfoWindow();
+    }
+
+    /**
+     * The name of the station is the title of the marker. The number and the distance are under it
+     */
+    private void setMarkerTexts(MarkerOptions options, StationEntity station, Location currentLocation) {
+        String distance = currentLocation != null
+                ? String.format(context.getString(R.string.app_distance),
+                MapUtils.getMapDistance(context, currentLocation, station))
+                : context.getString(R.string.app_distance_none);
+        String nameOfStop = StopName.getNameOfStop(context, station);
+
+        options.title(StopName.getName(context, nameOfStop, station.getName()))
+                .snippet(StopName.getMarkerText(context, station, nameOfStop, distance));
     }
 
     /**

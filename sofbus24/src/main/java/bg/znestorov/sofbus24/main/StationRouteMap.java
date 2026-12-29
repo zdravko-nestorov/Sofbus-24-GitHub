@@ -55,8 +55,8 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
-import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 
@@ -474,23 +474,20 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(msLocation)
-                        .title(String.format("%s (%s)", ms.getName(),
-                                ms.getNumber()))
+                        .title(StopName.getName(context, ms.getOriginalName(), ms.getName()))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(ms.getType())));
 
                 // Check if the user is already localized
-                if (currentLocation != null) {
-                    stationMarkerOptions = stationMarkerOptions.snippet(String
-                            .format(context.getString(R.string.app_distance),
-                                    MapUtils.getMapDistance(context,
-                                            currentLocation, station)));
-                } else {
-                    stationMarkerOptions = stationMarkerOptions.snippet(context
-                            .getString(R.string.app_distance_none));
-                }
+                String distance = currentLocation != null
+                        ? String.format(context.getString(R.string.app_distance),
+                        MapUtils.getMapDistance(context, currentLocation, station))
+                        : context.getString(R.string.app_distance_none);
+                stationMarkerOptions.snippet(StopName.getMarkerText(context, ms, ms.getOriginalName(),
+                        distance));
 
-                stationMap.addMarker(stationMarkerOptions);
+                // The number is used when the marker is tapped
+                stationMap.addMarker(stationMarkerOptions).setTag(ms.getNumber());
             }
         }
 
@@ -571,23 +568,21 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(ptLocation)
-                        .title(String.format("%s (%s)", station.getName(),
-                                station.getNumber()))
+                        .title(StopName.getName(context, station.getOriginalName(), station.getName()))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(station.getType())));
 
                 // Check if the user is already localized
-                if (currentLocation != null) {
-                    stationMarkerOptions = stationMarkerOptions.snippet(String
-                            .format(context.getString(R.string.app_distance),
-                                    MapUtils.getMapDistance(context,
-                                            currentLocation, station)));
-                } else {
-                    stationMarkerOptions = stationMarkerOptions.snippet(context
-                            .getString(R.string.app_distance_none));
-                }
+                String distance = currentLocation != null
+                        ? String.format(context.getString(R.string.app_distance),
+                        MapUtils.getMapDistance(context, currentLocation, station))
+                        : context.getString(R.string.app_distance_none);
+                stationMarkerOptions.snippet(StopName.getMarkerText(context, station, station.getOriginalName(),
+                        distance));
 
                 Marker marker = stationMap.addMarker(stationMarkerOptions);
+                // The number is used when the marker is tapped
+                marker.setTag(station.getNumber());
 
                 // Associate the marker and the station
                 PublicTransportStationEntity ptStation;
@@ -768,9 +763,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
      */
     private StationEntity getMarkerStation(Marker marker) {
         // Get the station number
-        String markerTitle = marker.getTitle();
-        String stationNumber = Utils.getValueBeforeLast(
-                Utils.getValueAfterLast(markerTitle, "("), ")");
+        String stationNumber = (String) marker.getTag();
 
         // Get the station from the DB
         StationsDataSource stationDatasource = new StationsDataSource(context);

@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import java.util.regex.Pattern;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
+import bg.znestorov.sofbus24.entity.MetroStationEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 
@@ -60,6 +61,19 @@ public class StopName {
         }
 
         return "";
+    }
+
+    /**
+     * The text under the name of a marker on a map: the number, the other text of the marker and, for a
+     * stop on request, "on request"
+     */
+    public static String getMarkerText(Context context, StationEntity station, String originalName,
+                                       String otherText) {
+        int number = station.isMetroStationByType() || station instanceof MetroStationEntity
+                ? R.string.vb_item_metro_station_number_text
+                : R.string.vb_item_station_number_text;
+        return getSmallLine(context, originalName,
+                String.format(context.getString(number), station.getNumber()), otherText);
     }
 
     /**

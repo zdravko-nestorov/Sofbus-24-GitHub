@@ -8,10 +8,15 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.ProgressDialog;
+import android.location.Location;
+import android.preference.PreferenceManager;
+import android.widget.TextView;
 import android.content.Intent;
 import android.os.Looper;
 
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.Marker;
 
 import androidx.fragment.app.FragmentActivity;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -23,7 +28,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
@@ -31,6 +38,7 @@ import java.util.Collections;
 import java.util.Date;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.MetroStationEntity;
@@ -50,11 +58,17 @@ import bg.znestorov.sofbus24.utils.Constants;
         FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
 public class StationMapTest {
 
+    // The longest name in the database with the stops, it is only on request
+    private static final String ON_REQUEST_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ";
+    private static final String SHORT_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР";
+    private static final String NO_DISTANCE = "Разстояние: ∞ (изчислява се\u2026)";
+
     private GlobalEntity application;
+    private Activity activity;
 
     @Before
     public void setUp() {
-        TestSupport.createActivityWithStationsDb();
+        activity = TestSupport.createActivityWithStationsDb();
         application = (GlobalEntity) RuntimeEnvironment.getApplication();
         application.setServicesAvailable(true);
         application.setGoogleStreetViewAvailable(true);
@@ -125,7 +139,9 @@ public class StationMapTest {
         for (StationEntity station : stations) {
             openStation(station).onMapReady(FakeGoogleMap.create());
 
-            assertEquals(Collections.singletonList("100% ПАРК (2696)"), FakeGoogleMap.TITLES);
+            String number = station instanceof MetroStationEntity ? "Метростанция номер: 2696"
+                    : "Спирка номер: 2696";
+            assertMarker("100% ПАРК", number + " · " + NO_DISTANCE);
         }
     }
 
@@ -134,7 +150,112 @@ public class StationMapTest {
         for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.METRO1}) {
             openRoute("100% ПАРК", type).onMapReady(FakeGoogleMap.create());
 
-            assertEquals(Collections.singletonList("100% ПАРК (2696)"), FakeGoogleMap.TITLES);
+            String number = type == VehicleTypeEnum.METRO1 ? "Метростанция номер: 2696" : "Спирка номер: 2696";
+            assertMarker("100% ПАРК", number + " · " + NO_DISTANCE);
+        }
+    }
+
+    @Test
+    public void onRequest_oneStation() {
+        for (StationEntity station : createStations(ON_REQUEST_NAME, VehicleTypeEnum.BTT)) {
+            openStation(station).onMapReady(FakeGoogleMap.create());
+
+            assertMarker(SHORT_NAME, "Спирка номер: 2696 · " + NO_DISTANCE + " · по желание");
+            // The station keeps the whole name
+            assertEquals(ON_REQUEST_NAME, station.getName());
+        }
+    }
+
+    @Test
+    public void onRequest_oneStationWithTheDistance() {
+        StationEntity station = new PublicTransportStationEntity(createStation(ON_REQUEST_NAME,
+                VehicleTypeEnum.BUS));
+        StationMap map = openStation(station);
+        map.onMapReady(FakeGoogleMap.create());
+        Location location = new Location("test");
+        location.setLatitude(42.63);
+        location.setLongitude(23.297);
+
+        FakeGoogleMap.MARKERS.clear();
+        ReflectionHelpers.callInstanceMethod(map, "initializeMap",
+                ClassParameter.from(StationEntity.class, station), ClassParameter.from(Location.class, location));
+
+        String snippet = FakeGoogleMap.MARKERS.get(0).getSnippet();
+        assertTrue(snippet, snippet.matches("Спирка номер: 2696 · Разстояние: ~.+ · по желание"));
+    }
+
+    @Test
+    public void onRequest_englishApplication() {
+        PreferenceManager.getDefaultSharedPreferences(application).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        StationEntity station = new PublicTransportStationEntity(stations.getStation("2696"));
+        stations.close();
+
+        openStation(station).onMapReady(FakeGoogleMap.create());
+
+        assertMarker("RAZKLONA ZA DRAGALEVSKI MANASTIR",
+                "Stop number: 2696 · Distance: ∞ (calculating\u2026) · on request");
+    }
+
+    /**
+     * A favourite can have a name that the user wrote
+     */
+    @Test
+    public void nameOfTheUser_isShownAsItIsWritten() {
+        for (StationEntity station : createStations("МОЯТА - ПО ЖЕЛАНИЕ", VehicleTypeEnum.BTT)) {
+            openStation(station).onMapReady(FakeGoogleMap.create());
+
+            assertMarker("МОЯТА - ПО ЖЕЛАНИЕ", "Спирка номер: 2696 · " + NO_DISTANCE);
+        }
+    }
+
+    @Test
+    public void onRequest_route() {
+        StationRouteMap map = openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS);
+        map.onMapReady(FakeGoogleMap.create());
+
+        assertMarker(SHORT_NAME, "Спирка номер: 2696 · " + NO_DISTANCE + " · по желание");
+    }
+
+    @Test
+    public void route_aTapOnAMarkerIsForItsStop() {
+        openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS).onMapReady(FakeGoogleMap.create());
+        Marker marker = FakeGoogleMap.MARKERS.get(0);
+
+        FakeGoogleMap.infoWindowClickListener.onInfoWindowClick(marker);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertLoading(ON_REQUEST_NAME + " (2696)");
+    }
+
+    @Test
+    public void metroRoute_aTapOnAMarkerIsForItsStop() {
+        openRoute("СЛИВНИЦА", "100001", VehicleTypeEnum.METRO1).onMapReady(FakeGoogleMap.create());
+        assertMarker("СЛИВНИЦА", "Метростанция номер: 100001 · " + NO_DISTANCE);
+        Marker marker = FakeGoogleMap.MARKERS.get(0);
+
+        FakeGoogleMap.infoWindowClickListener.onInfoWindowClick(marker);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertLoading("СЛИВНИЦА (100001)");
+    }
+
+    /**
+     * The tapped marker is the one for the directions and Street View
+     */
+    @Test
+    public void route_theTappedMarkerIsRemembered() {
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.METRO1}) {
+            StationRouteMap map = openRoute(ON_REQUEST_NAME, type);
+            map.onMapReady(FakeGoogleMap.create());
+
+            ReflectionHelpers.<com.google.android.gms.maps.GoogleMap.OnMarkerClickListener>getField(map,
+                    "onMarkerClickListener").onMarkerClick(FakeGoogleMap.MARKERS.get(0));
+
+            assertEquals(new LatLng(42.6199401895, 23.2973613422),
+                    ReflectionHelpers.getField(map, "currentMarkerLatLng"));
         }
     }
 
@@ -167,9 +288,35 @@ public class StationMapTest {
         return new StationEntity("2220", "2696", name, "42.62", "23.297", type, "");
     }
 
+    /**
+     * The classes that the map of one stop gets from the screens
+     */
+    private static StationEntity[] createStations(String name, VehicleTypeEnum type) {
+        return new StationEntity[]{new PublicTransportStationEntity(createStation(name, type)),
+                new VirtualBoardsStationEntity(createStation(name, type), new Date(0), new Date(0),
+                        new ArrayList<>())};
+    }
+
+    private static void assertMarker(String title, String snippet) {
+        assertEquals(1, FakeGoogleMap.MARKERS.size());
+        assertEquals(title, FakeGoogleMap.MARKERS.get(0).getTitle());
+        assertEquals(snippet, FakeGoogleMap.MARKERS.get(0).getSnippet());
+    }
+
+    private static void assertLoading(String caption) {
+        ProgressDialog dialog = (ProgressDialog) ShadowDialog.getLatestDialog();
+        String message = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
+        assertTrue(message, message.contains(caption));
+    }
+
     private StationMap openStation(StationEntity station) {
         Intent intent = new Intent(application, StationMap.class).putExtra(Constants.BUNDLE_STATION_MAP, station);
         return Robolectric.buildActivity(StationMap.class, intent).setup().get();
+    }
+
+    private StationRouteMap openRoute(String name, String number, VehicleTypeEnum type) {
+        return Robolectric.buildActivity(StationRouteMap.class, createRouteIntent(
+                new StationEntity("", number, name, "42.62", "23.297", type, ""), type)).setup().get();
     }
 
     private StationRouteMap openRoute(String name, VehicleTypeEnum type) {
@@ -177,8 +324,12 @@ public class StationMapTest {
     }
 
     private Intent createRouteIntent(String name, VehicleTypeEnum type) {
+        return createRouteIntent(createStation(name, type), type);
+    }
+
+    private Intent createRouteIntent(StationEntity station, VehicleTypeEnum type) {
         ArrayList<ArrayList<StationEntity>> stations = new ArrayList<>();
-        stations.add(new ArrayList<>(Collections.singletonList(createStation(name, type))));
+        stations.add(new ArrayList<>(Collections.singletonList(station)));
         DirectionsEntity directions = new DirectionsEntity(new VehicleEntity("94", type, ""), 0,
                 new ArrayList<>(Collections.singletonList("А - Б")), stations);
         return new Intent(application, StationRouteMap.class)

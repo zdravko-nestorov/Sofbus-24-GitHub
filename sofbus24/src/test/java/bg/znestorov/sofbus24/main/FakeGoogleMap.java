@@ -16,17 +16,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A map that needs no services on the device. It only remembers the titles of the markers and how
+ * A map that needs no services on the device. It remembers the markers, the listeners over them and how
  * many times it is moved
  */
 @Implements(value = GoogleMap.class, callThroughByDefault = false)
 public class FakeGoogleMap {
 
     static final List<String> TITLES = new ArrayList<>();
+    static final List<Marker> MARKERS = new ArrayList<>();
+    static GoogleMap.OnMarkerClickListener markerClickListener;
+    static GoogleMap.OnInfoWindowClickListener infoWindowClickListener;
     static int moves;
 
     static GoogleMap create() {
         TITLES.clear();
+        MARKERS.clear();
+        markerClickListener = null;
+        infoWindowClickListener = null;
         moves = 0;
         return Shadow.newInstanceOf(GoogleMap.class);
     }
@@ -34,7 +40,23 @@ public class FakeGoogleMap {
     @Implementation
     protected Marker addMarker(MarkerOptions options) {
         TITLES.add(options.getTitle());
-        return Shadow.newInstanceOf(Marker.class);
+        Marker marker = Shadow.newInstanceOf(Marker.class);
+        FakeMarker fake = Shadow.extract(marker);
+        fake.id = "m" + MARKERS.size();
+        fake.title = options.getTitle();
+        fake.snippet = options.getSnippet();
+        MARKERS.add(marker);
+        return marker;
+    }
+
+    @Implementation
+    protected void setOnMarkerClickListener(GoogleMap.OnMarkerClickListener listener) {
+        markerClickListener = listener;
+    }
+
+    @Implementation
+    protected void setOnInfoWindowClickListener(GoogleMap.OnInfoWindowClickListener listener) {
+        infoWindowClickListener = listener;
     }
 
     @Implementation
@@ -49,6 +71,36 @@ public class FakeGoogleMap {
 
     @Implements(value = Marker.class, callThroughByDefault = false)
     public static class FakeMarker {
+
+        private String id;
+        private String title;
+        private String snippet;
+        private Object tag;
+
+        @Implementation
+        protected String getId() {
+            return id;
+        }
+
+        @Implementation
+        protected String getTitle() {
+            return title;
+        }
+
+        @Implementation
+        protected String getSnippet() {
+            return snippet;
+        }
+
+        @Implementation
+        protected Object getTag() {
+            return tag;
+        }
+
+        @Implementation
+        protected void setTag(Object tag) {
+            this.tag = tag;
+        }
     }
 
     @Implements(value = UiSettings.class, callThroughByDefault = false)
