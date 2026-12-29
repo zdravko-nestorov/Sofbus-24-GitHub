@@ -547,11 +547,106 @@ public class ArrivalsWidgetUpdateTest {
                 shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(false);
                 passTime(35);
             } else {
+                // Android sends the message before it gives the internet back, so the load is a little later
                 setSavingBattery(false);
+                assertEquals(0, getLoads());
+                passTime(6);
             }
             waitForLoads();
             assertEquals(1, getLoads());
             assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        }
+    }
+
+    /**
+     * Nothing new comes in the battery saver, so the hour of a vehicle is shown until it leaves
+     */
+    @Test
+    public void batterySaver_theHoursStayUntilTheVehiclesLeave() {
+        save(createData(LINE, 20, 40));
+        setSavingBattery(true);
+
+        SimpleDateFormat format = new SimpleDateFormat("HH:mm", Locale.ENGLISH);
+        int[] minutes = {7, 16};
+        for (int i = 0; i < minutes.length; i++) {
+            shiftData(minutes[i] * 60);
+            update();
+            assertEquals(format.format(new Date(getData().arrivals.get(i).time)),
+                    getText(R.id.arrivals_widget_minutes));
+        }
+        shiftData(20 * 60);
+        update();
+        assertEquals("Докоснете за пристиганията", getText(R.id.arrivals_widget_text));
+        assertEquals(0, getLoads());
+    }
+
+    /**
+     * A small widget doesn't have the hour of the last load, so a sign says that its arrivals are old
+     */
+    @Test
+    public void batterySaver_theOldHoursOfASmallWidgetHaveASign() {
+        Bundle options = new Bundle();
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 74);
+        AppWidgetManager.getInstance(activity).updateAppWidgetOptions(widgetId, options);
+        save(createData(LINE, 20));
+        setSavingBattery(true);
+        assertHoursAreShown();
+        assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_error));
+
+        shiftData(7 * 60);
+        update();
+        assertHoursAreShown();
+        assertEquals(new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(getData().updatedAt)),
+                widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_error)
+                        .getContentDescription().toString());
+    }
+
+    /**
+     * The battery saver may last for hours, and the internet may be back since long ago
+     */
+    @Test
+    public void batterySaver_anErrorFromBeforeItIsNotShown() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE));
+        shiftData(600);
+        update();
+        String error = getText(R.id.arrivals_widget_text);
+        assertTrue(error, error.contains("интернет"));
+
+        setSavingBattery(true);
+        assertEquals("Докоснете за пристиганията", getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * The saver starts while the arrivals that the user asked for are loaded
+     */
+    @Test
+    public void batterySaver_startsDuringALoad() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE, 5));
+        FakeTransportSite.beforeAnswer(() -> shadowOf((PowerManager) activity.getSystemService(
+                Context.POWER_SERVICE)).setIsPowerSaveMode(true));
+        tapRefresh();
+        FakeTransportSite.beforeAnswer(null);
+        setSavingBattery(true);
+
+        assertTrue(getData().errors > 0);
+        assertEquals("Докоснете за пристиганията", getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * The arrow opens the arrivals in the battery saver, so TalkBack must not say "refresh"
+     */
+    @Test
+    public void batterySaver_talkBackSaysWhatTheArrowDoes() {
+        save(createData(LINE, 5));
+        update();
+        for (boolean isSaving : new boolean[]{true, false}) {
+            setSavingBattery(isSaving);
+            String said = widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_refresh)
+                    .getContentDescription().toString();
+            assertTrue(said, said.startsWith(isSaving ? "Пристигания, " : "Обнови, "));
         }
     }
 

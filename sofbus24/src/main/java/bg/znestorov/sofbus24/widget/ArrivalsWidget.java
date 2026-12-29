@@ -335,10 +335,13 @@ public class ArrivalsWidget extends AppWidgetProvider {
             unlockReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    if (!PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())) {
-                        isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+                    if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())) {
+                        // Android sends this before it gives the internet back, so the next tick loads
+                        drawAll(context, NO_LOAD);
+                        return;
                     }
-                    drawAll(context);
+                    isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+                    drawAll(context, UNLOCK_MAX_AGE_MS);
                 }
             };
             IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
@@ -362,7 +365,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
             @Override
             public void run() {
                 if (isPhoneUsed(context)) {
-                    drawAll(context);
+                    drawAll(context, UNLOCK_MAX_AGE_MS);
                 } else if (isScreenOn(context) && SystemClock.elapsedRealtime() < end) {
                     handler.postDelayed(this, UNLOCK_CHECK_MS);
                     return;
@@ -373,12 +376,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Draw all widgets after an unlock. While the phone is not used, nothing is loaded.
+     * Draw all widgets. While the phone is not used, nothing is loaded.
+     *
+     * @param maxAge see {@link #draw(Context, AppWidgetManager, int, long)}
      */
-    private static void drawAll(Context context) {
+    private static void drawAll(Context context, long maxAge) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int widgetId : getWidgetIds(context, manager)) {
-            draw(context, manager, widgetId, UNLOCK_MAX_AGE_MS);
+            draw(context, manager, widgetId, maxAge);
         }
     }
 

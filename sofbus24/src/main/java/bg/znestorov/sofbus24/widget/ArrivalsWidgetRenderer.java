@@ -162,9 +162,10 @@ class ArrivalsWidgetRenderer {
         this.hasHeader = height >= (isNarrow ? 115 : 68);
         this.cellMargin = isSmall ? 9 : 8;
 
-        this.lines = data.isTooOld(now) ? new ArrayList<>() : getLines();
+        // In the battery saver no new ones come, so each hour is useful until its vehicle leaves
+        this.lines = data.isTooOld(now) && !isSavingBattery ? new ArrayList<>() : getLines();
         // Without the time in the header the old arrivals would look like new ones
-        this.hasErrorSign = !hasHeader && data.errors > 0 && !isEmpty();
+        this.hasErrorSign = !hasHeader && (data.errors > 0 || data.isTooOld(now)) && !isEmpty();
 
         selectLayout();
     }
@@ -285,7 +286,9 @@ class ArrivalsWidgetRenderer {
      * Get the text that is shown if there are no vehicles. It is shorter if there isn't enough space.
      */
     private String getText() {
-        if (data.updatedAt == 0 || data.isTooOld(now)) {
+        // The battery saver may last for hours, so an error from before it says nothing about now
+        if (data.updatedAt == 0 || data.isTooOld(now)
+                || isSavingBattery && (data.errors > 0 || data.message == null)) {
             return context.getString(isSavingBattery
                     ? R.string.arrivals_widget_tap : R.string.arrivals_widget_loading);
         }
@@ -433,7 +436,7 @@ class ArrivalsWidgetRenderer {
             }
         }
         views.setContentDescription(R.id.arrivals_widget_refresh,
-                context.getString(R.string.action_vb_time_refresh)
+                context.getString(isSavingBattery ? R.string.vb_time_title : R.string.action_vb_time_refresh)
                         + (updatedAt.isEmpty() ? "" : ", " + updatedAt));
 
         return views;
@@ -599,7 +602,7 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_error, "setColorFilter", R.color.arrivals_widget_text);
         views.setViewVisibility(R.id.arrivals_widget_error, isVisible ? View.VISIBLE : View.INVISIBLE);
         views.setContentDescription(R.id.arrivals_widget_error,
-                data.shortMessage + ", " + getTime(data.updatedAt));
+                (data.shortMessage == null ? "" : data.shortMessage + ", ") + getTime(data.updatedAt));
 
         return views;
     }

@@ -19,6 +19,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.preference.PreferenceManager;
 import android.text.Html;
 import android.view.View;
@@ -1121,6 +1122,55 @@ public class ArrivalsWidgetTest {
                 assertEquals(0, countDots(drawSigned(activity, data, size)));
             }
         }
+    }
+
+    /**
+     * In the battery saver the hours of the vehicles stay, although nothing new is loaded, so every size has to
+     * say that they are old: with the hour of the last load or with the sign
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void batterySaver_everySizeSaysThatTheHoursAreOld() {
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(true);
+        List<int[]> sizes = new ArrayList<>(Arrays.asList(SIZES));
+        sizes.addAll(Arrays.asList(NO_TITLE_SIZES));
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            Context context = createFontContext(fontScale);
+            for (int[] size : sizes) {
+                ArrivalsWidgetData data = createData(
+                        createVehicle("94", VehicleTypeEnum.BUS, getTime(20, "kk:mm")));
+                for (int age : new int[]{7, 90}) {
+                    data.updatedAt = System.currentTimeMillis() - age * 60000L;
+                    data.checkedAt = data.updatedAt;
+                    String hour = new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(data.updatedAt));
+                    View widget = drawSigned(context, data, size);
+                    layout(widget, size);
+
+                    String message = size[0] + "x" + size[1] + " font " + fontScale + ", " + age + " minutes";
+                    assertEquals(message, View.GONE, widget.findViewById(R.id.arrivals_widget_text).getVisibility());
+                    assertTrue(message, isSaidThatItIsOld(widget, hour));
+                }
+            }
+        }
+    }
+
+    private static boolean isSaidThatItIsOld(View widget, String hour) {
+        View sign = find(widget, R.id.arrivals_widget_error);
+        if (sign != null) {
+            return sign.getWidth() > 0 && sign.getHeight() > 0 && sign.getContentDescription().toString().equals(hour);
+        }
+
+        // The narrow widgets have it next to the number of the stop
+        for (int id : new int[]{R.id.arrivals_widget_refresh, R.id.arrivals_widget_station_number}) {
+            View view = find(widget, id);
+            if (view instanceof TextView && ((TextView) view).getText().toString().contains(hour)) {
+                TextView text = (TextView) view;
+                return text.getLayout().getEllipsisCount(0) == 0 && text.getPaint().measureText(
+                        text.getText().toString()) <= text.getWidth() - text.getCompoundPaddingLeft()
+                        - text.getCompoundPaddingRight() + 1;
+            }
+        }
+        return false;
     }
 
     private View drawSigned(Context context, ArrivalsWidgetData data, int[] size) {
