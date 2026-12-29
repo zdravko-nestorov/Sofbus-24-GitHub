@@ -77,6 +77,7 @@ import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 import bg.znestorov.sofbus24.utils.activity.GoogleStreetViewErrorDialog;
 import bg.znestorov.sofbus24.virtualboards.VirtualBoardsFragment;
 import bg.znestorov.sofbus24.widget.ArrivalsWidgetActivity;
+import bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity;
 
 /**
  * All screens and dialogs of the application, always with the same data. It uses nothing from the
@@ -126,7 +127,7 @@ public final class ThemeScreens {
     /**
      * Save the theme, the favourites and the history
      *
-     * @param theme "Light" or "Dark"
+     * @param theme "Light", "Dark" or "Amoled"
      */
     public static void prepare(Activity activity, String theme) {
         PreferenceManager.getDefaultSharedPreferences(activity).edit().clear()
@@ -244,6 +245,7 @@ public final class ThemeScreens {
         Class<? extends Activity> arrivals = isPhone ? VirtualBoardsTime.class : VirtualBoardsTimeDialog.class;
         add("arrivals", arrivals, createArrivals("94", "280", "8"));
         add("arrivals-empty", arrivals, createArrivals());
+        add("arrivals-widget", ArrivalsWidgetStationActivity.class, createArrivals("94", "280", "8"));
 
         Intent line = new Intent().putExtra(Constants.BUNDLE_PUBLIC_TRANSPORT_SCHEDULE,
                 createDirections(VehicleTypeEnum.BUS));

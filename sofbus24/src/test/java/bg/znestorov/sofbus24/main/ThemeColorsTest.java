@@ -85,7 +85,7 @@ public class ThemeColorsTest {
     private static final File ROOT = new File("build/theme-colors");
 
     // The names in the settings (without "sofbusTheme") and in the styles (without "AppTheme")
-    private static final List<String> THEMES = Arrays.asList("Light", "Dark");
+    private static final List<String> THEMES = Arrays.asList("Light", "Dark", "Amoled");
 
     private static final String PHONE = "phone";
     private static final Map<String, String> DEVICES = new LinkedHashMap<>();
