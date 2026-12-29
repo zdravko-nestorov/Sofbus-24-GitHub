@@ -21,18 +21,23 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.nostra13.universalimageloader.core.ImageLoader;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
 import org.xmlpull.v1.XmlPullParser;
@@ -51,8 +56,11 @@ import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.main.VirtualBoardsTime;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.virtualboards.FakeTransportSite;
 
 /**
@@ -420,10 +428,69 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("Изберете спирка", getText(R.id.arrivals_widget_text));
         assertNull(getText(R.id.arrivals_widget_station));
         assertNull(getText(R.id.arrivals_widget_minutes));
-        Intent intent = tapWidget();
+        List<Intent> intents = tapWidget();
+        assertEquals(1, intents.size());
+        Intent intent = intents.get(0);
         assertEquals(ArrivalsWidgetActivity.class.getName(), intent.getComponent().getClassName());
         assertEquals(widgetId, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
         assertEquals(0, getLoads());
+    }
+
+    /**
+     * Android looks for the opened application with the intent of its icon. If it is another one,
+     * or the task is cleared, then the home screen is started again and loads its data again.
+     */
+    @Test
+    public void tap_theHomeScreenIsUnderTheArrivals() {
+        Intent icon = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(new ComponentName(activity, HomeScreenSelect.class));
+        save(createData(LINE, 5));
+        update();
+
+        List<Intent> intents = tapWidget();
+        assertEquals("Screens: " + intents, 2, intents.size());
+        assertTrue("Home: " + intents.get(0), icon.filterEquals(intents.get(0)));
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intents.get(0).getFlags());
+        assertEquals(VirtualBoardsTime.class.getName(), intents.get(1).getComponent().getClassName());
+    }
+
+    @Test
+    public void tap_theArrivalsAreLoadedOnTheirScreen() {
+        // Do not download the picture of the stop
+        ImageLoader.getInstance().init(ActivityUtils.initImageLoader(activity));
+        ImageLoader.getInstance().denyNetworkDownloads(true);
+        ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        update();
+        assertEquals(0, getLoads());
+
+        List<Intent> intents = tapWidget();
+        Activity screen = Robolectric.buildActivity(
+                VirtualBoardsTime.class, intents.get(intents.size() - 1)).setup().get();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, getLoads());
+        assertEquals("{\"stop\":\"1287\"}", FakeTransportSite.lastBody.toString());
+        ListView list = screen.findViewById(android.R.id.list);
+        assertEquals(1, list.getCount());
+        assertEquals("94", ((VehicleEntity) list.getItemAtPosition(0)).getNumber());
+        assertEquals("ПЛ. ОРЛОВ МОСТ (1287)",
+                ((TextView) screen.findViewById(R.id.vb_time_station_caption)).getText().toString());
+    }
+
+    /**
+     * Under a dialog the home screen would be visible, so Android would create it at once
+     */
+    @Test
+    @Config(qualifiers = "bg-sw800dp")
+    public void tapOnATablet_theArrivalsTakeTheWholeScreen() {
+        assertFalse(ActivityUtils.getGlobalContext(activity).isPhoneDevice());
+        save(createData(LINE, 5));
+        update();
+
+        List<Intent> intents = tapWidget();
+        assertEquals(VirtualBoardsTime.class.getName(),
+                intents.get(intents.size() - 1).getComponent().getClassName());
     }
 
     /**
@@ -544,14 +611,18 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
-     * Get the screen that a tap on the widget opens
+     * Get the screens that a tap on the widget opens, starting from the lowest one
      */
-    private Intent tapWidget() {
-        while (shadowOf(activity.getApplication()).getNextStartedActivity() != null) {
-            // Skip the older ones
-        }
+    private List<Intent> tapWidget() {
+        shadowOf(activity.getApplication()).clearNextStartedActivities();
         widgets.getViewFor(widgetId).findViewById(android.R.id.background).performClick();
-        return shadowOf(activity.getApplication()).getNextStartedActivity();
+
+        List<Intent> intents = new ArrayList<>();
+        for (Intent intent; (intent = shadowOf(activity.getApplication()).getNextStartedActivity()) != null; ) {
+            // The last started one is received first
+            intents.add(0, intent);
+        }
+        return intents;
     }
 
     /**

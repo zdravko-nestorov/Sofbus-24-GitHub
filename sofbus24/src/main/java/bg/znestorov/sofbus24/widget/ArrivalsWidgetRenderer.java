@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.widget;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -22,11 +23,10 @@ import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
+import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
-import bg.znestorov.sofbus24.main.VirtualBoardsTimeDialog;
 import bg.znestorov.sofbus24.utils.Constants;
-import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.widget.ArrivalsWidgetData.Arrival;
 
 /**
@@ -137,7 +137,7 @@ class ArrivalsWidgetRenderer {
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         views.setOnClickPendingIntent(android.R.id.background,
-                PendingIntent.getActivity(context, widgetId, createOpenIntent(), flags));
+                PendingIntent.getActivities(context, widgetId, createOpenIntents(), flags));
 
         // The views may be applied on the old ones, so they should be removed
         views.removeAllViews(R.id.arrivals_widget_header);
@@ -254,15 +254,24 @@ class ArrivalsWidgetRenderer {
     /**
      * Open the station without its vehicles, so they are loaded there. A station that is already
      * opened by a widget is closed, because otherwise Android only shows it again.
+     * <p>
+     * The home screen is under it. The first intent is the same as the one of the application
+     * icon, so an opened application only comes to the front and does not load its data again
+     * (TaskStackBuilder would close it). If it is closed, Android creates the home screen when the
+     * user goes back to it. The station takes the whole screen on the tablets too, because under a
+     * dialog the home screen would be created at once.
      */
-    private Intent createOpenIntent() {
+    private Intent[] createOpenIntents() {
+        Intent home = Intent.makeMainActivity(new ComponentName(context, HomeScreenSelect.class))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Date updatedAt = new Date(data.updatedAt);
-        boolean isPhoneDevice = ActivityUtils.getGlobalContext(context).isPhoneDevice();
-        return new Intent(context, isPhoneDevice ? VirtualBoardsTime.class : VirtualBoardsTimeDialog.class)
+        Intent station = new Intent(context, VirtualBoardsTime.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD, true)
                 .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION, new VirtualBoardsStationEntity(
                         data.station, updatedAt, updatedAt, new ArrayList<>()));
+
+        return new Intent[]{home, station};
     }
 
     private RemoteViews createHeader() {
