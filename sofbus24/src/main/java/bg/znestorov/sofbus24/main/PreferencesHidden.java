@@ -7,11 +7,13 @@ import androidx.fragment.app.FragmentActivity;
 
 import bg.znestorov.sofbus24.schedule.ScheduleCacheDeleteSettingsDialog;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 
 public class PreferencesHidden extends FragmentActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeChange.selectAmoledTheme(this, android.R.style.Theme_Holo_Panel);
         super.onCreate(savedInstanceState);
         LanguageChange.selectLocale(this);
 

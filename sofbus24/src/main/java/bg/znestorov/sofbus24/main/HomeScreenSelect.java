@@ -30,6 +30,7 @@ import bg.znestorov.sofbus24.metro.MetroLoadStations;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 import bg.znestorov.sofbus24.widget.ArrivalsWidget;
@@ -75,6 +76,7 @@ public class HomeScreenSelect extends FragmentActivity implements
     // Indicates if the start data is loaded while the user is away, or the map can't be opened (the home
     // screen is opened in "onResume")
     private boolean isHomeScreenPostponed;
+    private boolean isAmoledTheme;
 
     /**
      * Make a launcher for a previously-{@link ActivityResultCaller#registerForActivityResult}
@@ -91,7 +93,12 @@ public class HomeScreenSelect extends FragmentActivity implements
                     switch (result.getResultCode()) {
                         case RESULT_CODE_ACTIVITY_NEW:
                         case RESULT_CODE_ACTIVITY_RESTART:
-                            processAppStartUp(null, false);
+                            // This screen has another look only in the AMOLED theme
+                            if (isAmoledTheme != ThemeChange.isAmoledTheme(context)) {
+                                ActivityUtils.recreateActivity(context, false);
+                            } else {
+                                processAppStartUp(null, false);
+                            }
                             break;
                         case RESULT_CODE_ACTIVITY_FINISH:
                             finish();
@@ -107,6 +114,8 @@ public class HomeScreenSelect extends FragmentActivity implements
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        isAmoledTheme = ThemeChange.isAmoledTheme(this);
+        ThemeChange.selectAmoledTheme(this, R.style.AppThemeLauncherAmoled);
         super.onCreate(savedInstanceState);
         initApplicationHssContext();
 
