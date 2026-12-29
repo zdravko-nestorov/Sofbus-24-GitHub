@@ -12,6 +12,27 @@
     <style name="AppThemeLight" parent="AppBaseThemeLight">
         <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyle</item>
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyle</item>
+        <item name="appThemeText">@android:color/black</item>
+        <item name="appThemeEmptyText">#080808</item>
+        <item name="appThemeWheelText">#101010</item>
+        <item name="appThemeIconTint">@null</item>
+        <item name="appThemeMoreIcon">@drawable/ic_menu_more</item>
+        <item name="appThemeDrawerBackground">#ECECEC</item>
+        <item name="appThemeDrawerSubtagBackground">#30BBBBBB</item>
+        <item name="appThemeMainTabsBackground">@drawable/sofbus24_tabs_background</item>
+        <item name="appThemeMainTabBackground">@drawable/background_tab</item>
+        <item name="appThemeMainTabText">#666666</item>
+        <item name="appThemeTabSelected">@color/inner_tab_grey</item>
+        <item name="appThemeTabUnselected">#FFFFFF</item>
+        <item name="appThemeTabUnselectedText">@color/inner_tab_grey</item>
+        <item name="appThemePanel">#88CACACA</item>
+        <item name="appThemePanelBorder">#BABABA</item>
+        <item name="appThemeMapLegend">#60CACACA</item>
+        <item name="appThemeButtonBarBackground">#E2E2E2</item>
+        <item name="appThemeGridBorder">@drawable/grid_border</item>
+        <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_light</item>
+        <item name="appThemeLauncherBackground">@drawable/bkg_home_screen_select</item>
+        <item name="appThemeLauncherPanel">#D2FFFFFF</item>
     </style>
 
     <style name="MyTheme.ActionBarStyle" parent="@android:style/Widget.Holo.Light.ActionBar">
@@ -29,13 +50,17 @@
         <item name="android:textSize">16dp</item>
     </style>
 
-    <!-- ANDROID DARK THEME -->
-    <style name="AppBaseThemeDark" parent="android:Theme.Holo.Light" />
+    <!-- ANDROID DARK THEME (it has only the values that are different from the light one) -->
+    <style name="AppBaseThemeDark" parent="AppThemeLight" />
 
     <style name="AppThemeDark" parent="AppBaseThemeDark">
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyleDark</item>
         <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyle</item>
         <item name="android:windowBackground">@color/app_dark_theme_background</item>
+        <item name="appThemeDrawerBackground">@color/app_dark_theme_background</item>
+        <item name="appThemeDrawerSubtagBackground">#70BBBBBB</item>
+        <item name="appThemeMainTabBackground">@color/app_dark_theme_tab_background</item>
+        <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_dark</item>
     </style>
 
     <style name="MyTheme.ActionBarStyleDark" parent="@android:style/Widget.Holo.Light.ActionBar">
@@ -56,6 +81,13 @@
         <!-- On Android 7.0 it removes the size of the letters and the name for TalkBack from the text -->
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">12dp</item>
+    </style>
+
+    <!-- HOME SCREEN CHOICE THEME -->
+    <style name="AppThemeLauncher" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="appThemeText">@android:color/black</item>
+        <item name="appThemeLauncherBackground">@drawable/bkg_home_screen_select</item>
+        <item name="appThemeLauncherPanel">#D2FFFFFF</item>
     </style>
 
     <!-- ANDROID DIALOG THEME -->

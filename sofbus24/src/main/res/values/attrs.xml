@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The colors of the themes. Each theme gives their values in "values-v14/styles.xml" -->
+
+    <!-- Texts: rows and titles, empty lists, wheels of "DroidTrans" -->
+    <attr name="appThemeText" format="color" />
+    <attr name="appThemeEmptyText" format="color" />
+    <attr name="appThemeWheelText" format="color" />
+
+    <!-- Icons that are dark images (without a tint they keep their own colors) -->
+    <attr name="appThemeIconTint" format="color" />
+    <attr name="appThemeMoreIcon" format="reference" />
+
+    <!-- Navigation drawer -->
+    <attr name="appThemeDrawerBackground" format="color" />
+    <attr name="appThemeDrawerSubtagBackground" format="color" />
+
+    <!-- Main tabs -->
+    <attr name="appThemeMainTabsBackground" format="reference" />
+    <attr name="appThemeMainTabBackground" format="reference" />
+    <attr name="appThemeMainTabText" format="color" />
+
+    <!-- Tabs of the vehicles and of the metro -->
+    <attr name="appThemeTabSelected" format="color" />
+    <attr name="appThemeTabUnselected" format="color" />
+    <attr name="appThemeTabUnselectedText" format="color" />
+
+    <!-- Panels, borders and buttons -->
+    <attr name="appThemePanel" format="color" />
+    <attr name="appThemePanelBorder" format="color" />
+    <attr name="appThemeMapLegend" format="color" />
+    <attr name="appThemeButtonBarBackground" format="color" />
+    <attr name="appThemeGridBorder" format="reference" />
+    <attr name="appThemeDroidTransButton" format="reference" />
+
+    <!-- Home screen choice -->
+    <attr name="appThemeLauncherBackground" format="reference" />
+    <attr name="appThemeLauncherPanel" format="color" />
+
+</resources>

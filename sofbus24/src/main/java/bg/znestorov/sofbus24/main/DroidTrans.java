@@ -673,6 +673,7 @@ public class DroidTrans extends FragmentActivity {
         ArrayWheelAdapter<String> adapter = new ArrayWheelAdapter<String>(this,
                 vehicleNumbersArray);
         adapter.setTextSize(15);
+        adapter.setTextColor(ThemeChange.getColor(context, R.attr.appThemeWheelText));
         vehicleNumbersWheel.setViewAdapter(adapter);
 
         switch (vehicleType) {
@@ -725,6 +726,7 @@ public class DroidTrans extends FragmentActivity {
         ArrayWheelAdapter<String> adapter = new ArrayWheelAdapter<String>(this,
                 vehicleDirectionsArray);
         adapter.setTextSize(12);
+        adapter.setTextColor(ThemeChange.getColor(context, R.attr.appThemeWheelText));
         vehicleDirectionsWheel.setViewAdapter(adapter);
         vehicleDirectionsWheel.setCurrentItem(0);
     }
@@ -743,6 +745,7 @@ public class DroidTrans extends FragmentActivity {
         ArrayWheelAdapter<String> adapter = new ArrayWheelAdapter<String>(this,
                 vehicleStationsArray);
         adapter.setTextSize(13);
+        adapter.setTextColor(ThemeChange.getColor(context, R.attr.appThemeWheelText));
         vehicleStationsWheel.setViewAdapter(adapter);
         vehicleStationsWheel.setCurrentItem(0);
     }
@@ -799,16 +802,8 @@ public class DroidTrans extends FragmentActivity {
      */
     private void retrieveVehicleSchedule() {
 
-        switch (ThemeChange.getAppTheme(context)) {
-            case LIGHT:
-                vehicleSchedule
-                        .setBackgroundResource(R.drawable.btn_droidtrans_light);
-                break;
-            default:
-                vehicleSchedule
-                        .setBackgroundResource(R.drawable.btn_droidtrans_dark);
-                break;
-        }
+        vehicleSchedule.setBackgroundResource(ThemeChange.getResourceId(context,
+                R.attr.appThemeDroidTransButton));
 
         vehicleSchedule.setOnClickListener(new OnClickListener() {
 
@@ -925,11 +920,7 @@ public class DroidTrans extends FragmentActivity {
                 mDrawerLayout, mDrawerList, navigationItems)
                 .getDrawerItemClickListener());
 
-        // Check if the theme is DARK
-        if (!ThemeChange.isLightTheme(context)) {
-            mDrawerList
-                    .setBackgroundResource(R.color.app_dark_theme_background);
-        }
+        mDrawerList.setBackgroundColor(ThemeChange.getColor(context, R.attr.appThemeDrawerBackground));
 
         // ActionBarDrawerToggle ties together the the proper interactions
         // between the sliding drawer and the action bar app icon

@@ -28,7 +28,6 @@ import com.astuetz.PagerSlidingTabStrip.IconTitleProvider;
 import java.util.ArrayList;
 import java.util.List;
 
-import bg.znestorov.sofbus24.entity.AppThemeEnum;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.entity.DeviceTypeEnum;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -42,7 +41,6 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.schedule.ScheduleFragment;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
-import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.virtualboards.VirtualBoardsFragment;
@@ -236,10 +234,6 @@ public class Sofbus24Fragment extends Fragment implements
         // once
         mPagerSlidingTabs = (PagerSlidingTabStrip) fragmentView
                 .findViewById(R.id.sofbus24_tabs);
-        if (ThemeChange.getAppTheme(context) == AppThemeEnum.DARK) {
-            mPagerSlidingTabs
-                    .setTabBackground(R.color.app_dark_theme_tab_background);
-        }
 
         mViewPager = (ViewPager) fragmentView.findViewById(R.id.sofbus24_pager);
         mViewPager

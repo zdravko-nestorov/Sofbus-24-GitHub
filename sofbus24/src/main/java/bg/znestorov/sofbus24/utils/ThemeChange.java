@@ -2,7 +2,10 @@ package bg.znestorov.sofbus24.utils;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
 import android.preference.PreferenceManager;
+import android.util.TypedValue;
 
 import bg.znestorov.sofbus24.entity.AppThemeEnum;
 import bg.znestorov.sofbus24.main.R;
@@ -54,5 +57,47 @@ public class ThemeChange {
                 context.setTheme(R.style.AppThemeDark);
                 break;
         }
+    }
+
+    /**
+     * Get a color from the theme of the current activity
+     *
+     * @param context   the Context of the current activity
+     * @param attribute the attribute of the theme (from "attrs.xml")
+     * @return the color
+     */
+    public static int getColor(Context context, int attribute) {
+        TypedValue value = new TypedValue();
+        context.getTheme().resolveAttribute(attribute, value, true);
+
+        return value.data;
+    }
+
+    /**
+     * Get a resource (for example a drawable) from the theme of the current activity
+     *
+     * @param context   the Context of the current activity
+     * @param attribute the attribute of the theme (from "attrs.xml")
+     * @return the id of the resource
+     */
+    public static int getResourceId(Context context, int attribute) {
+        TypedValue value = new TypedValue();
+        context.getTheme().resolveAttribute(attribute, value, true);
+
+        return value.resourceId;
+    }
+
+    /**
+     * Get the tint of the icons that are dark images
+     *
+     * @param context the Context of the current activity
+     * @return the tint or null, if the icons keep their own colors in the theme
+     */
+    public static ColorStateList getIconTint(Context context) {
+        TypedArray values = context.obtainStyledAttributes(new int[]{R.attr.appThemeIconTint});
+        ColorStateList iconTint = values.getColorStateList(0);
+        values.recycle();
+
+        return iconTint;
     }
 }
