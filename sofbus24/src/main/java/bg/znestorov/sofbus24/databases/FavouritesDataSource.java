@@ -267,11 +267,17 @@ public class FavouritesDataSource {
      * @return the last added favorite position
      */
     private int getLastPosition() {
+        return getPosition("MAX");
+    }
+
+    /**
+     * Get the smallest (MIN) or the biggest (MAX) position in the favourites
+     */
+    private int getPosition(String function) {
         int nextPosition = 1;
 
-        // Get the position of the last added favorite in the table
         try (@SuppressLint("Recycle") Cursor cursor = database
-                .query(FavouritesSQLite.TABLE_FAVOURITES, new String[]{"MAX("
+                .query(FavouritesSQLite.TABLE_FAVOURITES, new String[]{function + "("
                                 + FavouritesSQLite.COLUMN_POSITION + ")"}, null, null,
                         null, null, null)) {
 
@@ -279,8 +285,6 @@ public class FavouritesDataSource {
                 // Moving the cursor to the first result
                 cursor.moveToFirst();
 
-                // Getting the last position of the records and adding 1 to get the
-                // next free position
                 nextPosition = cursor.getInt(0);
             }
             return nextPosition;
@@ -706,11 +710,13 @@ public class FavouritesDataSource {
         }
 
         int position = station.getPosition();
+        // An old database may have no station on the first position
+        int minPosition = getPosition("MIN");
         int maxPosition = getLastPosition();
 
-        if (position == 1 && position == maxPosition) {
+        if (position == minPosition && position == maxPosition) {
             return PositionTypeEnum.FIRST_AND_LAST;
-        } else if (position == 1) {
+        } else if (position == minPosition) {
             return PositionTypeEnum.FIRST;
         } else if (position == maxPosition) {
             return PositionTypeEnum.LAST;

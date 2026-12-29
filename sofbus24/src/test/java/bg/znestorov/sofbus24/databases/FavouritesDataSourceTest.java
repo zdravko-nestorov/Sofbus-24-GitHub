@@ -324,6 +324,15 @@ public class FavouritesDataSourceTest {
     }
 
     @Test
+    public void stationPosition_withoutAStationOnTheFirstPosition() {
+        addThree();
+        setPositions(2, 5, 9);
+        assertEquals(PositionTypeEnum.FIRST, favourites.getStationPosition(favourites.getStation("1")));
+        assertEquals(PositionTypeEnum.MEDIUM, favourites.getStationPosition(favourites.getStation("2")));
+        assertEquals(PositionTypeEnum.LAST, favourites.getStationPosition(favourites.getStation("3")));
+    }
+
+    @Test
     public void savedNames_areNotChangedByMovingOpeningAndDeleting() {
         addNamesOfTheUser();
         favourites.reorderStations(favourites.getStation("3"), OrderTypeEnum.FIRST);
