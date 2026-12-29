@@ -426,6 +426,26 @@ public class FavouritesDataSourceTest {
     /**
      * The window for the new name removes the spaces around it
      */
+    /**
+     * A name of the user is shown with the old spelling, so the official one is a new name
+     */
+    @Test
+    public void rename_toTheOfficialSpellingInTheEnglishApp() {
+        openBulgarianFavourites();
+        add("1287", "Къща");
+        add("0682", "ГАРА ЯНА");
+        openFavourites("en");
+
+        for (String[] names : new String[][]{{"1287", "Kyshta", "Kashta"}, {"0682", "GARA YANA", "Gara Yana"}}) {
+            StationEntity station = favourites.getStation(names[0]);
+            assertEquals(names[1], station.getName());
+            station.setName(names[2]);
+            favourites.updateStation(station);
+            assertEquals(names[2], favourites.getStation(names[0]).getName());
+        }
+        assertEquals(Arrays.asList("Kashta", "Gara Yana"), getSavedNames());
+    }
+
     @Test
     public void rename_sameNameWithoutTheSpacesAroundIt() {
         add("1", " Вкъщи ");
@@ -548,7 +568,12 @@ public class FavouritesDataSourceTest {
                 {"0682", "Йоб", "Job"},
                 {"1", "Мъ оффице", "My office"},
                 {"2", "При Кръстьо", "Pri Krystjo"},
-                {"3", "BUL. KRYSTJO PASTUHOV", "BUL. KRYSTJO PASTUHOV"}};
+                {"3", "BUL. KRYSTJO PASTUHOV", "BUL. KRYSTJO PASTUHOV"},
+                {"4", "ШОП", "SHOP"},
+                {"5", "Ж", "Zh"},
+                {"6", "Юлия и Я", "Yuliya i Ya"},
+                // A name of a stop that has another name in the newer stops
+                {"0478", "ГАРА ЯНА", "GARA YANA"}};
 
         List<String> saved = new ArrayList<>();
         List<String> shown = new ArrayList<>();

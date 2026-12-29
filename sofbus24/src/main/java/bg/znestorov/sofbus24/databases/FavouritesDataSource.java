@@ -178,22 +178,27 @@ public class FavouritesDataSource {
         String dbName = isNew ? getOriginalName(station.getNumber())
                 : getSavedName(station.getNumber());
         StationEntity dbStation = getDbStation(station.getNumber());
-        if (isShownAs(dbName, stationName, dbStation)) {
+        if (isShownAs(dbName, stationName, dbStation, isNew)) {
             return dbName;
         }
 
         // For example a station with a name that is not exactly the same as in the database
         String originalName = station.getOriginalName();
-        return isShownAs(originalName, stationName, dbStation) ? originalName : stationName;
+        return isShownAs(originalName, stationName, dbStation, isNew) ? originalName : stationName;
     }
 
-    private boolean isShownAs(String name, String shownName, StationEntity dbStation) {
+    /**
+     * Check if a name is shown like this. Outside the favourites every name has the official spelling.
+     * In the favourites a name of the user can have the old one, so there the official spelling is a
+     * change that the user made
+     */
+    private boolean isShownAs(String name, String shownName, StationEntity dbStation, boolean isNew) {
         if (name == null) {
             return false;
         }
 
         String shown = shownName.trim();
-        return TranslatorCyrillicToLatin.translate(context, name).trim().equals(shown)
+        return isNew && TranslatorCyrillicToLatin.translate(context, name).trim().equals(shown)
                 || getShownName(name, dbStation).trim().equals(shown);
     }
 

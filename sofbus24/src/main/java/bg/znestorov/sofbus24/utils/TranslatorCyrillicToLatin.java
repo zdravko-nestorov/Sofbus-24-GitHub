@@ -94,12 +94,35 @@ public class TranslatorCyrillicToLatin {
             if (latinSymbol == null) {
                 output.append(symbol);
             } else if (Character.isUpperCase(symbol)) {
-                output.append(Character.toUpperCase(latinSymbol.charAt(0))).append(latinSymbol.substring(1));
+                // In a word with capital letters all letters are capital, for example "SH" and not "Sh"
+                output.append(isAmongCapitals(input, i) ? latinSymbol.toUpperCase(Locale.ENGLISH)
+                        : Character.toUpperCase(latinSymbol.charAt(0)) + latinSymbol.substring(1));
             } else {
                 output.append(latinSymbol);
             }
         }
         return output.toString();
+    }
+
+    /**
+     * Check if the letters next to this place are capital ones. A space is like a capital letter, but
+     * not on both sides
+     */
+    private static boolean isAmongCapitals(String input, int i) {
+        int last = input.length() - 1;
+        if (i == 0) {
+            return last > 0 && Character.isUpperCase(input.charAt(1));
+        }
+
+        char before = input.charAt(i - 1);
+        if (i == last) {
+            return Character.isUpperCase(before);
+        }
+
+        char after = input.charAt(i + 1);
+        return (Character.isUpperCase(before) || before == ' ')
+                && (Character.isUpperCase(after) || after == ' ')
+                && !(before == ' ' && after == ' ');
     }
 
     /**
