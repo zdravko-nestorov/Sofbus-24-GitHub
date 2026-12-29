@@ -907,12 +907,10 @@ public class FavouritesDataSource {
      * @return the database station
      */
     private StationEntity getDbStation(String stationNumber) {
-
-        // Open the stations datasource
-        stationsDatasource.open();
-
         StationEntity dbStation;
         try {
+            // The database can not be opened, for example, when there is no free space
+            stationsDatasource.open();
             dbStation = stationsDatasource.getStation(stationNumber);
         } catch (Exception e) {
             dbStation = null;

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -105,6 +106,32 @@ public class VirtualBoardsTimeFromWidgetTest {
         assertTrue(time, time.endsWith(" · по желание"));
         String history = HistoryOfSearches.getInstance(activity).getLastHistoryEntity(activity).getHistoryValue();
         assertTrue(history, history.contains("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"));
+    }
+
+    /**
+     * The stop is in the intent of the widget, so the screen is opened without the database too, for example
+     * when there is no free space for it. "On request" may stay in the name then.
+     */
+    @Test
+    public void databaseCanNotBeOpened_theScreenIsOpened() {
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        Activity activity = Robolectric.setupActivity(Activity.class);
+        assertTrue(activity.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        assertTrue(activity.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
+
+        for (String name : new String[]{"ПЛ. ОРЛОВ МОСТ", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"}) {
+            ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+            Intent intent = new Intent().putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD, true)
+                    .putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION, new VirtualBoardsStationEntity(
+                            new StationEntity("2220", "2696", name, "42.62", "23.297", VehicleTypeEnum.BTT, ""),
+                            new Date(), new Date(), new ArrayList<>()));
+            activity = Robolectric.buildActivity(VirtualBoardsTime.class, intent).setup().get();
+            shadowOf(Looper.getMainLooper()).idle();
+
+            String caption = ((TextView) activity.findViewById(R.id.vb_time_station_caption)).getText().toString();
+            assertTrue(caption, caption.startsWith(name.split(" - ")[0]) && caption.endsWith("(2696)"));
+            assertFalse(activity.isFinishing());
+        }
     }
 
     /**
