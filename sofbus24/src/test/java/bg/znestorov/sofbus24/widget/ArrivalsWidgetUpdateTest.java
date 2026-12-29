@@ -58,6 +58,7 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.net.UnknownHostException;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
@@ -75,6 +76,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.backup.ExportDataAsync;
 import bg.znestorov.sofbus24.backup.ImportDataAsync;
+import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -836,6 +838,32 @@ public class ArrivalsWidgetUpdateTest {
 
             assertEquals(number, getData().station.getNumber());
             assertEquals(number, "1050".equals(number), getData().hasSameNumbers);
+        }
+    }
+
+    /**
+     * A folder in the place of the database can not be opened. A file with other content is
+     * replaced by Android with an empty database.
+     */
+    @Test
+    public void settingsWithADamagedDatabase_areOpened() throws Exception {
+        File database = activity.getDatabasePath(Sofbus24SQLite.DB_NAME);
+        for (boolean isFolder : new boolean[]{true, false}) {
+            assertTrue(activity.deleteDatabase(Sofbus24SQLite.DB_NAME) || database.delete());
+            if (isFolder) {
+                assertTrue(database.mkdir());
+            } else {
+                Files.write(database.toPath(), new byte[5000]);
+            }
+            save(createData(LINE, 5));
+            Activity settings = Robolectric.buildActivity(ArrivalsWidgetActivity.class, new Intent().putExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)).setup().get();
+
+            assertFalse(settings.isFinishing());
+            if (isFolder) {
+                assertEquals(View.GONE, settings.findViewById(R.id.arrivals_widget_setup_chosen).getVisibility());
+                assertEquals(View.VISIBLE, settings.findViewById(R.id.arrivals_widget_setup_search).getVisibility());
+            }
         }
     }
 

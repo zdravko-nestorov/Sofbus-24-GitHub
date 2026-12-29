@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.database.SQLException;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -112,10 +113,14 @@ public class ArrivalsWidgetActivity extends Activity {
                 ? savedChoice : savedInstanceState.getString(BUNDLE_CHOICE);
         if (choice != null) {
             ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(choice);
-            ArrivalsWidgetStation station = ArrivalsWidgetStation.create(
-                    this, Collections.singletonList(data.station)).get(0);
-            line = station.findLine(data.line, data.lineType);
-            showStation(station);
+            try {
+                ArrivalsWidgetStation station = ArrivalsWidgetStation.create(
+                        this, Collections.singletonList(data.station)).get(0);
+                line = station.findLine(data.line, data.lineType);
+                showStation(station);
+            } catch (SQLException e) {
+                // The database is damaged, so only the search is shown
+            }
         }
         search();
     }
