@@ -411,6 +411,52 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     @Test
+    public void twoWidgets_haveTheirAlarmsAndButtons() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        int[] widgetIds = {widgetId, widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget)};
+        for (int id : widgetIds) {
+            widgetId = id;
+            save(createData(LINE, 5));
+            update();
+        }
+        assertEquals(2, getAlarms().getScheduledAlarms().size());
+
+        // Every alarm draws its widget
+        for (int id : widgetIds) {
+            widgetId = id;
+            save(createData(LINE, 6 + id));
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(35));
+        for (int id : widgetIds) {
+            widgetId = id;
+            assertEquals(String.valueOf(6 + id), getText(R.id.arrivals_widget_minutes));
+        }
+
+        // Every button loads its widget
+        for (int id : widgetIds) {
+            widgetId = id;
+            ArrivalsWidgetData data = createData(null, 6);
+            data.station = new StationEntity("1", id == widgetIds[0] ? "1287" : "0682", "", "", "",
+                    VehicleTypeEnum.BTT, "");
+            save(data);
+        }
+        for (int id : widgetIds) {
+            widgetId = id;
+            tapRefresh();
+            assertEquals("{\"stop\":\"" + getData().station.getNumber() + "\"}", FakeTransportSite.lastBody.toString());
+            assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        }
+        assertEquals(2, getLoads());
+
+        // The other one stays after the first one is deleted
+        new ArrivalsWidget().onDeleted(activity, new int[]{widgetIds[0]});
+        assertEquals(1, getAlarms().getScheduledAlarms().size());
+        save(createData(LINE, 9));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(35));
+        assertEquals("9", getText(R.id.arrivals_widget_minutes));
+    }
+
+    @Test
     public void newStation_showsThatItIsLoading() {
         save(createData(LINE, 5));
         update();
@@ -979,8 +1025,14 @@ public class ArrivalsWidgetUpdateTest {
         waitForLoads();
     }
 
+    /**
+     * Click the button of the widget. If it is not drawn yet, the data is new, so only this click loads it.
+     */
     private void tapRefresh() {
-        activity.sendBroadcast(ArrivalsWidget.createRefreshIntent(activity, widgetId));
+        if (getText(R.id.arrivals_widget_refresh) == null) {
+            update();
+        }
+        assertTrue(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_refresh).performClick());
         waitForLoads();
     }
 
