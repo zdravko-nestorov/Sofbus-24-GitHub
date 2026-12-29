@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
@@ -77,11 +81,14 @@ public class StopName {
     }
 
     /**
-     * The small line under a name: the parts and, for a stop on request, "on request"
+     * The small line under a name: the parts that are not empty and, for a stop on request, "on request"
      */
     public static String getSmallLine(Context context, String originalName, String... parts) {
-        String line = TextUtils.join(SEPARATOR, parts);
-        return isOnRequest(originalName)
-                ? line + SEPARATOR + context.getString(R.string.app_station_on_request) : line;
+        List<String> line = new ArrayList<>(Arrays.asList(parts));
+        if (isOnRequest(originalName)) {
+            line.add(context.getString(R.string.app_station_on_request));
+        }
+        line.removeAll(Collections.singleton(""));
+        return TextUtils.join(SEPARATOR, line);
     }
 }

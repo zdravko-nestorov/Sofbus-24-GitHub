@@ -39,6 +39,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -266,11 +267,14 @@ public class ArrivalsWidgetActivity extends Activity {
         chosenView.setVisibility(View.VISIBLE);
 
         StationEntity station = chosen.station;
-        ((TextView) findViewById(R.id.arrivals_widget_setup_station_name)).setText(station.getName());
+        String nameOfStop = StopName.getNameOfStop(this, station);
+        ((TextView) findViewById(R.id.arrivals_widget_setup_station_name)).setText(
+                StopName.getName(this, nameOfStop, station.getName()));
         ((TextView) findViewById(R.id.arrivals_widget_setup_station_number)).setText(
                 station.isMetroStationByType() ? getString(R.string.sch_search_tab_metro)
-                        : station.getFormattedNumber() + (chosen.direction.isEmpty() ? ""
-                        : " · " + getString(R.string.arrivals_widget_to, chosen.direction)));
+                        : StopName.getSmallLine(this, nameOfStop, station.getFormattedNumber(),
+                        chosen.direction.isEmpty() ? ""
+                                : getString(R.string.arrivals_widget_to, chosen.direction)));
         showLines();
     }
 

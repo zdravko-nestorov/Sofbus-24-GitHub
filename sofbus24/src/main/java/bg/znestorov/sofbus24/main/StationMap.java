@@ -161,7 +161,8 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
 
             // Set ActionBar title and subtitle
             actionBar.setTitle(getActionBarTitle(stationBundle));
-            actionBar.setSubtitle(stationBundle.getName());
+            actionBar.setSubtitle(StopName.getName(context,
+                    StopName.getNameOfStop(context, stationBundle), stationBundle.getName()));
 
             // Check if the station has coordinates in the DB
             try {

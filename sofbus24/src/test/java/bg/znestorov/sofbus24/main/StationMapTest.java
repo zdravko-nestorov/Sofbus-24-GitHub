@@ -158,9 +158,11 @@ public class StationMapTest {
     @Test
     public void onRequest_oneStation() {
         for (StationEntity station : createStations(ON_REQUEST_NAME, VehicleTypeEnum.BTT)) {
-            openStation(station).onMapReady(FakeGoogleMap.create());
+            StationMap map = openStation(station);
+            map.onMapReady(FakeGoogleMap.create());
 
             assertMarker(SHORT_NAME, "Спирка номер: 2696 · " + NO_DISTANCE + " · по желание");
+            assertEquals(SHORT_NAME, map.getActionBar().getSubtitle());
             // The station keeps the whole name
             assertEquals(ON_REQUEST_NAME, station.getName());
         }

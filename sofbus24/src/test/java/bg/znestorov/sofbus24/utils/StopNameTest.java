@@ -53,6 +53,16 @@ public class StopNameTest {
         assertEquals("МОСТ", StopName.getName(activity, "МОСТ -ПО ЖЕЛАНИЕ ", "МОСТ -ПО ЖЕЛАНИЕ "));
     }
 
+    @Test
+    public void smallLine_hasNoEmptyParts() {
+        Activity activity = TestSupport.createActivity();
+        assertEquals("1007 · към А · по желание",
+                StopName.getSmallLine(activity, "ЛИФТА - ПО ЖЕЛАНИЕ", "1007", "към А"));
+        assertEquals("по желание", StopName.getSmallLine(activity, "ЛИФТА - ПО ЖЕЛАНИЕ", ""));
+        assertEquals("1007", StopName.getSmallLine(activity, "", "1007", ""));
+        assertEquals("", StopName.getSmallLine(activity, "ЛИФТА", ""));
+    }
+
     /**
      * The previous versions saved some names as they were turned back from Latin
      */

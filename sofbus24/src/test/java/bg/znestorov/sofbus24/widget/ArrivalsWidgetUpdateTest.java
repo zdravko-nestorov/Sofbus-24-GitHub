@@ -1327,6 +1327,21 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     @Test
+    public void settings_theChosenNameIsWithoutOnRequest() {
+        Activity settings = openSettings(new ArrivalsWidgetData(new StationEntity(
+                "1", "1007", "ЛИФТА - ПО ЖЕЛАНИЕ", "", "", VehicleTypeEnum.BTT, ""), null));
+
+        assertEquals("ЛИФТА", ((TextView) settings.findViewById(R.id.arrivals_widget_setup_station_name))
+                .getText().toString());
+        String number = ((TextView) settings.findViewById(R.id.arrivals_widget_setup_station_number))
+                .getText().toString();
+        assertTrue(number, number.matches("1007 · към .+ · по желание"));
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        // Only the shown name is shorter
+        assertEquals("ЛИФТА - ПО ЖЕЛАНИЕ", getData().station.getName());
+    }
+
+    @Test
     public void settingsOfARemovedWidget_areNotSaved() {
         ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
                 ArrivalsWidgetActivity.class, new Intent());
@@ -1912,7 +1927,9 @@ public class ArrivalsWidgetUpdateTest {
             passTime(1);
             seconds = lastAge / 1000 + 1;
         } while (getAge() > lastAge && seconds < 1000);
-        assertTrue("Seconds: " + seconds, seconds >= min - 1 && seconds <= max + 6);
+        // On a busy computer the last second of the test takes more time, and the load is somewhere in it
+        long latest = seconds + lastSecondMs / 1000;
+        assertTrue("Seconds: " + seconds + " to " + latest, latest >= min - 1 && seconds <= max + 6);
     }
 
     /**

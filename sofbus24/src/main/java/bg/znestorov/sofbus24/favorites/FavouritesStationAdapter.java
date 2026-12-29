@@ -345,7 +345,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
      * @return the station name
      */
     private String getStationName(StationEntity station) {
-        String stationName = StopName.getName(context, getNameOfStop(station), station.getName());
+        String stationName = StopName.getName(context, StopName.getNameOfStop(context, station), station.getName());
         VehicleTypeEnum stationType = station.getType();
 
         if (stationType == VehicleTypeEnum.METRO
@@ -364,21 +364,6 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
         }
 
         return stationName;
-    }
-
-    /**
-     * Get the name that can have the ending "по желание", or an empty one when there is no ending to
-     * move. A name that the user wrote is shown as it is
-     */
-    private String getNameOfStop(StationEntity station) {
-        if (StopName.isOnRequest(station.getOriginalName())) {
-            String name = favouritesDatasource.getNameOfStop(station);
-            if (name != null) {
-                return name;
-            }
-        }
-
-        return "";
     }
 
     /**
@@ -408,7 +393,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                 break;
         }
 
-        return StopName.getSmallLine(context, getNameOfStop(station), stationNumber);
+        return StopName.getSmallLine(context, StopName.getNameOfStop(context, station), stationNumber);
     }
 
     /**

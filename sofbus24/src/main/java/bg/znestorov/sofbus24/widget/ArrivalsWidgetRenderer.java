@@ -391,7 +391,9 @@ class ArrivalsWidgetRenderer {
     }
 
     private RemoteViews createHeader(int widgetId) {
-        String number = data.station.getFormattedNumber();
+        // The metro stations have only an inner number, and nobody knows it
+        String number = data.station.isMetroStationByType() ? context.getString(R.string.sch_search_tab_metro)
+                : data.station.getFormattedNumber();
         String updatedAt = data.updatedAt == 0 ? "" : getTime(data.updatedAt);
         RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
                 ? R.layout.arrivals_widget_header_narrow : R.layout.arrivals_widget_header);
@@ -439,11 +441,9 @@ class ArrivalsWidgetRenderer {
             return number;
         }
 
-        // There is never a place for the long numbers of the metro stations
         String both = number + " · " + updatedAt;
         int arrowWidth = hasSign ? 2 * TOUCH_WIDTH : NARROW_ARROW_WIDTH;
-        boolean isFitting = number.length() <= 4
-                && measureText(both, 11) <= toPixels(widthDp - 2 * cellMargin + 4 - arrowWidth);
+        boolean isFitting = measureText(both, 11) <= toPixels(widthDp - 2 * cellMargin + 4 - arrowWidth);
 
         return isFitting ? both : updatedAt;
     }

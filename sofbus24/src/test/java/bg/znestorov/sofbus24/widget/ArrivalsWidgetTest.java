@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import org.junit.Before;
@@ -112,12 +113,8 @@ public class ArrivalsWidgetTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void head_theNameIsWithoutOnRequest() {
         for (String[] name : new String[][]{{"bg", "ЛИФТА"}, {"en", "LIFTA"}}) {
-            PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, name[0]).commit();
-            StationsDataSource stations = new StationsDataSource(activity);
-            stations.open();
-            StationEntity station = stations.getStation("1007");
-            stations.close();
+            setLanguage(name[0]);
+            StationEntity station = getStation("1007");
             assertEquals("ЛИФТА - ПО ЖЕЛАНИЕ", station.getOriginalName());
 
             ArrivalsWidgetData data = new ArrivalsWidgetData(station, null);
@@ -129,6 +126,69 @@ public class ArrivalsWidgetTest {
             assertEquals("1007", getText(widget, R.id.arrivals_widget_station_number));
             assertEquals(View.VISIBLE, find(widget, R.id.arrivals_widget_station_number).getVisibility());
         }
+    }
+
+    /**
+     * The metro stations have only an inner number of six digits
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void head_theInnerNumberOfTheMetroIsNotShown() {
+        for (String[] metro : new String[][]{{"bg", "Метро"}, {"en", "Metro"}}) {
+            Context context = createContext(metro[0], false);
+            ArrivalsWidgetData data = new ArrivalsWidgetData(getStation("100001"), null);
+            for (int[] size : new int[][]{{110, 233}, {250, 110}, {360, 170}}) {
+                data.updatedAt = 0;
+                assertEquals(metro[1], getText(drawSigned(context, data, size), R.id.arrivals_widget_station_number));
+            }
+            data.updatedAt = System.currentTimeMillis();
+            for (int[] size : new int[][]{{110, 233}, {250, 110}, {360, 170}}) {
+                String text = getText(drawSigned(context, data, size), R.id.arrivals_widget_station_number);
+                assertTrue(text, text.equals(metro[1]) || text.matches("(" + metro[1] + " · )?\\d{2}:\\d{2}"));
+            }
+        }
+    }
+
+    /**
+     * The ending of a stop on request is in the small line, as in the lists of the application. The groups
+     * of the search are still by the whole name
+     */
+    @Test
+    public void settings_theNamesAreWithoutOnRequest() {
+        for (String[] texts : new String[][]{{"bg", "ДЕТСКИ ДОМ"}, {"en", "DETSKI DOM"}}) {
+            setLanguage(texts[0]);
+            List<ArrivalsWidgetStation> found = new ArrayList<>();
+            for (String number : new String[]{"0524", "0528", "0529"}) {
+                found.add(ArrivalsWidgetStation.create(activity, Collections.singletonList(getStation(number))).get(0));
+            }
+
+            for (boolean areFavourites : new boolean[]{false, true}) {
+                ArrivalsWidgetStationAdapter adapter = new ArrivalsWidgetStationAdapter(activity, found, areFavourites);
+                for (int i = 0; i < found.size(); i++) {
+                    View row = adapter.getView(i, null, new ListView(activity));
+                    TextView header = row.findViewById(R.id.arrivals_widget_setup_header);
+                    assertEquals(i == 0 || i == 1 && !areFavourites, header.getVisibility() == View.VISIBLE);
+                    assertEquals(texts[1], areFavourites
+                            ? getText(row, R.id.arrivals_widget_setup_name) : header.getText().toString());
+                    String line = getText(row, R.id.arrivals_widget_setup_direction);
+                    assertTrue(line, line.contains(found.get(i).direction));
+                    assertEquals(line, i > 0, line.endsWith(" · " + activity.getString(R.string.app_station_on_request)));
+                }
+            }
+        }
+    }
+
+    private void setLanguage(String language) {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+    }
+
+    private StationEntity getStation(String number) {
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        StationEntity station = stations.getStation(number);
+        stations.close();
+        return station;
     }
 
     @Test
