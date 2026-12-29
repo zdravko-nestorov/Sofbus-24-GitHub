@@ -183,11 +183,7 @@ public class Sofbus24 extends FragmentActivity {
                 mDrawerLayout, mDrawerList, navigationItems)
                 .getDrawerItemClickListener());
 
-        // Check if the theme is DARK
-        if (!ThemeChange.isLightTheme(context)) {
-            mDrawerList
-                    .setBackgroundResource(R.color.app_dark_theme_background);
-        }
+        mDrawerList.setBackgroundColor(ThemeChange.getColor(context, R.attr.appThemeDrawerBackground));
 
         // ActionBarDrawerToggle ties together the the proper interactions
         // between the sliding drawer and the action bar app icon
