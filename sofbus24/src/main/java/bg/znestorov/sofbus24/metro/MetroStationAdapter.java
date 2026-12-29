@@ -235,38 +235,35 @@ class MetroStationAdapter extends ArrayAdapter<StationEntity> {
      * @param station the station on the current row
      * @return the station image id
      */
-    @SuppressWarnings({"ConstantConditions", "IfStatementWithIdenticalBranches"})
     private Integer getMetroImage(StationEntity station) {
         // Default image (RED)
         if (!Utils.isInteger(station.getNumber())) {
             return R.drawable.ic_metro_1;
         }
 
-        Integer stationNumber = Integer.parseInt(station.getNumber());
-
-        // Metro line 1 (RED) & 4 (YELLOW)
-        if (stationNumber >= 3001 && stationNumber <= 3026) { // RED & YELLOW
-            return R.drawable.ic_metro_1_3;
-        } else if (stationNumber >= 3039 && stationNumber <= 3044) { // RED
-            return R.drawable.ic_metro_1;
-        }
-
-        // Metro line 2 (BLUE)
-        if (stationNumber <= 3000) {
-            return R.drawable.ic_metro_2;
-        }
+        int stationNumber = Integer.parseInt(station.getNumber());
 
         // Metro line 3 (GREEN)
-        if (stationNumber >= 3200) {
+        if (stationNumber > 100300) {
             return R.drawable.ic_metro_3;
         }
 
+        // Metro line 2 (BLUE)
+        if (stationNumber > 100200 || stationNumber == 100000) {
+            return R.drawable.ic_metro_2;
+        }
+
         // Metro line 4 (YELLOW)
-        if (stationNumber >= 3027 && stationNumber <= 3038) {
+        if (stationNumber > 100016) {
             return R.drawable.ic_metro_4;
         }
 
-        // Default image (RED)
+        // Metro line 1 (RED) & 4 (YELLOW)
+        if (stationNumber > 100000 && stationNumber <= 100013) {
+            return R.drawable.ic_metro_1_3;
+        }
+
+        // Metro line 1 (RED) and the default image
         return R.drawable.ic_metro_1;
     }
 

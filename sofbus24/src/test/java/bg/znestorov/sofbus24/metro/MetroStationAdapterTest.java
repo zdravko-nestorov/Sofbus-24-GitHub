@@ -1,21 +1,25 @@
 package bg.znestorov.sofbus24.metro;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -41,22 +45,32 @@ public class MetroStationAdapterTest {
     }
 
     @Test
-    public void icon_dependsOnTheNumber() {
-        assertEquals(R.drawable.ic_metro_1_3, getIcon("3001"));
-        assertEquals(R.drawable.ic_metro_1_3, getIcon("3026"));
-        assertEquals(R.drawable.ic_metro_4, getIcon("3027"));
-        assertEquals(R.drawable.ic_metro_4, getIcon("3038"));
-        assertEquals(R.drawable.ic_metro_1, getIcon("3039"));
-        assertEquals(R.drawable.ic_metro_1, getIcon("3044"));
-        assertEquals(R.drawable.ic_metro_2, getIcon("2999"));
-        assertEquals(R.drawable.ic_metro_3, getIcon("3201"));
-    }
-
-    @Ignore("known defect: the metro stations of all lines have the icon of line 3")
-    @Test
-    public void icon_numbersFromTheCurrentDatabase() {
+    public void icon_dependsOnTheLine() {
         assertEquals("Station of line 3", R.drawable.ic_metro_3, getIcon("100312"));
         assertEquals("Station of line 2", R.drawable.ic_metro_2, getIcon("100211"));
+        assertEquals("Station of line 1", R.drawable.ic_metro_1, getIcon("100016"));
+        assertEquals("Station of line 4", R.drawable.ic_metro_4, getIcon("100023"));
+        assertEquals("Station of lines 1 and 4", R.drawable.ic_metro_1_3, getIcon("100007"));
+    }
+
+    @Test
+    public void icon_allStationsFromTheDatabase() {
+        TestSupport.createActivityWithStationsDb();
+        Map<String, Integer> icons = new HashMap<>();
+        icons.put("M1", R.drawable.ic_metro_1);
+        icons.put("M1,M4", R.drawable.ic_metro_1_3);
+        icons.put("M2", R.drawable.ic_metro_2);
+        icons.put("M3", R.drawable.ic_metro_3);
+        icons.put("M4", R.drawable.ic_metro_4);
+
+        List<String> stations = TestSupport.query(activity, "SELECT STAT_NUMBER FROM SOF_STAT WHERE STAT_TYPE = 'METRO'");
+        assertFalse(stations.isEmpty());
+        for (String number : stations) {
+            String lines = TextUtils.join(",", TestSupport.query(activity, "SELECT DISTINCT VEHI_NUMBER FROM SOF_VEST"
+                    + " JOIN SOF_VEHI ON PK_VEHI_ID = FK_VEST_VEHI_ID JOIN SOF_STAT ON PK_STAT_ID = FK_VEST_STAT_ID"
+                    + " WHERE STAT_NUMBER = " + number + " ORDER BY VEHI_NUMBER"));
+            assertEquals("Station " + number + " of " + lines, icons.get(lines), (Integer) getIcon(number));
+        }
     }
 
     @Test
