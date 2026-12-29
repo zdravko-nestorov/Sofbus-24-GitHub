@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.widget;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -89,6 +90,35 @@ public class ArrivalsWidgetTest {
     public void setUp() throws Exception {
         TestSupport.waitForTheMinute(10000);
         activity = TestSupport.createActivityWithStationsDb();
+    }
+
+    /**
+     * The list of widgets of Android shows this picture. Without it there is only the icon of the application.
+     */
+    @Test
+    public void listOfWidgets_hasAPictureInBothLanguages() throws Exception {
+        String picture = null;
+        try (android.content.res.XmlResourceParser parser =
+                     activity.getResources().getXml(R.xml.arrivals_widget_info)) {
+            while (picture == null && parser.next() != android.content.res.XmlResourceParser.END_DOCUMENT) {
+                if (parser.getEventType() == android.content.res.XmlResourceParser.START_TAG) {
+                    picture = parser.getAttributeValue("http://schemas.android.com/apk/res/android", "previewImage");
+                }
+            }
+        }
+        assertEquals("@" + R.drawable.arrivals_widget_preview, picture);
+
+        List<Integer> sizes = new ArrayList<>();
+        for (String language : new String[]{"bg", "en"}) {
+            android.content.res.Configuration configuration = new android.content.res.Configuration(
+                    activity.getResources().getConfiguration());
+            configuration.setLocale(new Locale(language));
+            try (java.io.InputStream in = activity.createConfigurationContext(configuration).getResources()
+                    .openRawResource(R.drawable.arrivals_widget_preview)) {
+                sizes.add(in.available());
+            }
+        }
+        assertNotEquals(sizes.get(0), sizes.get(1));
     }
 
     @Test
