@@ -1,0 +1,615 @@
+package bg.znestorov.sofbus24.widget;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.KeyguardManager;
+import android.appwidget.AppWidgetManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.view.View;
+import android.widget.TextView;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowAppWidgetManager;
+import org.robolectric.shadows.ShadowSystemClock;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.net.UnknownHostException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+
+import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
+import bg.znestorov.sofbus24.virtualboards.FakeTransportSite;
+
+/**
+ * When the arrivals widget is drawn again and when it asks the transport site
+ */
+@RunWith(RobolectricTestRunner.class)
+public class ArrivalsWidgetUpdateTest {
+
+    private static final StationEntity STATION = new StationEntity(
+            "1", "1287", "ПЛ. ОРЛОВ МОСТ", "", "", VehicleTypeEnum.BTT, "");
+    private static final VehicleEntity LINE = new VehicleEntity("94", VehicleTypeEnum.BUS, "");
+    private static final String INTERNET_ERROR = "Възникна грешка при извличането на информацията."
+            + " Моля проверете вашата интернет връзка и опитайте отново.";
+    private static final String SITE_ERROR =
+            "Сайтът за градска мобилност не отговаря в момента. Моля опитайте пак по-късно.";
+
+    private Activity activity;
+    private ShadowAppWidgetManager widgets;
+    private int widgetId;
+
+    @Before
+    public void setUp() {
+        // The receiver of the last test belongs to another application
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
+        ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
+        FakeTransportSite.install();
+        FakeTransportSite.reset();
+        SkgtCookiesCacheUtils.clearCookiesCache();
+        ShadowAlarmManager.setAutoSchedule(true);
+
+        activity = TestSupport.createActivityWithStationsDb();
+        widgets = shadowOf(AppWidgetManager.getInstance(activity));
+        widgetId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+    }
+
+    @Test
+    public void loadInterval() {
+        double random = 0;
+        assertEquals(60, getInterval(true, 0, 0, random));
+        assertEquals(60, getInterval(true, 10, 0, random));
+        assertEquals(90, getInterval(false, 10, 0, random));
+        assertEquals(180, getInterval(true, 11, 0, random));
+        assertEquals(180, getInterval(false, 11, 0, random));
+        assertEquals(300, getInterval(true, null, 0, random));
+        assertEquals(300, getInterval(false, null, 0, random));
+        // After an error it does not matter if there are vehicles
+        assertEquals(120, getInterval(true, 1, 1, random));
+        assertEquals(300, getInterval(true, 1, 2, random));
+        assertEquals(300, getInterval(false, null, 50, random));
+        assertEquals(140, getInterval(true, 1, 1, 1));
+        assertEquals(310, getInterval(true, 1, 2, 0.5));
+    }
+
+    @Test
+    public void timeToLoad() {
+        assertEquals(60, getTimeToLoad(LINE, 0, 0, 5, 30));
+        assertEquals(20, getTimeToLoad(LINE, 40, 0, 5, 30));
+        assertEquals(0, getTimeToLoad(LINE, 60, 0, 5, 30));
+        assertEquals(90, getTimeToLoad(null, 0, 0, 5, 30));
+        assertEquals(180, getTimeToLoad(null, 0, 0, 12, 30));
+        assertEquals(300, getTimeToLoad(null, 0, 0));
+        // The first vehicle has left, so the next one matters
+        assertEquals(180, getTimeToLoad(LINE, 0, 0, -3, 30));
+        // All vehicles have left
+        assertEquals(60, getTimeToLoad(LINE, 0, 0, -3));
+        // The clock is moved back
+        assertEquals(0, getTimeToLoad(LINE, -60, 0, 5));
+    }
+
+    @Test
+    public void tick_theMinutesGoDownWithoutInternet() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(null, 6, 9));
+        // The alarm may be some seconds late, because the clock of the computer does not move
+        shiftData(36);
+        update();
+        assertEquals("6", getText(R.id.arrivals_widget_minutes));
+
+        // The first vehicle is shown for a minute more, and then the second one is the next
+        for (int minutes : new int[]{5, 4, 3, 2, 1, 0, 2, 1}) {
+            passTime(60);
+            assertEquals(String.valueOf(minutes), getText(R.id.arrivals_widget_minutes));
+        }
+        passTime(120);
+        assertNull(getText(R.id.arrivals_widget_minutes));
+        assertEquals(INTERNET_ERROR, getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * Android delays an alarm with up to 75%
+     */
+    @Test
+    public void tick_isAlwaysPlannedForTheNextMinute() {
+        for (Integer[] minutes : new Integer[][]{{}, {5}, {50}, {-5}}) {
+            save(createData(null, minutes));
+            update();
+
+            long delay = getAlarmDelay();
+            long toNextMinute = 60000 - System.currentTimeMillis() % 60000;
+            assertTrue("Delay: " + delay, delay <= 34000 && delay <= Math.max(5000, toNextMinute + 1000));
+        }
+    }
+
+    @Test
+    public void phoneIsUsed_theOldArrivalsAreLoaded() {
+        assertLoads(LINE, 5, 60);
+        assertLoads(null, 5, 90);
+        assertLoads(LINE, 30, 180);
+        assertLoads(null, 30, 180);
+    }
+
+    @Test
+    public void noVehicles_areLoadedOnFiveMinutes() {
+        FakeTransportSite.answer(200, "{}");
+        save(createData(null));
+        update();
+        for (int i = 0; i < 2; i++) {
+            assertSecondsToLoad(300, 300);
+            assertEquals("В момента не се очакват превозни средства.", getText(R.id.arrivals_widget_text));
+        }
+    }
+
+    @Test
+    public void error_isTriedAgainLater() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE, 100));
+        update();
+        assertSecondsToLoad(180, 180);
+        // The arrivals are still useful
+        assertEquals("97", getText(R.id.arrivals_widget_minutes));
+        assertSecondsToLoad(120, 140);
+        assertSecondsToLoad(300, 320);
+        assertSecondsToLoad(300, 320);
+        assertEquals(4, getData().errors);
+
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(200, createAnswer(5));
+        assertSecondsToLoad(300, 320);
+        assertEquals(0, getData().errors);
+        assertNull(getData().message);
+        assertSecondsToLoad(60, 60);
+    }
+
+    @Test
+    public void screenIsOff_nothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).turnScreenOn(false);
+
+        assertNothingIsLoadedForAnHour();
+    }
+
+    @Test
+    public void phoneIsLocked_nothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        setLocked(true);
+
+        assertNothingIsLoadedForAnHour();
+    }
+
+    /**
+     * The process lives, so the message for the unlock is received
+     */
+    @Test
+    public void unlock_theOldArrivalsAreLoadedAtOnce() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        setLocked(true);
+        update();
+        passTime(600);
+        assertEquals(0, getLoads());
+
+        setLocked(false);
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(1, getLoads());
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        // They are not old any more
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    /**
+     * The process was stopped meanwhile, so only the alarm is left
+     */
+    @Test
+    public void unlockWithoutAMessage_theOldArrivalsAreLoadedAfterSeconds() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        setLocked(true);
+        update();
+        passTime(600);
+        assertEquals(5000, getAlarmDelay(), 1000);
+
+        setLocked(false);
+        passTime(5);
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void severalChecks_startASingleLoad() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        shiftData(300);
+        update();
+        activity.sendBroadcast(new Intent(activity, ArrivalsWidget.class)
+                .setAction("bg.znestorov.sofbus24.widget.LOAD")
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
+        waitForLoads();
+
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void refresh_severalQuickTapsAreOne() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        tapRefresh();
+        assertEquals(1, getLoads());
+        tapRefresh();
+        ShadowSystemClock.advanceBy(Duration.ofMillis(4900));
+        tapRefresh();
+        assertEquals(1, getLoads());
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(200));
+        tapRefresh();
+        assertEquals(2, getLoads());
+    }
+
+    /**
+     * Android gives the taps during a load to the widget after its end
+     */
+    @Test
+    public void refresh_tapsDuringASlowLoadAreIgnored() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        FakeTransportSite.beforeAnswer(() -> ShadowSystemClock.advanceBy(Duration.ofSeconds(10)));
+        save(createData(LINE, 5));
+        tapRefresh();
+        tapRefresh();
+        assertEquals(1, getLoads());
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1100));
+        tapRefresh();
+        assertEquals(2, getLoads());
+    }
+
+    @Test
+    public void refresh_isAllowedForTheOtherWidget() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        tapRefresh();
+        widgetId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        save(createData(LINE, 5));
+        tapRefresh();
+
+        assertEquals(2, getLoads());
+    }
+
+    @Test
+    public void newStation_showsThatItIsLoading() {
+        save(createData(LINE, 5));
+        update();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        save(new ArrivalsWidgetData(new StationEntity(
+                "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), null));
+        activity.sendBroadcast(ArrivalsWidget.createUpdateIntent(activity, widgetId));
+        FakeTransportSite.answer(200, createAnswer(7));
+        String[] duringTheLoad = new String[4];
+        FakeTransportSite.beforeAnswer(() -> {
+            duringTheLoad[0] = getText(R.id.arrivals_widget_station);
+            duringTheLoad[1] = getText(R.id.arrivals_widget_text);
+            duringTheLoad[2] = getText(R.id.arrivals_widget_minutes);
+            duringTheLoad[3] = getText(R.id.arrivals_widget_refresh);
+        });
+        waitForLoads();
+
+        assertEquals(Arrays.asList("ДРУГА СПИРКА", "Зареждане…", null, ""), Arrays.asList(duringTheLoad));
+        assertEquals("7", getText(R.id.arrivals_widget_minutes));
+        assertNull(getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * The settings are saved while the old station is still loading
+     */
+    @Test
+    public void newStationDuringALoad_isLoadedAfterIt() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        FakeTransportSite.beforeAnswer(() -> {
+            FakeTransportSite.beforeAnswer(null);
+            save(new ArrivalsWidgetData(new StationEntity(
+                    "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), null));
+        });
+        tapRefresh();
+
+        assertEquals("0682", getData().station.getNumber());
+        assertTrue(getData().updatedAt > 0);
+        assertEquals("{\"stop\":\"0682\"}", FakeTransportSite.lastBody.toString());
+    }
+
+    @Test
+    public void siteError_isTriedTwiceOnlyIfThereIsTime() {
+        FakeTransportSite.answer(500, "error");
+        save(createData(LINE, 5));
+        FakeTransportSite.beforeAnswer(() -> ShadowSystemClock.advanceBy(Duration.ofSeconds(7)));
+        tapRefresh();
+        assertEquals(2, getLoads());
+
+        FakeTransportSite.REQUESTS.clear();
+        SkgtCookiesCacheUtils.clearCookiesCache();
+        FakeTransportSite.beforeAnswer(() -> ShadowSystemClock.advanceBy(Duration.ofSeconds(8)));
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(10));
+        tapRefresh();
+        assertEquals(1, getLoads());
+        assertEquals(SITE_ERROR, getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * Android stops the process of a widget that needs more than a minute
+     */
+    @Test
+    public void siteDoesNotAnswer_theLoadEndsBeforeTheLimit() throws Exception {
+        assertTrue(ArrivalsWidgetData.LOAD_LIMIT_MS <= 50000);
+        assertTrue(ArrivalsWidgetData.RETRY_LIMIT_MS <= 15000);
+
+        CountDownLatch end = new CountDownLatch(1);
+        FakeTransportSite.answer(200, createAnswer(5));
+        FakeTransportSite.beforeAnswer(() -> {
+            try {
+                end.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        String json = createData(LINE, 5).toJson();
+        long startedAt = System.nanoTime();
+        ArrivalsWidgetData background = ArrivalsWidgetData.load(activity, json, false, 300);
+        ArrivalsWidgetData refreshed = ArrivalsWidgetData.load(activity, json, true, 300);
+        assertTrue(System.nanoTime() - startedAt < 10_000_000_000L);
+
+        // The late answer does not change them
+        end.countDown();
+        Thread.sleep(300);
+        assertEquals(1, background.arrivals.size());
+        assertEquals(1, background.errors);
+        assertTrue(refreshed.arrivals.isEmpty());
+        assertEquals(1, refreshed.errors);
+        assertNotNull(refreshed.message);
+    }
+
+    /**
+     * A site with a wrong clock may send only vehicles that have left
+     */
+    @Test
+    public void allVehiclesHaveLeft_theSiteIsNotAskedAllTheTime() {
+        save(createData(LINE, -5));
+        FakeTransportSite.answer(200, createAnswer(-5));
+        update();
+        assertEquals("В момента не се очакват превозни средства.", getText(R.id.arrivals_widget_text));
+        passTime(55);
+        assertEquals(0, getLoads());
+        passTime(10);
+        assertEquals(1, getLoads());
+        passTime(50);
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void deletedWidget_hasNoAlarm() {
+        save(createData(LINE, 5));
+        update();
+        assertEquals(1, getAlarms().getScheduledAlarms().size());
+
+        new ArrivalsWidget().onDeleted(activity, new int[]{widgetId});
+        assertTrue(getAlarms().getScheduledAlarms().isEmpty());
+        assertFalse(ArrivalsWidget.getSettings(activity).contains(String.valueOf(widgetId)));
+    }
+
+    /**
+     * Check that the arrivals are loaded once in every interval
+     */
+    private void assertLoads(VehicleEntity line, int vehicleMinutes, int seconds) {
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(200, createAnswer(vehicleMinutes));
+        save(createData(line, vehicleMinutes));
+        update();
+        for (int i = 0; i < 3; i++) {
+            assertSecondsToLoad(seconds, seconds);
+        }
+    }
+
+    /**
+     * Check when the next load is. The alarms are not shorter than 5 seconds, so it may be later.
+     */
+    private void assertSecondsToLoad(int min, int max) {
+        int seconds = 0;
+        long lastAge;
+        do {
+            lastAge = getAge();
+            passTime(1);
+            seconds++;
+        } while (getAge() > lastAge && seconds < 1000);
+        assertTrue("Seconds: " + seconds, seconds >= min - 1 && seconds <= max + 6);
+    }
+
+    /**
+     * Get the time from the last load
+     */
+    private long getAge() {
+        return System.currentTimeMillis() - getData().checkedAt;
+    }
+
+    private void assertNothingIsLoadedForAnHour() {
+        shiftData(24 * 60 * 60);
+        for (int i = 0; i < 2; i++) {
+            update();
+            passTime(30 * 60);
+        }
+        activity.sendBroadcast(new Intent(activity, ArrivalsWidget.class)
+                .setAction("bg.znestorov.sofbus24.widget.LOAD")
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
+        waitForLoads();
+
+        assertEquals(Collections.emptyList(), FakeTransportSite.REQUESTS);
+        // The next check is planned, so the phone may be used again
+        assertEquals(1, getAlarms().getScheduledAlarms().size());
+    }
+
+    /**
+     * The update that the system sends on every 30 minutes
+     */
+    private void update() {
+        activity.sendBroadcast(ArrivalsWidget.createUpdateIntent(activity, widgetId));
+        waitForLoads();
+    }
+
+    private void tapRefresh() {
+        activity.sendBroadcast(ArrivalsWidget.createRefreshIntent(activity, widgetId));
+        waitForLoads();
+    }
+
+    /**
+     * The clock of the computer can't be changed, so change the saved times. The alarms are real.
+     */
+    private void passTime(int seconds) {
+        for (int i = 0; i < seconds; i++) {
+            shiftData(1);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            waitForLoads();
+        }
+    }
+
+    private void shiftData(int seconds) {
+        JsonObject data = JsonParser.parseString(getJson()).getAsJsonObject();
+        shift(data, "updatedAt", seconds);
+        shift(data, "checkedAt", seconds);
+        for (JsonElement arrival : data.getAsJsonArray("arrivals")) {
+            shift(arrival.getAsJsonObject(), "time", seconds);
+        }
+        save(ArrivalsWidgetData.fromJson(data.toString()));
+    }
+
+    private static void shift(JsonObject object, String key, int seconds) {
+        object.addProperty(key, object.get(key).getAsLong() - seconds * 1000L);
+    }
+
+    private void waitForLoads() {
+        shadowOf(Looper.getMainLooper()).idle();
+        for (boolean isFound = true; isFound; ) {
+            isFound = false;
+            for (Thread thread : Thread.getAllStackTraces().keySet()) {
+                if ("ArrivalsWidget".equals(thread.getName())) {
+                    isFound = true;
+                    try {
+                        thread.join();
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    private void setLocked(boolean isLocked) {
+        shadowOf((KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE)).setKeyguardLocked(isLocked);
+    }
+
+    private ShadowAlarmManager getAlarms() {
+        return shadowOf((AlarmManager) activity.getSystemService(Context.ALARM_SERVICE));
+    }
+
+    private long getAlarmDelay() {
+        return getAlarms().peekNextScheduledAlarm().getTriggerAtMs() - SystemClock.elapsedRealtime();
+    }
+
+    private static int getLoads() {
+        return Collections.frequency(FakeTransportSite.REQUESTS, "arrivals");
+    }
+
+    private void save(ArrivalsWidgetData data) {
+        ArrivalsWidget.getSettings(activity).edit().putString(String.valueOf(widgetId), data.toJson()).commit();
+    }
+
+    private String getJson() {
+        return ArrivalsWidget.getSettings(activity).getString(String.valueOf(widgetId), null);
+    }
+
+    private ArrivalsWidgetData getData() {
+        return ArrivalsWidgetData.fromJson(getJson());
+    }
+
+    private String getText(int viewId) {
+        View view = widgets.getViewFor(widgetId).findViewById(viewId);
+        for (View parent = view; parent != null; parent = parent.getParent() instanceof View
+                ? (View) parent.getParent() : null) {
+            if (parent.getVisibility() != View.VISIBLE) {
+                return null;
+            }
+        }
+        return view == null ? null : ((TextView) view).getText().toString();
+    }
+
+    private static long getInterval(boolean isOneLine, Integer nextVehicleMinutes, int errors, double random) {
+        return ArrivalsWidgetData.getLoadInterval(isOneLine,
+                nextVehicleMinutes == null ? null : nextVehicleMinutes * 60000L, errors, random) / 1000;
+    }
+
+    /**
+     * Get the seconds to the next load for vehicles after some minutes
+     */
+    private static long getTimeToLoad(VehicleEntity line, int ageSeconds, int errors, Integer... minutes) {
+        ArrivalsWidgetData data = createData(line, minutes);
+        data.checkedAt = data.updatedAt - ageSeconds * 1000L;
+        data.errors = errors;
+        return data.getTimeToLoad(data.updatedAt) / 1000;
+    }
+
+    /**
+     * Create arrivals that are just loaded, without a rounding to whole minutes
+     */
+    private static ArrivalsWidgetData createData(VehicleEntity line, Integer... minutes) {
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, line);
+        data.updatedAt = System.currentTimeMillis();
+        data.checkedAt = data.updatedAt;
+        VehicleEntity vehicle = new VehicleEntity("94", VehicleTypeEnum.BUS, "ТЕСТ");
+        vehicle.setArrivalTimes(new ArrayList<>(Collections.nCopies(minutes.length, "10:00")));
+        data.setArrivals(Collections.singletonList(vehicle));
+
+        JsonObject json = JsonParser.parseString(data.toJson()).getAsJsonObject();
+        for (int i = 0; i < minutes.length; i++) {
+            json.getAsJsonArray("arrivals").get(i).getAsJsonObject()
+                    .addProperty("time", data.updatedAt + minutes[i] * 60000L);
+        }
+        return ArrivalsWidgetData.fromJson(json.toString());
+    }
+
+    private static String createAnswer(int minutes) {
+        return "{\"A94\":{\"name\":\"94\",\"ext_id\":\"A94\",\"type\":1,\"route_name\":\"СТАНЦИЯ - ТЕСТ\","
+                + "\"last_stop\":\"A0682\",\"details\":[{\"t\":" + minutes + "}]}}";
+    }
+
+}

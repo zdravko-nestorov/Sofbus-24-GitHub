@@ -144,21 +144,6 @@ public class ArrivalsWidgetTest {
         assertTrue(data.arrivals.get(2).time > data.updatedAt);
     }
 
-    @Test
-    public void maxAge_isShorterIfAVehicleComesSoon() {
-        VehicleEntity line = createVehicle("204", VehicleTypeEnum.BUS);
-        assertEquals(300, getMaxAge(line, "13:00"));
-        assertEquals(39, getMaxAge(line, "10:20"));
-        assertEquals(19, getMaxAge(line, "10:10"));
-        assertEquals(17, getMaxAge(line, "10:05"));
-        // It is late
-        assertEquals(17, getMaxAge(line, "10:00"));
-
-        assertEquals(239, getMaxAge(null, "12:00"));
-        assertEquals(120, getMaxAge(null, "10:05"));
-        assertEquals(300, getMaxAge(null));
-    }
-
     /**
      * The number of the station is wrong, so there is an error before the request to the site
      */
@@ -173,7 +158,6 @@ public class ArrivalsWidgetTest {
 
         data.load(activity, false);
         assertEquals(1, data.arrivals.size());
-        assertNull(data.message);
         assertEquals(updatedAt, data.updatedAt);
         assertTrue(data.checkedAt > updatedAt);
 
@@ -288,15 +272,6 @@ public class ArrivalsWidgetTest {
             text = getText(((ViewGroup) view).getChildAt(i), viewId);
         }
         return text;
-    }
-
-    /**
-     * Get the time in seconds after which the arrivals from 10:00:30 are loaded again
-     */
-    private static long getMaxAge(VehicleEntity line, String... times) {
-        ArrivalsWidgetData data = createData(line, 10, 0,
-                createVehicle("204", VehicleTypeEnum.BUS, times));
-        return data.getMaxAge(data.updatedAt) / 1000;
     }
 
     private static ArrivalsWidgetData createData(VehicleEntity line, int hour, int minute,

@@ -1,12 +1,15 @@
 package bg.znestorov.sofbus24.widget;
 
 import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -15,24 +18,51 @@ import android.os.SystemClock;
 import android.widget.RemoteViews;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 
 /**
- * A home screen widget with the next arrivals at one station. It is updated by the system on
- * every 30 minutes and when the user taps on the refresh button. While the screen is on, the
- * minutes are counted down without internet and the old arrivals are loaded again.
+ * A home screen widget with the next arrivals at one station. While the phone is used (the
+ * screen is on and unlocked), the minutes are counted down without internet and the old arrivals
+ * are loaded again. The times are in {@link ArrivalsWidgetData}. Otherwise nothing is loaded.
  */
 public class ArrivalsWidget extends AppWidgetProvider {
 
     private static final String ACTION_TICK = "bg.znestorov.sofbus24.widget.TICK";
+    private static final String ACTION_LOAD = "bg.znestorov.sofbus24.widget.LOAD";
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
+    private static final long MINUTE_MS = TimeUnit.MINUTES.toMillis(1);
     /**
      * Android delays the alarms with up to 75%, so the minutes are right after at most a minute
      */
     private static final long TICK_MS = TimeUnit.SECONDS.toMillis(34);
+    /**
+     * The shortest time of an alarm. Android doesn't delay such alarms, so it is also the time to
+     * the next check if the phone is used. If it comes while the screen is off, it is received
+     * when the screen is turned on.
+     */
+    private static final long MIN_TICK_MS = TimeUnit.SECONDS.toMillis(5);
+    /**
+     * A second tap on the refresh button is ignored for this time
+     */
+    private static final long TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(5);
+    /**
+     * The taps during a load wait for its end, so they are received right after it
+     */
+    private static final long WAITING_TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(1);
+
+    /**
+     * The time until which the taps on each widget are ignored
+     */
+    private static final Map<Integer, Long> IGNORED_TAPS = new ConcurrentHashMap<>();
+    /**
+     * Receives that the phone is unlocked. The manifest can't be used for it on Android 8+.
+     */
+    private static BroadcastReceiver unlockReceiver;
 
     /**
      * Get the saved {@link ArrivalsWidgetData} of all widgets. The keys are the ids of the widgets.
@@ -51,7 +81,12 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * The intent of the refresh button
      */
     static Intent createRefreshIntent(Context context, int widgetId) {
-        return createUpdateIntent(context, widgetId).setAction(ACTION_REFRESH);
+        return createIntent(context, ACTION_REFRESH, widgetId);
+    }
+
+    private static Intent createIntent(Context context, String action, int widgetId) {
+        return new Intent(context, ArrivalsWidget.class).setAction(action)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
     }
 
     /**
@@ -67,9 +102,9 @@ public class ArrivalsWidget extends AppWidgetProvider {
     /**
      * Update all widgets, if they depend on the changed setting of the application
      */
-    public static void onSettingChanged(Context context, String key) {
-        boolean isLanguage = Constants.PREFERENCE_KEY_APP_LANGUAGE.equals(key);
-        boolean isTimeType = Constants.PREFERENCE_KEY_TIME_TYPE.equals(key);
+    public static void onSettingChanged(Context context, String setting) {
+        boolean isLanguage = Constants.PREFERENCE_KEY_APP_LANGUAGE.equals(setting);
+        boolean isTimeType = Constants.PREFERENCE_KEY_TIME_TYPE.equals(setting);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
 
         // It is null on the devices without widgets
@@ -77,33 +112,69 @@ public class ArrivalsWidget extends AppWidgetProvider {
             return;
         }
 
-        for (int widgetId : manager.getAppWidgetIds(new ComponentName(context, ArrivalsWidget.class))) {
-            if (isLanguage) {
-                // The names of the stations are saved in the old language
-                context.sendBroadcast(createUpdateIntent(context, widgetId));
-            } else {
-                draw(context, manager, widgetId);
+        for (int widgetId : getWidgetIds(context, manager)) {
+            String key = String.valueOf(widgetId);
+            String json = getSettings(context).getString(key, null);
+            // The names of the stations are saved in the old language, so load them again
+            if (isLanguage && json != null) {
+                ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
+                data.checkedAt = 0;
+                getSettings(context).edit().putString(key, data.toJson()).apply();
             }
+            draw(context, manager, widgetId);
         }
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        registerUnlockReceiver(context);
+
+        String action = intent.getAction();
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        if (ACTION_TICK.equals(intent.getAction())) {
+        if (ACTION_TICK.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
-            // Nobody sees the widget while the screen is off
-            if (((PowerManager) context.getSystemService(Context.POWER_SERVICE)).isInteractive()) {
+            // Nobody sees the widget while the phone is not used
+            if (isPhoneUsed(context)) {
                 draw(context, manager, widgetId);
             } else {
-                scheduleTick(context, widgetId, TICK_MS);
+                scheduleTick(context, widgetId, MIN_TICK_MS);
             }
-        } else if (ACTION_REFRESH.equals(intent.getAction())) {
-            updateInBackground(context, manager,
-                    intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS), true);
+        } else if (ACTION_LOAD.equals(action) || ACTION_REFRESH.equals(action)) {
+            loadInBackground(context, manager,
+                    intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0), ACTION_REFRESH.equals(action));
         } else {
             super.onReceive(context, intent);
         }
+    }
+
+    /**
+     * Load the old arrivals at once when the phone is unlocked. The receiver lives as long as the
+     * process. If it is stopped, or Android holds this message back, the tick does the same after
+     * {@link #MIN_TICK_MS}.
+     */
+    private static synchronized void registerUnlockReceiver(Context context) {
+        if (unlockReceiver == null) {
+            unlockReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                    for (int widgetId : getWidgetIds(context, manager)) {
+                        draw(context, manager, widgetId);
+                    }
+                }
+            };
+            context.getApplicationContext().registerReceiver(
+                    unlockReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT));
+        }
+    }
+
+    private static boolean isPhoneUsed(Context context) {
+        return ((PowerManager) context.getSystemService(Context.POWER_SERVICE)).isInteractive()
+                && !((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
+    }
+
+    private static int[] getWidgetIds(Context context, AppWidgetManager manager) {
+        return manager.getAppWidgetIds(new ComponentName(context, ArrivalsWidget.class));
     }
 
     /**
@@ -111,39 +182,54 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * time comes while the device sleeps, it is received when the screen is turned on.
      */
     private static void scheduleTick(Context context, int widgetId, long delay) {
-        PendingIntent tick = PendingIntent.getBroadcast(context, widgetId,
-                new Intent(context, ArrivalsWidget.class).setAction(ACTION_TICK)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(
-                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + delay, tick);
+        ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + delay, createTick(context, widgetId));
     }
 
+    private static PendingIntent createTick(Context context, int widgetId) {
+        return PendingIntent.getBroadcast(context, widgetId, createIntent(context, ACTION_TICK, widgetId),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /**
+     * The system calls it on every 30 minutes, also while the phone is not used. The arrivals are
+     * loaded only if they are old and the phone is used.
+     */
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
-        // The time for an update is limited and the site may be slow, so update them separately
-        if (widgetIds.length > 1) {
-            for (int widgetId : widgetIds) {
-                context.sendBroadcast(createUpdateIntent(context, widgetId));
-            }
+        for (int widgetId : widgetIds) {
+            draw(context, manager, widgetId);
+        }
+    }
+
+    private void loadInBackground(Context context, AppWidgetManager manager, int widgetId,
+                                  boolean isUserRefresh) {
+        if (isUserRefresh && isTapIgnored(widgetId)) {
             return;
         }
 
-        updateInBackground(context, manager, widgetIds, false);
-    }
-
-    private void updateInBackground(Context context, AppWidgetManager manager, int[] widgetIds,
-                                    boolean isUserRefresh) {
         PendingResult pendingResult = goAsync();
         new Thread(() -> {
             try {
-                for (int widgetId : widgetIds) {
-                    update(context, manager, widgetId, isUserRefresh);
-                }
+                load(context, manager, widgetId, isUserRefresh);
             } finally {
                 pendingResult.finish();
             }
-        }).start();
+        }, "ArrivalsWidget").start();
+    }
+
+    /**
+     * Check if the last tap was a moment ago. Otherwise the next ones are ignored.
+     */
+    private static boolean isTapIgnored(int widgetId) {
+        long now = SystemClock.elapsedRealtime();
+        Long ignoredUntil = IGNORED_TAPS.get(widgetId);
+        if (ignoredUntil != null && now < ignoredUntil) {
+            return true;
+        }
+
+        IGNORED_TAPS.put(widgetId, now + TAP_LIMIT_MS);
+        return false;
     }
 
     @Override
@@ -157,28 +243,41 @@ public class ArrivalsWidget extends AppWidgetProvider {
         SharedPreferences.Editor editor = getSettings(context).edit();
         for (int widgetId : widgetIds) {
             editor.remove(String.valueOf(widgetId));
+            ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
+                    .cancel(createTick(context, widgetId));
         }
         editor.apply();
     }
 
-    private static void update(Context context, AppWidgetManager manager, int widgetId,
-                               boolean isUserRefresh) {
+    private static void load(Context context, AppWidgetManager manager, int widgetId,
+                             boolean isUserRefresh) {
         String key = String.valueOf(widgetId);
         String json = getSettings(context).getString(key, null);
 
-        // The widget may be updated before the station is chosen
-        if (json == null) {
+        // They may be just loaded, or the phone may be locked meanwhile
+        if (json == null || !isUserRefresh && !isLoadNeeded(context, ArrivalsWidgetData.fromJson(json))) {
             return;
         }
 
-        ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
-        data.load(createLocalizedContext(context), isUserRefresh);
+        ArrivalsWidgetData data = ArrivalsWidgetData.load(createLocalizedContext(context), json,
+                isUserRefresh, ArrivalsWidgetData.LOAD_LIMIT_MS);
+        if (isUserRefresh) {
+            IGNORED_TAPS.put(widgetId, Math.max(IGNORED_TAPS.get(widgetId),
+                    SystemClock.elapsedRealtime() + WAITING_TAP_LIMIT_MS));
+        }
 
-        // The widget may be deleted or changed meanwhile
-        if (json.equals(getSettings(context).getString(key, null))) {
+        // The widget may be deleted or changed meanwhile. The changed one is loaded again.
+        String newJson = getSettings(context).getString(key, null);
+        if (json.equals(newJson)) {
             getSettings(context).edit().putString(key, data.toJson()).apply();
+        }
+        if (newJson != null) {
             draw(context, manager, widgetId);
         }
+    }
+
+    private static boolean isLoadNeeded(Context context, ArrivalsWidgetData data) {
+        return data.getTimeToLoad(System.currentTimeMillis()) == 0 && isPhoneUsed(context);
     }
 
     /**
@@ -186,29 +285,36 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static void draw(Context context, AppWidgetManager manager, int widgetId) {
         String json = getSettings(context).getString(String.valueOf(widgetId), null);
-        ArrivalsWidgetData data = json == null ? null : ArrivalsWidgetData.fromJson(json);
 
-        // The arrivals are still not loaded
-        if (data == null || data.updatedAt == 0) {
+        // The station is still not chosen
+        if (json == null) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        long maxAge = data.getMaxAge(now);
-        scheduleTick(context, widgetId, Math.min(TICK_MS, maxAge));
-
+        ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
         Context localizedContext = createLocalizedContext(context);
         Bundle options = manager.getAppWidgetOptions(widgetId);
         ArrivalsWidgetRenderer portrait = new ArrivalsWidgetRenderer(localizedContext, data, options, true);
         ArrivalsWidgetRenderer landscape = new ArrivalsWidgetRenderer(localizedContext, data, options, false);
-        boolean haveAllLeft = data.message == null && portrait.isEmpty();
-        if (!haveAllLeft) {
-            manager.updateAppWidget(widgetId, new RemoteViews(
-                    landscape.createViews(widgetId), portrait.createViews(widgetId)));
+        manager.updateAppWidget(widgetId, new RemoteViews(
+                landscape.createViews(widgetId), portrait.createViews(widgetId)));
+
+        if (!isPhoneUsed(context)) {
+            scheduleTick(context, widgetId, MIN_TICK_MS);
+            return;
         }
-        if (haveAllLeft || now - data.checkedAt >= maxAge) {
-            context.sendBroadcast(createUpdateIntent(context, widgetId));
+
+        // All vehicles come at whole minutes, so the shown minutes change together
+        long delay = Math.min(TICK_MS, MINUTE_MS - now % MINUTE_MS);
+        long timeToLoad = data.getTimeToLoad(now);
+        if (timeToLoad == 0) {
+            // Every widget is loaded separately, because the time for each of them is limited
+            context.sendBroadcast(createIntent(context, ACTION_LOAD, widgetId));
+        } else {
+            delay = Math.min(delay, timeToLoad);
         }
+        scheduleTick(context, widgetId, Math.max(MIN_TICK_MS, delay));
     }
 
 }

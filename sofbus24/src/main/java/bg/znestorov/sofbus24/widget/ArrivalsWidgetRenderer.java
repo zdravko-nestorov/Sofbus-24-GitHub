@@ -128,11 +128,9 @@ class ArrivalsWidgetRenderer {
             views.addView(R.id.arrivals_widget_header, header);
         }
 
-        views.setTextViewText(R.id.arrivals_widget_text, data.message);
-        views.setViewVisibility(R.id.arrivals_widget_text,
-                data.message == null ? View.GONE : View.VISIBLE);
-        views.setViewVisibility(R.id.arrivals_widget_rows,
-                data.message == null ? View.VISIBLE : View.GONE);
+        views.setTextViewText(R.id.arrivals_widget_text, getText());
+        views.setViewVisibility(R.id.arrivals_widget_text, isEmpty() ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.arrivals_widget_rows, isEmpty() ? View.GONE : View.VISIBLE);
 
         views.removeAllViews(R.id.arrivals_widget_rows);
         for (int row = 0; row < rows && !isEmpty(); row++) {
@@ -149,6 +147,18 @@ class ArrivalsWidgetRenderer {
         }
 
         return views;
+    }
+
+    /**
+     * Get the text that is shown if there are no vehicles
+     */
+    private String getText() {
+        if (data.updatedAt == 0) {
+            return context.getString(R.string.arrivals_widget_loading);
+        }
+
+        // All vehicles may have left after the last load
+        return data.message != null ? data.message : context.getString(R.string.arrivals_widget_no_arrivals);
     }
 
     /**
@@ -237,14 +247,14 @@ class ArrivalsWidgetRenderer {
 
     private RemoteViews createHeader() {
         String number = data.station.getFormattedNumber();
-        String updatedAt = getTime(data.updatedAt);
+        String updatedAt = data.updatedAt == 0 ? "" : getTime(data.updatedAt);
         RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
                 ? R.layout.arrivals_widget_header_narrow : R.layout.arrivals_widget_header);
         views.setTextViewText(R.id.arrivals_widget_station, data.station.getName());
         if (isNarrow) {
             // There is no space for the long numbers of the metro stations
             views.setTextViewText(R.id.arrivals_widget_station_number,
-                    (number.length() > 4 ? "" : number + " · ") + updatedAt);
+                    number.length() > 4 ? updatedAt : updatedAt.isEmpty() ? number : number + " · " + updatedAt);
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
@@ -252,7 +262,8 @@ class ArrivalsWidgetRenderer {
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
         views.setContentDescription(R.id.arrivals_widget_refresh,
-                context.getString(R.string.action_vb_time_refresh) + ", " + updatedAt);
+                context.getString(R.string.action_vb_time_refresh)
+                        + (updatedAt.isEmpty() ? "" : ", " + updatedAt));
 
         return views;
     }

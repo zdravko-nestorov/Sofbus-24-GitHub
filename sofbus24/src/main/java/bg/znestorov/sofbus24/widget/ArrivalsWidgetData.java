@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.widget;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.text.Html;
 
 import com.google.gson.Gson;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.databases.StationsDataSource;
@@ -28,12 +30,31 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
  */
 class ArrivalsWidgetData {
 
-    private static final long MAX_AGE_MS = TimeUnit.MINUTES.toMillis(5);
     /**
-     * With the delay of the alarms it is at most 30 seconds
+     * How often a widget is loaded by itself while the phone is used. The site often corrects the
+     * last minutes. If all lines are shown, there is almost always a close vehicle, so the site
+     * would be overloaded.
      */
-    private static final long MIN_AGE_MS = TimeUnit.SECONDS.toMillis(17);
-    private static final long MIN_AGE_ALL_LINES_MS = TimeUnit.MINUTES.toMillis(2);
+    private static final long CLOSE_VEHICLE_MS = TimeUnit.MINUTES.toMillis(10);
+    private static final long LOAD_CLOSE_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(60);
+    private static final long LOAD_CLOSE_ALL_LINES_MS = TimeUnit.SECONDS.toMillis(90);
+    private static final long LOAD_LATER_MS = TimeUnit.MINUTES.toMillis(3);
+    private static final long LOAD_NO_VEHICLES_MS = TimeUnit.MINUTES.toMillis(5);
+    private static final long LOAD_FIRST_ERROR_MS = TimeUnit.MINUTES.toMillis(2);
+    private static final long LOAD_NEXT_ERROR_MS = TimeUnit.MINUTES.toMillis(5);
+    /**
+     * After an error of the site the phones should not come back at the same moment
+     */
+    private static final long LOAD_ERROR_RANDOM_MS = TimeUnit.SECONDS.toMillis(20);
+
+    /**
+     * Android stops a receiver in the background after 60 seconds, so a load ends before that
+     */
+    static final long LOAD_LIMIT_MS = TimeUnit.SECONDS.toMillis(45);
+    /**
+     * There is no second try after this time from the start of the load
+     */
+    static final long RETRY_LIMIT_MS = TimeUnit.SECONDS.toMillis(15);
 
     StationEntity station;
     /**
@@ -51,7 +72,16 @@ class ArrivalsWidgetData {
      */
     long checkedAt;
     /**
-     * The reason why there are no arrivals or null if there are some
+     * The number of the errors after the last good answer
+     */
+    int errors;
+    /**
+     * The random part of the time after the last error (from 0 to 1)
+     */
+    double errorRandom;
+    /**
+     * The reason why there are no arrivals or null if there are some. After an error the old
+     * arrivals may still be shown.
      */
     String message;
     List<Arrival> arrivals = new ArrayList<>();
@@ -71,19 +101,64 @@ class ArrivalsWidgetData {
     }
 
     /**
-     * Get the time after which the arrivals should be loaded again. It becomes shorter when the
-     * next vehicle comes closer, because the site often corrects the last minutes. If all lines
-     * are shown, there is almost always a close one, so the site would be overloaded.
+     * Choose how long to wait between two loads
+     *
+     * @param isOneLine     if only the chosen line is shown
+     * @param nextVehicleMs the time to the next vehicle or null if there are no vehicles
+     * @param errors        the number of the errors after the last good answer
+     * @param errorRandom   the random part of the time after an error (from 0 to 1)
      */
-    long getMaxAge(long now) {
-        long minAge = line == null ? MIN_AGE_ALL_LINES_MS : MIN_AGE_MS;
+    static long getLoadInterval(boolean isOneLine, Long nextVehicleMs, int errors, double errorRandom) {
+        if (errors > 0) {
+            return (errors == 1 ? LOAD_FIRST_ERROR_MS : LOAD_NEXT_ERROR_MS)
+                    + (long) (errorRandom * LOAD_ERROR_RANDOM_MS);
+        }
+        if (nextVehicleMs == null) {
+            return LOAD_NO_VEHICLES_MS;
+        }
+        if (nextVehicleMs > CLOSE_VEHICLE_MS) {
+            return LOAD_LATER_MS;
+        }
+
+        return isOneLine ? LOAD_CLOSE_ONE_LINE_MS : LOAD_CLOSE_ALL_LINES_MS;
+    }
+
+    /**
+     * Get the time to the next load. It is 0 if the arrivals are old.
+     */
+    long getTimeToLoad(long now) {
+        // If all known vehicles have left, there may be new ones
+        Long nextVehicleMs = arrivals.isEmpty() ? null : Long.valueOf(0);
         for (Arrival arrival : arrivals) {
             if (arrival.time >= now - ArrivalsWidgetRenderer.LATE_MS) {
-                return Math.max(minAge, Math.min(MAX_AGE_MS, (arrival.time - now) / 30));
+                nextVehicleMs = arrival.time - now;
+                break;
             }
         }
 
-        return MAX_AGE_MS;
+        // The clock may be moved back
+        long age = now - checkedAt;
+        return age < 0 ? 0 : Math.max(0,
+                getLoadInterval(line != null, nextVehicleMs, errors, errorRandom) - age);
+    }
+
+    /**
+     * Load the arrivals of a saved widget, but do not wait longer than the limit
+     *
+     * @param isUserRefresh if the user waits for the result, so an error should be shown
+     */
+    static ArrivalsWidgetData load(Context context, String json, boolean isUserRefresh, long limitMs) {
+        ArrivalsWidgetData data = fromJson(json);
+        FutureTask<ArrivalsWidgetData> task = new FutureTask<>(() -> data.load(context, isUserRefresh), data);
+        new Thread(task).start();
+        try {
+            return task.get(limitMs, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            // The other thread may still change its data, so nobody uses them any more
+            ArrivalsWidgetData lateData = fromJson(json);
+            lateData.setError(context, isUserRefresh, e);
+            return lateData;
+        }
     }
 
     /**
@@ -92,9 +167,8 @@ class ArrivalsWidgetData {
      * @param isUserRefresh if the user waits for the result, so an error should be shown
      */
     void load(Context context, boolean isUserRefresh) {
-        long lastUpdatedAt = updatedAt;
-        updatedAt = System.currentTimeMillis();
-        checkedAt = updatedAt;
+        long startedAt = SystemClock.elapsedRealtime();
+        long now = System.currentTimeMillis();
         try {
             StationsDataSource stationsDataSource = new StationsDataSource(context);
             stationsDataSource.open();
@@ -103,7 +177,11 @@ class ArrivalsWidgetData {
 
             // The number of the saved station is enough for the site
             station = dbStation == null ? station : dbStation;
-            setArrivals(readVehicles(context));
+            List<VehicleEntity> vehicles = readVehicles(context, startedAt);
+            updatedAt = now;
+            checkedAt = now;
+            errors = 0;
+            setArrivals(vehicles);
             if (!arrivals.isEmpty()) {
                 message = null;
             } else if (dbStation != null) {
@@ -114,25 +192,35 @@ class ArrivalsWidgetData {
                         Utils.getHtmlStationName(station.getName()) + " (" + station.getNumber() + ")")).toString();
             }
         } catch (Exception e) {
-            // The old arrivals are still more useful than an error, for example in the metro
-            if (!isUserRefresh && !arrivals.isEmpty()
-                    && arrivals.get(arrivals.size() - 1).time > updatedAt) {
-                updatedAt = lastUpdatedAt;
-                return;
-            }
-
-            arrivals.clear();
-            message = context.getString(e instanceof UnknownHostException || !Utils.haveNetworkConnection(context)
-                    ? R.string.app_internet_error : R.string.app_site_error);
+            setError(context, isUserRefresh, e);
         }
     }
 
-    private List<VehicleEntity> readVehicles(Context context) throws Exception {
+    private void setError(Context context, boolean isUserRefresh, Exception e) {
+        checkedAt = System.currentTimeMillis();
+        errors++;
+        errorRandom = Math.random();
+        message = context.getString(e instanceof UnknownHostException || !Utils.haveNetworkConnection(context)
+                ? R.string.app_internet_error : R.string.app_site_error);
+
+        // The old arrivals are still more useful than an error, for example in the metro
+        if (isUserRefresh || arrivals.isEmpty()
+                || arrivals.get(arrivals.size() - 1).time <= checkedAt) {
+            updatedAt = checkedAt;
+            arrivals.clear();
+        }
+    }
+
+    private List<VehicleEntity> readVehicles(Context context, long startedAt) throws Exception {
         try {
             return RetrieveVirtualBoardsApi.readArrivals(context, station, null).getVehiclesList();
         } catch (SocketTimeoutException e) {
             throw e;
         } catch (Exception e) {
+            if (SystemClock.elapsedRealtime() - startedAt > RETRY_LIMIT_MS) {
+                throw e;
+            }
+
             // The site refuses old cookies, so take new ones and try once more
             SkgtCookiesCacheUtils.clearCookiesCache();
             return RetrieveVirtualBoardsApi.readArrivals(context, station, null).getVehiclesList();
