@@ -1,13 +1,16 @@
 package bg.znestorov.sofbus24.databases;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.database.sqlite.SQLiteDatabase;
 
@@ -29,6 +32,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
@@ -41,6 +45,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 public class Sofbus24DatabaseInstallTest {
 
     private static final int BUNDLED_VERSION = Sofbus24DatabaseUtils.DB_STATIONS_VERSION;
+    private static final String APPLICATION_VERSION_KEY = "Sofbus24DBApplicationVersion";
     private static final String OLD_STOP = "Old stop";
     private static final String DOWNLOADED_STOP = "Downloaded stop";
     // About a half of the bundled database
@@ -114,6 +119,137 @@ public class Sofbus24DatabaseInstallTest {
         isBroken = false;
         start();
         assertEquals(bundledStop, readStop());
+    }
+
+    /**
+     * The older versions of the application saved the version of the stops before they downloaded them
+     */
+    @Test
+    public void firstStartOfTheApplication_replacesTheOldStopsWithTheSameVersion() throws IOException {
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        favourites.createStation(stations.getStation("1287"));
+        stations.close();
+        favourites.close();
+        File favouritesFile = activity.getDatabasePath("favourites.db");
+        byte[] favouritesBytes = Files.readAllBytes(favouritesFile.toPath());
+        installOldStops(BUNDLED_VERSION);
+        forgetTheApplicationVersion();
+
+        start();
+
+        assertEquals(bundledStop, readStop());
+        assertEquals(BUNDLED_VERSION, savedVersion());
+        assertArrayEquals(favouritesBytes, Files.readAllBytes(favouritesFile.toPath()));
+        favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        assertNotNull(favourites.getStation("1287"));
+        favourites.close();
+    }
+
+    @Test
+    public void nextStart_copiesNothing() {
+        forgetTheApplicationVersion();
+        start();
+        installOldStops(BUNDLED_VERSION);
+
+        start();
+
+        assertEquals(OLD_STOP, readStop());
+    }
+
+    @Test
+    public void nextVersionOfTheApplication_copiesOnceMore() {
+        installOldStops(BUNDLED_VERSION);
+        preferences().edit().putInt(APPLICATION_VERSION_KEY, new ConfigEntity(activity).getVersionCode() - 1).commit();
+
+        start();
+        assertEquals(bundledStop, readStop());
+
+        installOldStops(BUNDLED_VERSION);
+        start();
+        assertEquals(OLD_STOP, readStop());
+    }
+
+    @Test
+    public void firstStartOfTheApplication_keepsNewerStops() {
+        installOldStops(BUNDLED_VERSION + 1);
+        forgetTheApplicationVersion();
+
+        start();
+
+        assertEquals(OLD_STOP, readStop());
+        assertEquals(BUNDLED_VERSION + 1, savedVersion());
+    }
+
+    @Test
+    public void firstStartOfTheApplication_installsNewerDownloadedStops() throws IOException {
+        saveDownloadedStops(BUNDLED_VERSION + 1);
+        forgetTheApplicationVersion();
+
+        start();
+
+        assertEquals(DOWNLOADED_STOP, readStop());
+        assertEquals(BUNDLED_VERSION + 1, savedVersion());
+    }
+
+    @Test
+    public void olderStops_areReplaced() {
+        installOldStops(BUNDLED_VERSION - 1);
+
+        start();
+
+        assertEquals(bundledStop, readStop());
+        assertEquals(BUNDLED_VERSION, savedVersion());
+    }
+
+    /**
+     * The older versions of the application left a half file, when the download was interrupted
+     */
+    @Test
+    public void firstStartOfTheApplication_ignoresTheInterruptedDownload() throws IOException {
+        saveDownloadedStops(BUNDLED_VERSION);
+        byte[] bytes = Files.readAllBytes(downloadedFile().toPath());
+        Files.write(downloadedFile().toPath(), Arrays.copyOf(bytes, BREAK_AFTER_BYTES));
+        installOldStops(BUNDLED_VERSION);
+        forgetTheApplicationVersion();
+
+        start();
+
+        assertFalse(downloadedFile().exists());
+        assertEquals(bundledStop, readStop());
+        assertEquals(0, TestSupport.count(activity, "pragma_quick_check WHERE quick_check <> 'ok'"));
+    }
+
+    @Test
+    @Config(shadows = BreakingAsset.class)
+    public void brokenCopyOnTheFirstStartOfTheApplication_isTriedAgain() {
+        installOldStops(BUNDLED_VERSION);
+        forgetTheApplicationVersion();
+
+        isBroken = true;
+        start();
+        assertEquals(OLD_STOP, readStop());
+
+        isBroken = false;
+        start();
+        assertEquals(bundledStop, readStop());
+    }
+
+    @Test
+    public void newInstallation_savesTheBundledStops() {
+        assertTrue(activity.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        preferences().edit().clear().commit();
+
+        start();
+        assertEquals(bundledStop, readStop());
+        assertEquals(BUNDLED_VERSION, savedVersion());
+
+        renameStop(databaseFile(""), OLD_STOP);
+        start();
+        assertEquals(OLD_STOP, readStop());
     }
 
     /**
@@ -209,8 +345,18 @@ public class Sofbus24DatabaseInstallTest {
     }
 
     private void saveVersion(int version) {
-        activity.getSharedPreferences(Constants.CONFIGURATION_PREF_NAME, Context.MODE_PRIVATE).edit()
-                .putString(Constants.CONFIGURATION_PREF_SOFBUS24_KEY, String.valueOf(version)).commit();
+        preferences().edit().putString(Constants.CONFIGURATION_PREF_SOFBUS24_KEY, String.valueOf(version)).commit();
+    }
+
+    /**
+     * The older versions of the application did not save it
+     */
+    private void forgetTheApplicationVersion() {
+        preferences().edit().remove(APPLICATION_VERSION_KEY).commit();
+    }
+
+    private SharedPreferences preferences() {
+        return activity.getSharedPreferences(Constants.CONFIGURATION_PREF_NAME, Context.MODE_PRIVATE);
     }
 
     private int savedVersion() {

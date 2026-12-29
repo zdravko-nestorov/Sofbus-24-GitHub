@@ -67,8 +67,14 @@ public class Sofbus24DatabaseUtils {
         synchronized (DB_LOCK) {
             deleteOldDatabases(context);
 
-            InputStream dbInputStream = getDatabaseInputStream(context);
+            // The old versions of the application downloaded directly in this file, so it may be
+            // only a part of the database. It is not newer than the bundled one, so don't use it
             Sofbus24SQLite myDbHelper = new Sofbus24SQLite(context);
+            if (myDbHelper.checkDataBaseForUpgrade(DB_STATIONS_VERSION)) {
+                context.deleteFile(Sofbus24SQLite.DB_NAME);
+            }
+
+            InputStream dbInputStream = getDatabaseInputStream(context);
             boolean isDbReady = myDbHelper.createOrUpgradeDataBase(dbInputStream, DB_STATIONS_VERSION);
 
             // Delete the new db file after the DB is updated (if the update is done

@@ -113,6 +113,7 @@ public class Constants {
     public static final String CONFIGURATION_SOFBUS_24_DB_URL = "https://raw.githubusercontent.com/zdravko-nestorov/Sofbus-24/master/HoloDesign-ver.3/ConfigData/Databases/sofbus24.db";
     public static final String CONFIGURATION_PREF_NAME = "configuration";
     public static final String CONFIGURATION_PREF_SOFBUS24_KEY = "CurrentSofbus24DBVersion";
+    public static final String CONFIGURATION_PREF_SOFBUS24_APPLICATION_KEY = "Sofbus24DBApplicationVersion";
 
     /**
      * Favorites

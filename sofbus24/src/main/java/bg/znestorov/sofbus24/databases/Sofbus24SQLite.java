@@ -142,7 +142,7 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
                 copyDataBase(is);
             } else if (!checkDataBase() || checkDataBaseForUpgrade(newDbVersion)) {
                 copyDataBase(context.getAssets().open(DB_NAME));
-                Configuration.editDbConfigurationVersionField(context,
+                Configuration.editBundledDbConfigurationFields(context,
                         newDbVersion);
             }
         } catch (IOException e) {
@@ -157,17 +157,20 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
     }
 
     /**
-     * Check if the database need to be upgraded
+     * Check if the database need to be upgraded. The old versions of the
+     * application saved the new version even if the download failed, so the first
+     * start of a new version of the application doesn't trust an equal one
      *
      * @param newDbVersion the new database version
      * @return true - if the database needs to be upgraded), false - otherwise
      */
-    private boolean checkDataBaseForUpgrade(int newDbVersion) {
+    boolean checkDataBaseForUpgrade(int newDbVersion) {
 
         ConfigEntity config = new ConfigEntity(context);
         int currentDbVersion = config.getSofbus24DbVersion();
 
-        return newDbVersion > currentDbVersion;
+        return newDbVersion > currentDbVersion
+                || (newDbVersion == currentDbVersion && !Configuration.isBundledDbInstalled(context));
     }
 
     /**

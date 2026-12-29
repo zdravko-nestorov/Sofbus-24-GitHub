@@ -119,6 +119,35 @@ public class Configuration {
     }
 
     /**
+     * Save that the database of this version of the application is installed
+     *
+     * @param context           the current Activity context
+     * @param sofbus24DbVersion the version of the database in the application
+     */
+    public static void editBundledDbConfigurationFields(Context context,
+                                                        int sofbus24DbVersion) {
+
+        editDbConfigurationVersionField(context, sofbus24DbVersion);
+        context.getSharedPreferences(Constants.CONFIGURATION_PREF_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(Constants.CONFIGURATION_PREF_SOFBUS24_APPLICATION_KEY,
+                        new ConfigEntity(context).getVersionCode())
+                .apply();
+    }
+
+    /**
+     * Check if the database of this version of the application was already installed
+     *
+     * @param context the current Activity context
+     * @return if the database was installed
+     */
+    public static boolean isBundledDbInstalled(Context context) {
+        return context.getSharedPreferences(Constants.CONFIGURATION_PREF_NAME, Context.MODE_PRIVATE)
+                .getInt(Constants.CONFIGURATION_PREF_SOFBUS24_APPLICATION_KEY, -1)
+                == new ConfigEntity(context).getVersionCode();
+    }
+
+    /**
      * Edit the configuration file (only for Sofbus24 start screen tabs)
      *
      * @param context   the current Activity context
