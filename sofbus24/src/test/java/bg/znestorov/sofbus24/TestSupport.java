@@ -75,6 +75,16 @@ public final class TestSupport {
     }
 
     /**
+     * Change the installed copy of the stations database
+     */
+    public static void execute(Activity activity, String sql) {
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                activity.getDatabasePath("sofbus24.db").getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+            database.execSQL(sql);
+        }
+    }
+
+    /**
      * Get the number of the rows in a table of the stations database, for example "SOF_VEHI WHERE VEHI_TYPE = 'BUS'"
      */
     public static int count(Activity activity, String table) {

@@ -84,6 +84,13 @@ public class VehiclesDataSourceTest {
     }
 
     @Test
+    public void search_apostropheInTheText() {
+        TestSupport.execute(activity, "UPDATE SOF_VEHI SET VEHI_DIRECTION = 'КАФЕ О''НИЙЛ' WHERE VEHI_NUMBER = '204'");
+
+        assertEquals(Arrays.asList("204"), getNumbers(vehicles.getVehiclesViaSearch(VehicleTypeEnum.BUS, "о'нийл")));
+    }
+
+    @Test
     public void search_nothingFound() {
         assertTrue(vehicles.getVehiclesViaSearch(VehicleTypeEnum.TRAM, "204").isEmpty());
     }

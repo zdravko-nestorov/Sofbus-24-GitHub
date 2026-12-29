@@ -123,6 +123,16 @@ public class ScheduleDataSourceTest {
         assertNull(getCache(OLD_LINE));
     }
 
+    @Test
+    public void isVehiclesScheduleCacheAvailable() {
+        addCache("1'2", daysAgo(0));
+
+        assertTrue(schedule.isVehiclesScheduleCacheAvailable(VehicleTypeEnum.BUS, OLD_LINE));
+        assertTrue(schedule.isVehiclesScheduleCacheAvailable(VehicleTypeEnum.BUS, "1'2"));
+        assertFalse(schedule.isVehiclesScheduleCacheAvailable(VehicleTypeEnum.TRAM, OLD_LINE));
+        assertFalse(schedule.isVehiclesScheduleCacheAvailable(VehicleTypeEnum.BUS, "999"));
+    }
+
     private static String daysAgo(int days) {
         return LocalDate.now(ZoneOffset.UTC).minusDays(days).toString();
     }

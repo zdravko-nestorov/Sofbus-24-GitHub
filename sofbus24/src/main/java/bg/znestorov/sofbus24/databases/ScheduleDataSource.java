@@ -317,14 +317,13 @@ class ScheduleDataSource {
         query.append(" SELECT COUNT(*)											\n");
         query.append(" FROM " + ScheduleSQLite.TABLE_SOF_SCHE + "				\n");
         query.append(" WHERE 													\n");
-        query.append(" " + ScheduleSQLite.COLUMN_SCHE_TYPE + " = '%s' AND		\n");
+        query.append(" " + ScheduleSQLite.COLUMN_SCHE_TYPE + " = ? AND			\n");
         query.append(" " + ScheduleSQLite.COLUMN_SCHE_VEHICLE_NUMBER
-                + " = '%s'														\n");
+                + " = ?															\n");
 
         // Check if the schedule cache is available for the selected type and number
-        try (Cursor cursor = database.rawQuery(
-                String.format(query.toString(), vehicleType, vehicleNumber),
-                null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{String.valueOf(vehicleType), vehicleNumber})) {
 
             if (cursor.getCount() > 0) {
                 cursor.moveToFirst();

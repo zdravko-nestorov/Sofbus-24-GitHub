@@ -112,6 +112,28 @@ public class StationsDataSourceTest {
     }
 
     @Test
+    public void search_apostropheInTheText() {
+        renameOrlovMost("КАФЕ О'НИЙЛ");
+
+        assertEquals(Arrays.asList("1287"), getNumbers(stations.getStationsViaSearch("о'нийл")));
+        assertEquals(Arrays.asList("1287"), getNumbers(stations.getClosestStationsByPage(ORLOV_MOST, 1, "о'нийл")));
+        assertEquals(Arrays.asList("1287"), getNumbers(stations.getClosestStations(ORLOV_MOST, 3, "о'нийл")));
+    }
+
+    /**
+     * These symbols stand for any text and for any symbol
+     */
+    @Test
+    public void search_percentAndUnderscore() {
+        List<String> expected = getNumbers(stations.getStationsViaSearch("ХАДЖИ ДИМИТЪР"));
+
+        assertEquals(expected, getNumbers(stations.getStationsViaSearch("ХАДЖИ%ДИМИТЪР")));
+        assertEquals(expected, getNumbers(stations.getStationsViaSearch("ХАДЖИ_ДИМИТЪР")));
+        assertEquals("1287", stations.getClosestStationsByPage(ORLOV_MOST, 1, "ОРЛОВ_МОСТ").get(0).getNumber());
+        assertEquals("1287", stations.getClosestStationsByPage(ORLOV_MOST, 1, "ОРЛОВ%МОСТ").get(0).getNumber());
+    }
+
+    @Test
     public void search_nothingFound() {
         assertTrue(stations.getStationsViaSearch("няма такава спирка").isEmpty());
     }
@@ -142,12 +164,10 @@ public class StationsDataSourceTest {
         assertTrue(stations.getClosestStationsByPage(ORLOV_MOST, 1, "няма такава спирка").isEmpty());
     }
 
-    /**
-     * The apostrophe breaks the SQL query, so the database returns an error
-     */
     @Test
     public void closest_databaseError() {
-        List<StationEntity> found = stations.getClosestStationsByPage(ORLOV_MOST, 1, "д'артанян");
+        TestSupport.execute(activity, "ALTER TABLE SOF_STAT RENAME TO SOF_STAT_OLD");
+        List<StationEntity> found = stations.getClosestStationsByPage(ORLOV_MOST, 1, "");
 
         assertNotNull("The list of stops is null", found);
         assertTrue(found.isEmpty());
@@ -172,6 +192,11 @@ public class StationsDataSourceTest {
         location.setLongitude(23.2405);
 
         assertEquals("0610", stations.getClosestStation(activity, location).getNumber());
+    }
+
+    private void renameOrlovMost(String name) {
+        TestSupport.execute(activity, "UPDATE SOF_STAT SET STAT_NAME = '" + name.replace("'", "''")
+                + "' WHERE STAT_NUMBER = 1287");
     }
 
     private static List<String> getNumbers(List<StationEntity> stationsList) {

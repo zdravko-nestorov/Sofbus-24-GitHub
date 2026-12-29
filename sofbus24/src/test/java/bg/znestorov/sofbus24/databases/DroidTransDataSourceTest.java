@@ -115,6 +115,17 @@ public class DroidTransDataSourceTest {
     }
 
     @Test
+    public void stationsOfADirection_apostropheInTheNumberOfTheLine() {
+        TestSupport.execute(activity, "UPDATE SOF_VEHI SET VEHI_NUMBER = '20''4' WHERE VEHI_NUMBER = '204'");
+
+        List<StationEntity> there = droidTrans.getVehicleStations(VehicleTypeEnum.BUS, "20'4", 1);
+        assertEquals(29, there.size());
+        assertStation("0600", "Ж.К. ГОЦЕ ДЕЛЧЕВ", there.get(0));
+        assertEquals(28, droidTrans.getVehicleStationPosition(VehicleTypeEnum.BUS, "20'4", 1, "0612"));
+        assertNull(droidTrans.getVehicleDirectionViaVehicleRoute("0' OR '1' = '1"));
+    }
+
+    @Test
     public void stationPosition() {
         assertEquals(0, droidTrans.getVehicleStationPosition(VehicleTypeEnum.BUS, "204", 1, "0600"));
         assertEquals(28, droidTrans.getVehicleStationPosition(VehicleTypeEnum.BUS, "204", 1, "0612"));

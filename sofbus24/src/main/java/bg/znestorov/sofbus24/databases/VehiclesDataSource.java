@@ -129,16 +129,17 @@ public class VehiclesDataSource {
         query.append(" FROM " + Sofbus24SQLite.TABLE_SOF_VEHI + "				\n");
         query.append(" WHERE ( 													\n");
         query.append(" 		lower(CAST(" + Sofbus24SQLite.COLUMN_VEHI_NUMBER
-                + " AS TEXT)) LIKE '%" + searchText + "%'						\n");
+                + " AS TEXT)) LIKE ?										\n");
         query.append(" OR 														\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_VEHI_DIRECTION
-                + ") LIKE '%" + searchText + "%'		 						\n");
+                + ") LIKE ?		 											\n");
         query.append(" ) AND													\n");
         query.append(" 		" + Sofbus24SQLite.COLUMN_VEHI_TYPE + " LIKE '%"
                 + type.toString() + "%'											\n");
 
         // Get the vehicles which NUMBER or DIRECTION contains the searched text
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{"%" + searchText + "%", "%" + searchText + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();

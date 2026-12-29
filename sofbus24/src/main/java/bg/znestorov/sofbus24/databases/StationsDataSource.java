@@ -288,9 +288,8 @@ public class StationsDataSource {
         String searchNumber = searchText;
         if (Utils.isInteger(searchText) && searchText.length() == 4 && Utils.removeLeadingZeroes(searchText).length() < 4) {
             searchNumber = Utils.removeLeadingZeroes(searchNumber);
-            searchNumber = "'" + searchNumber + "'";
         } else {
-            searchNumber = "'%" + searchNumber + "%'";
+            searchNumber = "%" + searchNumber + "%";
         }
 
         StringBuilder query = new StringBuilder();
@@ -298,14 +297,15 @@ public class StationsDataSource {
         query.append(" FROM " + Sofbus24SQLite.TABLE_SOF_STAT + "			\n");
         query.append(" WHERE ( 												\n");
         query.append(" 		lower(CAST(" + Sofbus24SQLite.COLUMN_STAT_NUMBER
-                + " AS TEXT)) LIKE " + searchNumber + "   					\n");
+                + " AS TEXT)) LIKE ?   									\n");
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
-                + ") LIKE '%" + searchText + "%')		 					\n");
+                + ") LIKE ?)		 										\n");
         query.append(" LIMIT 300											\n");
 
         // Get the stations which NUMBER or NAME contains the searched text
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{searchNumber, "%" + searchText + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();
@@ -547,10 +547,10 @@ public class StationsDataSource {
         query.append(" FROM " + Sofbus24SQLite.TABLE_SOF_STAT + "			\n");
         query.append(" WHERE ( 												\n");
         query.append(" 		lower(CAST(" + Sofbus24SQLite.COLUMN_STAT_NUMBER
-                + " AS TEXT)) LIKE '%" + searchText + "%'					\n");
+                + " AS TEXT)) LIKE ?									\n");
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
-                + ") LIKE '%" + searchText + "%'		 					\n");
+                + ") LIKE ?		 										\n");
         query.append(" )													\n");
         query.append(" ORDER BY												\n");
         query.append(" 		( (												\n");
@@ -568,7 +568,8 @@ public class StationsDataSource {
         query.append(" 		) * " + fudge + " ) ASC							\n");
 
         // Get the nearest stations from the DB to a location according to the needed page
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{"%" + searchText + "%", "%" + searchText + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();
@@ -641,10 +642,10 @@ public class StationsDataSource {
         query.append(" FROM " + Sofbus24SQLite.TABLE_SOF_STAT + "			\n");
         query.append(" WHERE ( 												\n");
         query.append(" 		lower(CAST(" + Sofbus24SQLite.COLUMN_STAT_NUMBER
-                + " AS TEXT)) LIKE '%" + searchText + "%'					\n");
+                + " AS TEXT)) LIKE ?									\n");
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
-                + ") LIKE '%" + searchText + "%'		 					\n");
+                + ") LIKE ?		 										\n");
         query.append(" )													\n");
         query.append(" ORDER BY												\n");
         query.append(" 		( (												\n");
@@ -662,7 +663,8 @@ public class StationsDataSource {
         query.append(" 		) * " + fudge + " ) ASC							\n");
 
         // Get the nearest stations from the DB to a location according to the needed page
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{"%" + searchText + "%", "%" + searchText + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();

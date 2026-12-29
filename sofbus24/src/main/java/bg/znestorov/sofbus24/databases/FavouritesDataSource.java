@@ -496,13 +496,13 @@ public class FavouritesDataSource {
         query.append(" FROM " + FavouritesSQLite.TABLE_FAVOURITES + "		\n");
         query.append(" WHERE 												\n");
         query.append(" 	lower(CAST(" + FavouritesSQLite.COLUMN_NUMBER
-                + " AS TEXT)) LIKE '%" + searchText + "%'					\n");
+                + " AS TEXT)) LIKE ?									\n");
         query.append(" OR 													\n");
-        query.append(" 	lower(" + FavouritesSQLite.COLUMN_NAME + ") LIKE '%"
-                + searchText + "%'		 									\n");
+        query.append(" 	lower(" + FavouritesSQLite.COLUMN_NAME + ") LIKE ?	\n");
 
         // Get the stations which NUMBER or NAME contains the searched text
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(),
+                new String[]{"%" + searchText + "%", "%" + searchText + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             addStations(cursor, stations);

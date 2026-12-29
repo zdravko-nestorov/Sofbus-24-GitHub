@@ -70,6 +70,18 @@ public class FavouritesDataSourceTest {
     }
 
     @Test
+    public void search_apostropheInTheName() {
+        add("1287", "Кафе О'Нийл");
+        add("0682", "Ж.К. ОВЧА КУПЕЛ-2");
+
+        List<StationEntity> found = favourites.getStationsViaSearch("о'нийл");
+        assertEquals(1, found.size());
+        assertEquals("1287", found.get(0).getNumber());
+        assertEquals(1, favourites.getStationsViaSearch("кафе%нийл").size());
+        assertEquals(1, favourites.getStationsViaSearch("овча_купел").size());
+    }
+
+    @Test
     public void createStation_theSameStationIsNotAddedTwice() {
         add("1287", "ПЛ. ОРЛОВ МОСТ");
 

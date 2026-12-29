@@ -470,10 +470,10 @@ public class DroidTransDataSource {
         StringBuilder query = new StringBuilder();
         query.append(" SELECT SOF_VEST.VEST_SKGT_NAME	                           	\n");
         query.append(" FROM SOF_VEST								    			\n");
-        query.append(" WHERE SOF_VEST.VEST_SKGT_ROUTE_ID = '" + vehicleRoute + "'   \n");
+        query.append(" WHERE SOF_VEST.VEST_SKGT_ROUTE_ID = ?   					\n");
 
         // Selecting the row that contains the vehicles direction
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(), new String[]{vehicleRoute})) {
 
             if (cursor.getCount() > 0) {
                 cursor.moveToFirst();
@@ -515,13 +515,14 @@ public class DroidTransDataSource {
                 + "																											\n");
         query.append(" 		JOIN SOF_VEHI																					\n");
         query.append(" 			ON SOF_VEHI.PK_VEHI_ID = SOF_VEST.FK_VEST_VEHI_ID											\n");
-        query.append(" 			AND SOF_VEHI.VEHI_NUMBER LIKE '" + vehicleNumber
-                + "'																										\n");
-        query.append(" 			AND SOF_VEHI.VEHI_TYPE LIKE '%" + vehicleType + "%'		    								\n");
-        query.append(" AND SOF_STAT.STAT_TYPE LIKE '%" + getStationTypeByVehicleType(vehicleType) + "%'	                				\n");
+        query.append(" 			AND SOF_VEHI.VEHI_NUMBER LIKE ?																\n");
+        query.append(" 			AND SOF_VEHI.VEHI_TYPE LIKE ?																	\n");
+        query.append(" AND SOF_STAT.STAT_TYPE LIKE ?																		\n");
+        query.append(" ORDER BY SOF_VEST.PK_VEST_ID																			\n");
 
         // Selecting the row that contains the stations data
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(), new String[]{vehicleNumber,
+                "%" + vehicleType + "%", "%" + getStationTypeByVehicleType(vehicleType) + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();
@@ -563,13 +564,13 @@ public class DroidTransDataSource {
                 + "																											\n");
         query.append(" 		JOIN SOF_VEHI																					\n");
         query.append(" 			ON SOF_VEHI.PK_VEHI_ID = SOF_VEST.FK_VEST_VEHI_ID											\n");
-        query.append(" 			AND SOF_VEHI.VEHI_NUMBER LIKE '" + vehicleNumber
-                + "'																										\n");
-        query.append(" 			AND SOF_VEHI.VEHI_TYPE LIKE '%"
-                + String.valueOf(vehicleType) + "%'																			\n");
+        query.append(" 			AND SOF_VEHI.VEHI_NUMBER LIKE ?																\n");
+        query.append(" 			AND SOF_VEHI.VEHI_TYPE LIKE ?																	\n");
+        query.append(" ORDER BY SOF_VEST.PK_VEST_ID																			\n");
 
         // Selecting the row that contains the stations data
-        try (Cursor cursor = database.rawQuery(query.toString(), null)) {
+        try (Cursor cursor = database.rawQuery(query.toString(), new String[]{vehicleNumber,
+                "%" + vehicleType + "%"})) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();
