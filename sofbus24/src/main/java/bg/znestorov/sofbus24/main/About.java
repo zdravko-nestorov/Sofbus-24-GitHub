@@ -45,7 +45,7 @@ public class About extends FragmentActivity {
             // This should never be reached (the package exists)
         }
         aboutInformation.setText(Html.fromHtml(String.format(
-                getString(R.string.about_information),
+                ThemeChange.getHtml(this, R.string.about_information),
                 getString(R.string.app_name), appVersion)));
         // The links in the text open when they are touched
         aboutInformation.setMovementMethod(LinkMovementMethod.getInstance());

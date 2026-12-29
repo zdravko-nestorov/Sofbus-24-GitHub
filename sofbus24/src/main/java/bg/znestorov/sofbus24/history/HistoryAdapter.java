@@ -98,8 +98,8 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
                 getHistoryTitle(historyType, searchName, searchNumber))));
         String subtitle = getHistorySubtitle(historyType, searchName, searchNumber);
         viewHolder.searchType.setText(Html.fromHtml(StopName.getSmallLine(context, stopName, subtitle)));
-        viewHolder.searchDate.setText(Html.fromHtml(context.getString(
-                R.string.history_item_search_date, getHistoryType(history),
+        viewHolder.searchDate.setText(Html.fromHtml(String.format(
+                ThemeChange.getHtml(context, R.string.history_item_search_date), getHistoryType(history),
                 history.getHistoryDateWithoutSeconds())));
 
         return rowView;

@@ -94,6 +94,7 @@
         <item name="android:alertDialogTheme">@style/AppThemeAmoled.Dialog</item>
         <item name="android:listChoiceIndicatorMultiple">@drawable/btn_check_amoled</item>
         <item name="android:listChoiceIndicatorSingle">@drawable/btn_radio_amoled</item>
+        <item name="android:textColorPrimary">@color/amoled_text_primary</item>
         <item name="appThemeText">@color/app_amoled_theme_text</item>
         <item name="appThemeEmptyText">@color/app_amoled_theme_text</item>
         <item name="appThemeWheelText">@color/app_amoled_theme_text</item>

@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.main;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -8,14 +9,18 @@ import android.app.Activity;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.location.LocationManager;
 import android.os.Looper;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckedTextView;
 import android.widget.CompoundButton;
+import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 
@@ -28,6 +33,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -87,6 +93,51 @@ public class AmoledContrastTest {
             double map = getContrast(window, window.findViewById(R.id.action_closest_stations_map));
             System.out.printf("MEASURE icon %s vehicles %.2f map %.2f%n", density, vehicles, map);
             assertTrue(density + ": " + vehicles + " is less than " + map, vehicles > 0.9 * map);
+        }
+    }
+
+    /**
+     * A bright red is hard to read on black, so it is a softer one, and white is not at its brightest
+     */
+    @Test
+    public void texts_areSoft() {
+        // The history is loaded in the background, and nothing here asks the network
+        ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+        for (String screen : new String[]{"arrivals", "history", "about"}) {
+            List<TextView> texts = new ArrayList<>();
+            View window = open(screen, "xhdpi");
+            // The rows of the history are drawn a frame after they are loaded
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            findTexts(window, texts);
+            int reds = 0;
+            for (TextView text : texts) {
+                CharSequence content = text.getText();
+                if (content instanceof Spanned) {
+                    for (ForegroundColorSpan span : ((Spanned) content).getSpans(0, content.length(), ForegroundColorSpan.class)) {
+                        int color = span.getForegroundColor();
+                        if (Color.red(color) == 255) {
+                            reds++;
+                            double contrast = ColorUtils.calculateContrast(color, Color.BLACK);
+                            assertTrue(screen + ": " + contrast, contrast >= 7);
+                        }
+                    }
+                }
+            }
+            assertTrue(screen + " has no red text", reds > 0);
+        }
+
+        TextView name = open("main-schedule", "xhdpi").findViewById(R.id.schedule_item_vehicle_caption);
+        assertEquals("#e6e6e6", String.format("#%06x", name.getCurrentTextColor() & 0xFFFFFF));
+    }
+
+    private static void findTexts(View view, List<TextView> texts) {
+        if (view instanceof TextView) {
+            texts.add((TextView) view);
+        }
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                findTexts(((ViewGroup) view).getChildAt(i), texts);
+            }
         }
     }
 

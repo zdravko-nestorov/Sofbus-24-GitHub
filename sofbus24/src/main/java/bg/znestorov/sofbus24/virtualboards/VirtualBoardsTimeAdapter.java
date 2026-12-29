@@ -22,6 +22,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.TextViewWithImages;
 
@@ -301,17 +302,17 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
         switch (timeType) {
             case Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE:
                 rowTimeCaption = Html.fromHtml(String.format(
-                        context.getString(R.string.vb_time_item_remaining_time),
+                        ThemeChange.getHtml(context, R.string.vb_time_item_remaining_time),
                         getRemainingTimes(stationVehicle)));
                 break;
             case Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL:
                 rowTimeCaption = Html.fromHtml(String.format(
-                        context.getString(R.string.vb_time_item_time_of_arrival),
+                        ThemeChange.getHtml(context, R.string.vb_time_item_time_of_arrival),
                         getArrivalTimes(stationVehicle)));
                 break;
             default:
                 rowTimeCaption = Html.fromHtml(String.format(
-                        context.getString(R.string.vb_time_item_both),
+                        ThemeChange.getHtml(context, R.string.vb_time_item_both),
                         getBothTimes(stationVehicle)));
                 break;
         }

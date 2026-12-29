@@ -12,6 +12,8 @@ import bg.znestorov.sofbus24.main.R;
 
 public class ThemeChange {
 
+    private static final String AMOLED_RED = "#FF8A80";
+
     /**
      * Check if the selected application theme is LIGHT one
      *
@@ -72,6 +74,20 @@ public class ThemeChange {
      */
     public static boolean isAmoledTheme(Context context) {
         return getAppTheme(context) == AppThemeEnum.AMOLED;
+    }
+
+    /**
+     * Get a text with HTML tags in the colors of the theme. The bright red of the other themes is hard
+     * to read on black, so the AMOLED one has a softer red
+     *
+     * @param context the Context of the current activity
+     * @param textId  the text with the tags
+     * @return the text with the colors of the theme
+     */
+    public static String getHtml(Context context, int textId) {
+        String text = context.getString(textId);
+
+        return isAmoledTheme(context) ? text.replaceAll("#FF(0000|2727|4747)", AMOLED_RED) : text;
     }
 
     /**

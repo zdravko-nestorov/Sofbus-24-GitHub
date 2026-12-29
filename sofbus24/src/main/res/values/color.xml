@@ -12,7 +12,7 @@
     <!-- AMOLED THEME colors -->
     <color name="app_amoled_theme_background">#000000</color>
     <color name="app_amoled_theme_surface">#161616</color>
-    <color name="app_amoled_theme_text">#FFFFFF</color>
+    <color name="app_amoled_theme_text">#E6E6E6</color>
     <color name="app_amoled_theme_muted_text">#B0B0B0</color>
 
     <!-- SCHEDULE -->
