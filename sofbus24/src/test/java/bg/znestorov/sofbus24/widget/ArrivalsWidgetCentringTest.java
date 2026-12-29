@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -54,9 +55,11 @@ public class ArrivalsWidgetCentringTest {
 
     private static final double LIMIT = 1.0;
     /**
-     * The distance of the dot from the top and from the right side of its field
+     * The distance of the dot from the top and from the right side of its field. The fields of the
+     * tiles are large and their corners are rounder, so the dot is farther from them.
      */
     private static final int DOT_MARGIN = 4;
+    private static final int TILE_DOT_MARGIN = 7;
 
     private static final StationEntity STATION = new StationEntity(
             "1", "1287", "ПЛ. ОРЛОВ МОСТ", "", "", VehicleTypeEnum.BTT, "");
@@ -128,6 +131,7 @@ public class ArrivalsWidgetCentringTest {
         View off = draw(context, data, size);
         Bitmap offPicture = toBitmap(off, size);
         ArrivalsWidgetLive.turnOn(activity, 1);
+        endLiveMessage();
         View on = draw(context, data, size);
         Bitmap onPicture = toBitmap(on, size);
 
@@ -135,6 +139,15 @@ public class ArrivalsWidgetCentringTest {
         measureHead(on, size, place + " on");
         measureItems(on, place);
         compare(off, offPicture, on, onPicture, place);
+    }
+
+    /**
+     * For the first 8 seconds the head says that the mode is on. Move the saved end of the hour
+     * back, as if they have passed.
+     */
+    private void endLiveMessage() {
+        SharedPreferences settings = ArrivalsWidget.getSettings(activity);
+        settings.edit().putLong("live_end_1", settings.getLong("live_end_1", 0) - 9000).commit();
     }
 
     private View draw(Context context, ArrivalsWidgetData data, int[] size) {
@@ -294,8 +307,10 @@ public class ArrivalsWidgetCentringTest {
                 double right = field.right - dotInk.right;
                 check("dot: the same distance from the top and the right", Math.abs(top - right),
                         place + " " + top + " / " + right);
-                check("dot: the same in every size", Math.max(Math.abs(top - DOT_MARGIN),
-                        Math.abs(right - DOT_MARGIN)), place + " " + top + " / " + right);
+                // Only the tiles are a frame, the cells and the lines are rows
+                int margin = item instanceof FrameLayout ? TILE_DOT_MARGIN : DOT_MARGIN;
+                check("dot: the same in every size", Math.max(Math.abs(top - margin),
+                        Math.abs(right - margin)), place + " " + top + " / " + right);
                 // The dot is over the digits of the number, if their boxes meet
                 double overlap = Math.min(number.right - dotInk.left, dotInk.bottom - number.top);
                 check("dot: over the big number", Math.max(0, overlap), place + " " + number + " " + dotInk);
