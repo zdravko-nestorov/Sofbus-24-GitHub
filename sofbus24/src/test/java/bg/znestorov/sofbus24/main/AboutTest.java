@@ -66,6 +66,17 @@ public class AboutTest {
         assertWholeTextCanBeRead();
     }
 
+    /**
+     * The language of the phone can be another one
+     */
+    @Test
+    public void title_isInTheLanguageOfTheApplication() {
+        RuntimeEnvironment.setQualifiers("en");
+        assertEquals("Софбус 24", ((Activity) open("bg").getContext()).getActionBar().getTitle());
+        RuntimeEnvironment.setQualifiers("bg");
+        assertEquals("Sofbus 24", ((Activity) open("en").getContext()).getActionBar().getTitle());
+    }
+
     @Test
     public void text_whatStaysOnThePhone() {
         String bulgarian = open("bg").getText().toString();

@@ -53,6 +53,7 @@ public class About extends FragmentActivity {
         // Set up the action bar
         ActionBar actionBar = getActionBar();
         actionBar.setDisplayHomeAsUpEnabled(true);
+        actionBar.setTitle(getString(R.string.app_sofbus24));
         actionBar.setSubtitle(String.format(getString(R.string.about_subtitle),
                 appVersion));
 
