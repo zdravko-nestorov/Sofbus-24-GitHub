@@ -58,6 +58,7 @@ class ArrivalsWidgetRenderer {
     private static final float DIGIT_WIDTH = 0.57f;
     private static final float SMALL_TEXT_DIGIT_WIDTH = 6.8f;
     private static final int LINE_TEXT_SIZE = 13;
+    private static final int MIN_TEXT_SIZE = 11;
 
     /**
      * The space between the minutes and the next vehicles in a tile
@@ -74,6 +75,11 @@ class ArrivalsWidgetRenderer {
      * the space above the head it keeps them away from the round corners, which are up to 28dp.
      */
     private static final int SIDE_SPACE = 15;
+
+    /**
+     * A narrow widget with a large text gives a part of this space to the number of the line
+     */
+    private static final int MIN_SIDE_SPACE = 5;
 
     /**
      * The space after a cell of a low widget, the same as in its layout
@@ -143,6 +149,7 @@ class ArrivalsWidgetRenderer {
     private int layoutId;
     private int columns;
     private int rows;
+    private int sideSpace = SIDE_SPACE;
     private long liveLeft;
 
     ArrivalsWidgetRenderer(Context context, ArrivalsWidgetData data, Bundle options,
@@ -180,6 +187,9 @@ class ArrivalsWidgetRenderer {
         this.hasErrorSign = !hasHeader && (data.errors > 0 || data.isTooOld(now)) && !isEmpty();
 
         selectLayout();
+        if (isNarrow) {
+            fitSideSpace();
+        }
     }
 
     boolean isEmpty() {
@@ -281,9 +291,9 @@ class ArrivalsWidgetRenderer {
         boolean isTiles = layoutId == R.layout.arrivals_widget_tile
                 || layoutId == R.layout.arrivals_widget_time_tile;
         // The tiles have a margin and the cells of the low widgets have a padding after them
-        int start = isTiles ? SIDE_SPACE - 3 : SIDE_SPACE;
+        int start = isTiles ? sideSpace - 3 : sideSpace;
         int end = hasErrorSign ? getErrorPadding() : layoutId == R.layout.arrivals_widget_cell
-                ? SIDE_SPACE - CELL_PADDING : start;
+                ? sideSpace - CELL_PADDING : start;
         if (hasHeader) {
             // The two rows of the head of a narrow widget are closer to its top
             // A larger font takes a part of the space above the letters
@@ -295,9 +305,9 @@ class ArrivalsWidgetRenderer {
                     height - top - headerHeight - rowsHeight));
             setPadding(views, android.R.id.background, 0, top, 0, bottom);
             setPadding(views, R.id.arrivals_widget_rows, start, 0, end, 0);
-            setPadding(views, R.id.arrivals_widget_text, SIDE_SPACE, 0, SIDE_SPACE, 0);
+            setPadding(views, R.id.arrivals_widget_text, sideSpace, 0, sideSpace, 0);
             // The letters and the drawing of the arrow have some empty space around them
-            setPadding(views, R.id.arrivals_widget_header, SIDE_SPACE - 1, 0, SIDE_SPACE - 3, 0);
+            setPadding(views, R.id.arrivals_widget_header, sideSpace - 1, 0, sideSpace - 3, 0);
         } else {
             int vertical = isNarrow && !isEmpty()
                     ? Math.max(6, Math.min(11, (height - rows * 32) / 2)) : isSmall ? 6 : 5;
@@ -325,7 +335,7 @@ class ArrivalsWidgetRenderer {
                 : context.getString(R.string.arrivals_widget_no_arrivals_short);
 
         // A letter takes about 7.5dp and a row 15dp. The ends of the rows are empty.
-        double textRows = Math.ceil(text.length() * 7.5 / (width - 2 * SIDE_SPACE)) + 1;
+        double textRows = Math.ceil(text.length() * 7.5 / (width - 2 * sideSpace)) + 1;
         int textHeight = height - (hasHeader ? isNarrow ? 52 : 46 : 12);
         return textRows * 15 > textHeight ? shortText : text;
     }
@@ -400,6 +410,30 @@ class ArrivalsWidgetRenderer {
             rows = Math.min(rows, lines.size());
             columns = Math.min(columns, (lines.size() + rows - 1) / rows);
         }
+    }
+
+    /**
+     * The number of a line in a narrow widget is smaller if it doesn't fit, but it is not smaller
+     * than the smallest text, while there is a space at the sides that it can take
+     */
+    private void fitSideSpace() {
+        for (int i = 0; i < Math.min(rows, lines.size()); i++) {
+            Arrival arrival = lines.get(i).get(0);
+            boolean hasIcon = data.hasSameNumbers && getIconId(arrival.type) != 0;
+            // The same counting as in getRowWidth()
+            int free = (int) ((width - MIN_TEXT_SIZE * getDigits(arrival.line)) * fontScale)
+                    - (isArrivalTime ? 44 : 32) - 7 - (hasIcon ? ICON_WIDTH : 0);
+            int space = hasErrorSign ? free - ERROR_WIDTH - getErrorPadding() : free / 2;
+            sideSpace = Math.max(MIN_SIDE_SPACE, Math.min(sideSpace, space));
+        }
+    }
+
+    /**
+     * Get the width of a number of a line compared to the size of its text. A letter may take as
+     * much as two digits.
+     */
+    private static float getDigits(String line) {
+        return line.replaceAll("[^0-9]", "00").length() * DIGIT_WIDTH;
     }
 
     /**
@@ -485,7 +519,7 @@ class ArrivalsWidgetRenderer {
 
         String both = number + " · " + updatedAt;
         int arrowWidth = hasSign ? 2 * TOUCH_WIDTH : NARROW_ARROW_WIDTH;
-        boolean isFitting = measureText(both, 11) <= toPixels(widthDp - 2 * SIDE_SPACE + 4 - arrowWidth);
+        boolean isFitting = measureText(both, 11) <= toPixels(widthDp - 2 * sideSpace + 4 - arrowWidth);
 
         return isFitting ? both : updatedAt;
     }
@@ -505,7 +539,7 @@ class ArrivalsWidgetRenderer {
         // The space before the hour, the one after it and the arrow
         float arrowWidth = isNarrow ? toPixels(TOUCH_WIDTH) : Math.max(toPixels(TOUCH_WIDTH),
                 toPixels(8 + 5 + 16) + measureText(updatedAt, 12));
-        return toPixels(widthDp - 2 * SIDE_SPACE + 4) - arrowWidth;
+        return toPixels(widthDp - 2 * sideSpace + 4) - arrowWidth;
     }
 
     /**
@@ -669,9 +703,9 @@ class ArrivalsWidgetRenderer {
         float lineSize = LINE_TEXT_SIZE;
         if (isLine) {
             // They are on the same row. Without its last digit the number would be of another line, so
-            // it is smaller if there isn't enough space. A letter may take as much as two digits.
+            // it is smaller if there isn't enough space.
             float rowWidth = getRowWidth(hasIcon);
-            float digits = arrival.line.replaceAll("[^0-9]", "00").length() * DIGIT_WIDTH;
+            float digits = getDigits(arrival.line);
             lineSize = Math.min(lineSize, rowWidth / digits);
             laterWidth = (int) (rowWidth - lineSize * digits);
             hasTime &= laterWidth >= 2.5f * SMALL_TEXT_DIGIT_WIDTH;
@@ -781,7 +815,7 @@ class ArrivalsWidgetRenderer {
      * font changes only the texts there, but not the minutes, the icon and the spaces.
      */
     private float getRowWidth(boolean hasIcon) {
-        int padding = SIDE_SPACE + (hasErrorSign ? ERROR_WIDTH + getErrorPadding() : SIDE_SPACE);
+        int padding = sideSpace + (hasErrorSign ? ERROR_WIDTH + getErrorPadding() : sideSpace);
         int minutesWidth = isArrivalTime ? 44 : 32;
         return width - (padding + minutesWidth + 7 + (hasIcon ? ICON_WIDTH : 0)) / fontScale;
     }
