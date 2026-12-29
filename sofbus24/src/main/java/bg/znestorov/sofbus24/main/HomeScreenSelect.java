@@ -35,6 +35,7 @@ import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
+import bg.znestorov.sofbus24.widget.ArrivalsWidget;
 
 /**
  * The application startup activity. It is used to fill the DB with information,
@@ -135,6 +136,7 @@ public class HomeScreenSelect extends FragmentActivity implements
 
         // Init the layout fields
         initLayoutFields(savedInstanceState, true);
+        ArrivalsWidget.onApplicationStarted(this);
 
         // Note that you shouldn't override the onBackPressed() as that will make the
         // "onBackPressedDispatcher" callback not to fire

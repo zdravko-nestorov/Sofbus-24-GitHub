@@ -128,6 +128,24 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
+     * Update all widgets after the application is started. Android removes the alarms and the
+     * actions of the buttons when the application is stopped from the settings of the phone. The
+     * update is after some seconds, so it doesn't slow the start.
+     */
+    public static void onApplicationStarted(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+
+        // It is null on the devices without widgets
+        if (manager == null) {
+            return;
+        }
+
+        for (int widgetId : getWidgetIds(context, manager)) {
+            scheduleTick(context, widgetId, MIN_TICK_MS);
+        }
+    }
+
+    /**
      * Update all widgets after the settings of the application are restored from a file. Only a new
      * process reads them, and the application starts it after 3 seconds, so wait for it.
      */

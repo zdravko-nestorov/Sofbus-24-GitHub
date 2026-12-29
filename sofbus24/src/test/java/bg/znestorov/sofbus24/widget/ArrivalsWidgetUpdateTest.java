@@ -668,6 +668,43 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * The application was stopped from the settings of the phone, so there are no alarms
+     */
+    @Test
+    public void startOfTheApplication_startsTheWidgetsAgain() {
+        FakeTransportSite.answer(200, createAnswer(7));
+        ShadowPausedAsyncTask.overrideExecutor(task -> {
+        });
+        int[] widgetIds = {widgetId, widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget)};
+        for (int age : new int[]{10, 300}) {
+            for (int id : widgetIds) {
+                widgetId = id;
+                save(createData(LINE, 5));
+                shiftData(age);
+            }
+            assertTrue(getAlarms().getScheduledAlarms().isEmpty());
+
+            // Nothing is drawn or loaded during the start
+            Robolectric.buildActivity(HomeScreenSelect.class).setup();
+            waitForLoads();
+            assertEquals(age == 10 ? null : "5", getText(R.id.arrivals_widget_minutes));
+            assertEquals(2, getAlarms().getScheduledAlarms().size());
+            assertEquals(5000, getAlarmDelay(), 100);
+
+            FakeTransportSite.REQUESTS.clear();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5));
+            waitForLoads();
+            assertEquals(age == 10 ? 0 : 2, getLoads());
+            for (int id : widgetIds) {
+                widgetId = id;
+                assertEquals(age == 10 ? "5" : "7", getText(R.id.arrivals_widget_minutes));
+            }
+            assertEquals(2, getAlarms().getScheduledAlarms().size());
+            new ArrivalsWidget().onDeleted(activity, widgetIds);
+        }
+    }
+
+    /**
      * Under a dialog the home screen would be visible, so Android would create it at once
      */
     @Test
