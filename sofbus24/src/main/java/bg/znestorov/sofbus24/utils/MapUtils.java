@@ -22,8 +22,11 @@ import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MapColorScheme;
+import com.google.android.gms.maps.model.MapStyleOptions;
 
 import java.math.BigDecimal;
 import java.util.function.Function;
@@ -380,6 +383,22 @@ public class MapUtils {
         // Get the menu item with a particular identifier and hide it
         for (Integer menuItemId : menuItemIds) {
             menu.findItem(menuItemId).setVisible(false);
+        }
+    }
+
+    /**
+     * Show the dark map of Google in the dark theme and a black one in the AMOLED theme (the satellite
+     * images are not affected). The style of the black map works only on the normal map.
+     *
+     * @param context the current activity context
+     * @param map     the map to style
+     */
+    public static void applyTheme(Activity context, GoogleMap map) {
+        if (!ThemeChange.isLightTheme(context)) {
+            map.setMapColorScheme(MapColorScheme.DARK);
+        }
+        if (ThemeChange.isAmoledTheme(context)) {
+            map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, R.raw.map_black));
         }
     }
 

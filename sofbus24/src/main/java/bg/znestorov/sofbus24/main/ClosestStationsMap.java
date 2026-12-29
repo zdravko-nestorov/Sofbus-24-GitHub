@@ -336,6 +336,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     @Override
     public void onMapReady(GoogleMap map) {
         csMap = map;
+        MapUtils.applyTheme(this, csMap);
 
         // Enabling MyLocation Layer of the map and the corresponding
         // buttons

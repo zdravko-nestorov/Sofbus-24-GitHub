@@ -60,6 +60,7 @@
         <item name="appThemeDrawerSubtagBackground">#70BBBBBB</item>
         <item name="appThemeMainTabBackground">@color/app_dark_theme_tab_background</item>
         <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_dark</item>
+        <item name="appThemeMapLegend">#EBEBEB</item>
     </style>
 
     <style name="MyTheme.ActionBarStyleDark" parent="@android:style/Widget.Holo.Light.ActionBar">
@@ -87,7 +88,7 @@
         <item name="appThemeTabUnselectedText">@color/app_amoled_theme_muted_text</item>
         <item name="appThemePanel">@color/app_amoled_theme_surface</item>
         <item name="appThemePanelBorder">#444444</item>
-        <item name="appThemeMapLegend">#60CACACA</item>
+        <item name="appThemeMapLegend">#EBEBEB</item>
         <item name="appThemeButtonBarBackground">@color/app_amoled_theme_background</item>
         <item name="appThemeGridBorder">@drawable/grid_border_amoled</item>
         <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_amoled</item>
