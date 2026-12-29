@@ -76,6 +76,13 @@ public class PublicTransportTest {
                 && longTab.getText().toString().endsWith("БИЗНЕС ПАРК"));
         assertEquals("ХИЖА АЛЕКО - ЗООПАРКА", shortTab.getText().toString());
 
+        // They are as large as there is a place for the longest one
+        assertEquals(longTab.getTextSize(), shortTab.getTextSize(), 0);
+        assertEquals(24, shortTab.getTextSize(), 4);
+        TextView onlyShort = (TextView) open(0, "ХИЖА АЛЕКО - ЗООПАРКА", "ЗООПАРКА - ХИЖА АЛЕКО")
+                .getActionBar().getTabAt(0).getCustomView();
+        assertEquals(24 * 1.3f, onlyShort.getTextSize(), 0.5f);
+
         // A short name is in the middle of its tab
         int below = ((View) shortTab.getParent()).getHeight() - shortTab.getBottom();
         assertTrue(shortTab.getTop() + " and " + below, Math.abs(shortTab.getTop() - below) <= 1);

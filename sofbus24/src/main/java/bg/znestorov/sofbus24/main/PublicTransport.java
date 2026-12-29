@@ -9,10 +9,10 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -30,11 +31,20 @@ import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
+import bg.znestorov.sofbus24.utils.activity.ActionBarTitle;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
+import bg.znestorov.sofbus24.utils.activity.NameTextView;
 
 public class PublicTransport extends FragmentActivity implements
         ActionBar.TabListener {
+
+    // The tabs of the action bar in dp. Android has no public names for these sizes
+    private static final int TAB_MAX_WIDTH = 180;
+    private static final int TAB_PADDINGS = 32;
+    private static final int TAB_HEIGHT = 46;
+    // The same as in the layout
+    private static final float TAB_TEXT_SIZE = 12;
 
     private final ArrayList<Fragment> fragmentsList = new ArrayList<Fragment>();
     private Activity context;
@@ -164,15 +174,44 @@ public class PublicTransport extends FragmentActivity implements
                 });
 
         // For each of the sections in the app, add a tab to the action bar
+        List<NameTextView> directions = new ArrayList<>();
         for (int i = 0; i < mSectionsPagerAdapter.getCount(); i++) {
             // The tab is a "LinearLayout", so with it the place in the middle from the layout is used
-            TextView direction = (TextView) getLayoutInflater()
+            NameTextView direction = (NameTextView) getLayoutInflater()
                     .inflate(R.layout.activity_public_transport_tab, new LinearLayout(this), false);
             direction.setText(mSectionsPagerAdapter.getTabName(i));
+            directions.add(direction);
+        }
+        enlargeDirections(directions);
+        for (NameTextView direction : directions) {
             actionBar.addTab(actionBar.newTab()
-                    .setText(mSectionsPagerAdapter.getTabName(i))
+                    .setText(direction.getText())
                     .setCustomView(direction)
                     .setTabListener(this));
+        }
+    }
+
+    /**
+     * Make the directions larger for a large font, as much as there is a place for all of them. The
+     * tabs have a fixed height and the same width
+     */
+    private void enlargeDirections(List<NameTextView> directions) {
+        float maxScale = Math.min(getResources().getConfiguration().fontScale, ActionBarTitle.MAX_SCALE);
+        int screenWidth = getResources().getConfiguration().screenWidthDp;
+        int width = ActivityUtils.dpToPx(this, Math.min(TAB_MAX_WIDTH, screenWidth / 2) - TAB_PADDINGS);
+        int height = ActivityUtils.dpToPx(this, TAB_HEIGHT);
+        for (float textSize = TAB_TEXT_SIZE * maxScale; textSize > TAB_TEXT_SIZE; textSize -= 0.5f) {
+            boolean areWhole = true;
+            for (NameTextView direction : directions) {
+                direction.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSize);
+                areWhole &= direction.isWhole(width, height);
+            }
+            if (areWhole) {
+                return;
+            }
+        }
+        for (NameTextView direction : directions) {
+            direction.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_TEXT_SIZE);
         }
     }
 

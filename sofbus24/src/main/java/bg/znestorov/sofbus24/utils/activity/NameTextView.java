@@ -76,9 +76,27 @@ public class NameTextView extends TextView {
 
     private boolean isFitting(CharSequence text, int width) {
         return getPaint().measureText(text, 0, text.length()) <= width
-                || StaticLayout.Builder.obtain(text, 0, text.length(), getPaint(), width)
+                || createLayout(text, width).getLineCount() <= getMaxLines();
+    }
+
+    private StaticLayout createLayout(CharSequence text, int width) {
+        return StaticLayout.Builder.obtain(text, 0, text.length(), getPaint(), width)
                 .setBreakStrategy(getBreakStrategy())
                 .setHyphenationFrequency(getHyphenationFrequency())
-                .build().getLineCount() <= getMaxLines();
+                .setIncludePad(getIncludeFontPadding())
+                .build();
+    }
+
+    /**
+     * Check if the whole name has a place there, without a word that continues on the next line
+     */
+    public boolean isWhole(int width, int height) {
+        StaticLayout layout = createLayout(name, width);
+        for (int line = 0; line < layout.getLineCount() - 1; line++) {
+            if (Character.isLetterOrDigit(name.charAt(layout.getLineEnd(line) - 1))) {
+                return false;
+            }
+        }
+        return layout.getLineCount() <= getMaxLines() && layout.getHeight() <= height;
     }
 }

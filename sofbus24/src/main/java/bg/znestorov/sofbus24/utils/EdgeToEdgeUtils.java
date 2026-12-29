@@ -5,6 +5,8 @@ import android.graphics.Insets;
 import android.os.Build;
 import android.view.WindowInsets;
 
+import bg.znestorov.sofbus24.utils.activity.ActionBarTitle;
+
 /**
  * Utils methods fixing the edge-to-edge screens of Sofbus 24
  *
@@ -15,11 +17,14 @@ public class EdgeToEdgeUtils {
 
     /**
      * Resolve the issue of the action bar overlapping on Android 16+:
-     * <a href="https://stackoverflow.com/a/79521682/7794942">Action Bar in Android 16+</a>
+     * <a href="https://stackoverflow.com/a/79521682/7794942">Action Bar in Android 16+</a>.
+     * All screens with an action bar call it, so its title is also made larger here for a large font
      *
      * @param context the activity context
      */
     public static void fixActionBar(Activity context) {
+        ActionBarTitle.enlarge(context);
+
         context.findViewById(android.R.id.content).setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Inset representing the action bars for displaying status (top).
