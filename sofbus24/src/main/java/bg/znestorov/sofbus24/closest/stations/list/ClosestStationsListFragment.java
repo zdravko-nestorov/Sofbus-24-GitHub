@@ -95,8 +95,9 @@ public class ClosestStationsListFragment extends ListFragment implements
                 // will load a lot of times in a row)
                 if (!isListLoading) {
 
-                    // Check if all of the items are already shown on the screen
-                    if (totalItemCount < 10) {
+                    // Check if all of the items are already shown on the screen (only
+                    // the last page may have less than 10)
+                    if (totalItemCount == 0 || totalItemCount % 10 != 0) {
                         isListFullLoaded = true;
                     } else if (view.getLastVisiblePosition() + 1 > totalItemCount - 5
                             && !isListFullLoaded) {
@@ -305,7 +306,6 @@ public class ClosestStationsListFragment extends ListFragment implements
                 // of the activity started
                 if (!closestStationsSearchText.equals(s.toString())) {
                     closestStationsCount = 10;
-                    isListFullLoaded = false;
 
                     closestStationsSearchText = searchEditText.getText()
                             .toString();
@@ -348,6 +348,7 @@ public class ClosestStationsListFragment extends ListFragment implements
      */
     private void setListFragmentAdapter() {
         listNumber++;
+        isListFullLoaded = false;
         searchStationList.clear();
         searchStationList.addAll(loadStationsList(false, closestStationsCount,
                 closestStationsSearchText));

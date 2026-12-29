@@ -13,7 +13,6 @@ import android.preference.PreferenceManager;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -78,7 +77,6 @@ public class FavouritesDataSourceTest {
         assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getNames(SortTypeEnum.CUSTOM));
     }
 
-    @Ignore("known defect: a favourite without coordinates gets its latitude as a longitude")
     @Test
     public void createStation_missingCoordinatesAreTakenFromTheStationsDatabase() {
         StationEntity station = createStation("1287", "ПЛ. ОРЛОВ МОСТ", DATE, DATE, 0);
