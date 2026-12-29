@@ -1482,23 +1482,23 @@ public class Utils {
                 return;
             }
 
-            // As this method is copy and replace, we should firstly remove the file
-            // and after that write the new one on its place
-            if (targetLocation.exists()) {
-                targetLocation.delete();
-            }
+            // The old file is replaced only when all of the new one is written. Otherwise the favourites
+            // would be lost, if there is no space or the application is stopped meanwhile.
+            File newLocation = new File(targetLocation.getPath() + ".tmp");
+            try (InputStream in = new FileInputStream(sourceLocation);
+                 FileOutputStream out = new FileOutputStream(newLocation)) {
 
-            InputStream in = new FileInputStream(sourceLocation);
-            OutputStream out = new FileOutputStream(targetLocation);
-
-            // Copy the bits from input stream to output stream
-            byte[] buf = new byte[1024];
-            int len;
-            while ((len = in.read(buf)) > 0) {
-                out.write(buf, 0, len);
+                // Copy the bits from input stream to output stream
+                byte[] buf = new byte[1024];
+                int len;
+                while ((len = in.read(buf)) > 0) {
+                    out.write(buf, 0, len);
+                }
+                out.getFD().sync();
             }
-            in.close();
-            out.close();
+            if (!newLocation.renameTo(targetLocation)) {
+                throw new IOException("The file can't be replaced: " + targetLocation);
+            }
         } catch (IOException e) {
             if (copyAttempts == MAX_COPY_FILE_ATTEMPTS) {
                 throw e;

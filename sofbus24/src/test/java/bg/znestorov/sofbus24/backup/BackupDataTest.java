@@ -1,8 +1,10 @@
 package bg.znestorov.sofbus24.backup;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.app.Activity;
 import android.content.Context;
@@ -20,6 +22,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -34,6 +37,7 @@ import bg.znestorov.sofbus24.entity.SortTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * The backup file is a normal file here. On a device it comes from the system file picker, which
@@ -112,6 +116,67 @@ public class BackupDataTest {
         assertTrue(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
         assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getFavourites());
         assertTrue(readPreferences("settings").contains("first"));
+    }
+
+    /**
+     * Some versions of Android keep the last changes of an open database in two more files. The ones of the old
+     * file would damage the restored one, and the stations are not a part of the backup.
+     */
+    @Test
+    public void exportAndImport_theOtherFilesOfTheDatabases() throws Exception {
+        for (String name : new String[]{"sofbus24.db-wal", "sofbus24.db-shm"}) {
+            Files.write(getDatabaseFile(name).toPath(), new byte[]{1});
+        }
+        assertTrue(backupData.exportSofbus24Data(Uri.fromFile(backupFile)));
+        for (FileHeader header : openBackupZip().getFileHeaders()) {
+            assertFalse(header.getFileName(), header.getFileName().contains("sofbus24.db"));
+        }
+
+        for (String name : new String[]{"favourites.db-wal", "favourites.db-shm"}) {
+            Files.write(getDatabaseFile(name).toPath(), new byte[]{1});
+        }
+        assertTrue(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+        assertFalse(getDatabaseFile("favourites.db-wal").exists());
+        assertFalse(getDatabaseFile("favourites.db-shm").exists());
+        assertTrue(getDatabaseFile("sofbus24.db-wal").exists());
+    }
+
+    /**
+     * The new file takes the place of the old one only when all of it is written
+     */
+    @Test
+    public void copy_afterAnErrorTheOldFileIsThere() throws Exception {
+        File source = folder.newFile("new.db");
+        File target = folder.newFile("old.db");
+        Files.write(source.toPath(), new byte[]{1});
+        Files.write(target.toPath(), new byte[]{2});
+        assertTrue(source.setReadable(false));
+        try {
+            Utils.copyAndReplaceFileOrDirectory(source.getPath(), target.getPath());
+            fail("The file can not be read");
+        } catch (IOException expected) {
+            assertArrayEquals(new byte[]{2}, Files.readAllBytes(target.toPath()));
+        }
+
+        // There is no space for the new file
+        assertTrue(source.setReadable(true));
+        File part = new File(target.getPath() + ".tmp");
+        assertTrue(part.mkdir());
+        try {
+            Utils.copyAndReplaceFileOrDirectory(source.getPath(), target.getPath());
+            fail("The file can not be written");
+        } catch (IOException expected) {
+            assertArrayEquals(new byte[]{2}, Files.readAllBytes(target.toPath()));
+        }
+
+        part.delete();
+        Utils.copyAndReplaceFileOrDirectory(source.getPath(), target.getPath());
+        assertArrayEquals(new byte[]{1}, Files.readAllBytes(target.toPath()));
+        assertFalse(part.exists());
+    }
+
+    private File getDatabaseFile(String name) {
+        return activity.getDatabasePath(name);
     }
 
     @Test

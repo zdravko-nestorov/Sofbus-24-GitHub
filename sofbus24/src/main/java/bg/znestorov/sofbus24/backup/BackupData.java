@@ -44,6 +44,11 @@ class BackupData {
     private static final String SOFBUS_24_DB_FOLDER_NAME = "databases";
     private static final String SOFBUS_24_DB_FILE = "sofbus24.db";
     private static final String SOFBUS_24_DB_JOURNAL_FILE = "sofbus24.db-journal";
+    private static final String FAVOURITES_DB_FILE = "favourites.db";
+    /**
+     * Some versions of Android (for example 9) keep the last changes of an open database in these files
+     */
+    private static final String[] DB_WAL_ENDINGS = {"-wal", "-shm"};
     private static final String SOFBUS_24_PREF_FOLDER_NAME = "shared_prefs";
     private static final String SOFBUS_24_PREF_GCM_FILE = "application_gcm.xml";
     private static final String SOFBUS_24_PREF_WIDGET_FILE = "arrivals_widget.xml";
@@ -131,6 +136,9 @@ class BackupData {
         // Remove the stations database from the ZIP file
         removeZipEntryFile(zipFile, SOFBUS_24_DB_FILE);
         removeZipEntryFile(zipFile, SOFBUS_24_DB_JOURNAL_FILE);
+        for (String ending : DB_WAL_ENDINGS) {
+            removeZipEntryFile(zipFile, SOFBUS_24_DB_FILE + ending);
+        }
 
         // Remove the GCM file, which contains the GCM ID and some other specific user information
         removeZipEntryFile(zipFile, SOFBUS_24_PREF_GCM_FILE);
@@ -191,6 +199,13 @@ class BackupData {
             // Get the newly created directory (after extracting the ZipFile) and copy the current DB files into it
             copyCurrentDb(zipExtractLocation, SOFBUS_24_DB_FILE);
             copyCurrentDb(zipExtractLocation, SOFBUS_24_DB_JOURNAL_FILE);
+
+            // The older backups may have these files of the stations DB from the other phone, and the ones of
+            // the current favourites would damage the restored file
+            for (String ending : DB_WAL_ENDINGS) {
+                new File(zipExtractLocation + SOFBUS_24_DB_FOLDER_NAME, SOFBUS_24_DB_FILE + ending).delete();
+                new File(sofbus24Path + SOFBUS_24_DB_FOLDER_NAME, FAVOURITES_DB_FILE + ending).delete();
+            }
 
             // Copy the newly created directory (after extracting the ZipFile) with the current DBs into the Android data folder
             Utils.copyAndReplaceFileOrDirectory(zipExtractLocation, sofbus24Path);
