@@ -26,6 +26,7 @@ import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -45,9 +46,9 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 
 /**
- * The lines of a row of a list of stops are together in the middle of the row, and so are its star and
- * buttons. It is measured on the drawn letters: from the top of the row to the top of the capital letters
- * of the first line, and from the baseline of the last line to the bottom of the row
+ * The lines of a row of a list of stops, lines are together in the middle of the row, and so
+ * are its star and buttons. It is measured on the drawn letters: from the top of the row to the top of the
+ * capital letters of the first line, and from the baseline of the last drawn line to the bottom of the row
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -118,6 +119,7 @@ public class RowsCentringTest {
 
         for (ListOfStops list : getLists(activity, COLUMNS[size])) {
             Set<String> names = new LinkedHashSet<>();
+            Set<Integer> lineCounts = new LinkedHashSet<>();
             View row = null;
             for (int i = 0; i < list.adapter.getCount(); i++) {
                 row = list.getRow(i, row);
@@ -125,6 +127,8 @@ public class RowsCentringTest {
                 names.add(name.getText().toString().contains("\u2026") ? "cut"
                         : isSmaller(name) ? "smaller" : "normal");
                 String about = place + " " + i + " " + name.getText();
+                TextView last = row.findViewById(list.lastId);
+                lineCounts.add(last.getLineCount());
                 measureRow(list, row, list.title, kind, about);
 
                 // A card of a grid is as high as the tallest one of its row
@@ -136,9 +140,13 @@ public class RowsCentringTest {
                 }
             }
 
-            if (fontScale == 1 && size == 0 && !list.title.startsWith("favourites")) {
-                assertTrue(list.title + " " + names, names.contains("smaller"));
-                assertTrue(list.title + " " + names, names.contains("cut"));
+            if (fontScale == 1 && size == 0) {
+                if (list.title.equals("lines")) {
+                    assertTrue(lineCounts.toString(), lineCounts.containsAll(Arrays.asList(1, 2, 3)));
+                } else if (!list.title.startsWith("favourites")) {
+                    assertTrue(list.title + " " + names, names.contains("smaller"));
+                    assertTrue(list.title + " " + names, names.contains("cut"));
+                }
             }
         }
     }
@@ -163,12 +171,19 @@ public class RowsCentringTest {
                 row.getHeight());
         check(title + " texts " + kind, Math.abs(top - bottom), about + sizes, kind);
 
-        // The type icon of the history is beside the name, the date under it takes the whole width. The
-        // buttons of a card of a tablet are under the texts
+        if (getBounds(row, last).bottom > row.getHeight() || last.getLayout().getHeight() > last.getHeight()) {
+            failures.add(title + " cut at " + about);
+        }
+
+        // The type icon of the history is beside the name, the date under it takes the whole width. The buttons of a card of a tablet are under the texts
         for (int buttonId : list.buttonIds) {
             View button = row.findViewById(buttonId);
             if (button.getVisibility() == View.VISIBLE && !isTabletCard) {
                 Rect bounds = getBounds(row, button);
+                // What is moved into the padding of the row is cut there
+                if (((ViewGroup) row).getClipToPadding() && bounds.top < row.getPaddingTop()) {
+                    failures.add(title + " cut picture at " + about + " " + bounds);
+                }
                 // The buttons of a favourite are in its dark bar, which is at the bottom of the picture
                 double middle = isFavourite ? field.exactCenterY() : row.getHeight() / 2.0;
                 double difference = Math.abs(bounds.exactCenterY() - middle);
@@ -372,7 +387,33 @@ public class RowsCentringTest {
                 R.id.cs_list_item_image_layout));
         lists.add(new ListOfStops("history", screen, new HistoryAdapter(activity, history),
                 R.id.history_item_search_text, R.id.history_item_search_date, R.id.history_item_image_layout));
+        ListOfStops lines = new ListOfStops("lines", screen / columns,
+                createAdapter("schedule.ScheduleVehicleAdapter",
+                        ClassParameter.from(Activity.class, activity),
+                        ClassParameter.from(View.class, new View(activity)),
+                        ClassParameter.from(TextView.class, new TextView(activity)),
+                        ClassParameter.from(String.class, ""),
+                        ClassParameter.from(List.class, getLines(stations))),
+                R.id.schedule_item_vehicle_caption, R.id.schedule_item_vehicle_direction,
+                R.id.schedule_item_image_layout);
+        lines.isCard = true;
+        lists.add(lines);
         return lists;
+    }
+
+    /**
+     * Lines with directions on one, two and three lines
+     */
+    private static List<VehicleEntity> getLines(List<StationEntity> stations) {
+        VehicleTypeEnum[] types = {VehicleTypeEnum.BUS, VehicleTypeEnum.TRAM, VehicleTypeEnum.TROLLEY,
+                VehicleTypeEnum.METRO1};
+        List<VehicleEntity> vehicles = new ArrayList<>();
+        vehicles.add(new VehicleEntity("94", VehicleTypeEnum.BUS, "А - Б"));
+        for (int i = 0; i < stations.size(); i++) {
+            vehicles.add(new VehicleEntity(String.valueOf(i), types[i % types.length],
+                    stations.get(i).getName() + " - " + stations.get(stations.size() - 1 - i).getName()));
+        }
+        return vehicles;
     }
 
     /**

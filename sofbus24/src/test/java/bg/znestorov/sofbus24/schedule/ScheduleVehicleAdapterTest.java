@@ -186,7 +186,8 @@ public class ScheduleVehicleAdapterTest {
                 TextView direction = getDirection(item);
                 assertIsWholeOrHasItsEnd(vehicles.get(position).getDirection(), direction.getText().toString(), isEachWhole);
                 rowHeights.add(item.getHeight());
-                highestText = Math.max(highestText, direction.getBottom() + item.getPaddingBottom());
+                highestText = Math.max(highestText, item.getPaddingBottom()
+                        + TestSupport.getBounds(item, R.id.schedule_item_vehicle_direction).bottom);
             }
             assertEquals("row " + first / columns + ": " + rowHeights, 1, rowHeights.size());
             assertTrue(rowHeights.iterator().next() >= highestText);
