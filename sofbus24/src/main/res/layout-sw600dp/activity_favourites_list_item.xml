@@ -43,7 +43,7 @@
                 android:id="@+id/favourites_item_station_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:maxLines="3"
+                android:maxLines="1"
                 android:padding="1dip"
                 android:textAppearance="?android:attr/textAppearanceLarge"
                 android:textColor="#FFFFFF"
@@ -57,7 +57,6 @@
                 android:layout_below="@+id/favourites_item_station_name"
                 android:layout_alignLeft="@+id/favourites_item_station_name"
                 android:padding="1dip"
-                android:maxLines="2"
                 android:textAppearance="?android:attr/textAppearanceSmall"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp" />
