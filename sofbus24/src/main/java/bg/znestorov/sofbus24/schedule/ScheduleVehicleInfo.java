@@ -125,25 +125,25 @@ public class ScheduleVehicleInfo {
                 .add(translateString("ж.к. Левски Г - ж.к. Хаджи Димитър"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0646", translateString("Ж.к. Левски Г"), "27987"));
+                "0646", "Ж.к. Левски Г", "27987"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0180", translateString("Бл. 28 ж.к.Левски Г"), "27988"));
+                "0180", "Бл. 28 ж.к.Левски Г", "27988"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0127", translateString("Бл. 10 ж.к.Левски Г"), "15178"));
+                "0127", "Бл. 10 ж.к.Левски Г", "15178"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2124", translateString("Ул. Поп Груйо"), "15166"));
+                "2124", "Ул. Поп Груйо", "15166"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1754", translateString("Ул. Витиня"), "15144"));
+                "1754", "Ул. Витиня", "15144"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1613", translateString("Стадион Г. Аспарухов"), "15126"));
+                "1613", "Стадион Г. Аспарухов", "15126"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1862", translateString("Ул. Васил Кънчев"), "1029"));
+                "1862", "Ул. Васил Кънчев", "1029"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2100", translateString("Ул. Острово"), "21771"));
+                "2100", "Ул. Острово", "21771"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2040", translateString("Ул. Макгахан"), "16758"));
+                "2040", "Ул. Макгахан", "16758"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1597", translateString("Балкан стар"), "21780"));
+                "1597", "Балкан стар", "21780"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -154,29 +154,29 @@ public class ScheduleVehicleInfo {
                 .add(translateString("ж.к. Хаджи Димитър - ж.к. Левски Г"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1597", translateString("Балкан стар"), "21780"));
+                "1597", "Балкан стар", "21780"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2155", translateString("Ул. Резбарска"), "1017"));
+                "2155", "Ул. Резбарска", "1017"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1947", translateString("Ул. Златица"), "16779"));
+                "1947", "Ул. Златица", "16779"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2481", translateString("Ул. Макгахан"), "27332"));
+                "2481", "Ул. Макгахан", "27332"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2107", translateString("Хипермаркет Била"), "1030"));
+                "2107", "Хипермаркет Била", "1030"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1863", translateString("Ул. Васил Кънчев"), "15121"));
+                "1863", "Ул. Васил Кънчев", "15121"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1615", translateString("Стадион Г. Аспарухов"), "15133"));
+                "1615", "Стадион Г. Аспарухов", "15133"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1753", translateString("Ул. Витиня"), "15145"));
+                "1753", "Ул. Витиня", "15145"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2125", translateString("Ж.к. Левски В"), "15163"));
+                "2125", "Ж.к. Левски В", "15163"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2128", translateString("Ул. Поп Груйо"), "27992"));
+                "2128", "Ул. Поп Груйо", "27992"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2182", translateString("Ул. Ст. Доспевски"), "4425"));
+                "2182", "Ул. Ст. Доспевски", "4425"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0646", translateString("Ж.к. Левски Г"), "27987"));
+                "0646", "Ж.к. Левски Г", "27987"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -206,23 +206,23 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Автостанция Орландовци - Пл. Централна гара"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0062", translateString("Автостанция Орландовци"), "25880"));
+                "0062", "Автостанция Орландовци", "25880"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6281", translateString("Католически гробищен парк"), "26938"));
+                "6281", "Католически гробищен парк", "26938"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2332", translateString("Централен гробищен парк"), "26924"));
+                "2332", "Централен гробищен парк", "26924"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2311", translateString("Хладилен завод"), "26881"));
+                "2311", "Хладилен завод", "26881"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1318", translateString("Пл. Сточна гара"), "15263"));
+                "1318", "Пл. Сточна гара", "15263"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1311", translateString("Пл. Сточна гара"), "2810"));
+                "1311", "Пл. Сточна гара", "2810"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1275", translateString("Пл. Лъвов мост"), "2828"));
+                "1275", "Пл. Лъвов мост", "2828"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2002", translateString("Ул. Козлодуй"), "3516"));
+                "2002", "Ул. Козлодуй", "3516"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1327", translateString("Пл. Централна гара"), "3523"));
+                "1327", "Пл. Централна гара", "3523"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -233,23 +233,23 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Пл. Централна гара - Автостанция Орландовци"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1327", translateString("Пл. Централна гара"), "3523"));
+                "1327", "Пл. Централна гара", "3523"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2003", translateString("Ул. Козлодуй"), "11838"));
+                "2003", "Ул. Козлодуй", "11838"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1278", translateString("Пл. Лъвов мост"), "2825"));
+                "1278", "Пл. Лъвов мост", "2825"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1321", translateString("Пл. Сточна гара"), "2809"));
+                "1321", "Пл. Сточна гара", "2809"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1312", translateString("Пл. Сточна гара"), "15264"));
+                "1312", "Пл. Сточна гара", "15264"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2309", translateString("Хладилен завод"), "15282"));
+                "2309", "Хладилен завод", "15282"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2333", translateString("Централен гробищен парк"), "26925"));
+                "2333", "Централен гробищен парк", "26925"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6283", translateString("Католически гробищен парк"), "7156"));
+                "6283", "Католически гробищен парк", "7156"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0062", translateString("Автостанция Орландовци"), "25880"));
+                "0062", "Автостанция Орландовци", "25880"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -279,17 +279,17 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Бул. П. Славейков - Хотел Хемус"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6230", translateString("Бул. П. Славейков"), "26128"));
+                "6230", "Бул. П. Славейков", "26128"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6231", translateString("14-ти ДКЦ"), "26136"));
+                "6231", "14-ти ДКЦ", "26136"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6232", translateString("Бул. П. Славейков"), "26148"));
+                "6232", "Бул. П. Славейков", "26148"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2380", translateString("Южен парк"), "20994"));
+                "2380", "Южен парк", "20994"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1345", translateString("ПК Спартак"), "21012"));
+                "1345", "ПК Спартак", "21012"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2330", translateString("Хотел Хемус"), "18120"));
+                "2330", "Хотел Хемус", "18120"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -300,11 +300,11 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Хотел Хемус - Бул. П. Славейков"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2330", translateString("Хотел Хемус"), "18120"));
+                "2330", "Хотел Хемус", "18120"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0395", translateString("Бул. Черни връх"), "339"));
+                "0395", "Бул. Черни връх", "339"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6230", translateString("Бул. П. Славейков"), "26128"));
+                "6230", "Бул. П. Славейков", "26128"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -334,15 +334,15 @@ public class ScheduleVehicleInfo {
                 .add(translateString("ПК Спартак - Хотел Хилтън"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1344", translateString("ПК Спартак"), "21011"));
+                "1344", "ПК Спартак", "21011"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6227", translateString("Ж.к. Иван Вазов"), "26147"));
+                "6227", "Ж.к. Иван Вазов", "26147"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6228", translateString("14-ти ДКЦ"), "26137"));
+                "6228", "14-ти ДКЦ", "26137"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "6229", translateString("Бул. П. Славейков-временна"), "26123"));
+                "6229", "Бул. П. Славейков-временна", "26123"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0397", translateString("Хотел Хилтън"), "18115"));
+                "0397", "Хотел Хилтън", "18115"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -353,11 +353,11 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Хотел Хилтън - ПК Спартак"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0397", translateString("Хотел Хилтън"), "18115"));
+                "0397", "Хотел Хилтън", "18115"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2328", translateString("Хотел Хемус"), "21025"));
+                "2328", "Хотел Хемус", "21025"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1344", translateString("ПК Спартак"), "21011"));
+                "1344", "ПК Спартак", "21011"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -387,37 +387,37 @@ public class ScheduleVehicleInfo {
                 .add(translateString("ж. к. Обеля-2 - Гара София север"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0679", translateString("ж. к. Обеля-2"), "4405"));
+                "0679", "ж. к. Обеля-2", "4405"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0013", translateString("140 СОУ"), "4479"));
+                "0013", "140 СОУ", "4479"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0872", translateString("кв. Обеля"), "4467"));
+                "0872", "кв. Обеля", "4467"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0059", translateString("Автостанция Обеля"), "4902"));
+                "0059", "Автостанция Обеля", "4902"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1710", translateString("Търговски к-с Обеля"), "4447"));
+                "1710", "Търговски к-с Обеля", "4447"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0593", translateString("ж. к. Връбница-1"), "4356"));
+                "0593", "ж. к. Връбница-1", "4356"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1838", translateString("ул. Бели Дунав"), "4346"));
+                "1838", "ул. Бели Дунав", "4346"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0334", translateString("Бул. Ломско шосе"), "5379"));
+                "0334", "Бул. Ломско шосе", "5379"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0222", translateString("Бул. 458 ж.к. Надежда 4"), "5397"));
+                "0222", "Бул. 458 ж.к. Надежда 4", "5397"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0019", translateString("24-ти ДКЦ"), "5385"));
+                "0019", "24-ти ДКЦ", "5385"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0002", translateString("102-ро ОУ"), "5398"));
+                "0002", "102-ро ОУ", "5398"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1901", translateString("Ул. Ген. Никола Жеков"), "5391"));
+                "1901", "Ул. Ген. Никола Жеков", "5391"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "2575", translateString("бул. Рожен"), "5400"));
+                "2575", "бул. Рожен", "5400"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0540", translateString("Модна къща Агресия"), "3996"));
+                "0540", "Модна къща Агресия", "3996"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0374", translateString("Модна къща Агресия"), "3993"));
+                "0374", "Модна къща Агресия", "3993"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0477", translateString("Гара София север"), "3982"));
+                "0477", "Гара София север", "3982"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -427,35 +427,35 @@ public class ScheduleVehicleInfo {
         directionsNames.add(translateString("Гара София север - Ж.к.Обеля 2"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0476", translateString("Гара София север"), "3986"));
+                "0476", "Гара София север", "3986"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0375", translateString("Модна къща Агресия"), "4088"));
+                "0375", "Модна къща Агресия", "4088"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0547", translateString("Бул.Рожен"), "4005"));
+                "0547", "Бул.Рожен", "4005"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "2574", translateString("Бул.ген.Никола Жеков"), "5358"));
+                "2574", "Бул.ген.Никола Жеков", "5358"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "2578", translateString("102-ро ОУ"), "5399"));
+                "2578", "102-ро ОУ", "5399"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0018", translateString("24-ти ДКЦ"), "5364"));
+                "0018", "24-ти ДКЦ", "5364"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0221", translateString("Бл. 458 ж.к. Надежда 4"), "5396"));
+                "0221", "Бл. 458 ж.к. Надежда 4", "5396"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "2576", translateString("Бул.Ломско шосе"), "5371"));
+                "2576", "Бул.Ломско шосе", "5371"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "2577", translateString("Ул.Бели Дунав"), "4349"));
+                "2577", "Ул.Бели Дунав", "4349"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0592", translateString("ж.к. Връбница"), "4416"));
+                "0592", "ж.к. Връбница", "4416"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1709", translateString("Търговски комплекс Обеля"), "4448"));
+                "1709", "Търговски комплекс Обеля", "4448"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0060", translateString("Автостанция Обеля"), "4458"));
+                "0060", "Автостанция Обеля", "4458"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0873", translateString("Кв.Обеля"), "4468"));
+                "0873", "Кв.Обеля", "4468"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0012", translateString("140 СОУ"), "4478"));
+                "0012", "140 СОУ", "4478"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0680", translateString("Ж.к.Обеля 2"), "4403"));
+                "0680", "Ж.к.Обеля 2", "4403"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -484,23 +484,23 @@ public class ScheduleVehicleInfo {
         directionsNames.add(translateString("Зоопарка - Хотел Хилтън"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2764", translateString("Зоопарка"), "16353"));
+                "2764", "Зоопарка", "16353"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0977", translateString("КП Бенакс"), "16343"));
+                "0977", "КП Бенакс", "16343"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2314", translateString("Хлебозавода"), "16335"));
+                "2314", "Хлебозавода", "16335"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2654", translateString("Кв.Хладилника"), "17308"));
+                "2654", "Кв.Хладилника", "17308"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0342", translateString("Бул.Никола Вапцаров"), "17294"));
+                "0342", "Бул.Никола Вапцаров", "17294"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2039", translateString("Ул.Люботрън"), "25748"));
+                "2039", "Ул.Люботрън", "25748"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0923", translateString("Кемпински хотел Зографски"), "26999"));
+                "0923", "Кемпински хотел Зографски", "26999"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2330", translateString("Хотел Хемус"), "18120"));
+                "2330", "Хотел Хемус", "18120"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0397", translateString("Хотел Хилтън"), "18115"));
+                "0397", "Хотел Хилтън", "18115"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -510,25 +510,25 @@ public class ScheduleVehicleInfo {
         directionsNames.add(translateString("Хотел Хилтън - Зоопарка"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0397", translateString("Хотел Хилтън"), "18115"));
+                "0397", "Хотел Хилтън", "18115"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1322", translateString("Хотел Хемус"), "25739"));
+                "1322", "Хотел Хемус", "25739"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0922", translateString("Кемпински хотел Зографски"), "25756"));
+                "0922", "Кемпински хотел Зографски", "25756"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2038", translateString("Ул.Люботрън"), "25747"));
+                "2038", "Ул.Люботрън", "25747"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0343", translateString("Бул.Никола Вапцаров"), "25751"));
+                "0343", "Бул.Никола Вапцаров", "25751"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2655", translateString("Кв.Хладилника"), "17305"));
+                "2655", "Кв.Хладилника", "17305"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0912", translateString("Кв.Хладилника"), "13084"));
+                "0912", "Кв.Хладилника", "13084"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2313", translateString("Хлебозавода"), "16336"));
+                "2313", "Хлебозавода", "16336"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0976", translateString("КП Бенакс"), "16352"));
+                "0976", "КП Бенакс", "16352"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0749", translateString("Зоопарка"), "16359"));
+                "0749", "Зоопарка", "16359"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -559,55 +559,55 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Площад Сточна гара - ж.к. Дружба 1"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1319", translateString("пл. Сточна Гара"), "1038"));
+                "1319", "пл. Сточна Гара", "1038"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1964", translateString("ул. Искър"), "1030"));
+                "1964", "ул. Искър", "1030"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1242", translateString("пл. Васил Левски"), "483"));
+                "1242", "пл. Васил Левски", "483"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1698", translateString("СУ Св. Климент Охридски"), "469"));
+                "1698", "СУ Св. Климент Охридски", "469"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1287", translateString("пл. Орлов Мост"), "1765"));
+                "1287", "пл. Орлов Мост", "1765"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1394", translateString("Полиграфически Комбинат"), "1771"));
+                "1394", "Полиграфически Комбинат", "1771"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0074", translateString("бул. Пейо Яворов"), "2177"));
+                "0074", "бул. Пейо Яворов", "2177"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1820", translateString("ул. Александър Жендов"), "1999"));
+                "1820", "ул. Александър Жендов", "1999"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "2326", translateString("Хотел Плиска"), "2179"));
+                "2326", "Хотел Плиска", "2179"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1696", translateString("ж.к. Изток"), "1992"));
+                "1696", "ж.к. Изток", "1992"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1257", translateString("Площад на Авиацията"), "1929"));
+                "1257", "Площад на Авиацията", "1929"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1260", translateString("Площад на Авиацията"), "1687"));
+                "1260", "Площад на Авиацията", "1687"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "2615", translateString("Спортна Зала Арена Армеец"), "1688"));
+                "2615", "Спортна Зала Арена Армеец", "1688"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1152", translateString("СК ЦСКА"), "2026"));
+                "1152", "СК ЦСКА", "2026"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0370", translateString("бул. проф. Цв.Лазаров"), "1793"));
+                "0370", "бул. проф. Цв.Лазаров", "1793"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1986", translateString("ул. кап. Д.Списаревски"), "2197"));
+                "1986", "ул. кап. Д.Списаревски", "2197"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0256", translateString("бл.98 ж.к. Дружба-1"), "2207"));
+                "0256", "бл.98 ж.к. Дружба-1", "2207"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0578", translateString("бул. Христофор Колумб"), "1837"));
+                "0578", "бул. Христофор Колумб", "1837"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0235", translateString("Метростанция Дружба"), "1841"));
+                "0235", "Метростанция Дружба", "1841"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0142", translateString("бл.155 ж.к. Дружба-1"), "1845"));
+                "0142", "бл.155 ж.к. Дружба-1", "1845"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0144", translateString("бл.162 ж.к. Дружба-1"), "2291"));
+                "0144", "бл.162 ж.к. Дружба-1", "2291"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0146", translateString("бл.170 ж.к. Дружба-1"), "2292"));
+                "0146", "бл.170 ж.к. Дружба-1", "2292"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0516", translateString("Депо Искър"), "1829"));
+                "0516", "Депо Искър", "1829"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0605", translateString("ж.к. Дружба-1"), "1834"));
+                "0605", "ж.к. Дружба-1", "1834"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "2424", translateString("ж.к. Дружба-1"), "2928"));
+                "2424", "ж.к. Дружба-1", "2928"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -618,49 +618,49 @@ public class ScheduleVehicleInfo {
                 .add(translateString("ж.к. Дружба 1 - Площад Сточна гара"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0517", translateString("Депо Искър"), "1828"));
+                "0517", "Депо Искър", "1828"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0147", translateString("бл.170 ж.к. Дружба-1"), "2293"));
+                "0147", "бл.170 ж.к. Дружба-1", "2293"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0143", translateString("бл.162 ж.к. Дружба-1"), "2290"));
+                "0143", "бл.162 ж.к. Дружба-1", "2290"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0141", translateString("бл.155 ж.к. Дружба-1"), "1844"));
+                "0141", "бл.155 ж.к. Дружба-1", "1844"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0236", translateString("Метростанция Дружба"), "1840"));
+                "0236", "Метростанция Дружба", "1840"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0577", translateString("бул. Христофор Колумб"), "2218"));
+                "0577", "бул. Христофор Колумб", "2218"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0257", translateString("бл.98 ж.к. Дружба-1"), "2206"));
+                "0257", "бл.98 ж.к. Дружба-1", "2206"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0255", translateString("бл.89 ж.к. Дружба-1"), "2198"));
+                "0255", "бл.89 ж.к. Дружба-1", "2198"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1983", translateString("ул. кап. Д.Списаревски"), "1794"));
+                "1983", "ул. кап. Д.Списаревски", "1794"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0371", translateString("бул. проф. Цв.Лазаров"), "2180"));
+                "0371", "бул. проф. Цв.Лазаров", "2180"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1151", translateString("СК ЦСКА"), "2020"));
+                "1151", "СК ЦСКА", "2020"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "2616", translateString("Спортна Зала Арена Армеец"), "2019"));
+                "2616", "Спортна Зала Арена Армеец", "2019"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1695", translateString("ж.к. Изток"), "1990"));
+                "1695", "ж.к. Изток", "1990"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "2397", translateString("Хотел Плиска"), "1995"));
+                "2397", "Хотел Плиска", "1995"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1819", translateString("ул. Александър Жендов"), "2178"));
+                "1819", "ул. Александър Жендов", "2178"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "0073", translateString("бул. Пейо Яворов"), "2002"));
+                "0073", "бул. Пейо Яворов", "2002"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1395", translateString("Полиграфически Комбинат"), "1770"));
+                "1395", "Полиграфически Комбинат", "1770"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1288", translateString("пл. Орлов Мост"), "1764"));
+                "1288", "пл. Орлов Мост", "1764"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1699", translateString("СУ Св. Климент Охридски"), "470"));
+                "1699", "СУ Св. Климент Охридски", "470"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1241", translateString("пл. Васил Левски"), "2166"));
+                "1241", "пл. Васил Левски", "2166"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1965", translateString("ул. Искър"), "1031"));
+                "1965", "ул. Искър", "1031"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TROLLEY,
-                "1313", translateString("пл. Сточна Гара"), "1039"));
+                "1313", "пл. Сточна Гара", "1039"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -690,35 +690,35 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Площад Централна гара - Автостанция Илиянци"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1328", translateString("Площад Централна гара"), "15026"));
+                "1328", "Площад Централна гара", "15026"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1326", translateString("Ул.Клокотница"), "15029"));
+                "1326", "Ул.Клокотница", "15029"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0382", translateString("Бул.Христо Ботев"), "2844"));
+                "0382", "Бул.Христо Ботев", "2844"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2081", translateString("Ул. Опълченска"), "2854"));
+                "2081", "Ул. Опълченска", "2854"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2101", translateString("Ул. Охрид"), "16896"));
+                "2101", "Ул. Охрид", "16896"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0323", translateString("Бул. Княгиня Мария Луиза"), "16899"));
+                "0323", "Бул. Княгиня Мария Луиза", "16899"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1114", translateString("Надлез Надежда"), "6463"));
+                "1114", "Надлез Надежда", "6463"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0539", translateString("Модна къща Агресия"), "16545"));
+                "0539", "Модна къща Агресия", "16545"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2674", translateString("Бул.Рожен"), "16110"));
+                "2674", "Бул.Рожен", "16110"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0727", translateString("ЗАГ Динамик"), "16104"));
+                "0727", "ЗАГ Динамик", "16104"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0745", translateString("Софарма АД"), "16098"));
+                "0745", "Софарма АД", "16098"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0754", translateString("Стоков базар Илиянци"), "16090"));
+                "0754", "Стоков базар Илиянци", "16090"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1634", translateString("Хюндай България"), "16993"));
+                "1634", "Хюндай България", "16993"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0938", translateString("Центъра кв. Илиянци"), "17011"));
+                "0938", "Центъра кв. Илиянци", "17011"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0058", translateString("Автостанция Илиянци"), "7868"));
+                "0058", "Автостанция Илиянци", "7868"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -729,25 +729,25 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Автостанция Илиянци - Площад Централна гара"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0058", translateString("Автостанция Илиянци"), "7868"));
+                "0058", "Автостанция Илиянци", "7868"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0939", translateString("Автостанция Илиянци"), "17008"));
+                "0939", "Автостанция Илиянци", "17008"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1633", translateString("Хюндай България"), "16992"));
+                "1633", "Хюндай България", "16992"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0755", translateString("Стоков базар Илиянци"), "16091"));
+                "0755", "Стоков базар Илиянци", "16091"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0744", translateString("Софарма АД"), "16099"));
+                "0744", "Софарма АД", "16099"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0728", translateString("ЗАГ Динамик"), "16105"));
+                "0728", "ЗАГ Динамик", "16105"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0546", translateString("Бул.Рожен"), "28841"));
+                "0546", "Бул.Рожен", "28841"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0542", translateString("Модна къща Агресия"), "16542"));
+                "0542", "Модна къща Агресия", "16542"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2079", translateString("Ул. Опълченска"), "6608"));
+                "2079", "Ул. Опълченска", "6608"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1328", translateString("Площад Централна гара"), "15026"));
+                "1328", "Площад Централна гара", "15026"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -776,27 +776,27 @@ public class ScheduleVehicleInfo {
         directionsNames.add(translateString("Кв.Илиянци - Гара София север"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0848", translateString("Кв.Илиянци"), "4145"));
+                "0848", "Кв.Илиянци", "4145"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1988", translateString("Ул.Кирил Благоев"), "4135"));
+                "1988", "Ул.Кирил Благоев", "4135"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1916", translateString("Ул.Грозден"), "4123"));
+                "1916", "Ул.Грозден", "4123"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1635", translateString("Хюндай България"), "4101"));
+                "1635", "Хюндай България", "4101"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0755", translateString("Стоков базар Илиянци"), "4036"));
+                "0755", "Стоков базар Илиянци", "4036"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0744", translateString("Софарма АД"), "4030"));
+                "0744", "Софарма АД", "4030"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0728", translateString("ЗАГ Динамик"), "4022"));
+                "0728", "ЗАГ Динамик", "4022"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0546", translateString("Бул.Рожен"), "4008"));
+                "0546", "Бул.Рожен", "4008"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0540", translateString("Модна къща Агресия"), "3996"));
+                "0540", "Модна къща Агресия", "3996"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0374", translateString("Модна къща Агресия"), "3993"));
+                "0374", "Модна къща Агресия", "3993"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0477", translateString("Гара София север"), "3982"));
+                "0477", "Гара София север", "3982"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -806,25 +806,25 @@ public class ScheduleVehicleInfo {
         directionsNames.add(translateString("Гара София север - Кв.Илиянци"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0476", translateString("Гара София север"), "3986"));
+                "0476", "Гара София север", "3986"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0375", translateString("Модна къща Агресия"), "4088"));
+                "0375", "Модна къща Агресия", "4088"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0547", translateString("Бул.Рожен"), "4005"));
+                "0547", "Бул.Рожен", "4005"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0727", translateString("ЗАГ Динамик"), "4025"));
+                "0727", "ЗАГ Динамик", "4025"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0745", translateString("Софарма АД"), "4031"));
+                "0745", "Софарма АД", "4031"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0754", translateString("Стоков базар Илиянци"), "4039"));
+                "0754", "Стоков базар Илиянци", "4039"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1636", translateString("Хюндай България"), "4104"));
+                "1636", "Хюндай България", "4104"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1915", translateString("Ул.Грозден"), "4124"));
+                "1915", "Ул.Грозден", "4124"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "1987", translateString("Ул.Кирил Благоев"), "4136"));
+                "1987", "Ул.Кирил Благоев", "4136"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.TRAM,
-                "0847", translateString("Кв.Илиянци"), "4150"));
+                "0847", "Кв.Илиянци", "4150"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -854,37 +854,37 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Автостанция Банкя - Метростанция Сливница"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0050", translateString("Автостанция Банкя"), "22111"));
+                "0050", "Автостанция Банкя", "22111"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1618", translateString("Стадиона Банкя"), "21910"));
+                "1618", "Стадиона Банкя", "21910"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0107", translateString("Гробищен парк Банкя"), "19928"));
+                "0107", "Гробищен парк Банкя", "19928"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0454", translateString("Гара Иваняне"), "19942"));
+                "0454", "Гара Иваняне", "19942"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0996", translateString("Къмпинга"), "21945"));
+                "0996", "Къмпинга", "21945"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1024", translateString("Махала Иваняне"), "21949"));
+                "1024", "Махала Иваняне", "21949"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0790", translateString("Кантона"), "21957"));
+                "0790", "Кантона", "21957"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2307", translateString("Хиподрума Банкя"), "21928"));
+                "2307", "Хиподрума Банкя", "21928"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1430", translateString("Разклона за с. Гурмазово"), "21973"));
+                "1430", "Разклона за с. Гурмазово", "21973"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2520", translateString("Екобулсорт"), "21981"));
+                "2520", "Екобулсорт", "21981"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1685", translateString("Промишлена зона"), "21985"));
+                "1685", "Промишлена зона", "21985"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0771", translateString("Институт Пушкаров"), "21993"));
+                "0771", "Институт Пушкаров", "21993"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0895", translateString("Кв. Република"), "10864"));
+                "0895", "Кв. Република", "10864"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1751", translateString("ПП Успех"), "10583"));
+                "1751", "ПП Успех", "10583"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1140", translateString("НЕСТЛЕ София"), "10595"));
+                "1140", "НЕСТЛЕ София", "10595"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1061", translateString("Метростанция Сливница"), "21873"));
+                "1061", "Метростанция Сливница", "21873"));
         directionsList.add(stationsList);
 
         // Direction 2
@@ -895,43 +895,43 @@ public class ScheduleVehicleInfo {
                 .add(translateString("Метростанция Сливница - Автостанция Банкя"));
         stationsList = new ArrayList<StationEntity>();
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1063", translateString("Метростанция Сливница"), "10770"));
+                "1063", "Метростанция Сливница", "10770"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1141", translateString("Нестле София"), "10590"));
+                "1141", "Нестле София", "10590"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1752", translateString("ПП Успех"), "10580"));
+                "1752", "ПП Успех", "10580"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0896", translateString("Кв. Република"), "22002"));
+                "0896", "Кв. Република", "22002"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0772", translateString("Институт Пушкаров"), "21992"));
+                "0772", "Институт Пушкаров", "21992"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1686", translateString("Промишлена зона"), "21984"));
+                "1686", "Промишлена зона", "21984"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2521", translateString("Екобулсорт"), "21980"));
+                "2521", "Екобулсорт", "21980"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1431", translateString("Разклона за с. Гурмазово"), "21972"));
+                "1431", "Разклона за с. Гурмазово", "21972"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "2308", translateString("Хиподрума Банкя"), "21874"));
+                "2308", "Хиподрума Банкя", "21874"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0789", translateString("Кантона"), "21956"));
+                "0789", "Кантона", "21956"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1027", translateString("Махала Иваняне"), "21948"));
+                "1027", "Махала Иваняне", "21948"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0997", translateString("Къмпинга"), "21944"));
+                "0997", "Къмпинга", "21944"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0453", translateString("Гара Иваняне"), "19939"));
+                "0453", "Гара Иваняне", "19939"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0106", translateString("Гробищен парк Банкя"), "19925"));
+                "0106", "Гробищен парк Банкя", "19925"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1617", translateString("Стадиона Банкя"), "21911"));
+                "1617", "Стадиона Банкя", "21911"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "1403", translateString("Ул. Хисаря"), "21908"));
+                "1403", "Ул. Хисаря", "21908"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0503", translateString("Центъра Банкя"), "21906"));
+                "0503", "Центъра Банкя", "21906"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0502", translateString("Центъра Банкя"), "21907"));
+                "0502", "Центъра Банкя", "21907"));
         stationsList.add(createPublicTransportStation(VehicleTypeEnum.BUS,
-                "0051", translateString("Автостанция Банкя"), "22109"));
+                "0051", "Автостанция Банкя", "22109"));
         directionsList.add(stationsList);
 
         return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
@@ -959,7 +959,7 @@ public class ScheduleVehicleInfo {
      * Create a PublicTransportStationEntity using the given number, name and id
      *
      * @param number the station number
-     * @param name   the station name
+     * @param name   the station name in Bulgarian
      * @param id     the station id
      * @return the PublicTransportStation entity
      */
@@ -972,7 +972,8 @@ public class ScheduleVehicleInfo {
             station = new StationEntity();
         }
         station.setNumber(number);
-        station.setName(name);
+        station.setName(translateString(name));
+        station.setOriginalName(name);
         station.setType(type);
 
         stationsDatasource.close();

@@ -136,6 +136,7 @@ public class History extends ListActivity implements
         searchNumber = TranslatorCyrillicToLatin.translate(context, searchNumber);
         String searchName = Utils
                 .getValueBefore(history.getHistoryValue(), "(");
+        String originalValue = history.getOriginalValue();
         VehicleTypeEnum historyType = history.getHistoryType();
 
         // Check the type of station and retrieve the information accordingly
@@ -156,6 +157,7 @@ public class History extends ListActivity implements
                     station = new StationEntity();
                     station.setNumber(searchNumber);
                     station.setName(searchName);
+                    station.setOriginalName(Utils.getValueBefore(originalValue, "("));
                 }
 
                 // Check what action to be taken - to retrieve METRO or PT
@@ -187,6 +189,7 @@ public class History extends ListActivity implements
                 VehicleEntity vehicle = new VehicleEntity(getVehicleNumber(historyType, searchNumber),
                         history.getHistoryType(), Utils.getValueBeforeLast(
                         history.getHistoryValue(), "(").trim());
+                vehicle.setOriginalDirection(Utils.getValueBeforeLast(originalValue, "(").trim());
                 new ScheduleVehicleInfo(context, this).onListItemClick(vehicle,
                         getVehicleCaption(context, vehicle));
 

@@ -452,6 +452,51 @@ public class FavouritesDataSourceTest {
     }
 
     /**
+     * The English application shows also the names of the user with Latin letters, but it never
+     * saves them like that
+     */
+    @Test
+    public void savedNames_areTheSameAfterEveryChangeInBothLanguages() {
+        add("2698", "ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ");
+        add("1287", "Вкъщи, Кръстьо и Ия");
+        add("0682", "ZASLON BAJ KRYSTJO");
+        List<String> saved = getSavedNames();
+        Collections.sort(saved);
+
+        for (String language : new String[]{"en", "bg", "en", "bg"}) {
+            openFavourites(language);
+            for (StationEntity station : favourites.getAllStationsSorted(SortTypeEnum.CUSTOM)) {
+                favourites.updateStationInfo(station);
+                favourites.updateStation(station);
+                favourites.reorderStations(station, OrderTypeEnum.LAST);
+                // The rename dialog gives the shown name without the spaces around it
+                station.setName(station.getName().trim());
+                favourites.updateStation(station);
+
+                // The order is changed, but not the names
+                List<String> names = getSavedNames();
+                Collections.sort(names);
+                assertEquals(language, saved, names);
+            }
+        }
+    }
+
+    /**
+     * The names of the special lines are written in the application, not only in the database
+     */
+    @Test
+    public void createStation_nameThatIsNotInTheDatabaseIsSavedInCyrillic() {
+        openEnglishFavourites();
+        StationEntity station = createStation("2698",
+                TranslatorCyrillicToLatin.translate(activity, "Заслон Кръстьо"), DATE, DATE, 0);
+        station.setOriginalName("Заслон Кръстьо");
+
+        favourites.createStation(station);
+
+        assertEquals(Collections.singletonList("Заслон Кръстьо"), getSavedNames());
+    }
+
+    /**
      * These names are not the same after a conversion to Latin letters and back
      */
     @Test

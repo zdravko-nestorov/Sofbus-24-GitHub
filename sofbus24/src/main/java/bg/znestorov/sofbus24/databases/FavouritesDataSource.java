@@ -160,8 +160,8 @@ public class FavouritesDataSource {
 
     /**
      * Get the name to save. The English application shows the names with Latin letters, and they
-     * can't be converted back without a mistake, so take the name from the database if this is the
-     * shown one. A name that is written by the user is saved as it is
+     * can't be converted back, so take the saved name, or the original one of the station, if this
+     * is the shown one. A name that is written by the user is saved as it is
      *
      * @param station the station with the name from the screen
      * @param isNew   indicates if the station is not in the favourites yet
@@ -175,9 +175,18 @@ public class FavouritesDataSource {
 
         String dbName = isNew ? getOriginalName(station.getNumber())
                 : getSavedName(station.getNumber());
-        String shownName = TranslatorCyrillicToLatin.translate(context, dbName);
-        return dbName != null && shownName.trim().equals(stationName.trim())
-                ? dbName : stationName;
+        if (isShownAs(dbName, stationName)) {
+            return dbName;
+        }
+
+        // For example a station with a name that is not exactly the same as in the database
+        String originalName = station.getOriginalName();
+        return isShownAs(originalName, stationName) ? originalName : stationName;
+    }
+
+    private boolean isShownAs(String name, String shownName) {
+        return name != null && TranslatorCyrillicToLatin.translate(context, name).trim()
+                .equals(shownName.trim());
     }
 
     /**
@@ -777,6 +786,9 @@ public class FavouritesDataSource {
         // Getting all columns of the row and setting them to a Station object
         station.setNumber(stationNumber);
         station.setName(stationName);
+        if (!"bg".equals(language)) {
+            station.setOriginalName(cursor.getString(1));
+        }
         station.setLat(cursor.getString(2));
         station.setLon(cursor.getString(3));
         station.setType(stationType);

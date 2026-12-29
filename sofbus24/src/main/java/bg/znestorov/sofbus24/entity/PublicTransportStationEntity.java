@@ -23,12 +23,15 @@ public class PublicTransportStationEntity extends StationEntity implements
     public PublicTransportStationEntity(StationEntity station) {
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
+
+        setOriginalName(station.getOriginalName());
     }
 
     public PublicTransportStationEntity(StationEntity station, String id) {
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
 
+        setOriginalName(station.getOriginalName());
         this.id = id;
     }
 
@@ -45,6 +48,7 @@ public class PublicTransportStationEntity extends StationEntity implements
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
 
+        setOriginalName(station.getOriginalName());
         this.id = String.valueOf(vehicle.getStop());
         this.direction = vehicle.getDirection();
     }

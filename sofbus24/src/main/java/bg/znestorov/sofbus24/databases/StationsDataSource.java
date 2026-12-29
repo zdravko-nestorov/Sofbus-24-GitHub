@@ -742,6 +742,9 @@ public class StationsDataSource {
         // Getting all columns of the row and setting them to a Station object
         station.setNumber(cursor.getString(1));
         station.setName(stationName);
+        if (!"bg".equals(language)) {
+            station.setOriginalName(cursor.getString(2));
+        }
         station.setLat(cursor.getString(3));
         station.setLon(cursor.getString(4));
         station.setType(vehicleType);

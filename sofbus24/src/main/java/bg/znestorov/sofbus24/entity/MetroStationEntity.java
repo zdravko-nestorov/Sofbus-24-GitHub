@@ -26,6 +26,7 @@ public class MetroStationEntity extends StationEntity implements Serializable {
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
 
+        setOriginalName(station.getOriginalName());
         this.direction = direction;
     }
 

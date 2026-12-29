@@ -598,8 +598,9 @@ public class DroidTransDataSource {
         StationEntity station = new StationEntity();
 
         // Check if have to translate the station name
-        String stationName = cursor.getString(1).toUpperCase(
+        String originalName = cursor.getString(1).toUpperCase(
                 new Locale(LanguageChange.getUserLocale(context)));
+        String stationName = originalName;
         if (!"bg".equals(language)) {
             stationName = TranslatorCyrillicToLatin.translate(context,
                     stationName);
@@ -608,6 +609,9 @@ public class DroidTransDataSource {
         // Getting all columns of the row and setting them to a Station object
         station.setNumber(cursor.getString(0));
         station.setName(stationName);
+        if (!"bg".equals(language)) {
+            station.setOriginalName(originalName);
+        }
         station.setLat(cursor.getString(2));
         station.setLon(cursor.getString(3));
 

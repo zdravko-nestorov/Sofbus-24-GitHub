@@ -141,6 +141,7 @@ class ProcessVirtualBoardsApi {
         // Retrieve the correct direction name
         stationsDataSource.open();
         StationEntity dbStation = stationsDataSource.getStationViaExtId(lastStopExtId);
+        String originalDirection = dbStation != null ? "⮕ " + dbStation.getOriginalName() : direction;
         direction = dbStation != null ? "⮕ " + dbStation.getName() : direction;
         stationsDataSource.close();
 
@@ -179,6 +180,7 @@ class ProcessVirtualBoardsApi {
         }
 
         vehicle.setDirection(direction);
+        vehicle.setOriginalDirection(originalDirection);
         return vehicle;
     }
 

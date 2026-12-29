@@ -19,6 +19,8 @@ public class VehicleEntity implements Comparable<VehicleEntity>, Serializable {
     private String number;
     private VehicleTypeEnum type;
     private String direction;
+    // The direction before the data source turned it into Latin letters, null if it is not turned
+    private String originalDirection;
     private String skgtLineId;
     private String skgtName;
     private String skgtExtId;
@@ -132,6 +134,21 @@ public class VehicleEntity implements Comparable<VehicleEntity>, Serializable {
 
     public void setDirection(String direction) {
         this.direction = direction;
+        this.originalDirection = null;
+    }
+
+    /**
+     * Get the direction as it is saved, before it was turned into Latin letters
+     */
+    public String getOriginalDirection() {
+        return Utils.isEmpty(originalDirection) ? direction : originalDirection;
+    }
+
+    /**
+     * It is set after the direction, because a new direction removes it
+     */
+    public void setOriginalDirection(String originalDirection) {
+        this.originalDirection = originalDirection;
     }
 
     public String getSkgtLineId() {

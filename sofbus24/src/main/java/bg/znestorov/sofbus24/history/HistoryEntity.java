@@ -16,6 +16,8 @@ public class HistoryEntity implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private String historyValue;
+    // The value as it is saved, null if the shown one is the same
+    private String originalValue;
     private String historyDate;
     private VehicleTypeEnum historyType;
 
@@ -35,6 +37,18 @@ public class HistoryEntity implements Serializable {
 
     public void setHistoryValue(String historyValue) {
         this.historyValue = historyValue;
+        this.originalValue = null;
+    }
+
+    /**
+     * Get the value as it is saved, before it was turned into Latin letters
+     */
+    public String getOriginalValue() {
+        return originalValue == null ? historyValue : originalValue;
+    }
+
+    public void setOriginalValue(String originalValue) {
+        this.originalValue = originalValue;
     }
 
     public String getHistoryDate() {

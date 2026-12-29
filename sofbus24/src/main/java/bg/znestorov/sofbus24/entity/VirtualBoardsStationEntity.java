@@ -35,6 +35,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
 
+        setOriginalName(station.getOriginalName());
         this.systemTime = android.text.format.DateFormat.format(
                 "dd.MM.yyy, kk:mm", new java.util.Date()).toString();
         this.vehiclesList = new ArrayList<VehicleEntity>();
@@ -45,6 +46,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
         super(station.getSkgtId(), station.getNumber(), station.getName(), station.getLat(),
                 station.getLon(), station.getType(), station.getCustomField());
 
+        setOriginalName(station.getOriginalName());
         this.systemTime = android.text.format.DateFormat.format(
                 "dd.MM.yyy, kk:mm", systemTime).toString();
         this.skgtTime = android.text.format.DateFormat.format(
@@ -86,6 +88,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
         if (vbStation != null) {
             this.setNumber(vbStation.getNumber());
             this.setName(vbStation.getName());
+            this.setOriginalName(vbStation.getOriginalName());
             this.setLat(vbStation.getLat());
             this.setLon(vbStation.getLon());
             this.setType(vbStation.getType());

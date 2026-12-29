@@ -177,6 +177,9 @@ public class VehiclesDataSource {
         vehicle.setNumber(cursor.getString(1));
         vehicle.setType(VehicleTypeEnum.valueOf(cursor.getString(2)));
         vehicle.setDirection(vehicleDirection);
+        if (!"bg".equals(language)) {
+            vehicle.setOriginalDirection(cursor.getString(3));
+        }
         vehicle.setSkgtLineId(cursor.getString(4));
         vehicle.setSkgtName(cursor.getString(5));
         vehicle.setSkgtExtId(cursor.getString(6));
@@ -268,8 +271,10 @@ public class VehiclesDataSource {
             while (cursor.moveToNext()) {
                 VehicleEntity vehicle = cursorToVehicleStation(cursor);
                 if (!"bg".equals(language)) {
+                    String originalDirection = vehicle.getDirection();
                     vehicle.setDirection(TranslatorCyrillicToLatin.translate(context,
-                            vehicle.getDirection()));
+                            originalDirection));
+                    vehicle.setOriginalDirection(originalDirection);
                 }
                 vehicles.get(Utils.formatNumberOfDigits(cursor.getString(3), 4)).add(vehicle);
             }

@@ -971,30 +971,23 @@ public class Utils {
         return directionName;
     }
 
+    private static String getHistoryValue(String name, String number) {
+        return number == null || "".equals(number) ? name : String.format("%s (%s)", name, number);
+    }
+
     /**
      * Add a search to the history of searches, using the searched text
      *
-     * @param context         the current Activity context
-     * @param historyType     the type of the search - <b>public transport</b> or
-     *                        <b>metro</b>
-     * @param historyValueArr the value that has to be added to the history of searches
+     * @param context      the current Activity context
+     * @param historyType  the type of the search - <b>public transport</b> or
+     *                     <b>metro</b>
+     * @param shownName    the name on the screen
+     * @param originalName the name that is saved
+     * @param number       the number of the station or the vehicle
      */
-    private static void addSearchInHistory(Activity context,
-                                           VehicleTypeEnum historyType, String... historyValueArr) {
+    private static void addSearchInHistory(Activity context, VehicleTypeEnum historyType,
+                                           String shownName, String originalName, String number) {
         HistoryOfSearches history = HistoryOfSearches.getInstance(context);
-
-        // Get the name of the search
-        String historyValue = "";
-        if (historyValueArr.length == 1) {
-            historyValue = historyValueArr[0];
-        } else {
-            if (historyValueArr[1] == null || "".equals(historyValueArr[1])) {
-                historyValue = historyValueArr[0];
-            } else {
-                historyValue = String.format("%s (%s)", historyValueArr[0],
-                        historyValueArr[1]);
-            }
-        }
 
         // Create the current/last HistoryEntity and searchNumber
         int lastSearchNumber = history.getLastSearchNumber();
@@ -1002,8 +995,9 @@ public class Utils {
 
         // Create the next HistoryEntity and searchNumber
         int nextSearchNumber = history.getNextSearchNumber();
-        HistoryEntity nextHistoryEntity = new HistoryEntity(historyValue, DateFormat.format("dd.MM.yyyy, kk:mm:ss",
-                new java.util.Date()).toString(), historyType);
+        HistoryEntity nextHistoryEntity = new HistoryEntity(getHistoryValue(shownName, number),
+                DateFormat.format("dd.MM.yyyy, kk:mm:ss", new java.util.Date()).toString(), historyType);
+        nextHistoryEntity.setOriginalValue(getHistoryValue(originalName, number));
 
         // Check if the last HistoryEntity recorded in the SharedPreferences file is
         // the same as the current one (in case of refresh or something similar to this).
@@ -1050,7 +1044,7 @@ public class Utils {
 
         // Add the search in the history
         addSearchInHistory(context, stationType, station.getName(),
-                station.getNumber());
+                station.getOriginalName(), station.getNumber());
     }
 
     /**
@@ -1078,7 +1072,7 @@ public class Utils {
     public static void addVehicleInHistory(Activity context,
                                            VehicleEntity vehicle) {
         addSearchInHistory(context, vehicle.getType(), vehicle.getDirection(),
-                vehicle.getNumber());
+                vehicle.getOriginalDirection(), vehicle.getNumber());
     }
 
     /**

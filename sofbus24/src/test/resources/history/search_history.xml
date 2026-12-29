@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
     <string name="value_37">100% ПАРК (2696)</string>
-    <string name="value_38">Оффице 5 (0682)</string>
+    <string name="value_38">Office 5 (0682)</string>
     <string name="value_35">СТАРА СПИРКА 35 (35)</string>
     <string name="value_36">ПЛ. ОРЛОВ МОСТ (1287)</string>
     <string name="value_39">Вкъщи (до парка) (1138)</string>
@@ -18,7 +18,7 @@
     <string name="value_9">без номер</string>
     <string name="value_6">100% ПАРК (2696)</string>
     <string name="value_28">СТАРА СПИРКА 28 (28)</string>
-    <string name="value_7">Оффице 5 (0682)</string>
+    <string name="value_7">Office 5 (0682)</string>
     <string name="value_29">СТАРА СПИРКА 29 (29)</string>
     <string name="value_4">ПЛ. ОРЛОВ МОСТ (1287)</string>
     <string name="value_5">ПЛ. ОРЛОВ МОСТ (1287)</string>
@@ -140,15 +140,15 @@
     <string name="date_7">28.12.2026, 10:26:00</string>
     <string name="date_9">28.12.2026, 10:29:00</string>
     <string name="value_50">100% ПАРК (2696)</string>
-    <string name="value_48">ДЪЛГО &amp;амп; &lt;б&gt;име&lt;/б&gt; (5)</string>
+    <string name="value_48">ДЪЛГО &amp;amp; &lt;b&gt;име&lt;/b&gt; (5)</string>
     <string name="value_49">ПЛ. ОРЛОВ МОСТ (1287)</string>
     <string name="value_46">Вкъщи (до парка) (1138)</string>
     <string name="value_47">ПЛ. ОРЛОВ МОСТ (1287)</string>
     <string name="type_50">BUS</string>
     <string name="value_40">без номер</string>
     <string name="value_41">ПЛ. ОРЛОВ МОСТ (1287)</string>
-    <string name="value_44">Оффице 5 (0682)</string>
+    <string name="value_44">Office 5 (0682)</string>
     <string name="value_45">Вкъщи (N1)</string>
-    <string name="value_42">ДЪЛГО &amp;амп; &lt;б&gt;име&lt;/б&gt; (5)</string>
+    <string name="value_42">ДЪЛГО &amp;amp; &lt;b&gt;име&lt;/b&gt; (5)</string>
     <string name="value_43">100% ПАРК (2696)</string>
 </map>

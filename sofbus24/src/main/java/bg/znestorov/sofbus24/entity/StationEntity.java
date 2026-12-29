@@ -18,6 +18,8 @@ public class StationEntity implements Serializable {
 
     private String number;
     private String name;
+    // The name before the data source turned it into Latin letters, null if it is not turned
+    private String originalName;
     private String lat;
     private String lon;
     private VehicleTypeEnum type;
@@ -55,6 +57,7 @@ public class StationEntity implements Serializable {
     public StationEntity(StationEntity station) {
         this.number = Utils.formatNumberOfDigits(station.getNumber(), 4);
         this.name = station.getName();
+        this.originalName = station.originalName;
         this.lat = station.getLat();
         this.lon = station.getLon();
         this.type = station.getType();
@@ -101,6 +104,21 @@ public class StationEntity implements Serializable {
 
     public void setName(String name) {
         this.name = name;
+        this.originalName = null;
+    }
+
+    /**
+     * Get the name as it is saved, before it was turned into Latin letters
+     */
+    public String getOriginalName() {
+        return Utils.isEmpty(originalName) ? name : originalName;
+    }
+
+    /**
+     * It is set after the name, because a new name removes it
+     */
+    public void setOriginalName(String originalName) {
+        this.originalName = originalName;
     }
 
     public String getLat() {
@@ -264,6 +282,7 @@ public class StationEntity implements Serializable {
     public void assignStationValues(StationEntity station) {
         this.number = Utils.formatNumberOfDigits(station.getNumber(), 4);
         this.name = station.getName();
+        this.originalName = station.originalName;
         this.lat = station.getLat();
         this.lon = station.getLon();
         this.type = station.getType();

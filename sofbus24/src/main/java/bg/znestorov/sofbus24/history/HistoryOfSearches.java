@@ -102,8 +102,8 @@ public class HistoryOfSearches {
      * @param preferenceKey    the name of the preference to modify
      * @param preferenceNumber the number of the item to add
      * @param preferenceValue  The new value for the preference
-     * @param hasToTranslate   indicates if the value should be translated according to the
-     *                         app language
+     * @param hasToTranslate   indicates if the number in the brackets is saved with Cyrillic
+     *                         letters
      */
     private void putFiledInPreferences(Activity context, Editor editor, String preferenceKey,
                                        int preferenceNumber, String preferenceValue, boolean hasToTranslate) {
@@ -111,12 +111,9 @@ public class HistoryOfSearches {
             preferenceNumber = preferenceNumber % Constants.TOTAL_HISTORY_COUNT;
         }
 
-        // Translate only the name, but not the number in case of Nx buses
+        // The name is saved as it is given. Translate only the number, but not in case of Nx buses
         if (preferenceValue.contains("(") && preferenceValue.contains(")")) {
             String preferenceValueBase = Utils.getValueBeforeLast(preferenceValue, "(").trim();
-            preferenceValueBase = hasToTranslate
-                    ? TranslatorLatinToCyrillic.translate(context, preferenceValueBase)
-                    : preferenceValueBase;
             String preferenceValueNumber = Utils.getValueBetweenLast(preferenceValue, "(", ")");
             preferenceValueNumber = hasToTranslate && !preferenceValueNumber.contains("N")
                     ? TranslatorLatinToCyrillic.translate(context, preferenceValueNumber)
@@ -141,7 +138,7 @@ public class HistoryOfSearches {
 
         Editor editor = historyPreferences.edit();
         putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_VALUE, preferenceNumber,
-                historyEntity.getHistoryValue(), true);
+                historyEntity.getOriginalValue(), true);
         putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_DATE, preferenceNumber,
                 historyEntity.getHistoryDate(), true);
         putFiledInPreferences(context, editor, Constants.HISTORY_PREFERENCES_SEARCH_TYPE, preferenceNumber,
@@ -177,6 +174,7 @@ public class HistoryOfSearches {
             // Get the history search name
             String historyName = historyPreferences.getString(
                     Constants.HISTORY_PREFERENCES_SEARCH_VALUE + lastSearchNumber, null);
+            String originalName = historyName;
             if (!"bg".equals(language)) {
                 historyName = TranslatorCyrillicToLatin.translate(context,
                         historyName);
@@ -202,7 +200,9 @@ public class HistoryOfSearches {
                 historyType = VehicleTypeEnum.BTT;
             }
 
-            return new HistoryEntity(historyName, historyDate, historyType);
+            HistoryEntity historyEntity = new HistoryEntity(historyName, historyDate, historyType);
+            historyEntity.setOriginalValue(originalName);
+            return historyEntity;
         }
 
         return null;
@@ -224,6 +224,7 @@ public class HistoryOfSearches {
             // Get the history search name
             String historyName = historyPreferences.getString(
                     Constants.HISTORY_PREFERENCES_SEARCH_VALUE + i, null);
+            String originalName = historyName;
             if (!"bg".equals(language)) {
                 historyName = TranslatorCyrillicToLatin.translate(context,
                         historyName);
@@ -249,8 +250,9 @@ public class HistoryOfSearches {
                 historyType = VehicleTypeEnum.BTT;
             }
 
-            historyList.add(new HistoryEntity(historyName, historyDate,
-                    historyType));
+            HistoryEntity historyEntity = new HistoryEntity(historyName, historyDate, historyType);
+            historyEntity.setOriginalValue(originalName);
+            historyList.add(historyEntity);
             i++;
         }
 

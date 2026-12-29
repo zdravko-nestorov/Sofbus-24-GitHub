@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.preference.PreferenceManager;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -18,10 +19,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
+import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.StationsDataSource;
+import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -41,8 +47,9 @@ public class HistoryOfSearchesTest {
     }
 
     /**
-     * The expected file is saved by an older version of the application after the same searches. The
-     * history has only 50 places, so the last searches are on the places of the first ones
+     * The expected file is saved by an older version of the application after the same searches. Only
+     * the names with Latin letters are different, because the older version turned them into Cyrillic.
+     * The history has only 50 places, so the last searches are on the places of the first ones
      */
     @Test
     public void savedFile_isTheSameAsBefore() throws Exception {
@@ -62,9 +69,14 @@ public class HistoryOfSearchesTest {
         for (int i = 0; i < 30; i++) {
             // Each fifth search is a refresh of the last one, so it stays on the same place
             int place = i % 5 == 4 ? history.getLastSearchNumber() : history.getNextSearchNumber();
-            history.putHistoryEntityInPreferences(activity, place, new HistoryEntity(
-                    searches[i % searches.length], String.format("28.12.2026, 10:%02d:00", i),
-                    types[i % types.length]));
+            String search = searches[i % searches.length];
+            HistoryEntity historyEntity = new HistoryEntity(search,
+                    String.format("28.12.2026, 10:%02d:00", i), types[i % types.length]);
+            // A station of the English application, its name is saved as it is in the database
+            if (search.startsWith("PL. ")) {
+                historyEntity.setOriginalValue("ПЛ. ОРЛОВ МОСТ (1287)");
+            }
+            history.putHistoryEntityInPreferences(activity, place, historyEntity);
         }
 
         assertEquals(TestSupport.readResource("/history/search_history.xml"), readFile(activity));
@@ -116,6 +128,90 @@ public class HistoryOfSearchesTest {
                 new HistoryEntity("100% ПАРК (2696)", "28.12.2026, 12:00:00", VehicleTypeEnum.BTT));
 
         assertEquals("100% ПАРК (2696)", history.getLastHistoryEntity(activity).getHistoryValue());
+    }
+
+    /**
+     * These names can't be turned from Latin back into Cyrillic
+     */
+    @Test
+    public void stationInTheHistory_isSavedWithTheOriginalName() {
+        for (String language : new String[]{"bg", "en", "bg"}) {
+            Activity activity = TestSupport.createActivityWithStationsDb();
+            setLanguage(activity, language);
+            HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+            history.clearHistoryOfSearches();
+
+            Utils.addStationInHistory(activity, getStation(activity, "2698"));
+            // A refresh stays on the same place
+            Utils.addStationInHistory(activity, getStation(activity, "2698"));
+
+            assertEquals(language, "ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ (2698)",
+                    getPreferences(activity).getString("value_1", null));
+            assertEquals(language, 2, history.getNextSearchNumber());
+        }
+    }
+
+    @Test
+    public void vehicleInTheHistory_isSavedWithTheOriginalDirection() {
+        Activity activity = TestSupport.createActivityWithStationsDb();
+        setLanguage(activity, "en");
+        VehiclesDataSource vehicles = new VehiclesDataSource(activity);
+        vehicles.open();
+        List<VehicleEntity> all = vehicles.getAllVehicles();
+        vehicles.close();
+        HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+
+        List<String> directions = TestSupport.query(activity,
+                "SELECT VEHI_DIRECTION FROM SOF_VEHI ORDER BY PK_VEHI_ID");
+        for (int i = 0; i < all.size(); i++) {
+            Utils.addVehicleInHistory(activity, all.get(i));
+
+            assertEquals(directions.get(i), Utils.getValueBeforeLast(
+                    getPreferences(activity).getString("value_" + history.getLastSearchNumber(), null), "(").trim());
+        }
+        assertEquals(directions.size(), all.size());
+    }
+
+    /**
+     * A search that is opened again from the history is saved as it was
+     */
+    @Test
+    public void searchFromTheHistory_isNotChangedInAnyLanguage() {
+        String[] saved = {"ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ (2698)", "PL. SLAVEJKOV (1287)", "Office 5 (0682)"};
+        Activity activity = TestSupport.createActivity();
+        SharedPreferences.Editor editor = getPreferences(activity).edit();
+        for (int i = 0; i < saved.length; i++) {
+            editor.putString("value_" + (i + 1), saved[i]);
+            editor.putString("date_" + (i + 1), "27.12.2026, 10:00:0" + i);
+            editor.putString("type_" + (i + 1), "BTT");
+        }
+        editor.putInt("next_search_number", 4).commit();
+
+        for (String language : new String[]{"en", "bg", "en"}) {
+            setLanguage(activity, language);
+            HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+            for (HistoryEntity historyEntity : history.getHistoryOfSearches(activity)) {
+                int place = Integer.parseInt(historyEntity.getHistoryDate().substring(18)) + 1;
+                history.putHistoryEntityInPreferences(activity, place, historyEntity);
+            }
+
+            for (int i = 0; i < saved.length; i++) {
+                assertEquals(language, saved[i], getPreferences(activity).getString("value_" + (i + 1), null));
+            }
+        }
+    }
+
+    private static StationEntity getStation(Activity activity, String number) {
+        StationsDataSource stations = new StationsDataSource(activity);
+        stations.open();
+        StationEntity station = stations.getStation(number);
+        stations.close();
+        return station;
+    }
+
+    private static void setLanguage(Activity activity, String language) {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
     }
 
     private static SharedPreferences getPreferences(Activity activity) {
