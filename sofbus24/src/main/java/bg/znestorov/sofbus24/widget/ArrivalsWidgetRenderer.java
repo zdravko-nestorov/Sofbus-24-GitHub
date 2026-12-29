@@ -11,6 +11,8 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
@@ -58,6 +60,7 @@ class ArrivalsWidgetRenderer {
     private static final float DIGIT_WIDTH = 0.57f;
     private static final float SMALL_TEXT_DIGIT_WIDTH = 6.8f;
     private static final int LINE_TEXT_SIZE = 13;
+    private static final int MESSAGE_TEXT_SIZE = 13;
     private static final int MIN_TEXT_SIZE = 11;
 
     /**
@@ -136,6 +139,7 @@ class ArrivalsWidgetRenderer {
 
     private final float fontScale;
     private final int widthDp;
+    private final int heightDp;
     private final int width;
     private final int height;
     private final boolean isNarrow;
@@ -176,7 +180,8 @@ class ArrivalsWidgetRenderer {
         this.fontScale = Math.max(1, context.getResources().getConfiguration().fontScale);
         this.widthDp = optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth;
         this.width = (int) (widthDp / fontScale);
-        this.height = (int) ((optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight) / fontScale);
+        this.heightDp = optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight;
+        this.height = (int) (heightDp / fontScale);
         this.isNarrow = width < 150;
         this.isSmall = isNarrow || height < 130;
         this.hasHeader = height >= (isNarrow ? 115 : 68);
@@ -207,6 +212,7 @@ class ArrivalsWidgetRenderer {
         views.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, widgetId,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         views.setTextViewText(R.id.arrivals_widget_text, context.getString(R.string.arrivals_widget_choose));
+        views.setTextViewTextSize(R.id.arrivals_widget_text, TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE);
 
         // The views may be applied on the old ones
         float density = context.getResources().getDisplayMetrics().density;
@@ -305,7 +311,14 @@ class ArrivalsWidgetRenderer {
                     height - top - headerHeight - rowsHeight));
             setPadding(views, android.R.id.background, 0, top, 0, bottom);
             setPadding(views, R.id.arrivals_widget_rows, start, 0, end, 0);
-            setPadding(views, R.id.arrivals_widget_text, sideSpace, 0, sideSpace, 0);
+            int textSide = sideSpace;
+            if (isEmpty()) {
+                // The two rows of the head of a narrow widget grow with the font
+                float headHeight = Math.max(toPixels(headerHeight),
+                        isNarrow ? getLineHeight(13) + getLineHeight(MIN_TEXT_SIZE) : 0);
+                textSide = fitText(views, toPixels(heightDp - top - bottom) - headHeight);
+            }
+            setPadding(views, R.id.arrivals_widget_text, textSide, 0, textSide, 0);
             // The letters and the drawing of the arrow have some empty space around them
             setPadding(views, R.id.arrivals_widget_header, sideSpace - 1, 0, sideSpace - 3, 0);
         } else {
@@ -314,7 +327,55 @@ class ArrivalsWidgetRenderer {
             setPadding(views, android.R.id.background, start, vertical, end, vertical);
             setPadding(views, R.id.arrivals_widget_rows, 0, 0, 0, 0);
             setPadding(views, R.id.arrivals_widget_text, 0, 0, 0, 0);
+            if (isEmpty()) {
+                int side = fitText(views, toPixels(heightDp - 2 * vertical));
+                setPadding(views, android.R.id.background, side, vertical, side, vertical);
+            }
         }
+    }
+
+    /**
+     * Make the message of an empty widget closer to the sides or smaller, if otherwise one of its words would
+     * be cut on two rows or its last row would be missing. The smallest widgets with a large font have no place
+     * even then.
+     *
+     * @param textHeight in pixels
+     * @return the space from the left and the right edge of the widget to the message
+     */
+    private int fitText(RemoteViews views, float textHeight) {
+        String text = getText();
+        int[][] choices = {{MESSAGE_TEXT_SIZE, sideSpace}, {MESSAGE_TEXT_SIZE, MIN_SIDE_SPACE},
+                {MIN_TEXT_SIZE, sideSpace}, {MIN_TEXT_SIZE, MIN_SIDE_SPACE}};
+        int[] chosen = choices[choices.length - 1];
+        for (int[] choice : choices) {
+            if (isTextWhole(text, choice[0], choice[1], textHeight)) {
+                chosen = choice;
+                break;
+            }
+        }
+        views.setTextViewTextSize(R.id.arrivals_widget_text, TypedValue.COMPLEX_UNIT_SP, chosen[0]);
+
+        return chosen[1];
+    }
+
+    private boolean isTextWhole(String text, int size, int side, float textHeight) {
+        int room = (int) (toPixels(widthDp) - 2 * Math.round(toPixels(side)));
+        TextPaint paint = new TextPaint(createPaint(size));
+        for (String word : text.split("\\s+")) {
+            if (paint.measureText(word) > room) {
+                return false;
+            }
+        }
+
+        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, room).build().getHeight() <= textHeight;
+    }
+
+    /**
+     * The height of a row of the head in pixels
+     */
+    private float getLineHeight(int size) {
+        Paint.FontMetricsInt metrics = createPaint(size).getFontMetricsInt();
+        return metrics.descent - metrics.ascent;
     }
 
     /**

@@ -22,6 +22,8 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.preference.PreferenceManager;
 import android.text.Html;
+import android.text.Layout;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -33,6 +35,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -773,6 +776,75 @@ public class ArrivalsWidgetTest {
                 }
             }
         }
+    }
+
+    /**
+     * The message of the battery saver is whole: no word of it is on two rows, no row is missing and its text is
+     * not smaller than 11 sp. With a large font the smallest widgets have no place for it.
+     */
+    @Test
+    @Config(qualifiers = "xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void message_theTapOfTheBatterySaverIsWhole() {
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(true);
+        List<String> cut = new ArrayList<>();
+        for (String language : new String[]{"bg", "en"}) {
+            for (float fontScale : new float[]{1, 1.3f, 2}) {
+                Configuration configuration = new Configuration(createContext(language, false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                float smallest = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
+                        context.getResources().getDisplayMetrics());
+                for (int width : new int[]{100, 104, 110, 120, 149, 150, 180, 200, 250, 300, 360, 400}) {
+                    for (int height : new int[]{50, 60, 68, 74, 90, 100, 110, 115, 129, 130, 170, 233, 400}) {
+                        if (hasNoPlaceForTheTap(language, fontScale, width, height)) {
+                            continue;
+                        }
+                        View widget = createRenderer(context, new ArrivalsWidgetData(STATION, null), width, height)
+                                .createViews(1).apply(context, new FrameLayout(activity));
+                        layout(widget, new int[]{width * 3, height * 3});
+
+                        TextView view = widget.findViewById(R.id.arrivals_widget_text);
+                        String message = language + " " + fontScale + " " + width + "x" + height;
+                        assertEquals(message, context.getString(R.string.arrivals_widget_tap),
+                                view.getText().toString());
+                        assertTrue(message + " " + view.getTextSize(), view.getTextSize() >= smallest - 0.01f);
+                        if (!isWhole(view)) {
+                            cut.add(message);
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(cut.toString(), 0, cut.size());
+    }
+
+    /**
+     * Where the message has no place even with the text of 11 sp: the word "пристиганията" is wider than the
+     * widget, or the rows are higher than it. These sizes should not grow.
+     */
+    private static boolean hasNoPlaceForTheTap(String language, float fontScale, int width, int height) {
+        if ("bg".equals(language)) {
+            return fontScale == 1.3f && width <= 104
+                    || fontScale == 2 && (width <= 150 || width <= 300 && height <= 60);
+        }
+        return fontScale == 2 && (width <= 110 && height <= 90 || width <= 180 && height <= 60);
+    }
+
+    private static boolean isWhole(TextView view) {
+        Layout layout = view.getLayout();
+        if (layout.getHeight() > view.getHeight() - view.getPaddingTop() - view.getPaddingBottom()) {
+            return false;
+        }
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            boolean isInsideAWord = i < layout.getLineCount() - 1
+                    && !Character.isWhitespace(view.getText().charAt(layout.getLineEnd(i) - 1));
+            if (isInsideAWord || layout.getEllipsisCount(i) > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
