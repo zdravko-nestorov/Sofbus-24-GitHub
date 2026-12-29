@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same logo for the themed icons of Android 13+. Android uses only its shape, so the light parts are holes.
+     The lines and the lights at the front of the bus and the small wheels are too small here -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="55.5"
+        android:pivotY="53.9"
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="-1.5"
+        android:translateY="0.1">
+
+        <group>
+            <!-- Nothing of the road is outside of the oval -->
+            <clip-path android:pathData="M12,53.9a43.5,34.8 0,1 1,87 0a43.5,34.8 0,1 1,-87 0Z" />
+
+            <!-- Bus -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M25.1,56.46L50.31,31.98C52.56,29.81 54.82,29.81 57.08,30.3L77.16,34.61C78.81,35.02 79.5,35.76 79.83,36.9C82.29,45.59 83.72,54.2 83.52,60.35C83.44,64.45 82.29,66.71 76.96,66.71L47.73,66.71C47.44,61.59 46.62,57.48 44.16,57.48C41.62,57.48 40.47,61.17 41.29,66.59L32.39,67.2C32.39,64.66 31.94,63.14 31.2,63.14C30.47,63.14 29.97,64.66 30.1,67.33L28.91,67.41C28.87,65.48 28.5,64.41 27.92,64.41C27.31,64.41 26.9,65.69 27.02,67.53L25.1,67.65ZM25.51,56.75L47.85,35.96C50.31,33.91 52.36,34.32 53.8,36.98C55.15,39.65 55.64,43.95 55.72,48.88C54.82,48.79 54.29,48.47 54.2,48.05L53.96,43.63C53.8,43.13 51.95,43.34 51.83,44.16L52.03,48.67C52.16,49.28 54,49.7 55.72,49.82L55.72,51.74C50.72,48.26 47.44,46.83 44.57,48.26L25.59,59.78ZM54.98,31.98L78.72,36.58L79.58,39.77L56.17,36.33C55.89,34.85 55.48,33.42 54.98,31.98ZM56.3,37.11L79.87,40.43C80.94,43.75 81.55,47.23 81.88,50.97C74.09,50.11 65.48,49.74 57.81,49.74C57.77,45.19 57.28,41.09 56.3,37.11ZM66.38,60.6L77.94,60.72C79.05,60.72 79.05,62.41 77.94,62.41L66.38,62.41C65.19,62.41 65.19,60.6 66.38,60.6Z" />
+
+            <!-- Front wheel -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M41.7,63.23C41.7,61.07 42.62,59.33 43.75,59.33C44.88,59.33 45.8,61.07 45.8,63.23C45.8,65.38 44.88,67.12 43.75,67.12C42.62,67.12 41.7,65.38 41.7,63.23ZM42.03,63.35C42.03,62.33 42.49,61.5 43.05,61.5C43.62,61.5 44.08,62.33 44.08,63.35C44.08,64.37 43.62,65.19 43.05,65.19C42.49,65.19 42.03,64.37 42.03,63.35Z" />
+
+            <!-- Road -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M0.09,69.17C30.22,67.94 71.22,67.94 107.91,71.02L107.91,107.91L99.92,107.91C91.72,97.25 84.55,89.67 76.96,83.79C59.53,70.19 42.52,69.68 16.9,69.68L0.09,69.99ZM62.2,68.86C77.37,70.4 89.67,72.86 107.91,82.29L107.91,92.54C95.82,82.29 81.47,73.06 62.2,68.97Z" />
+        </group>
+
+        <!-- The oval. Its line is thicker than in the known icon, or it would disappear -->
+        <path
+            android:pathData="M11.3,53.9a44.2,35.5 0,1 1,88.4 0a44.2,35.5 0,1 1,-88.4 0Z"
+            android:strokeWidth="4"
+            android:strokeColor="#FFFFFF" />
+    </group>
+
+</vector>

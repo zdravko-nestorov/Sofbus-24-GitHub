@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7 uses the pictures with the same name -->
+<!-- Only for the themed icons of Android 13+. The older versions use the pictures with the same name -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@android:color/white" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 

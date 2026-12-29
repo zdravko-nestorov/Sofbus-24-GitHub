@@ -5,7 +5,7 @@
     <color name="app_start_window">#2C2D24</color>
 
     <!-- The blue of the logo, behind the bus in the launcher icon -->
-    <color name="ic_launcher_background">#0B1E60</color>
+    <color name="ic_launcher_oval">#0B1E60</color>
 
     <!-- DARK THEME colors -->
     <color name="app_dark_theme_tab_background">#2A000000</color>

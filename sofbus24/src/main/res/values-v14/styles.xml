@@ -137,18 +137,23 @@
     </style>
 
     <!-- HOME SCREEN CHOICE THEME -->
-    <style name="AppThemeLauncher" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="AppThemeLauncherBase" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/app_start_window</item>
         <item name="appThemeText">@android:color/black</item>
         <item name="appThemeLauncherBackground">@drawable/bkg_home_screen_select</item>
         <item name="appThemeLauncherPanel">#D2FFFFFF</item>
     </style>
 
-    <!-- Do not rename it. Android 12+ keeps this name for the start window of the next starts, also after an update -->
-    <style name="AppThemeLauncherAmoled" parent="AppThemeAmoled">
+    <!-- Android 13+ has its own version of the two themes in "values-v33" -->
+    <style name="AppThemeLauncher" parent="AppThemeLauncherBase" />
+
+    <style name="AppThemeLauncherAmoledBase" parent="AppThemeAmoled">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>
+
+    <!-- Do not rename it. Android 12+ keeps this name for the start window of the next starts, also after an update -->
+    <style name="AppThemeLauncherAmoled" parent="AppThemeLauncherAmoledBase" />
 
     <!-- ANDROID DIALOG THEME -->
     <style name="PopupTheme" parent="android:Theme.Holo.Light.Dialog">

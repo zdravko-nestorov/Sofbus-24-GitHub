@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The start window shows the icon as before, on a white circle. From the icon for the themed icons Android
+         would leave the circle out and draw the rest larger. -->
+    <style name="AppThemeLauncher" parent="AppThemeLauncherBase">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/white</item>
+    </style>
+
+    <style name="AppThemeLauncherAmoled" parent="AppThemeLauncherAmoledBase">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/white</item>
+    </style>
+
+</resources>
