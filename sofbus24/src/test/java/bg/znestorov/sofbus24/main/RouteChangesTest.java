@@ -160,11 +160,12 @@ public class RouteChangesTest {
 
     @Test
     public void date_canBeRead() {
-        for (int themeId : new int[]{R.style.AppThemeLight, R.style.AppThemeDark}) {
+        for (int themeId : new int[]{R.style.AppThemeLight, R.style.AppThemeDark, R.style.AppThemeAmoled}) {
             Activity activity = Robolectric.buildActivity(Activity.class).get();
             activity.setTheme(themeId);
             int back = themeId == R.style.AppThemeLight ? 0xFFFFFFFF
-                    : activity.getColor(R.color.app_dark_theme_background);
+                    : activity.getColor(themeId == R.style.AppThemeDark
+                    ? R.color.app_dark_theme_background : R.color.app_amoled_theme_background);
             for (int[] ids : new int[][]{
                     {R.layout.activity_route_changes_list_item, R.id.route_changes_item_valid_from_date},
                     {R.layout.activity_route_changes_news, R.id.route_changes_news_valid_from_date}}) {
