@@ -2069,6 +2069,7 @@ public class ArrivalsWidgetUpdateTest {
         save(createData(LINE, 30));
         update();
         for (int i = 0; i < 2; i++) {
+            long startedAt = SystemClock.elapsedRealtime();
             tapSign();
             String message = getText(R.id.arrivals_widget_station);
             assertTrue(message, message.matches("На живо до \\d{2}:\\d{2}"));
@@ -2079,8 +2080,18 @@ public class ArrivalsWidgetUpdateTest {
 
             // The process may be stopped, so an alarm brings the name back
             assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 8000);
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay() + 1000));
-            waitForLoads();
+
+            // A new minute draws the widget too, and that doesn't end the message
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+            update();
+            while (SystemClock.elapsedRealtime() - startedAt < 8000) {
+                assertEquals(message, getText(R.id.arrivals_widget_station));
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
+                waitForLoads();
+            }
+            // There are at least 5 seconds between two alarms
+            long shownMs = SystemClock.elapsedRealtime() - startedAt;
+            assertTrue("Shown: " + shownMs, shownMs <= 13500);
             assertEquals(STATION.getName(), getText(R.id.arrivals_widget_station));
             assertNotNull(getText(R.id.arrivals_widget_station_number));
             assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_station).getContentDescription());
