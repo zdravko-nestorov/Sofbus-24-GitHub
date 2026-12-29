@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import bg.znestorov.sofbus24.utils.Utils;
+import java.util.TimeZone;
+import java.time.OffsetDateTime;
 import java.util.GregorianCalendar;
 import java.util.List;
 
@@ -100,6 +103,36 @@ public class ProcessVirtualBoardsApiTest {
                 getVehicle(result, "304").getArrivalTimes());
         assertEquals(Arrays.asList("05:57", "06:57", "07:57"),
                 getVehicle(result, "N1").getArrivalTimes());
+    }
+
+    /**
+     * On the last Sunday of October the clock goes from 04:00 back to 03:00, and in March from 03:00 to 04:00
+     */
+    @Test
+    public void changedClock_allVehiclesHaveTheRightTimes() {
+        TimeZone defaultTimeZone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Sofia"));
+        try {
+            String answer = "{\"1\":{\"name\":\"183\",\"ext_id\":\"A270\",\"type\":1,"
+                    + "\"details\":[{\"t\":-1},{\"t\":0},{\"t\":5},{\"t\":20},{\"t\":75}]}}";
+            assertTimes(answer, "2026-10-25T03:50:20+03:00", "03:50 0, 03:55 5, 03:10 20, 04:05 75");
+            assertTimes(answer, "2026-10-25T03:50:20+02:00", "03:50 0, 03:55 5, 04:10 20, 05:05 75");
+            assertTimes(answer, "2026-03-29T02:50:20+02:00", "02:50 0, 02:55 5, 04:10 20, 05:05 75");
+            assertTimes(answer, "2026-12-28T23:50:20+02:00", "23:50 0, 23:55 5, 00:10 20, 01:05 75");
+        } finally {
+            TimeZone.setDefault(defaultTimeZone);
+        }
+    }
+
+    private void assertTimes(String answer, String receivedAt, String expected) {
+        VirtualBoardsStationEntity station = process(answer,
+                Date.from(OffsetDateTime.parse(receivedAt).toInstant()));
+        List<String> times = new ArrayList<>();
+        for (String time : getVehicle(station, "183").getArrivalTimes()) {
+            times.add(time + " " + Utils.getRemainingMinutes(
+                    Utils.getTimeDifference(activity, time, station.getMillis())));
+        }
+        assertEquals(expected, String.join(", ", times));
     }
 
     @Test
@@ -238,11 +271,14 @@ public class ProcessVirtualBoardsApiTest {
      * Process an answer that is received on 28.12.2026 at the given time
      */
     private VirtualBoardsStationEntity process(String answer, int hour, int minute) {
+        return process(answer, new GregorianCalendar(2026, Calendar.DECEMBER, 28, hour, minute).getTime());
+    }
+
+    private VirtualBoardsStationEntity process(String answer, Date receivedAt) {
         StationEntity station = new StationEntity("1", "1287", "ПЛ. ОРЛОВ МОСТ", "42.689337378",
                 "23.3389001392", VehicleTypeEnum.BTT, "");
         ProcessVirtualBoardsApi api = new ProcessVirtualBoardsApi(activity, station, null, answer);
 
-        Date receivedAt = new GregorianCalendar(2026, Calendar.DECEMBER, 28, hour, minute).getTime();
         ReflectionHelpers.setField(api, "currentDate", receivedAt);
 
         return (VirtualBoardsStationEntity) api.getStationVehiclesFromJson();

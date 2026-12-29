@@ -19,6 +19,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
     private static final long serialVersionUID = 1L;
 
     private String skgtTime;
+    private long skgtMillis;
     private String systemTime;
     private ArrayList<VehicleEntity> vehiclesList;
 
@@ -48,6 +49,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
                 "dd.MM.yyy, kk:mm", systemTime).toString();
         this.skgtTime = android.text.format.DateFormat.format(
                 "dd.MM.yyy, kk:mm", skgtTime).toString();
+        this.skgtMillis = skgtTime.getTime();
         this.vehiclesList = vehiclesList;
     }
 
@@ -90,6 +92,7 @@ public class VirtualBoardsStationEntity extends StationEntity implements
             this.setCustomField(vbStation.getCustomField());
 
             this.skgtTime = vbStation.getSkgtTime();
+            this.skgtMillis = vbStation.getMillis();
             this.systemTime = vbStation.getSystemTime();
 
             this.vehiclesList.clear();
@@ -107,6 +110,13 @@ public class VirtualBoardsStationEntity extends StationEntity implements
      */
     public String getTime(Activity context) {
         return skgtTime;
+    }
+
+    /**
+     * Get the same moment in milliseconds. The clock can show the same time twice in the autumn
+     */
+    public long getMillis() {
+        return skgtMillis;
     }
 
     /**

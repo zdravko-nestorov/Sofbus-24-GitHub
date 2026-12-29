@@ -259,19 +259,16 @@ class ProcessVirtualBoardsApi {
             return null;
         }
 
-        String currentTime = DateFormat.format("kk:mm", currentDate).toString();
+        // A vehicle that is late or that comes after a day is not shown
+        int minutes = Integer.parseInt(arrivalTimeInterval);
+        if (minutes < 0 || minutes > 23 * 60) {
+            return null;
+        }
 
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(currentDate);
-        calendar.add(Calendar.MINUTE, Integer.parseInt(arrivalTimeInterval));
-        String arrivalTime = DateFormat.format("kk:mm", calendar.getTime()).toString();
-
-        String differenceTime = Utils.getTimeDifference(context, arrivalTime, currentTime);
-        if (!"".equals(differenceTime) && !"---".equals(differenceTime)) {
-            return arrivalTime;
-        }
-
-        return null;
+        calendar.add(Calendar.MINUTE, minutes);
+        return DateFormat.format("kk:mm", calendar.getTime()).toString();
     }
 
 }

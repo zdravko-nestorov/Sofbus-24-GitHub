@@ -225,13 +225,11 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
      */
     private String getRemainingTimes(VehicleEntity stationVehicle) {
         ArrayList<String> arrivalTimesList = stationVehicle.getArrivalTimes();
-        String currentTime = Utils.getValueAfterLast(
-                vbTimeStation.getTime(context), ",").trim();
         StringBuilder arrivalTimes = new StringBuilder();
 
         for (int i = 0; i < arrivalTimesList.size(); i++) {
             String timeToUse = Utils.getTimeDifference(context,
-                    arrivalTimesList.get(i), currentTime);
+                    arrivalTimesList.get(i), vbTimeStation.getMillis());
             arrivalTimes.append(timeToUse)
                     .append(getAllExtrasImg(stationVehicle, i))
                     .append(", ");
@@ -258,15 +256,13 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
     private String getBothTimes(VehicleEntity stationVehicle) {
 
         ArrayList<String> arrivalTimesList = stationVehicle.getArrivalTimes();
-        String currentTime = Utils.getValueAfterLast(
-                vbTimeStation.getTime(context), ",").trim();
         StringBuilder bothTimes = new StringBuilder();
 
         for (int i = 0; i < arrivalTimesList.size(); i++) {
 
             String timesOfArrival = arrivalTimesList.get(i);
             String remainingTime = Utils.getTimeDifference(context,
-                    arrivalTimesList.get(i), currentTime);
+                    arrivalTimesList.get(i), vbTimeStation.getMillis());
 
             bothTimes.append(timesOfArrival)
                     .append(" (")

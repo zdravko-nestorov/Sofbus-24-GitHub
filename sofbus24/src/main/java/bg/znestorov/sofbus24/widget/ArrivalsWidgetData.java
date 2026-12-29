@@ -9,7 +9,6 @@ import com.google.gson.Gson;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.FutureTask;
@@ -250,44 +249,11 @@ class ArrivalsWidgetData {
             if (line == null || lineType == vehicle.getType() && Utils.getNumberWithLatinX(line)
                     .equals(Utils.getNumberWithLatinX(vehicle.getNumber()))) {
                 for (String time : vehicle.getArrivalTimes()) {
-                    arrivals.add(new Arrival(vehicle, getMillis(time)));
+                    arrivals.add(new Arrival(vehicle, Utils.getArrivalMillis(time, updatedAt)));
                 }
             }
         }
         Collections.sort(arrivals, (first, second) -> Long.compare(first.time, second.time));
-    }
-
-    /**
-     * Get the milliseconds of an arrival
-     *
-     * @param time the time in format "kk:mm" (the hour after midnight is 24)
-     */
-    private long getMillis(String time) {
-        String[] parts = time.split(":");
-        int hour = Integer.parseInt(parts[0]) % 24;
-        Calendar calendar = Calendar.getInstance();
-
-        // A time that is more than an hour back is on the next day, for example the first night bus.
-        // A smaller difference is a vehicle that is late, also when the midnight is between both
-        // times. The rule is the same in Utils.getTimeDifference(). The days are not always 24 hours.
-        int day = -1;
-        do {
-            calendar.setTimeInMillis(updatedAt);
-            calendar.add(Calendar.DATE, day++);
-            calendar.set(Calendar.HOUR_OF_DAY, hour);
-            calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
-            calendar.set(Calendar.SECOND, 0);
-            calendar.set(Calendar.MILLISECOND, 0);
-        } while (calendar.getTimeInMillis() < updatedAt - TimeUnit.HOURS.toMillis(1));
-
-        // In the autumn there is an hour that comes twice and the calendar gives the second one. The
-        // time is without seconds, so a vehicle that comes now may be up to a minute back.
-        long millis = calendar.getTimeInMillis();
-        calendar.add(Calendar.HOUR_OF_DAY, -1);
-        boolean isFirst = calendar.get(Calendar.HOUR_OF_DAY) == hour
-                && calendar.getTimeInMillis() > updatedAt - TimeUnit.MINUTES.toMillis(1);
-
-        return isFirst ? calendar.getTimeInMillis() : millis;
     }
 
     /**

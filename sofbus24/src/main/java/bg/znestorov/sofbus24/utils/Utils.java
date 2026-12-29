@@ -40,7 +40,9 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -443,6 +445,57 @@ public class Utils {
         }
 
         return diff;
+    }
+
+    /**
+     * Get the moment of an arrival
+     *
+     * @param time the time in format "kk:mm" (the hour after midnight is 24)
+     * @param now  the moment of the information from the site
+     * @return the milliseconds of the arrival
+     */
+    public static long getArrivalMillis(String time, long now) {
+        String[] parts = time.split(":");
+        int hour = Integer.parseInt(parts[0]) % 24;
+        Calendar calendar = Calendar.getInstance();
+
+        // A time that is more than an hour back is on the next day, for example the first night bus.
+        // A smaller difference is a vehicle that is late, also when the midnight is between both
+        // times. The rule is the same in the method above. The days are not always 24 hours.
+        int day = -1;
+        do {
+            calendar.setTimeInMillis(now);
+            calendar.add(Calendar.DATE, day++);
+            calendar.set(Calendar.HOUR_OF_DAY, hour);
+            calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
+            calendar.set(Calendar.SECOND, 0);
+            calendar.set(Calendar.MILLISECOND, 0);
+        } while (calendar.getTimeInMillis() < now - TimeUnit.HOURS.toMillis(1));
+
+        // In the autumn there is an hour that comes twice and the calendar gives the second one. The
+        // time is without seconds, so a vehicle that comes now may be up to a minute back.
+        long millis = calendar.getTimeInMillis();
+        calendar.add(Calendar.HOUR_OF_DAY, -1);
+        boolean isFirst = calendar.get(Calendar.HOUR_OF_DAY) == hour
+                && calendar.getTimeInMillis() > now - TimeUnit.MINUTES.toMillis(1);
+
+        return isFirst ? calendar.getTimeInMillis() : millis;
+    }
+
+    /**
+     * Get the time that is left to an arrival. It is right also on the days when the clock is changed
+     *
+     * @param context   Context of the current activity
+     * @param afterTime a time after the current moment in format HH:MM
+     * @param now       the moment of the information from the site
+     * @return the difference between the times
+     */
+    public static String getTimeDifference(Context context, String afterTime, long now) {
+        long minute = TimeUnit.MINUTES.toMillis(1);
+        long nowMinute = now / minute * minute;
+        long difference = (getArrivalMillis(afterTime, nowMinute) - nowMinute) / minute;
+
+        return difference >= 0 ? formatTime(context, difference / 60 + ":" + difference % 60) : "---";
     }
 
     /**
