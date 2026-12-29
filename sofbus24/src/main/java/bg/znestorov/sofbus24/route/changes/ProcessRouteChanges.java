@@ -50,11 +50,10 @@ class ProcessRouteChanges {
     /**
      * Get the notices. The site sends one for each line, so the ones with the same text are one
      *
-     * @param now the current time in milliseconds
-     * @return the notices that have started, the newest first
+     * @return the notices, the newest first
      * @throws IOException if the answer is empty or damaged
      */
-    ArrayList<RouteChangesEntity> getRouteChangesList(long now) throws IOException {
+    ArrayList<RouteChangesEntity> getRouteChangesList() throws IOException {
 
         ProtobufMessage feed = new ProtobufMessage(answer);
         if (feed.getMessages(1).isEmpty()) {
@@ -67,8 +66,9 @@ class ProcessRouteChanges {
                 String text = getText(alert);
                 long start = getStart(alert);
 
-                // The end is not used, because it is often earlier than the one in the text
-                if (text.isEmpty() || start > now) {
+                // The end is not used, because it is often earlier than the one in the text. The changes that have
+                // not started yet are shown too, with their date.
+                if (text.isEmpty()) {
                     continue;
                 }
 

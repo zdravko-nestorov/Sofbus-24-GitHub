@@ -159,6 +159,24 @@ public class RouteChangesTest {
     }
 
     @Test
+    public void date_canBeRead() {
+        for (int themeId : new int[]{R.style.AppThemeLight, R.style.AppThemeDark}) {
+            Activity activity = Robolectric.buildActivity(Activity.class).get();
+            activity.setTheme(themeId);
+            int back = themeId == R.style.AppThemeLight ? 0xFFFFFFFF
+                    : activity.getColor(R.color.app_dark_theme_background);
+            for (int[] ids : new int[][]{
+                    {R.layout.activity_route_changes_list_item, R.id.route_changes_item_valid_from_date},
+                    {R.layout.activity_route_changes_news, R.id.route_changes_news_valid_from_date}}) {
+                TextView date = activity.getLayoutInflater().inflate(ids[0], null).findViewById(ids[1]);
+                double contrast = androidx.core.graphics.ColorUtils.calculateContrast(
+                        date.getCurrentTextColor(), back);
+                assertTrue(themeId + ": " + Integer.toHexString(back) + " " + contrast, contrast >= 4.5);
+            }
+        }
+    }
+
+    @Test
     public void source_hasALinkToTheLicence() {
         assertSource(open(notice("Автобус 9", "")), "Център за градска мобилност и Столична община, CC\u00a0BY\u00a04.0");
     }

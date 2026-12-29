@@ -72,7 +72,7 @@ public class RetrieveRouteChangesApi extends
         try {
             routeChangesList = new ProcessRouteChanges(context,
                     Utils.readUrlBytes(Constants.ROUTE_CHANGES_API_URL_ADDRESS), getVehicles())
-                    .getRouteChangesList(System.currentTimeMillis());
+                    .getRouteChangesList();
         } catch (Exception e) {
             routeChangesList = null;
             isSiteError = !(e instanceof UnknownHostException)

@@ -54,7 +54,7 @@ public class ProcessRouteChangesTest {
      */
     @Test
     public void realAnswer_oneRowForEachText() throws IOException {
-        List<RouteChangesEntity> notices = process(readFile(), NOW);
+        List<RouteChangesEntity> notices = process(readFile());
 
         assertEquals(6, notices.size());
         assertEquals("Градски транспорт", notices.get(0).getTitle());
@@ -68,7 +68,7 @@ public class ProcessRouteChangesTest {
 
     @Test
     public void realAnswer_linesOfTwoTypes() throws IOException {
-        List<String> titles = titles(process(readFile(), NOW));
+        List<String> titles = titles(process(readFile()));
 
         assertTrue(titles.toString(), titles.stream().anyMatch(
                 title -> title.startsWith("Автобус ") && title.contains("; Трамвай 3, 4, 12, 27")));
@@ -78,24 +78,27 @@ public class ProcessRouteChangesTest {
     public void realAnswer_english() throws IOException {
         useEnglish();
 
-        for (RouteChangesEntity notice : process(readFile(), NOW)) {
+        for (RouteChangesEntity notice : process(readFile())) {
             assertTrue(notice.getArticleBody(), notice.getArticleBody().matches("(?s).*(From|Public) .*"));
         }
     }
 
     /**
-     * The end in the data is often earlier than the one in the text, so it does not hide a notice
+     * The end in the data is often earlier than the one in the text, so it does not hide a notice. A change of
+     * tomorrow is useful today, and the list shows its date.
      */
     @Test
-    public void end_isNotUsed_butTheStartIs() throws IOException {
+    public void theNewestStartIsFirst_alsoInTheFuture() throws IOException {
         long now = NOW / 1000;
         List<RouteChangesEntity> notices = process(feed(
                 alert(now - 3 * DAY, now - DAY, "past end", "bg", "A2"),
-                alert(now + DAY, now + 2 * DAY, "tomorrow", "bg", "A2")), NOW);
+                alert(now + DAY, now + 2 * DAY, "tomorrow", "bg", "A2")));
 
-        assertEquals(1, notices.size());
-        assertEquals("past end", notices.get(0).getArticleBody());
-        assertEquals("26.12.2026", notices.get(0).getValidFromDate());
+        assertEquals(2, notices.size());
+        assertEquals("tomorrow", notices.get(0).getArticleBody());
+        assertEquals("30.12.2026", notices.get(0).getValidFromDate());
+        assertEquals("past end", notices.get(1).getArticleBody());
+        assertEquals("26.12.2026", notices.get(1).getValidFromDate());
     }
 
     @Test
@@ -103,7 +106,7 @@ public class ProcessRouteChangesTest {
         useEnglish();
         List<RouteChangesEntity> notices = process(feed(
                 alert(0, 0, "само на български", "bg", "NEW1"),
-                alert(0, 0, "", "bg", "A2")), NOW);
+                alert(0, 0, "", "bg", "A2")));
 
         assertEquals(1, notices.size());
         assertEquals("само на български", notices.get(0).getArticleBody());
@@ -113,7 +116,7 @@ public class ProcessRouteChangesTest {
 
     @Test
     public void noNotices_emptyList() throws IOException {
-        assertTrue(process(feed(), NOW).isEmpty());
+        assertTrue(process(feed()).isEmpty());
     }
 
     @Test
@@ -140,7 +143,7 @@ public class ProcessRouteChangesTest {
                 byte[] changed = answer.clone();
                 changed[i] = (byte) value;
                 try {
-                    process(changed, NOW);
+                    process(changed);
                 } catch (IOException e) {
                     // The user sees that the site has an error
                 }
@@ -149,7 +152,7 @@ public class ProcessRouteChangesTest {
     }
 
     private void assertDamaged(byte[] answer) {
-        assertThrows(IOException.class, () -> process(answer, NOW));
+        assertThrows(IOException.class, () -> process(answer));
     }
 
     private void useEnglish() {
@@ -157,8 +160,8 @@ public class ProcessRouteChangesTest {
                 .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
     }
 
-    private List<RouteChangesEntity> process(byte[] answer, long now) throws IOException {
-        return new ProcessRouteChanges(activity, answer, vehicles).getRouteChangesList(now);
+    private List<RouteChangesEntity> process(byte[] answer) throws IOException {
+        return new ProcessRouteChanges(activity, answer, vehicles).getRouteChangesList();
     }
 
     private static List<String> titles(List<RouteChangesEntity> notices) {
