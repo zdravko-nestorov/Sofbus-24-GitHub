@@ -380,7 +380,11 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
             }
             return null;
         });
-        MapUtils.requestLocationUpdates(locationProviderClient, locationCallback);
+
+        // The user may be away already. Then the updates are started in "onResume"
+        if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+            MapUtils.requestLocationUpdates(locationProviderClient, locationCallback);
+        }
 
         // Display the last known location at once, if it is new and accurate.
         // Otherwise - wait 3 sec and display it only if no other location is found

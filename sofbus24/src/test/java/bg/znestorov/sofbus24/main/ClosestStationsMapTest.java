@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -16,6 +17,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Html;
 
+import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.maps.model.LatLng;
@@ -49,6 +51,7 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.MapUtils;
 
 /**
  * Tests with the map of the closest stations
@@ -293,6 +296,30 @@ public class ClosestStationsMapTest {
         assertNull(ShadowToast.getTextOfLatestToast());
     }
 
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class, FakeLocationUpdates.class})
+    public void location_isOnOnlyWhileTheMapIsVisible() {
+        ActivityController<ClosestStationsMap> controller = Robolectric.buildActivity(ClosestStationsMap.class).setup();
+        controller.get().onMapReady(FakeGoogleMap.create());
+        assertTrue(FakeLocationUpdates.isOn);
+        controller.pause();
+        assertFalse(FakeLocationUpdates.isOn);
+
+        // The map is ready after the user has left the screen
+        controller = Robolectric.buildActivity(ClosestStationsMap.class).setup();
+        controller.pause();
+        controller.get().onMapReady(FakeGoogleMap.create());
+        assertFalse(FakeLocationUpdates.isOn);
+        controller.stop();
+        assertFalse(FakeLocationUpdates.isOn);
+
+        controller.restart().resume();
+        assertTrue(FakeLocationUpdates.isOn);
+        controller.pause();
+        assertFalse(FakeLocationUpdates.isOn);
+    }
+
     private void setLocationEnabled(boolean isEnabled) {
         ShadowLocationManager locationManager = shadowOf(application.getSystemService(LocationManager.class));
         locationManager.setProviderEnabled(LocationManager.GPS_PROVIDER, isEnabled);
@@ -358,6 +385,27 @@ public class ClosestStationsMapTest {
 
         shadowOf((Activity) map).clickMenuItem(R.id.action_gm_map_route);
         return map;
+    }
+
+    /**
+     * Knows if the location is on
+     */
+    @Implements(MapUtils.class)
+    public static class FakeLocationUpdates {
+
+        static boolean isOn;
+
+        @Implementation
+        protected static void requestLocationUpdates(FusedLocationProviderClient providerClient,
+                                                     LocationCallback locationCallback) {
+            isOn = isOn || (providerClient != null && locationCallback != null);
+        }
+
+        @Implementation
+        protected static void removeLocationUpdates(FusedLocationProviderClient providerClient,
+                                                    LocationCallback locationCallback) {
+            isOn = false;
+        }
     }
 
     /**
