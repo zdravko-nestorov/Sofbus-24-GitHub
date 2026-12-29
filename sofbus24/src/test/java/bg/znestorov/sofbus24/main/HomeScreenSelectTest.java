@@ -22,6 +22,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.RadioGroup;
 
@@ -58,6 +59,7 @@ import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
@@ -558,6 +560,22 @@ public class HomeScreenSelectTest {
         returnFromHomeScreen(controller, HomeScreenSelect.RESULT_CODE_ACTIVITY_FINISH);
         assertTrue(controller.get().isFinishing());
         assertEquals(homeScreens(), finishStart(controller));
+    }
+
+    @Test
+    public void changedAmoledTheme_showsTheStartScreenAgain() {
+        for (String theme : new String[]{Constants.PREFERENCE_AMOLED_VALUE_APP_THEME,
+                Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME}) {
+            chooseHomeScreen(STANDARD);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+
+            PreferenceManager.getDefaultSharedPreferences(application).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_THEME, theme).commit();
+            returnFromHomeScreen(controller, HomeScreenSelect.RESULT_CODE_ACTIVITY_RESTART);
+            assertTrue(controller.get().isFinishing());
+            assertEquals(homeScreens(HomeScreenSelect.class), finishStart(controller));
+        }
     }
 
     @Test

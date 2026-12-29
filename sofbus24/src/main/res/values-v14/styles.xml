@@ -17,6 +17,7 @@
         <item name="appThemeWheelText">#101010</item>
         <item name="appThemeIconTint">@null</item>
         <item name="appThemeMoreIcon">@drawable/ic_menu_more</item>
+        <item name="appThemeStarEmpty">@drawable/ic_fav_empty</item>
         <item name="appThemeDrawerBackground">#ECECEC</item>
         <item name="appThemeDrawerSubtagBackground">#30BBBBBB</item>
         <item name="appThemeMainTabsBackground">@drawable/sofbus24_tabs_background</item>
@@ -61,6 +62,7 @@
         <item name="appThemeDrawerSubtagBackground">#70BBBBBB</item>
         <item name="appThemeMainTabBackground">@color/app_dark_theme_tab_background</item>
         <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_dark</item>
+        <item name="appThemeMapLegend">#EBEBEB</item>
     </style>
 
     <style name="MyTheme.ActionBarStyleDark" parent="@android:style/Widget.Holo.Light.ActionBar">
@@ -83,11 +85,55 @@
         <item name="android:textSize">12dp</item>
     </style>
 
+    <!-- ANDROID AMOLED THEME -->
+    <style name="AppThemeAmoled" parent="android:Theme.Holo">
+        <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyleAmoled</item>
+        <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyleAmoled</item>
+        <item name="android:windowBackground">@color/app_amoled_theme_background</item>
+        <item name="appThemeText">@color/app_amoled_theme_text</item>
+        <item name="appThemeEmptyText">@color/app_amoled_theme_text</item>
+        <item name="appThemeWheelText">@color/app_amoled_theme_text</item>
+        <item name="appThemeIconTint">@color/app_amoled_theme_text</item>
+        <item name="appThemeMoreIcon">@drawable/ic_menu_more_amoled</item>
+        <item name="appThemeStarEmpty">@drawable/ic_fav_empty_amoled</item>
+        <item name="appThemeDrawerBackground">@color/app_amoled_theme_background</item>
+        <item name="appThemeDrawerSubtagBackground">@color/app_amoled_theme_surface</item>
+        <item name="appThemeMainTabsBackground">@color/app_amoled_theme_background</item>
+        <item name="appThemeMainTabBackground">@drawable/background_tab</item>
+        <item name="appThemeMainTabText">@color/app_amoled_theme_muted_text</item>
+        <item name="appThemeTabSelected">#444444</item>
+        <item name="appThemeTabUnselected">@color/app_amoled_theme_background</item>
+        <item name="appThemeTabUnselectedText">@color/app_amoled_theme_muted_text</item>
+        <item name="appThemePanel">@color/app_amoled_theme_surface</item>
+        <item name="appThemePanelBorder">#444444</item>
+        <item name="appThemeMapLegend">#EBEBEB</item>
+        <item name="appThemeButtonBarBackground">@color/app_amoled_theme_background</item>
+        <item name="appThemeGridBorder">@drawable/grid_border_amoled</item>
+        <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_amoled</item>
+        <item name="appThemeLauncherBackground">@color/app_amoled_theme_background</item>
+        <item name="appThemeLauncherPanel">@color/app_amoled_theme_surface</item>
+    </style>
+
+    <style name="MyTheme.ActionBarStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">
+        <item name="android:background">@color/app_amoled_theme_background</item>
+        <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+    </style>
+
+    <!-- The bottom action bar of the map includes the navigation bar on Android 15+, so its maximum height has to be bigger -->
+    <style name="MyTheme.ActionBarSplitStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">
+        <item name="android:height">150dp</item>
+    </style>
+
     <!-- HOME SCREEN CHOICE THEME -->
     <style name="AppThemeLauncher" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="appThemeText">@android:color/black</item>
         <item name="appThemeLauncherBackground">@drawable/bkg_home_screen_select</item>
         <item name="appThemeLauncherPanel">#D2FFFFFF</item>
+    </style>
+
+    <style name="AppThemeLauncherAmoled" parent="AppThemeAmoled">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
 
     <!-- ANDROID DIALOG THEME -->

@@ -36,6 +36,8 @@ public class ThemeChange {
 
         if (Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME.equals(chosenTheme)) {
             return AppThemeEnum.LIGHT;
+        } else if (Constants.PREFERENCE_AMOLED_VALUE_APP_THEME.equals(chosenTheme)) {
+            return AppThemeEnum.AMOLED;
         } else {
             return AppThemeEnum.DARK;
         }
@@ -53,9 +55,35 @@ public class ThemeChange {
             case LIGHT:
                 context.setTheme(R.style.AppThemeLight);
                 break;
+            case AMOLED:
+                context.setTheme(R.style.AppThemeAmoled);
+                break;
             default:
                 context.setTheme(R.style.AppThemeDark);
                 break;
+        }
+    }
+
+    /**
+     * Check if the AMOLED theme is chosen
+     *
+     * @param context the Context of the current activity
+     * @return if the application has the AMOLED theme
+     */
+    public static boolean isAmoledTheme(Context context) {
+        return getAppTheme(context) == AppThemeEnum.AMOLED;
+    }
+
+    /**
+     * Set another theme only if the AMOLED one is chosen (for the screens that are the same in the
+     * other themes)
+     *
+     * @param context the Context of the current activity
+     * @param themeId the theme of the screen when the AMOLED one is chosen
+     */
+    public static void selectAmoledTheme(Activity context, int themeId) {
+        if (isAmoledTheme(context)) {
+            context.setTheme(themeId);
         }
     }
 

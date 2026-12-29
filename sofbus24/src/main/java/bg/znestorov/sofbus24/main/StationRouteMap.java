@@ -207,6 +207,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
 
         // Check if the station map is found
         if (stationMap != null) {
+            MapUtils.applyTheme(this, stationMap);
             // Get the list of MetroStation objects from the Bundle
             Bundle extras = getIntent().getExtras();
             directionsEntity = (DirectionsEntity) extras
@@ -514,6 +515,18 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                         retrieveVirtualBoards.getSumcInformation();
                     }
                 });
+
+        // The blue line is hard to see on the dark maps, so all lines have an edge there (in the color
+        // of the legend)
+        if (!ThemeChange.isLightTheme(context)) {
+            for (PolylineOptions line : new PolylineOptions[]{metroRouteOptionsM1, metroRouteOptionsM2,
+                    metroRouteOptionsM3, metroRouteOptionsM4}) {
+                stationMap.addPolyline(new PolylineOptions().addAll(line.getPoints())
+                        .width(lineWidth + 4)
+                        .color(ThemeChange.getColor(context, R.attr.appThemeMapLegend))
+                        .zIndex(-1));
+            }
+        }
 
         // Draw a line between all the markers (RED route MUST be last, because it should
         // appear above the THICK BLUE)
