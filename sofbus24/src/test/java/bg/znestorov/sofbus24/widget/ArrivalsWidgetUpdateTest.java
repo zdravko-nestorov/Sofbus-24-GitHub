@@ -1491,7 +1491,7 @@ public class ArrivalsWidgetUpdateTest {
         Switch live = settings.findViewById(R.id.arrivals_widget_setup_live);
         assertEquals(View.VISIBLE, live.getVisibility());
         assertFalse(live.isChecked());
-        assertEquals("На живо за един час\nПо-чести обновявания. Спират сами.", live.getText().toString());
+        assertEquals("На живо за един час\nПо-чести обновявания.\nСпират сами.", live.getText().toString());
 
         live.performClick();
         settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
