@@ -26,6 +26,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.XmlResourceParser;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -490,6 +491,130 @@ public class ArrivalsWidgetUpdateTest {
             }
             assertEquals(1, getAlarms().getScheduledAlarms().size());
         }
+    }
+
+    /**
+     * The battery saver of the phone stops the internet and the alarms of the widget
+     */
+    @Test
+    public void batterySaver_hoursAreShownAndNothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        turnOn();
+        update();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        setSavingBattery(true);
+        assertHoursAreShown();
+        // The sign must not say that new arrivals come
+        assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_live));
+        assertEquals(View.GONE,
+                widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_live_dot).getVisibility());
+        assertTrue(getTimeLeft() > 0);
+        assertNothingIsLoadedForAnHour();
+        // There is no "Loading", because nothing is loaded
+        assertEquals("Докоснете за пристиганията", getText(R.id.arrivals_widget_text));
+    }
+
+    @Test
+    public void batterySaver_theArrowOpensTheArrivals() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        update();
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(true);
+
+        // The widget is not drawn yet, so the first tap is the one of a load
+        tapRefresh();
+        assertHoursAreShown();
+        shadowOf(activity.getApplication()).clearNextStartedActivities();
+        tapRefresh();
+        assertEquals(ArrivalsWidgetStationActivity.class.getName(),
+                shadowOf(activity.getApplication()).getNextStartedActivity().getComponent().getClassName());
+        assertHoursAreShown();
+        assertEquals(0, getLoads());
+    }
+
+    @Test
+    public void batterySaver_afterItsEndTheMinutesComeBackWithoutATap() {
+        for (boolean isProcessStopped : new boolean[]{false, true}) {
+            FakeTransportSite.reset();
+            FakeTransportSite.answer(200, createAnswer(5));
+            save(createData(LINE, 5));
+            setSavingBattery(true);
+            shiftData(300);
+            if (isProcessStopped) {
+                // Only the alarm is left, Android gives it after the end of the saver
+                shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(false);
+                passTime(35);
+            } else {
+                setSavingBattery(false);
+            }
+            waitForLoads();
+            assertEquals(1, getLoads());
+            assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        }
+    }
+
+    /**
+     * An application that the user has freed from the optimisation of the battery has internet and alarms
+     */
+    @Test
+    public void batterySaver_aFreedApplicationWorksAsUsual() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE))
+                .setIgnoringBatteryOptimizations(activity.getPackageName(), true);
+        setSavingBattery(true);
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        shiftData(300);
+        update();
+        assertEquals(1, getLoads());
+    }
+
+    /**
+     * When the saver starts, Android 12+ gives one more alarm of this type, so the hours are drawn then. During
+     * the saver it holds the usual alarm back until its end
+     */
+    @Test
+    public void batterySaver_theAlarmBeforeItComesAndTheNextOneIsAfterIt() {
+        int sdk = Build.VERSION.SDK_INT;
+        try {
+            for (int version : new int[]{Build.VERSION_CODES.R, Build.VERSION_CODES.S, sdk}) {
+                ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", version);
+                assertAlarmsBeforeAndInTheSaver(version >= Build.VERSION_CODES.S, true);
+                assertAlarmsBeforeAndInTheSaver(version >= Build.VERSION_CODES.S, false);
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", sdk);
+        }
+    }
+
+    private void assertAlarmsBeforeAndInTheSaver(boolean isAllowedWhileIdle, boolean isScreenOn) {
+        save(createData(LINE, 5));
+        setScreenOn(isScreenOn);
+        setSavingBattery(false);
+        update();
+        assertEquals(isAllowedWhileIdle, getAlarms().peekNextScheduledAlarm().isAllowWhileIdle());
+
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
+        // Also when the screen is off, because no other alarm comes when it is turned on
+        assertHoursAreShown();
+        assertFalse(getAlarms().peekNextScheduledAlarm().isAllowWhileIdle());
+    }
+
+    private void assertHoursAreShown() {
+        String hour = getText(R.id.arrivals_widget_minutes);
+        assertTrue(hour, hour.matches("\\d{2}:\\d{2}"));
+    }
+
+    /**
+     * Turn the battery saver of the phone on or off, while the process of the widget runs
+     */
+    private void setSavingBattery(boolean isSaving) {
+        shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).setIsPowerSaveMode(isSaving);
+        activity.sendBroadcast(new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        waitForLoads();
     }
 
     /**

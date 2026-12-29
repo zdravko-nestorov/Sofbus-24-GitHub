@@ -433,6 +433,8 @@
     <string name="arrivals_widget_title">Sofbus 24: Arrivals</string>
     <string name="arrivals_widget_choose">Choose a stop</string>
     <string name="arrivals_widget_loading">Loading…</string>
+    <!-- While the phone saves its battery the widget has no internet -->
+    <string name="arrivals_widget_tap">Tap for the arrivals</string>
     <string name="arrivals_widget_no_arrivals">No vehicles are expected at the moment.</string>
     <!-- The same messages for the small sizes -->
     <string name="arrivals_widget_no_arrivals_short">No vehicles</string>

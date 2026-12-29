@@ -440,6 +440,8 @@
     <string name="arrivals_widget_title">Софбус 24: Пристигания</string>
     <string name="arrivals_widget_choose">Изберете спирка</string>
     <string name="arrivals_widget_loading">Зареждане…</string>
+    <!-- While the phone saves its battery the widget has no internet -->
+    <string name="arrivals_widget_tap">Докоснете за пристиганията</string>
     <string name="arrivals_widget_no_arrivals">В момента не се очакват превозни средства.</string>
     <!-- The same messages for the small sizes -->
     <string name="arrivals_widget_no_arrivals_short">Няма превозни средства</string>

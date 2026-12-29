@@ -118,6 +118,7 @@ class ArrivalsWidgetRenderer {
     private final boolean isSmall;
     private final boolean hasHeader;
     private final boolean hasErrorSign;
+    private final boolean isSavingBattery;
     private final boolean isArrivalTime;
     private final boolean isBothTimes;
 
@@ -139,7 +140,9 @@ class ArrivalsWidgetRenderer {
 
         String timeType = PreferenceManager.getDefaultSharedPreferences(context).getString(
                 Constants.PREFERENCE_KEY_TIME_TYPE, Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE);
-        this.isArrivalTime = Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL.equals(timeType);
+        this.isSavingBattery = ArrivalsWidget.isSavingBattery(context);
+        this.isArrivalTime = isSavingBattery
+                || Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL.equals(timeType);
         this.isBothTimes = !isArrivalTime
                 && !Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE.equals(timeType);
 
@@ -205,12 +208,13 @@ class ArrivalsWidgetRenderer {
             views.setInt(android.R.id.background, "setBackgroundResource", isNight
                     ? R.drawable.arrivals_widget_background_dark : R.drawable.arrivals_widget_background_light);
         }
-        liveLeft = ArrivalsWidgetLive.getTimeLeft(context, widgetId, data);
+        // In the battery saver nothing is loaded, but the hour goes on
+        liveLeft = isSavingBattery ? 0 : ArrivalsWidgetLive.getTimeLeft(context, widgetId, data);
         setPaddings(views);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        views.setOnClickPendingIntent(android.R.id.background,
-                PendingIntent.getActivities(context, widgetId, createOpenIntents(), flags));
+        PendingIntent openIntent = PendingIntent.getActivities(context, widgetId, createOpenIntents(), flags);
+        views.setOnClickPendingIntent(android.R.id.background, openIntent);
 
         // The views may be applied on the old ones, so they should be removed
         views.removeAllViews(R.id.arrivals_widget_header);
@@ -220,8 +224,10 @@ class ArrivalsWidgetRenderer {
                 header.setTextViewCompoundDrawablesRelative(R.id.arrivals_widget_refresh, 0, 0, isNight
                         ? R.drawable.arrivals_widget_refresh_dark : R.drawable.arrivals_widget_refresh_light, 0);
             }
-            header.setOnClickPendingIntent(R.id.arrivals_widget_refresh, PendingIntent.getBroadcast(
-                    context, widgetId, ArrivalsWidget.createRefreshIntent(context, widgetId), flags));
+            // In the battery saver only an opened application has internet
+            header.setOnClickPendingIntent(R.id.arrivals_widget_refresh, isSavingBattery ? openIntent
+                    : PendingIntent.getBroadcast(context, widgetId,
+                    ArrivalsWidget.createRefreshIntent(context, widgetId), flags));
             views.addView(R.id.arrivals_widget_header, header);
         }
 
@@ -280,7 +286,8 @@ class ArrivalsWidgetRenderer {
      */
     private String getText() {
         if (data.updatedAt == 0 || data.isTooOld(now)) {
-            return context.getString(R.string.arrivals_widget_loading);
+            return context.getString(isSavingBattery
+                    ? R.string.arrivals_widget_tap : R.string.arrivals_widget_loading);
         }
 
         // All vehicles may have left after the last load
@@ -459,7 +466,7 @@ class ArrivalsWidgetRenderer {
      * The sign needs a head and a place for two areas of a tap next to the name
      */
     private boolean hasLiveSign(String updatedAt) {
-        return hasHeader && !ArrivalsWidgetLive.isMetroOnly(data)
+        return hasHeader && !isSavingBattery && !ArrivalsWidgetLive.isMetroOnly(data)
                 && getNameAndSignWidth(updatedAt) - toPixels(TOUCH_WIDTH) >= toPixels(MIN_NAME_WIDTH);
     }
 

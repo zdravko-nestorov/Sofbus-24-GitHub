@@ -289,8 +289,9 @@ public class ArrivalsWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (ACTION_TICK.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
-            // Nobody sees the widget while the screen is off
-            if (isScreenOn(context) && !isScreensaverOn) {
+            // Nobody sees the widget while the screen is off, but in the battery saver this alarm can be
+            // the last one
+            if (isScreenOn(context) && !isScreensaverOn || areAlarmsHeldBack(context)) {
                 // On the lock screen too, so the minutes are right at the moment of the unlock. The
                 // unlock may also be missed, if the process was stopped.
                 draw(context, manager, widgetId,
@@ -303,7 +304,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
             }
         } else if (ACTION_REFRESH.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
-            if (!isTapIgnored(widgetId)) {
+            if (isSavingBattery(context)) {
+                // The widget was drawn before the start of the battery saver. Now its arrow opens the arrivals.
+                draw(context, manager, widgetId);
+            } else if (!isTapIgnored(widgetId)) {
                 sendLoad(context, widgetId, true, ANY_AGE);
             }
         } else if (ACTION_LIVE_ON.equals(action) || ACTION_LIVE_OFF.equals(action)) {
@@ -321,22 +325,26 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Load the arrivals at once when the phone is unlocked or the screensaver is stopped. The
-     * receiver lives as long as the process. If it is stopped, the tick starts it when the screen is
-     * turned on. Android 14+ holds these messages back, so see {@link #waitForUnlock} too.
+     * Load the arrivals at once when the phone is unlocked or the screensaver is stopped, and draw the
+     * widgets when the battery saver is turned on or off. The receiver lives as long as the process. If
+     * it is stopped, the tick starts it when the screen is turned on. Android 14+ holds these messages
+     * back, so see {@link #waitForUnlock} too.
      */
     private static synchronized void registerUnlockReceiver(Context context) {
         if (unlockReceiver == null) {
             unlockReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+                    if (!PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())) {
+                        isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+                    }
                     drawAll(context);
                 }
             };
             IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
             filter.addAction(Intent.ACTION_DREAMING_STARTED);
             filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+            filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             context.getApplicationContext().registerReceiver(unlockReceiver, filter);
         }
     }
@@ -383,6 +391,20 @@ public class ArrivalsWidget extends AppWidgetProvider {
                 && !((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
     }
 
+    /**
+     * Check if the battery saver of the phone is on. Then the widget has no internet, and from Android 9
+     * its alarms come after the end of the saver. So it loads nothing by itself and shows hours, because
+     * the minutes would soon be wrong.
+     */
+    static boolean isSavingBattery(Context context) {
+        PowerManager manager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return manager.isPowerSaveMode() && !manager.isIgnoringBatteryOptimizations(context.getPackageName());
+    }
+
+    private static boolean areAlarmsHeldBack(Context context) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && isSavingBattery(context);
+    }
+
     private static int[] getWidgetIds(Context context, AppWidgetManager manager) {
         return manager.getAppWidgetIds(new ComponentName(context, ArrivalsWidget.class));
     }
@@ -398,14 +420,25 @@ public class ArrivalsWidget extends AppWidgetProvider {
     /**
      * Draw the widget again after some time. This type of alarm doesn't wake the device. If its
      * time comes while the device sleeps, it is received when the screen is turned on.
+     * <p>
+     * The battery saver may start before its time. Android 12+ then still gives an alarm that is allowed
+     * while the device is idle, so the widget is drawn once more. The older versions delay every such
+     * alarm after the last one, also when there is no saver. During the saver the usual alarm is better,
+     * because it comes right after its end.
      */
     private static void scheduleTick(Context context, int widgetId, long delay) {
         scheduleTick(context, widgetId, delay, false);
     }
 
     private static void scheduleTick(Context context, int widgetId, long delay, boolean wasNotUsed) {
-        ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + delay, createTick(context, widgetId, wasNotUsed));
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        long time = SystemClock.elapsedRealtime() + delay;
+        PendingIntent tick = createTick(context, widgetId, wasNotUsed);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSavingBattery(context)) {
+            manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, time, tick);
+        } else {
+            manager.set(AlarmManager.ELAPSED_REALTIME, time, tick);
+        }
     }
 
     /**
@@ -569,7 +602,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
                                         long maxAge) {
         long now = System.currentTimeMillis();
         boolean isLive = ArrivalsWidgetLive.getTimeLeft(context, widgetId, data) > 0;
-        return (data.getTimeToLoad(now, isLive) == 0 || data.getAge(now) > maxAge) && isPhoneUsed(context);
+        return (data.getTimeToLoad(now, isLive) == 0 || data.getAge(now) > maxAge) && isPhoneUsed(context)
+                && !isSavingBattery(context);
     }
 
     /**
@@ -614,6 +648,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
                                          long maxAge) {
         if (!isPhoneUsed(context)) {
             scheduleCheck(context, widgetId);
+            return;
+        }
+        if (isSavingBattery(context)) {
+            scheduleTick(context, widgetId, TICK_MS);
             return;
         }
 
