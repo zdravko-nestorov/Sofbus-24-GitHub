@@ -302,6 +302,15 @@ public class History extends ListActivity implements
                         context.getString(R.string.sch_item_tram),
                         vehicle.getNumber());
                 break;
+            case METRO:
+            case METRO1:
+            case METRO2:
+            case METRO3:
+            case METRO4:
+                vehicleCaption = String.format(
+                        context.getString(R.string.sch_item_metro),
+                        vehicle.getNumber());
+                break;
             default:
                 vehicleCaption = String.format(
                         context.getString(R.string.sch_item_bus),

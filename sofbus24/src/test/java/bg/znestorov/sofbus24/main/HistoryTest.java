@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.ProgressDialog;
 import android.os.Looper;
 import android.preference.PreferenceManager;
 
@@ -14,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -74,6 +76,28 @@ public class HistoryTest {
             assertEquals(language, Arrays.asList("\u04259", "\u042510", "X43"),
                     openLinesFromHistory(Arrays.asList("X9", "X10", "\u042543")));
         }
+    }
+
+    @Test
+    public void metroLine_hasItsNameInTheLoadingText() {
+        assertEquals("Метролиния M4", getLoadingText("bg").replaceAll(".*(Метро\\S* \\S\\d).*", "$1"));
+        setUp();
+        assertEquals("Subway M4", getLoadingText("en").replaceAll(".*(Subway \\S\\d).*", "$1"));
+    }
+
+    private String getLoadingText(String language) {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+        HistoryOfSearches.getInstance(activity).putHistoryEntityInPreferences(activity, 1,
+                new HistoryEntity("Direction (M4)", "28.12.2026, 12:00:00", VehicleTypeEnum.METRO4));
+        History history = Robolectric.buildActivity(History.class).setup().get();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        // The result does not come, so the window stays open
+        ShadowPausedAsyncTask.overrideExecutor(task -> {
+        });
+        history.onListItemClick(null, null, 0, 0);
+        return shadowOf((ProgressDialog) ShadowDialog.getLatestDialog()).getMessage().toString();
     }
 
     private List<String> openLinesFromHistory() {
