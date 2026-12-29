@@ -18,6 +18,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
 
@@ -65,6 +66,32 @@ public class RetrievePublicTransportDirectionApiTest {
 
         assertFalse(progressDialog.isShowing());
         assertNotNull(fragment.getChildFragmentManager().findFragmentByTag("dialog"));
+    }
+
+    /**
+     * The history can have a line that is not in the new stations anymore. The internet is not the reason
+     */
+    @Test
+    public void missingLine_theMessageSaysThatItIsNotInTheList() {
+        for (String language : new String[]{"bg", "en"}) {
+            RuntimeEnvironment.setQualifiers(language);
+            ProgressDialog progressDialog = retrieve("9999");
+            runTasks();
+
+            assertFalse(progressDialog.isShowing());
+            assertNull(fragment.getChildFragmentManager().findFragmentByTag("dialog"));
+            assertEquals("bg".equals(language) ? "Автобус 9999 не е в текущия списък с линии."
+                    : "Bus 9999 is not in the current list of lines.", ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    /**
+     * The old versions saved a copy of each line, now it is not written
+     */
+    @Test
+    public void openLine_noCopyIsSaved() {
+        getDirections(VehicleTypeEnum.BUS, "204");
+        assertFalse(activity.getDatabasePath("schedule.db").exists());
     }
 
     @Test

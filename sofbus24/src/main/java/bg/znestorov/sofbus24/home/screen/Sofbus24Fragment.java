@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -29,22 +28,17 @@ import com.astuetz.PagerSlidingTabStrip.IconTitleProvider;
 import java.util.ArrayList;
 import java.util.List;
 
-import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.entity.AppThemeEnum;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
 import bg.znestorov.sofbus24.entity.DeviceTypeEnum;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.HomeTabEntity;
-import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.favorites.FavouritesStationFragment;
 import bg.znestorov.sofbus24.gcm.GcmUtils;
 import bg.znestorov.sofbus24.main.EditTabs;
 import bg.znestorov.sofbus24.main.EditTabsDialog;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
-import bg.znestorov.sofbus24.metro.MetroFragment;
-import bg.znestorov.sofbus24.schedule.ScheduleCacheDeleteDialog;
-import bg.znestorov.sofbus24.schedule.ScheduleCachePreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleFragment;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -111,50 +105,12 @@ public class Sofbus24Fragment extends Fragment implements
                     .findItem(R.id.action_favourites_sort);
             MenuItem favouritesRemoveAll = menu
                     .findItem(R.id.action_favourites_remove_all);
-            MenuItem metroMapRoute = menu.findItem(R.id.action_metro_map_route);
-            MenuItem metroScheduleSite = menu
-                    .findItem(R.id.action_metro_schedule_site);
-            MenuItem clearScheduleCache = menu
-                    .findItem(R.id.action_clear_schedule_cache);
-
             if (currentFragment instanceof FavouritesStationFragment) {
                 favouritesSort.setVisible(true);
                 favouritesRemoveAll.setVisible(true);
-                metroMapRoute.setVisible(false);
-                metroScheduleSite.setVisible(false);
-                clearScheduleCache.setVisible(false);
-            } else if (currentFragment instanceof ScheduleFragment) {
-                favouritesSort.setVisible(false);
-                favouritesRemoveAll.setVisible(false);
-                metroMapRoute.setVisible(false);
-                metroScheduleSite.setVisible(false);
-
-                // Check if the ClearScheduleCache action bar icon should be
-                // visible or not
-                if (ScheduleCachePreferences.isScheduleCacheActive(context)) {
-                    clearScheduleCache.setVisible(true);
-                } else {
-                    clearScheduleCache.setVisible(false);
-                }
-            } else if (currentFragment instanceof MetroFragment) {
-                favouritesSort.setVisible(false);
-                favouritesRemoveAll.setVisible(false);
-                metroMapRoute.setVisible(true);
-                metroScheduleSite.setVisible(true);
-
-                // Check if the ClearScheduleCache action bar icon should be
-                // visible or not
-                if (ScheduleCachePreferences.isScheduleCacheActive(context)) {
-                    clearScheduleCache.setVisible(true);
-                } else {
-                    clearScheduleCache.setVisible(false);
-                }
             } else {
                 favouritesSort.setVisible(false);
                 favouritesRemoveAll.setVisible(false);
-                metroMapRoute.setVisible(false);
-                metroScheduleSite.setVisible(false);
-                clearScheduleCache.setVisible(false);
             }
 
         }
@@ -196,17 +152,6 @@ public class Sofbus24Fragment extends Fragment implements
                         getChildFragmentManager(), false);
 
                 return true;
-            case R.id.action_clear_schedule_cache:
-                if (ScheduleDatabaseUtils.isAnyScheduleCacheAvailable(context)) {
-                    DialogFragment dialogFragment = ScheduleCacheDeleteDialog
-                            .newInstance(VehicleTypeEnum.BTTM, "");
-                    dialogFragment.show(getChildFragmentManager(), "dialog");
-                } else {
-                    String emptyScheduleCacheMsg = getString(R.string.pt_menu_clear_all_schedule_cache_empty_toast);
-                    ActivityUtils.showLongToast(context, emptyScheduleCacheMsg);
-                }
-
-                return true;
             case R.id.action_edit_tabs:
                 Intent editTabsIntent;
                 if (globalContext.isPhoneDevice()) {
@@ -232,7 +177,7 @@ public class Sofbus24Fragment extends Fragment implements
 
                         // Check which fragment from the child manager fragment list
                         // is the current one. In case of FavouritesStationFragment
-                        // or MetroStationFragment, proceed with options menu
+                        // or ScheduleFragment, proceed with options menu
                         if (fakeFragment instanceof FavouritesStationFragment) {
                             for (Fragment fragment : sofbus24FragmentsList) {
                                 if (fragment != null
@@ -246,15 +191,6 @@ public class Sofbus24Fragment extends Fragment implements
                             for (Fragment fragment : sofbus24FragmentsList) {
                                 if (fragment != null
                                         && fragment instanceof ScheduleFragment) {
-                                    currentFragment = fragment;
-                                }
-                            }
-                        }
-
-                        if (fakeFragment instanceof MetroFragment) {
-                            for (Fragment fragment : sofbus24FragmentsList) {
-                                if (fragment != null
-                                        && fragment instanceof MetroFragment) {
                                     currentFragment = fragment;
                                 }
                             }
@@ -420,10 +356,8 @@ public class Sofbus24Fragment extends Fragment implements
             fragment = FavouritesStationFragment.getInstance(true);
         } else if (homeTabName.equals(getString(R.string.edit_tabs_search))) {
             fragment = new VirtualBoardsFragment();
-        } else if (homeTabName.equals(getString(R.string.edit_tabs_schedule))) {
-            fragment = new ScheduleFragment();
         } else {
-            fragment = new MetroFragment();
+            fragment = new ScheduleFragment();
         }
 
         return fragment;

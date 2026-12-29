@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -21,14 +20,9 @@ import androidx.viewpager.widget.ViewPager;
 
 import java.util.ArrayList;
 
-import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
-import bg.znestorov.sofbus24.entity.VehicleEntity;
-import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.publictransport.PublicTransportFragment;
-import bg.znestorov.sofbus24.schedule.ScheduleCacheDeleteDialog;
-import bg.znestorov.sofbus24.schedule.ScheduleCachePreferences;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -70,23 +64,6 @@ public class PublicTransport extends FragmentActivity implements
     }
 
     @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-
-        MenuItem clearScheduleCache = menu
-                .findItem(R.id.action_pt_clear_schedule_cache);
-
-        // Check if the ClearScheduleCache action bar icon should be visible
-        // or not
-        if (ScheduleCachePreferences.isScheduleCacheActive(context)) {
-            clearScheduleCache.setVisible(true);
-        } else {
-            clearScheduleCache.setVisible(false);
-        }
-
-        return true;
-    }
-
-    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         // Inflate the menu; this adds items to the action bar if it is present
         getMenuInflater().inflate(R.menu.activity_public_transport_actions, menu);
@@ -115,26 +92,6 @@ public class PublicTransport extends FragmentActivity implements
             case R.id.action_pt_site:
                 ActivityUtils.startWebPageActivity(context,
                         ptDirectionsEntity.getVehicle());
-
-                return true;
-            case R.id.action_pt_clear_schedule_cache:
-
-                VehicleEntity vehicle = ptDirectionsEntity.getVehicle();
-                VehicleTypeEnum vehicleType = vehicle.getType();
-                String vehicleNumber = vehicle.getNumber();
-
-                if (ScheduleDatabaseUtils.isVehiclesScheduleCacheAvailable(context,
-                        vehicleType, vehicleNumber)) {
-                    DialogFragment dialogFragment = ScheduleCacheDeleteDialog
-                            .newInstance(vehicleType, vehicleNumber);
-                    dialogFragment.show(getSupportFragmentManager(), "dialog");
-                } else {
-                    String emptyScheduleCacheMsg = getString(
-                            R.string.pt_menu_clear_schedule_cache_empty_toast,
-                            ActivityUtils.getVehicleTitle(context, vehicle));
-
-                    ActivityUtils.showLongToast(context, emptyScheduleCacheMsg);
-                }
 
                 return true;
             default:

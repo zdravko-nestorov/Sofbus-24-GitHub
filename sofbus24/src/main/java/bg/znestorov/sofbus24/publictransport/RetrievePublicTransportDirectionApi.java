@@ -14,14 +14,11 @@ import androidx.fragment.app.FragmentManager;
 import java.util.ArrayList;
 
 import bg.znestorov.sofbus24.databases.DroidTransDataSource;
-import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
-import bg.znestorov.sofbus24.entity.ScheduleCacheEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.History;
 import bg.znestorov.sofbus24.main.R;
-import bg.znestorov.sofbus24.schedule.ScheduleCachePreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleVehicleFragment;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -88,30 +85,6 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
             ptDirectionsEntity = new DirectionsEntity(vehicle, 0, directionsNames, directionsList);
         }
 
-        /**
-         * Check if there is some problem with loading the schedule from the
-         * SUMC site and if there is - load the local cache, otherwise - save
-         * the cache into the database
-         */
-        if (ScheduleCachePreferences.isScheduleCacheActive(context)) {
-
-            if (!ptDirectionsEntity.isDirectionSet()) {
-                ScheduleCacheEntity scheduleCache = ScheduleDatabaseUtils
-                        .getVehicleScheduleCache(context, vehicle);
-
-                if (scheduleCache != null) {
-                    ptDirectionsEntity = scheduleCache.getDirectionsEntity();
-                    ptDirectionsEntity.setScheduleCacheTimestamp(scheduleCache
-                            .getTimestamp());
-                } else {
-                    ptDirectionsEntity = new DirectionsEntity();
-                }
-            } else {
-                ScheduleDatabaseUtils.createOrUpdateVehicleScheduleCache(
-                        context, vehicle, ptDirectionsEntity);
-            }
-        }
-
         return ptDirectionsEntity;
     }
 
@@ -127,7 +100,7 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
             return;
         }
 
-        // Check if the information is correctly retrieved from SKGT site
+        // Check if the line is in the database
         if (ptDirectionsEntity.isDirectionSet()) {
 
             // Get the fragment manager to start the dialog fragment
@@ -157,27 +130,10 @@ public class RetrievePublicTransportDirectionApi extends AsyncTask<Void, Void, D
                  */
             }
 
-            // In case of loading the schedule from the local cache (and if the
-            // toasts are allowed), alert the user about that
-            if (ptDirectionsEntity.isScheduleCacheLoaded()) {
-
-                if (ScheduleCachePreferences.isScheduleCacheToastShown(context)) {
-
-                    String vehicleTitle = ActivityUtils.getVehicleTitle(
-                            context, ptDirectionsEntity.getVehicle());
-                    String timestamp = ptDirectionsEntity
-                            .getScheduleCacheTimestamp();
-
-                    Toast.makeText(
-                            context,
-                            Html.fromHtml(context.getString(
-                                    R.string.pt_schedule_cache_loaded,
-                                    vehicleTitle, timestamp)),
-                            Toast.LENGTH_LONG).show();
-                }
-            }
         } else {
-            ActivityUtils.showNoInternetOrInfoToast(context);
+            // For example, a line from the history that is removed with an update of the stations
+            Toast.makeText(context, Html.fromHtml(context.getString(R.string.pt_line_missing,
+                    ActivityUtils.getVehicleTitle(context, vehicle))), Toast.LENGTH_LONG).show();
         }
 
         dismissLoadingView();

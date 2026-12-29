@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.main;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -37,6 +38,8 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -136,6 +139,29 @@ public class HomeScreenSelectTest {
 
             assertNotSame(oldInfo, DroidTransLoadInfo.getInstance(TestSupport.createActivity()));
         }
+    }
+
+    /**
+     * The old versions left a file with copies of the timetables. All other data of the user stays
+     */
+    @Test
+    public void start_deletesOnlyTheSavedTimetables() throws Exception {
+        chooseHomeScreen(STANDARD);
+        finishStart(startScreen());
+        Path folder = application.getDatabasePath(Sofbus24SQLite.DB_NAME).getParentFile().toPath();
+        Files.write(folder.resolve("favourites.db"), new byte[]{1});
+        Files.write(folder.resolve("my_schedule.db"), new byte[]{2});
+        Files.write(folder.resolve("schedule.db"), new byte[]{3});
+        Files.write(folder.resolve("schedule.db-journal"), new byte[]{4});
+        byte[] stops = Files.readAllBytes(folder.resolve(Sofbus24SQLite.DB_NAME));
+
+        finishStart(startScreen());
+
+        assertFalse(Files.exists(folder.resolve("schedule.db")));
+        assertFalse(Files.exists(folder.resolve("schedule.db-journal")));
+        assertArrayEquals(new byte[]{1}, Files.readAllBytes(folder.resolve("favourites.db")));
+        assertArrayEquals(new byte[]{2}, Files.readAllBytes(folder.resolve("my_schedule.db")));
+        assertArrayEquals(stops, Files.readAllBytes(folder.resolve(Sofbus24SQLite.DB_NAME)));
     }
 
     /**

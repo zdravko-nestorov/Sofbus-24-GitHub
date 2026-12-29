@@ -358,6 +358,7 @@
     <string name="pt_menu_clear_schedule_cache" formatted="false"><![CDATA[Are you sure that you want to remove the local schedule for <b>%s</b>?]]></string>
     <string name="pt_menu_clear_schedule_cache_toast" formatted="false"><![CDATA[The local schedule for <b>%s</b> was successfully deleted from the cache.]]></string>
     <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false"><![CDATA[There is no available local schedule for <b>%s</b>. If you want to use the offline schedule you should load it from the website of SKGT at least once.]]></string>
+    <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> is not in the current list of lines.]]></string>
     <string name="pt_schedule_cache_loaded" formatted="false"><![CDATA[An error occurred while retrieving the information for <b>%s</b>. The local schedule from <b>%s</b> was used.]]></string>
 
     <!-- Metro Fragment -->

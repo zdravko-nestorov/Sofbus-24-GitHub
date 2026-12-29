@@ -368,6 +368,7 @@
     <string name="pt_menu_clear_schedule_cache" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Сигурни ли сте, че искате да изтриете локалното разписание за <b>%s</b>?]]></string>
     <string name="pt_menu_clear_schedule_cache_toast" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Локалното разписание за <b>%s</b> беше успешно изтрито.]]></string>
     <string name="pt_menu_clear_schedule_cache_empty_toast" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента не е налично локално разписание за <b>%s</b>. За да използвате офлайн разписанието, поне веднъж трябва да сте го заредили от сайта на СКГТ.]]></string>
+    <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> не е в текущия списък с линии.]]></string>
     <string name="pt_schedule_cache_loaded" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Възникна грешка при извличането на информацията за <b>%s</b>. Беше заредено локалното разписание от <b>%s</b>.]]></string>
 
     <!-- Metro Fragment -->

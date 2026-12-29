@@ -37,21 +37,6 @@
                 android:showAsAction="never"
                 android:title="@string/action_favourites_remove_all" />
             <item
-                android:id="@+id/action_metro_map_route"
-                android:icon="@drawable/ic_menu_mapmode"
-                android:showAsAction="never"
-                android:title="@string/action_metro_map_route" />
-            <item
-                android:id="@+id/action_metro_schedule_site"
-                android:icon="@drawable/ic_menu_webpage"
-                android:showAsAction="never"
-                android:title="@string/action_metro_schedule_site" />
-            <item
-                android:id="@+id/action_clear_schedule_cache"
-                android:icon="@drawable/ic_menu_clear_schedule_cache"
-                android:showAsAction="never"
-                android:title="@string/action_clear_schedule_cache" />
-            <item
                 android:id="@+id/action_edit_tabs"
                 android:icon="@drawable/ic_menu_edit"
                 android:showAsAction="never"

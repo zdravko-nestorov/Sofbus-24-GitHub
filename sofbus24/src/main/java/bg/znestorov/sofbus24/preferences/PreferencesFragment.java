@@ -10,7 +10,6 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
-import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -36,8 +35,6 @@ public class PreferencesFragment extends PreferenceFragment implements
     private GlobalEntity globalContext;
 
     private PreferenceScreen preferencesScreen;
-    private Preference numberOfDays;
-    private Preference showCacheToast;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -53,7 +50,6 @@ public class PreferencesFragment extends PreferenceFragment implements
         preferencesScreen = getPreferenceScreen();
 
         initTabletVersionPreferences();
-        initScheduleCachePreferences();
         actionsOnBlindViewPreferences(true);
 
         // Registers a callback to be invoked when a change happens to a
@@ -105,10 +101,6 @@ public class PreferencesFragment extends PreferenceFragment implements
 
         ArrivalsWidget.onSettingChanged(context, key);
 
-        if (key.equals(Constants.PREFERENCE_KEY_CACHE_STATE)) {
-            actionsOnScheduleCachePreferences(sharedPreferences, false);
-        }
-
         if (NavDrawerHomeScreenPreferences.getUserHomeScreenChoice(context) == 1
                 && (key.equals(Constants.PREFERENCE_KEY_MARKER_TYPE)
                 || key.equals(Constants.PREFERENCE_KEY_MARKER_OPTIONS)
@@ -154,22 +146,6 @@ public class PreferencesFragment extends PreferenceFragment implements
     }
 
     /**
-     * Initialize the schedule cache preferences
-     */
-    private void initScheduleCachePreferences() {
-
-        numberOfDays = preferencesScreen
-                .findPreference(Constants.PREFERENCE_KEY_NUMBER_OF_DAYS);
-        showCacheToast = preferencesScreen
-                .findPreference(Constants.PREFERENCE_KEY_SHOW_CACHE_TOAST);
-
-        // Check the state of each field on startup
-        SharedPreferences sharedPreferences = PreferenceManager
-                .getDefaultSharedPreferences(context);
-        actionsOnScheduleCachePreferences(sharedPreferences, true);
-    }
-
-    /**
      * Blind view shared preferences.
      *
      * @param init if the init is called
@@ -211,32 +187,5 @@ public class PreferencesFragment extends PreferenceFragment implements
         // The type of the tabs and the images of the favourites are different in the blind view
         globalContext.setHomeScreenChanged(true);
         globalContext.setFavouritesChanged(true);
-    }
-
-    /**
-     * Show or hide the schedule cache shared preferences
-     *
-     * @param sharedPreferences the default shared preferences
-     * @param isCalledOnStartup indicates if the method is called on activity startup
-     */
-    private void actionsOnScheduleCachePreferences(
-            SharedPreferences sharedPreferences, boolean isCalledOnStartup) {
-
-        boolean isScheduleCacheActive = sharedPreferences.getBoolean(
-                Constants.PREFERENCE_KEY_CACHE_STATE,
-                Constants.PREFERENCE_DEFAULT_VALUE_CACHE_STATE);
-
-        if (isScheduleCacheActive) {
-            numberOfDays.setEnabled(true);
-            showCacheToast.setEnabled(true);
-        } else {
-            numberOfDays.setEnabled(false);
-            showCacheToast.setEnabled(false);
-
-            // Check if the user wants to remove all schedule cache data
-            if (!isCalledOnStartup) {
-                ActivityUtils.startPreferencesHiddenActivity(context);
-            }
-        }
     }
 }

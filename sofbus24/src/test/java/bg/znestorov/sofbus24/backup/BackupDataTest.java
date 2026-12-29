@@ -99,6 +99,21 @@ public class BackupDataTest {
         assertFalse(getPreferencesFile(Constants.CHECK_FOR_UPDATES_PREFERENCES_NAME).exists());
     }
 
+    /**
+     * The old versions had settings for the saved timetables
+     */
+    @Test
+    public void import_theOldSettingsAreNotAProblem() throws Exception {
+        activity.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("cacheState", false)
+                .putString("numberOfDays", "60").putBoolean("showCacheToast", false).commit();
+        assertTrue(backupData.exportSofbus24Data(Uri.fromFile(backupFile)));
+        savePreference("settings", "second");
+
+        assertTrue(backupData.importSofbus24Data(Uri.fromFile(backupFile)));
+        assertEquals(Collections.singletonList("ПЛ. ОРЛОВ МОСТ"), getFavourites());
+        assertTrue(readPreferences("settings").contains("first"));
+    }
+
     @Test
     public void import_brokenFileChangesNothing() throws Exception {
         Files.write(backupFile.toPath(), "this is not a backup".getBytes(StandardCharsets.UTF_8));

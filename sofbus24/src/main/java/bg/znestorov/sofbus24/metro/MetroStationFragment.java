@@ -131,30 +131,6 @@ public class MetroStationFragment extends ListFragment implements
         retrieveVirtualBoards.getSumcInformation();
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-
-        ProgressDialog progressDialog = new ProgressDialog(context);
-
-        switch (item.getItemId()) {
-            case R.id.action_metro_map_route:
-                progressDialog
-                        .setMessage(getString(R.string.metro_menu_map_route_loading));
-                RetrieveMetroRoute retrieveMetroRoute = new RetrieveMetroRoute(
-                        context, progressDialog);
-                retrieveMetroRoute.execute();
-
-                break;
-            case R.id.action_metro_schedule_site:
-                ActivityUtils.startWebPageActivity(context, new VehicleEntity(
-                        VehicleTypeEnum.METRO));
-
-                break;
-        }
-
-        return true;
-    }
-
     /**
      * Initialize the MetroLoadStation object and all the data from the
      * SavedInstanceState object

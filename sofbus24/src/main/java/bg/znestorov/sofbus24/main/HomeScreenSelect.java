@@ -20,13 +20,11 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Lifecycle;
 
 import bg.znestorov.sofbus24.about.Configuration;
-import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog.OnRecreateDatabaseListener;
-import bg.znestorov.sofbus24.metro.MetroLoadStations;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.LanguageChange;
@@ -479,9 +477,9 @@ public class HomeScreenSelect extends FragmentActivity implements
         @Override
         protected Boolean doInBackground(Void... params) {
 
-            // Delete the files in the cache after the maximum number of days
-            // have passed
-            ScheduleDatabaseUtils.deleteOldScheduleCache(context);
+            // The old versions saved a copy of the directions of the lines in this file. Nothing
+            // uses it now, because they are in the database with the stations
+            context.deleteDatabase("schedule.db");
 
             // Create the database by copying it from the assets folder to the
             // internal memory
@@ -568,9 +566,6 @@ public class HomeScreenSelect extends FragmentActivity implements
                 // Reset all vehicles from the Database, so use them lately
                 ScheduleLoadVehicles.resetInstance(context);
 
-                // Reset all metro stations from the Database, so use them
-                // lately
-                MetroLoadStations.resetInstance(context);
             } else {
                 // Load all vehicles from the Database, so use them lately
                 ScheduleLoadVehicles.getInstance(context);
