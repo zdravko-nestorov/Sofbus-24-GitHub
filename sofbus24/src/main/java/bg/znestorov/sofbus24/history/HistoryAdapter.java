@@ -72,7 +72,7 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
 
         VehicleTypeEnum historyType = history.getHistoryType();
         String historyValue = history.getHistoryValue();
-        String searchName = Utils.getValueBefore(historyValue, "(");
+        String searchName = Utils.getValueBeforeLast(historyValue, "(");
         String searchNumber = Utils.getValueBetweenLast(historyValue, "(", ")");
         searchNumber = Utils.getNumberWithLatinX(
                 TranslatorCyrillicToLatin.translate(context, searchNumber));

@@ -66,6 +66,12 @@ public class HistoryAdapterTest {
         }
     }
 
+    @Test
+    public void nameWithABracket_isNotCut() {
+        String title = getTitle(createRow("Ж.К. МЛАДОСТ (ИЗТОК) (1287)", VehicleTypeEnum.BTT));
+        assertTrue(title, title.contains("Ж.К. МЛАДОСТ (ИЗТОК)"));
+    }
+
     private static String getTitle(View row) {
         return ((TextView) row.findViewById(R.id.history_item_search_text)).getText().toString();
     }
