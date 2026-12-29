@@ -1371,6 +1371,7 @@ public class ArrivalsWidgetUpdateTest {
 
     @Test
     public void settingInTheApplication_changesTheWidget() {
+        String hour = getTime(System.currentTimeMillis(), 5);
         FakeTransportSite.answer(200, createAnswer(5));
         save(createData(LINE, 5));
         update();
@@ -1380,7 +1381,7 @@ public class ArrivalsWidgetUpdateTest {
                 .setup().get().getFragmentManager().findFragmentById(android.R.id.content);
         ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_TIME_TYPE)).setValue(
                 Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
-        assertEquals(getTime(5), getText(R.id.arrivals_widget_minutes));
+        assertEquals(hour, getText(R.id.arrivals_widget_minutes));
         waitForLoads();
         assertEquals(0, getLoads());
 
@@ -1550,7 +1551,7 @@ public class ArrivalsWidgetUpdateTest {
         setSavingBattery(true);
 
         assertHoursAreShown();
-        assertEquals("Информация към " + getTime(0), widgets.getViewFor(widgetId)
+        assertEquals("Информация към " + getTime(data.updatedAt, 0), widgets.getViewFor(widgetId)
                 .findViewById(R.id.arrivals_widget_error).getContentDescription().toString());
     }
 
@@ -2085,7 +2086,9 @@ public class ArrivalsWidgetUpdateTest {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
             update();
             while (SystemClock.elapsedRealtime() - startedAt < 8000) {
-                assertEquals(message, getText(R.id.arrivals_widget_station));
+                // Only the clock for the alarms goes on here, so the hour can be a minute earlier
+                String shown = getText(R.id.arrivals_widget_station);
+                assertTrue(shown, shown.matches("На живо до \\d{2}:\\d{2}"));
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
                 waitForLoads();
             }
@@ -2372,17 +2375,20 @@ public class ArrivalsWidgetUpdateTest {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putString(Constants.PREFERENCE_KEY_TIME_TYPE, Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL)
                 .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        String hour = getTime(System.currentTimeMillis(), 5);
         FakeTransportSite.answer(200, createAnswer(5));
         save(createData(LINE, 5));
         tapRefresh();
-        assertEquals(getTime(5), getText(R.id.arrivals_widget_minutes));
+        assertEquals(hour, getText(R.id.arrivals_widget_minutes));
         assertEquals("PL. ORLOV MOST", getText(R.id.arrivals_widget_station));
         assertEquals(1, getLoads());
     }
 
-    private static String getTime(int minutes) {
-        return new SimpleDateFormat("HH:mm", Locale.ENGLISH)
-                .format(new Date(System.currentTimeMillis() + minutes * 60000L));
+    /**
+     * Take the start before the test does something. If it is taken at the end, the minute may be a new one
+     */
+    private static String getTime(long startMs, int minutes) {
+        return new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(startMs + minutes * 60000L));
     }
 
     /**
