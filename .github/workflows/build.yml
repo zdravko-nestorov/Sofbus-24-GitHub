@@ -34,8 +34,10 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: test-libraries-${{ hashFiles('.github/load-test-libraries.sh', 'sofbus24/build.gradle') }}
+          restore-keys: test-libraries-${{ hashFiles('.github/load-test-libraries.sh', 'sofbus24/build.gradle') }}-part-
 
       - name: Load the libraries of the unit tests
+        id: load
         run: .github/load-test-libraries.sh
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -43,6 +45,13 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.libraries.outputs.cache-primary-key }}
+
+      # When a site does not answer, the next run loads only the rest
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: failure() && steps.load.outcome == 'failure'
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.libraries.outputs.cache-primary-key }}-part-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Build the debug APK
         run: ./gradlew :sofbus24:assembleDebug --console=plain
