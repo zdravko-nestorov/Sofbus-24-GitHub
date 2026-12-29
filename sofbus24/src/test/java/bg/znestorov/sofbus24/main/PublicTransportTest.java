@@ -75,6 +75,10 @@ public class PublicTransportTest {
         assertTrue(longTab.getText().toString(), longTab.getText().toString().startsWith("МЕТРОСТАНЦИЯ БИЗ")
                 && longTab.getText().toString().endsWith("БИЗНЕС ПАРК"));
         assertEquals("ХИЖА АЛЕКО - ЗООПАРКА", shortTab.getText().toString());
+
+        // A short name is in the middle of its tab
+        int below = ((View) shortTab.getParent()).getHeight() - shortTab.getBottom();
+        assertTrue(shortTab.getTop() + " and " + below, Math.abs(shortTab.getTop() - below) <= 1);
     }
 
     private static void assertIsWhole(TextView view) {
