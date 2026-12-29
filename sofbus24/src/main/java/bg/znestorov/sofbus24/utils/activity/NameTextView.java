@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.utils.activity;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.StaticLayout;
 import android.text.TextUtils;
@@ -11,6 +12,7 @@ import android.widget.TextView;
  * Shows the whole name of a stop or a direction on up to "maxLines" lines. When they are not enough,
  * the middle is left out, because the end of a direction is the important part
  */
+@SuppressLint("AppCompatCustomView")
 public class NameTextView extends TextView {
 
     private static final String DOTS = "\u2026";
