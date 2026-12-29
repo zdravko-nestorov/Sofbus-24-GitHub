@@ -82,6 +82,7 @@ import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.ImageContent;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -340,21 +341,23 @@ public class ActivityUtils {
                                             StationEntity station,
                                             ImageView favouritesImageView) {
         favouritesImageView.setImageResource(
-                getFavouritesStationContent(IMAGE_SRC, favouritesDatasource, station));
+                getFavouritesStationContent(context, IMAGE_SRC, favouritesDatasource, station));
         favouritesImageView.setContentDescription(
-                context.getString(getFavouritesStationContent(IMAGE_CONTENT_DESCRIPTION, favouritesDatasource, station)));
+                context.getString(getFavouritesStationContent(context, IMAGE_CONTENT_DESCRIPTION, favouritesDatasource, station)));
     }
 
     /**
      * Get the favorites image content according to this if exists in the Favorites
      * Database
      *
+     * @param context the current Activity context
      * @param imageContent the desired image content to be set
      * @param favouritesDatasource the FavouritesDatasource
      * @param station the station on the current row
      * @return the station image content id
      */
-    private static int getFavouritesStationContent(ImageContent imageContent,
+    private static int getFavouritesStationContent(Activity context,
+                                                   ImageContent imageContent,
                                                    FavouritesDataSource favouritesDatasource,
                                                    StationEntity station) {
         try {
@@ -362,7 +365,7 @@ public class ActivityUtils {
             switch (imageContent) {
                 case IMAGE_SRC:
                     return favouritesDatasource.getStation(station) == null
-                            ? R.drawable.ic_fav_empty
+                            ? ThemeChange.getResourceId(context, R.attr.appThemeStarEmpty)
                             : R.drawable.ic_fav_full;
                 case IMAGE_CONTENT_DESCRIPTION:
                     return favouritesDatasource.getStation(station) == null
@@ -408,7 +411,8 @@ public class ActivityUtils {
             removeFromFavourites(context, favouritesDatasource, station);
 
             if (favouritesImageView != null) {
-                favouritesImageView.setImageResource(R.drawable.ic_fav_empty);
+                favouritesImageView.setImageResource(
+                        ThemeChange.getResourceId(context, R.attr.appThemeStarEmpty));
                 favouritesImageView.setContentDescription(
                         context.getString(R.string.app_add_favourites));
             }

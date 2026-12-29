@@ -12,6 +12,9 @@
     <attr name="appThemeIconTint" format="color" />
     <attr name="appThemeMoreIcon" format="reference" />
 
+    <!-- Star of the stations that are not in the favourites -->
+    <attr name="appThemeStarEmpty" format="reference" />
+
     <!-- Navigation drawer -->
     <attr name="appThemeDrawerBackground" format="color" />
     <attr name="appThemeDrawerSubtagBackground" format="color" />
