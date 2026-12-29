@@ -398,6 +398,89 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(2, getLoads());
     }
 
+    /**
+     * The older versions of Android give them to the widget during the load
+     */
+    @Test
+    public void refresh_tapsReceivedDuringALoadAreIgnored() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        FakeTransportSite.beforeAnswer(() -> {
+            FakeTransportSite.beforeAnswer(null);
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(10));
+            new ArrivalsWidget().onReceive(activity, ArrivalsWidget.createRefreshIntent(activity, widgetId));
+        });
+        save(createData(LINE, 5));
+        tapRefresh();
+        assertEquals(1, getLoads());
+    }
+
+    /**
+     * The load of another widget may be slow
+     */
+    @Test
+    public void refresh_tapsBeforeTheLoadStartsAreIgnored() {
+        save(createData(LINE, 5));
+        assertEquals(1, receive(ArrivalsWidget.createRefreshIntent(activity, widgetId)).size());
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(40));
+        assertEquals(0, receive(ArrivalsWidget.createRefreshIntent(activity, widgetId)).size());
+    }
+
+    /**
+     * Android gives only 10 seconds to a message with this flag. The ones for a tap always have it.
+     */
+    @Test
+    public void refresh_isLoadedInAMessageWithMoreTime() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE, 5));
+        List<Intent> loads = receive(ArrivalsWidget.createRefreshIntent(activity, widgetId));
+        assertEquals(1, loads.size());
+        assertTrue(loads.get(0).getBooleanExtra("IS USER REFRESH", false));
+
+        // The arrivals are new, but the user waits, so they are loaded and the error is shown
+        waitForLoads();
+        assertEquals(1, getData().errors);
+        assertEquals(INTERNET_ERROR, getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * A new widget, saved settings, the update of the system and the tick
+     */
+    @Test
+    public void otherMessages_areLoadedInAMessageWithMoreTime() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        for (Intent intent : new Intent[]{ArrivalsWidget.createUpdateIntent(activity, widgetId),
+                ArrivalsWidget.createRefreshIntent(activity, widgetId).setAction(
+                        "bg.znestorov.sofbus24.widget.TICK")}) {
+            save(new ArrivalsWidgetData(STATION, LINE));
+            List<Intent> loads = receive(intent);
+            assertEquals(1, loads.size());
+            assertFalse(loads.get(0).getBooleanExtra("IS USER REFRESH", true));
+            waitForLoads();
+            assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        }
+        assertEquals(2, getLoads());
+    }
+
+    /**
+     * Give a message with a limit of 10 seconds to the widget, and check that it does not load by itself
+     *
+     * @return the messages for a load that the widget sends
+     */
+    private List<Intent> receive(Intent intent) {
+        shadowOf(activity.getApplication()).clearBroadcastIntents();
+        new ArrivalsWidget().onReceive(activity, intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND));
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            assertFalse("ArrivalsWidget".equals(thread.getName()));
+        }
+
+        List<Intent> loads = shadowOf(activity.getApplication()).getBroadcastIntents();
+        for (Intent load : loads) {
+            assertEquals("bg.znestorov.sofbus24.widget.LOAD", load.getAction());
+            assertEquals(0, load.getFlags() & Intent.FLAG_RECEIVER_FOREGROUND);
+        }
+        return loads;
+    }
+
     @Test
     public void refresh_isAllowedForTheOtherWidget() {
         FakeTransportSite.answer(200, createAnswer(5));

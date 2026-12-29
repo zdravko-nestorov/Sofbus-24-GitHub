@@ -39,6 +39,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final String ACTION_TICK = "bg.znestorov.sofbus24.widget.TICK";
     private static final String ACTION_LOAD = "bg.znestorov.sofbus24.widget.LOAD";
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
+    /**
+     * If the user asked for the load, so it is always done and an error is shown
+     */
+    private static final String EXTRA_IS_USER_REFRESH = "IS USER REFRESH";
     private static final long MINUTE_MS = TimeUnit.MINUTES.toMillis(1);
     /**
      * Android delays the alarms with up to 75%, so the minutes are right after at most a minute.
@@ -56,7 +60,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(5);
     /**
-     * The taps during a load wait for its end, so they are received right after it
+     * The taps during a load may wait for its end, so they are received right after it
      */
     private static final long WAITING_TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(1);
 
@@ -205,9 +209,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
             } else {
                 scheduleCheck(context, widgetId);
             }
-        } else if (ACTION_LOAD.equals(action) || ACTION_REFRESH.equals(action)) {
-            loadInBackground(context, manager,
-                    intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0), ACTION_REFRESH.equals(action));
+        } else if (ACTION_REFRESH.equals(action)) {
+            int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
+            if (!isTapIgnored(widgetId)) {
+                sendLoad(context, widgetId, true);
+            }
+        } else if (ACTION_LOAD.equals(action)) {
+            loadInBackground(context, manager, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
+                    intent.getBooleanExtra(EXTRA_IS_USER_REFRESH, false));
         } else {
             super.onReceive(context, intent);
         }
@@ -280,10 +289,21 @@ public class ArrivalsWidget extends AppWidgetProvider {
         }
     }
 
+    /**
+     * Load the arrivals in a separate message. The one of a tap is with a high priority, so Android
+     * stops the application if it takes more than 10 seconds. The limit of this one is 60 seconds,
+     * and every widget has its own.
+     */
+    private static void sendLoad(Context context, int widgetId, boolean isUserRefresh) {
+        context.sendBroadcast(createIntent(context, ACTION_LOAD, widgetId)
+                .putExtra(EXTRA_IS_USER_REFRESH, isUserRefresh));
+    }
+
     private void loadInBackground(Context context, AppWidgetManager manager, int widgetId,
                                   boolean isUserRefresh) {
-        if (isUserRefresh && isTapIgnored(widgetId)) {
-            return;
+        long startedAt = SystemClock.elapsedRealtime();
+        if (isUserRefresh) {
+            IGNORED_TAPS.put(widgetId, startedAt + ArrivalsWidgetData.LOAD_LIMIT_MS);
         }
 
         PendingResult pendingResult = goAsync();
@@ -291,13 +311,18 @@ public class ArrivalsWidget extends AppWidgetProvider {
             try {
                 load(context, manager, widgetId, isUserRefresh);
             } finally {
+                if (isUserRefresh) {
+                    IGNORED_TAPS.put(widgetId, Math.max(startedAt + TAP_LIMIT_MS,
+                            SystemClock.elapsedRealtime() + WAITING_TAP_LIMIT_MS));
+                }
                 pendingResult.finish();
             }
         }, "ArrivalsWidget").start();
     }
 
     /**
-     * Check if the last tap was a moment ago. Otherwise the next ones are ignored.
+     * Check if the last tap was a moment ago or its load is not ready. Otherwise the next ones are
+     * ignored until the end of its load.
      */
     private static boolean isTapIgnored(int widgetId) {
         long now = SystemClock.elapsedRealtime();
@@ -306,7 +331,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
             return true;
         }
 
-        IGNORED_TAPS.put(widgetId, now + TAP_LIMIT_MS);
+        // The load may first wait for the one of another widget
+        IGNORED_TAPS.put(widgetId, now + 2 * ArrivalsWidgetData.LOAD_LIMIT_MS);
         return false;
     }
 
@@ -341,10 +367,6 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
         ArrivalsWidgetData data = ArrivalsWidgetData.load(createLocalizedContext(context), json,
                 isUserRefresh, ArrivalsWidgetData.LOAD_LIMIT_MS);
-        if (isUserRefresh) {
-            IGNORED_TAPS.put(widgetId, Math.max(IGNORED_TAPS.get(widgetId),
-                    SystemClock.elapsedRealtime() + WAITING_TAP_LIMIT_MS));
-        }
 
         // The widget may be deleted or changed meanwhile. The changed one is loaded again.
         saveLoaded(context, widgetId, json, data);
@@ -397,8 +419,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
         long delay = Math.min(TICK_MS, MINUTE_MS - now % MINUTE_MS);
         long timeToLoad = data.getTimeToLoad(now);
         if (timeToLoad == 0) {
-            // Every widget is loaded separately, because the time for each of them is limited
-            context.sendBroadcast(createIntent(context, ACTION_LOAD, widgetId));
+            sendLoad(context, widgetId, false);
         } else {
             delay = Math.min(delay, timeToLoad);
         }
