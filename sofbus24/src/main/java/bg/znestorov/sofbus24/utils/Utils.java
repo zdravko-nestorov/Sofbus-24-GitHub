@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.preference.PreferenceManager;
@@ -1234,7 +1235,9 @@ public class Utils {
 
             if (haveInternetConnection
                     && (isFirstOrDelayedUpdate || (isDayForUpdate && !isUpdateAlreadyChecked))) {
-                new CheckForUpdatesAsync(context, updateType).execute();
+                // The answer may take a long time, so the other tasks should not wait for it
+                new CheckForUpdatesAsync(context, updateType)
+                        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
             }
         }
     }

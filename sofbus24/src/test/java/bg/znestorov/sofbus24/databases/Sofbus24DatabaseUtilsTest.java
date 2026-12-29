@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.databases;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 import android.app.Activity;
 
@@ -15,6 +16,10 @@ import org.robolectric.RobolectricTestRunner;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicReference;
 
 import bg.znestorov.sofbus24.TestSupport;
@@ -83,6 +88,33 @@ public class Sofbus24DatabaseUtilsTest {
                 new ConfigEntity(screen).getSofbus24DbVersion());
     }
 
+    /**
+     * The automatic check and the button of the user can download at the same time in the same file
+     */
+    @Test
+    public void download_waitsForTheOtherDownload() throws Exception {
+        FakeTransportSite.answer(200, "new database");
+        ConfigEntity newConfig = new ConfigEntity();
+        newConfig.setSofbus24DbVersion(Sofbus24DatabaseUtils.DB_STATIONS_VERSION + 1);
+        Activity screen = TestSupport.createActivity();
+        AtomicReference<Exception> error = new AtomicReference<>();
+        other = () -> {
+            try {
+                Sofbus24DatabaseUtils.downloadSofbus24Database(screen, newConfig);
+            } catch (IOException e) {
+                error.set(e);
+            }
+        };
+
+        Sofbus24DatabaseUtils.downloadSofbus24Database(createActivity(OnDownloadActivity.class), newConfig);
+        otherThread.join();
+
+        assertFalse("Two downloads write in the same file", isOtherFinishedTooEarly);
+        assertNull(error.get());
+        assertEquals("new database", new String(Files.readAllBytes(
+                screen.getFileStreamPath(Sofbus24SQLite.DB_NAME).toPath()), StandardCharsets.UTF_8));
+    }
+
     private static Activity createActivity(Class<? extends Activity> type) {
         return Robolectric.buildActivity(type).get();
     }
@@ -111,6 +143,19 @@ public class Sofbus24DatabaseUtilsTest {
         public FileInputStream openFileInput(String name) throws FileNotFoundException {
             startOther();
             return super.openFileInput(name);
+        }
+    }
+
+    /**
+     * The other thread starts when the downloaded file is created
+     */
+    public static class OnDownloadActivity extends Activity {
+
+        @Override
+        public FileOutputStream openFileOutput(String name, int mode) throws FileNotFoundException {
+            FileOutputStream file = super.openFileOutput(name, mode);
+            startOther();
+            return file;
         }
     }
 

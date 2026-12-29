@@ -87,13 +87,16 @@ public class Sofbus24DatabaseUtils {
 
     /**
      * Download the database in the files folder (it is installed on the next
-     * start). Use a temporary file, so an interrupted download is never installed
+     * start). Use a temporary file, so an interrupted download is never installed.
+     * The automatic check and the user can start it at the same time, so the second
+     * download waits for the first one
      *
      * @param context   the current activity context
      * @param newConfig the configuration with the version of the new database
      * @throws IOException if the download failed
      */
-    public static void downloadSofbus24Database(Activity context, ConfigEntity newConfig) throws IOException {
+    public static synchronized void downloadSofbus24Database(Activity context, ConfigEntity newConfig)
+            throws IOException {
         String tempDbName = Sofbus24SQLite.DB_NAME + ".tmp";
 
         try (InputStream in = Utils.openConnection(Constants.CONFIGURATION_SOFBUS_24_DB_URL).getInputStream();

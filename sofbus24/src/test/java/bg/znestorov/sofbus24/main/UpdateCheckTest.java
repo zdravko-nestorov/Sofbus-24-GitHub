@@ -12,6 +12,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.location.LocationManager;
+import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Looper;
 
@@ -39,6 +40,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.about.UpdateApplicationDialog;
@@ -48,6 +51,7 @@ import bg.znestorov.sofbus24.entity.UpdateTypeEnum;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.updates.check.CheckForUpdatesAsync;
+import bg.znestorov.sofbus24.utils.Utils;
 
 /**
  * Tests with the check for a new version at the start of the application
@@ -67,6 +71,7 @@ public class UpdateCheckTest {
     public void setUp() {
         FakeUpdateSite.CHECKS.clear();
         FakeUpdateSite.answer = null;
+        FakeUpdateSite.delay = new CountDownLatch(0);
 
         GlobalEntity application = (GlobalEntity) RuntimeEnvironment.getApplication();
         application.setServicesAvailable(true);
@@ -156,6 +161,33 @@ public class UpdateCheckTest {
         assertTrue(findMessage(next) instanceof UpdateApplicationDialog);
     }
 
+    /**
+     * For example the stations of the map and the arrivals are loaded one after another
+     */
+    @Test
+    public void waitingForTheSite_theOtherTasksDoNotWait() throws Exception {
+        ShadowPausedAsyncTask.reset();
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class).get();
+        CountDownLatch otherTask = new CountDownLatch(1);
+        FakeUpdateSite.delay = new CountDownLatch(1);
+
+        try {
+            Utils.checkForUpdate(activity, UpdateTypeEnum.APP);
+            Utils.checkForUpdate(activity, UpdateTypeEnum.DB);
+            new AsyncTask<Void, Void, Void>() {
+                @Override
+                protected Void doInBackground(Void... params) {
+                    otherTask.countDown();
+                    return null;
+                }
+            }.execute();
+
+            assertTrue(otherTask.await(5, TimeUnit.SECONDS));
+        } finally {
+            FakeUpdateSite.delay.countDown();
+        }
+    }
+
     @Test
     public void waitingForTheSite_theScreenCanRotate() {
         ActivityController<? extends FragmentActivity> controller = Robolectric.buildActivity(
@@ -228,14 +260,17 @@ public class UpdateCheckTest {
     @Implements(CheckForUpdatesAsync.class)
     public static class FakeUpdateSite extends ShadowPausedAsyncTask<Void, Void, ConfigEntity> {
 
-        static final List<UpdateTypeEnum> CHECKS = new ArrayList<>();
+        static final List<UpdateTypeEnum> CHECKS = Collections.synchronizedList(new ArrayList<>());
         static ConfigEntity answer;
+        // The site answers after that
+        static CountDownLatch delay;
 
         @RealObject
         private CheckForUpdatesAsync check;
 
         @Implementation
-        protected ConfigEntity doInBackground(Void... params) {
+        protected ConfigEntity doInBackground(Void... params) throws InterruptedException {
+            delay.await();
             CHECKS.add(ReflectionHelpers.getField(check, "updateType"));
             return answer;
         }
