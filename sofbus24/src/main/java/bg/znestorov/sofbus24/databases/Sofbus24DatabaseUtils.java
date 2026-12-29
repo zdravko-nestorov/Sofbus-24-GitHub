@@ -69,11 +69,11 @@ public class Sofbus24DatabaseUtils {
 
             InputStream dbInputStream = getDatabaseInputStream(context);
             Sofbus24SQLite myDbHelper = new Sofbus24SQLite(context);
-            myDbHelper.createOrUpgradeDataBase(dbInputStream, DB_STATIONS_VERSION);
+            boolean isDbReady = myDbHelper.createOrUpgradeDataBase(dbInputStream, DB_STATIONS_VERSION);
 
             // Delete the new db file after the DB is updated (if the update is done
-            // via the application)
-            if (dbInputStream != null) {
+            // via the application). If it can't be copied now, try again on the next start
+            if (dbInputStream != null && isDbReady) {
                 context.deleteFile(Sofbus24SQLite.DB_NAME);
             }
         }

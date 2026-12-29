@@ -1,6 +1,5 @@
 package bg.znestorov.sofbus24.databases;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -9,7 +8,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.entity.ConfigEntity;
@@ -126,29 +124,36 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
     }
 
     /**
-     * Create or upgrade (if needed) the database
+     * Create or upgrade (if needed) the database. The old database and its
+     * version stay, if the new one can't be copied
      *
      * @param is           the database file input stream (or null if the app will use
      *                     the internal embedded database)
      * @param newDbVersion the new version of the database
+     * @return false - if the new database can't be copied, true - otherwise
      */
-    public void createOrUpgradeDataBase(InputStream is, int newDbVersion) {
+    public boolean createOrUpgradeDataBase(InputStream is, int newDbVersion) {
 
-        // Update the configuration file only in case the upgrade of the
-        // database is because of a new version of the application (not in case
-        // of application database update)
-        if (is == null) {
-            boolean dbUpgradeNeeded = checkDataBaseForUpgrade(newDbVersion);
-            if (dbUpgradeNeeded) {
+        try {
+            // Update the configuration file only in case the upgrade of the
+            // database is because of a new version of the application (not in case
+            // of application database update)
+            if (is != null) {
+                copyDataBase(is);
+            } else if (!checkDataBase() || checkDataBaseForUpgrade(newDbVersion)) {
+                copyDataBase(context.getAssets().open(DB_NAME));
                 Configuration.editDbConfigurationVersionField(context,
                         newDbVersion);
-                context.deleteDatabase(DB_NAME);
             }
-        } else {
-            context.deleteDatabase(DB_NAME);
+        } catch (IOException e) {
+            if (!checkDataBase()) {
+                throw new Error("Error copying database", e);
+            }
+
+            return false;
         }
 
-        createDataBase(is);
+        return true;
     }
 
     /**
@@ -166,28 +171,6 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
     }
 
     /**
-     * Create an empty database on the system and rewrites it with the ready
-     * database
-     *
-     * @param is the database file input stream (or null if the app will use
-     *           the internal embedded database)
-     */
-    private void createDataBase(InputStream is) {
-
-        // Check if the DB already exists
-        boolean dbExist = checkDataBase();
-
-        if (!dbExist) {
-            try {
-                copyDataBase(is);
-            } catch (IOException e) {
-                throw new Error("Error copying database: \n"
-                        + e.getStackTrace());
-            }
-        }
-    }
-
-    /**
      * Check if the database already exist to avoid re-copying the file each
      * time the application is opened
      *
@@ -200,47 +183,48 @@ public class Sofbus24SQLite extends SQLiteOpenHelper {
     }
 
     /**
-     * Copies the stations database from the local assets-folder to the just
-     * created empty database in the system folder, from where it can be
-     * accessed and handled. This is done by transferring ByteStream.
+     * Copies the stations database to the system folder, from where it can be
+     * accessed and handled. It takes the place of the old one only when it is
+     * complete, so an interrupted copy changes nothing
      *
-     * @throws IOException
+     * @param is the database file input stream
+     * @throws IOException if the database can't be copied
      */
-    @SuppressLint("WrongConstant")
     private void copyDataBase(InputStream is) throws IOException {
 
-        // Open the local DB as the input stream
-        InputStream myInput;
-        if (is != null) {
-            myInput = is;
-        } else {
-            myInput = context.getAssets().open(DB_NAME);
+        File dbFile = context.getDatabasePath(DB_NAME);
+        File tempDbFile = new File(dbFile.getPath() + ".tmp");
+
+        // The folder doesn't exist before the first database is created
+        dbFile.getParentFile().mkdirs();
+
+        try {
+            // Transfer the bytes from the InputFile to the OutputFile
+            try (InputStream myInput = is;
+                 FileOutputStream myOutput = new FileOutputStream(tempDbFile)) {
+                byte[] buffer = new byte[1024];
+                int length;
+
+                while ((length = myInput.read(buffer)) > 0) {
+                    myOutput.write(buffer, 0, length);
+                }
+
+                // Some devices report that the disk is full only here
+                myOutput.getFD().sync();
+            }
+
+            // The last changes of the old database may be in the files next to it, and
+            // they must not be read together with the new one
+            for (String suffix : new String[]{"-journal", "-wal", "-shm"}) {
+                new File(dbFile.getPath() + suffix).delete();
+            }
+
+            if (!tempDbFile.renameTo(dbFile)) {
+                throw new IOException("The copied DB can't be saved");
+            }
+        } finally {
+            tempDbFile.delete();
         }
-
-        // Create the folder and an empty database if it is not already created. Add
-        // 'NO_LOCALIZED_COLLATORS' as the database may be created using a different locale
-        context.openOrCreateDatabase(DB_NAME,
-                (SQLiteDatabase.NO_LOCALIZED_COLLATORS | SQLiteDatabase.CREATE_IF_NECESSARY),
-                null);
-
-        // Path to the just created empty DB
-        String outFileName = context.getDatabasePath(DB_NAME).getAbsolutePath();
-
-        // Open the empty DB as the output stream
-        OutputStream myOutput = new FileOutputStream(outFileName);
-
-        // Transfer the bytes from the InputFile to the OutputFile
-        byte[] buffer = new byte[1024];
-        int length;
-
-        while ((length = myInput.read(buffer)) > 0) {
-            myOutput.write(buffer, 0, length);
-        }
-
-        // Close the streams
-        myOutput.flush();
-        myOutput.close();
-        myInput.close();
     }
 
 }
