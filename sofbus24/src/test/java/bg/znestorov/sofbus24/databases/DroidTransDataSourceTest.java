@@ -114,6 +114,20 @@ public class DroidTransDataSourceTest {
     }
 
     @Test
+    public void directions_sameNameHasTheNumberOfTheFirstStop() {
+        // Make a third route of the line, which starts from another stop
+        String line = "(SELECT PK_VEHI_ID FROM SOF_VEHI WHERE VEHI_TYPE = 'BUS' AND VEHI_NUMBER = '204')";
+        TestSupport.execute(activity, "DELETE FROM SOF_VEST WHERE VEST_DIRECTION > 2 AND FK_VEST_VEHI_ID = " + line);
+        TestSupport.execute(activity, "INSERT INTO SOF_VEST (FK_VEST_VEHI_ID, FK_VEST_STAT_ID, VEST_DIRECTION,"
+                + " VEST_SKGT_ROUTE_ID, VEST_SKGT_LINE_ID, VEST_SKGT_NAME, VEST_SKGT_ROUTE_REF)"
+                + " SELECT " + line + ", PK_STAT_ID, 3, 0, 0, 'Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ', 0"
+                + " FROM SOF_STAT WHERE STAT_NUMBER = 610");
+
+        assertEquals(Arrays.asList("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", "0611 Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ",
+                "0610 Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ"), droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "204"));
+    }
+
+    @Test
     public void directionOfARoute() {
         assertEquals("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", droidTrans.getVehicleDirectionViaVehicleRoute(getRoute(1)));
         assertEquals("Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ", droidTrans.getVehicleDirectionViaVehicleRoute(getRoute(2)));

@@ -8,6 +8,8 @@ import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 
@@ -365,15 +367,46 @@ public class DroidTransDataSource {
 
                 String vehicleDirection = formatDirection(cursor.getString(0));
 
-                for (Integer route : getVehicleRoutes(vehicleType, vehicleNumber)) {
+                ArrayList<Integer> routes = getVehicleRoutes(vehicleType, vehicleNumber);
+                for (Integer route : routes) {
                     vehiclesDirections.add((route == 1 ? vehicleDirection
                             : getRouteName(vehicleType, vehicleNumber, route)).replaceAll(" +", " "));
+                }
+
+                if (new HashSet<String>(vehiclesDirections).size() < vehiclesDirections.size()) {
+                    addFirstStations(vehicleType, vehicleNumber, routes, vehiclesDirections);
                 }
             }
             return vehiclesDirections;
 
         } catch (Exception e) {
             return vehiclesDirections;
+        }
+    }
+
+    /**
+     * Put the number of the first station before the directions with the same name. It is not added
+     * when it is also the same, because the names stay equal
+     *
+     * @param vehicleType   the type of the vehicle
+     * @param vehicleNumber the number of the vehicle
+     * @param routes        the numbers of the routes
+     * @param directions    the names of the same routes
+     */
+    private void addFirstStations(VehicleTypeEnum vehicleType, String vehicleNumber,
+                                  ArrayList<Integer> routes, ArrayList<String> directions) {
+        ArrayList<String> names = new ArrayList<String>(directions);
+        ArrayList<String> longNames = new ArrayList<String>();
+        for (int i = 0; i < routes.size(); i++) {
+            longNames.add(getVehicleStations(vehicleType, vehicleNumber, routes.get(i)).get(0).getNumber()
+                    + " " + names.get(i));
+        }
+
+        for (int i = 0; i < routes.size(); i++) {
+            if (Collections.frequency(names, names.get(i)) > 1
+                    && Collections.frequency(longNames, longNames.get(i)) == 1) {
+                directions.set(i, longNames.get(i));
+            }
         }
     }
 
