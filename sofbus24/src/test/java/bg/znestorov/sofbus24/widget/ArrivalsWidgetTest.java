@@ -667,6 +667,35 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * The standard width with exact times and two columns of tiles: the icons are left out, so the number of
+     * a line is whole. Densities round the sizes differently, and this one needs it.
+     */
+    @Test
+    @Config(qualifiers = "xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void tileWithTheHour_theNumberIsWholeAtTheStandardWidth() {
+        setTimeType(Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
+        View widget = drawWidget(250, 140, false,
+                createVehicle("304", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
+                createVehicle("Х10", VehicleTypeEnum.BUS, getTime(6, "kk:mm")),
+                createVehicle("204", VehicleTypeEnum.BUS, getTime(7, "kk:mm")),
+                createVehicle("5", VehicleTypeEnum.TRAM, getTime(8, "kk:mm")));
+        layout(widget, new int[]{500, 280});
+        List<String> cut = new ArrayList<>();
+        ViewGroup rows = (ViewGroup) find(widget, R.id.arrivals_widget_rows);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            ViewGroup row = (ViewGroup) rows.getChildAt(i);
+            for (int j = 0; j < row.getChildCount(); j++) {
+                TextView view = (TextView) find(row.getChildAt(j), R.id.arrivals_widget_line);
+                if (view.getLayout().getLineEnd(0) < view.length()) {
+                    cut.add(view.getText().toString());
+                }
+            }
+        }
+        assertEquals(cut.toString(), 0, cut.size());
+    }
+
+    /**
      * There are two lines next to each other when both fit
      */
     @Test
