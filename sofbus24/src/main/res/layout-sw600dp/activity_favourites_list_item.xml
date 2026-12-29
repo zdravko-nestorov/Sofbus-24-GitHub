@@ -32,12 +32,17 @@
         android:layout_margin="10sp"
         android:background="#60000000">
 
+        <!-- A font has more space above the capital letters than below the letters, the paddings make
+             the drawn letters even -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginLeft="6dip"
             android:layout_marginRight="6dip"
-            android:padding="1dip">
+            android:paddingBottom="1.4sp"
+            android:paddingLeft="1dip"
+            android:paddingRight="1dip"
+            android:paddingTop="0dip">
 
             <bg.znestorov.sofbus24.utils.activity.NameTextView
                 android:id="@+id/favourites_item_station_name"

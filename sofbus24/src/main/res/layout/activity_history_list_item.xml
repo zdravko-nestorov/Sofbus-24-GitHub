@@ -4,9 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="5sp"
+    android:paddingBottom="6sp"
+    android:paddingLeft="5sp"
     android:paddingRight="?android:attr/scrollbarSize"
+    android:paddingTop="4sp"
     tools:ignore="RtlSymmetry">
+
+    <!-- A font has more space above the capital letters than below the letters, the paddings above make
+         the drawn letters even -->
 
     <!-- The image and the two lines of text, the taller of them gives the height -->
     <RelativeLayout
