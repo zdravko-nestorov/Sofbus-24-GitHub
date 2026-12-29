@@ -8,13 +8,13 @@ import android.app.Activity;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -81,12 +81,36 @@ public class DroidTransDataSourceTest {
         assertTrue(droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "999").isEmpty());
     }
 
-    @Ignore("known defect: the opposite direction is mixed up when there is \" - \" inside the name of a stop")
     @Test
     public void directions_separatorInsideTheNameOfAStop() {
+        String line = "(SELECT PK_VEHI_ID FROM SOF_VEHI WHERE VEHI_TYPE = 'BUS' AND VEHI_NUMBER = '83')";
+        TestSupport.execute(activity, "UPDATE SOF_VEHI SET VEHI_DIRECTION = 'ЗООПАРКА - СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА'"
+                + " WHERE PK_VEHI_ID = " + line);
+        TestSupport.execute(activity, "UPDATE SOF_VEST SET VEST_SKGT_NAME = 'СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА - ЗООПАРКА'"
+                + " WHERE VEST_DIRECTION = 2 AND FK_VEST_VEHI_ID = " + line);
+
         assertEquals(Arrays.asList("ЗООПАРКА - СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА",
                 "СТАДИОН ЛОКОМОТИВ - ВРЕМЕННА - ЗООПАРКА"),
                 droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "83"));
+    }
+
+    /**
+     * The opposite direction can end on another stop, so its name is the one from the database
+     */
+    @Test
+    public void directions_nameOfTheOppositeOne() {
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.TROLLEY, VehicleTypeEnum.TRAM}) {
+            for (String number : droidTrans.getVehicleNumbers(type)) {
+                int position = droidTrans.getVehicleRoutes(type, number).indexOf(2);
+                if (position != -1) {
+                    String name = TestSupport.query(activity, "SELECT VEST_SKGT_NAME FROM SOF_VEST JOIN SOF_VEHI"
+                            + " ON PK_VEHI_ID = FK_VEST_VEHI_ID WHERE VEST_DIRECTION = 2 AND VEHI_TYPE = '" + type
+                            + "' AND VEHI_NUMBER = '" + number + "'").get(0).toUpperCase(new Locale("bg"));
+                    assertEquals(type + " " + number, name.replaceAll(" +", " "),
+                            droidTrans.getVehicleDirections(type, number).get(position));
+                }
+            }
+        }
     }
 
     @Test

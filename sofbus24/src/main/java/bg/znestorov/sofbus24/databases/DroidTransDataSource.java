@@ -366,18 +366,8 @@ public class DroidTransDataSource {
                 String vehicleDirection = formatDirection(cursor.getString(0));
 
                 for (Integer route : getVehicleRoutes(vehicleType, vehicleNumber)) {
-                    switch (route) {
-                        case 1:
-                            vehiclesDirections.add(vehicleDirection.replaceAll(" +", " "));
-                            break;
-                        case 2:
-                            vehiclesDirections.add(getOppositeDirection(vehicleDirection).replaceAll(" +", " "));
-                            break;
-                        default:
-                            vehiclesDirections.add(getRouteName(vehicleType, vehicleNumber, route)
-                                    .replaceAll(" +", " "));
-                            break;
-                    }
+                    vehiclesDirections.add((route == 1 ? vehicleDirection
+                            : getRouteName(vehicleType, vehicleNumber, route)).replaceAll(" +", " "));
                 }
             }
             return vehiclesDirections;
@@ -388,7 +378,8 @@ public class DroidTransDataSource {
     }
 
     /**
-     * Get the name of a route, which is not one of the two main ones
+     * Get the name of a route, which is not the main one. The names of the stations can contain the
+     * separator (" - "), so the name of the main route can't be just turned around
      *
      * @param vehicleType   the type of the vehicle
      * @param vehicleNumber the number of the vehicle
@@ -418,43 +409,6 @@ public class DroidTransDataSource {
         }
 
         return direction;
-    }
-
-    /**
-     * Get the opposite direction of the current one (just permute the words)
-     *
-     * @param direction the current direction
-     * @return the opposite direction
-     */
-    private String getOppositeDirection(String direction) {
-
-        String oppositeDirection;
-        String directionSeparator = " - ";
-        String[] directionParts = direction.split(" - ");
-
-        switch (directionParts.length) {
-            case 0:
-            case 1:
-                oppositeDirection = direction;
-                break;
-            case 2:
-                oppositeDirection = directionParts[1] + directionSeparator
-                        + directionParts[0];
-                break;
-            case 3:
-                oppositeDirection = directionParts[2] + directionSeparator
-                        + directionParts[1] + directionSeparator
-                        + directionParts[0];
-                break;
-            default:
-                oppositeDirection = directionParts[3] + directionSeparator
-                        + directionParts[2] + directionSeparator
-                        + directionParts[1] + directionSeparator
-                        + directionParts[0];
-                break;
-        }
-
-        return oppositeDirection;
     }
 
     /**
