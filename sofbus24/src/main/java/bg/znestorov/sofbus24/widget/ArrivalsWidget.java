@@ -44,6 +44,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final String ACTION_LOAD = "bg.znestorov.sofbus24.widget.LOAD";
     private static final String ACTION_WAIT = "bg.znestorov.sofbus24.widget.WAIT";
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
+    private static final String ACTION_LIVE_ON = "bg.znestorov.sofbus24.widget.LIVE_ON";
+    private static final String ACTION_LIVE_OFF = "bg.znestorov.sofbus24.widget.LIVE_OFF";
     /**
      * If the user asked for the load, so it is always done and an error is shown
      */
@@ -142,6 +144,13 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     static Intent createRefreshIntent(Context context, int widgetId) {
         return createIntent(context, ACTION_REFRESH, widgetId);
+    }
+
+    /**
+     * The intent of the sign of the live mode
+     */
+    static Intent createLiveIntent(Context context, int widgetId, boolean isLive) {
+        return createIntent(context, isLive ? ACTION_LIVE_ON : ACTION_LIVE_OFF, widgetId);
     }
 
     private static Intent createIntent(Context context, String action, int widgetId) {
@@ -297,6 +306,9 @@ public class ArrivalsWidget extends AppWidgetProvider {
             if (!isTapIgnored(widgetId)) {
                 sendLoad(context, widgetId, true, ANY_AGE);
             }
+        } else if (ACTION_LIVE_ON.equals(action) || ACTION_LIVE_OFF.equals(action)) {
+            setLive(context, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
+                    ACTION_LIVE_ON.equals(action));
         } else if (ACTION_LOAD.equals(action)) {
             loadInBackground(context, manager, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
                     intent.getBooleanExtra(EXTRA_IS_USER_REFRESH, false),

@@ -409,7 +409,7 @@ class ArrivalsWidgetRenderer {
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
         if (hasSign) {
-            views.addView(R.id.arrivals_widget_live_place, createLiveSign());
+            views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId));
             if (width >= LIVE_WORDS_WIDTH) {
                 // The words must not touch the hour
                 setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
@@ -476,9 +476,10 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
-     * Create the sign of the live mode. Its words are only in the wide widgets.
+     * Create the sign of the live mode. Its words are only in the wide widgets. A tap turns the
+     * mode on or off.
      */
-    private RemoteViews createLiveSign() {
+    private RemoteViews createLiveSign(int widgetId) {
         boolean isLive = liveLeft > 0;
         String until = getTime(now + liveLeft);
         int colorId = isLive ? R.color.arrivals_widget_metro_3 : R.color.arrivals_widget_secondary_text;
@@ -501,6 +502,9 @@ class ArrivalsWidgetRenderer {
         views.setContentDescription(R.id.arrivals_widget_live, isLive
                 ? context.getString(R.string.arrivals_widget_live_on_description, until)
                 : context.getString(R.string.arrivals_widget_live_off_description));
+        views.setOnClickPendingIntent(R.id.arrivals_widget_live, PendingIntent.getBroadcast(context, widgetId,
+                ArrivalsWidget.createLiveIntent(context, widgetId, !isLive),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         return views;
     }

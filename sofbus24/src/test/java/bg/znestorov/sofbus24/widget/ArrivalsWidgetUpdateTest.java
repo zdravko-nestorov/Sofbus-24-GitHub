@@ -36,6 +36,7 @@ import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -52,6 +53,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowToast;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
 import org.robolectric.shadows.ShadowBroadcastPendingResult;
@@ -1509,7 +1511,7 @@ public class ArrivalsWidgetUpdateTest {
 
         new ArrivalsWidget().onDeleted(activity, new int[]{widgetId});
         assertEquals(Collections.emptyMap(), ArrivalsWidget.getSettings(activity).getAll().keySet().stream()
-                .filter(key -> key.startsWith("live_"))
+                .filter(key -> key.startsWith("live_end_") || key.startsWith("live_boot_"))
                 .collect(Collectors.toMap(key -> key, key -> key)));
     }
 
@@ -1577,6 +1579,55 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("5", getText(R.id.arrivals_widget_minutes));
         assertTrue(getTimeLeft() > 0);
         assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void sign_aTapTurnsTheLiveModeOnAndOff() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        setLocked(false);
+        shiftData(30);
+
+        tapSign();
+        assertTrue(getTimeLeft() > 0);
+        assertEquals(1, getLoads());
+        assertEquals(R.drawable.arrivals_widget_live_on, getSignIcon());
+
+        tapSign();
+        assertEquals(0, getTimeLeft());
+        assertEquals(1, getLoads());
+        assertEquals(R.drawable.arrivals_widget_live_off, getSignIcon());
+    }
+
+    @Test
+    public void sign_tenQuickTapsMakeAtMostOneMoreLoad() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        setLocked(false);
+        shiftData(30);
+
+        for (int i = 0; i < 10; i++) {
+            tapSign();
+        }
+
+        assertEquals(1, getLoads());
+        assertEquals(0, getTimeLeft());
+    }
+
+    @Test
+    public void sign_theMessageIsShownOnlyTheFirstTime() {
+        ArrivalsWidgetLive.turnOn(activity, widgetId);
+        assertEquals(1, ShadowToast.shownToastCount());
+        assertEquals("По-чести обновявания за един час. После спират сами.", ShadowToast.getTextOfLatestToast());
+
+        ArrivalsWidgetLive.turnOff(activity, widgetId);
+        ArrivalsWidgetLive.turnOn(activity, widgetId);
+        ArrivalsWidgetLive.turnOn(activity, widgetId + 1);
+        assertEquals(1, ShadowToast.shownToastCount());
     }
 
     @Test
@@ -1759,6 +1810,16 @@ public class ArrivalsWidgetUpdateTest {
 
     private void turnOn() {
         ArrivalsWidgetLive.turnOn(activity, widgetId);
+    }
+
+    private void tapSign() {
+        assertTrue(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_live).performClick());
+        waitForLoads();
+    }
+
+    private int getSignIcon() {
+        ImageView sign = widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_live_sign);
+        return shadowOf(sign.getDrawable()).getCreatedFromResId();
     }
 
     private long getTimeLeft() {
