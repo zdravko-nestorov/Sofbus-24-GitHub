@@ -44,7 +44,6 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
 import bg.znestorov.sofbus24.main.ClosestStationsList;
 import bg.znestorov.sofbus24.main.ClosestStationsListDialog;
-import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
@@ -91,15 +90,6 @@ public class RetrieveCurrentLocationTest {
 
         assertEquals(ClosestStationsListDialog.class.getName(), intent.getComponent().getClassName());
         assertEquals(ORLOV_MOST, intent.getParcelableExtra(Constants.BUNDLE_CLOSEST_STATIONS_LIST));
-    }
-
-    @Test
-    public void lastKnownLocation_map() throws Exception {
-        setLastKnownLocation();
-
-        Intent intent = cancelAndGetStartedIntent(RetrieveCurrentLocationTypeEnum.CS_MAP_INIT);
-
-        assertEquals(ClosestStationsMap.class.getName(), intent.getComponent().getClassName());
     }
 
     @Test
@@ -183,17 +173,6 @@ public class RetrieveCurrentLocationTest {
                 RetrieveCurrentLocationTypeEnum.DT_REFRESH), "Софбус 24 няма разрешение да използва "
                 + "вашето местоположение. Моля отворете настройките на приложението и разрешете достъпа до "
                 + "\"Местоположение\".");
-    }
-
-    @Test
-    @Config(shadows = RefusedLocationManager.class)
-    public void refusedPermission_mapIsStillOpened() throws Exception {
-        FragmentActivity activity = startWithoutPermission(
-                RetrieveCurrentLocationTypeEnum.CS_MAP_INIT);
-
-        assertTrue(ShadowToast.getTextOfLatestToast().contains("няма разрешение"));
-        assertEquals(ClosestStationsMap.class.getName(),
-                shadowOf(activity).getNextStartedActivity().getComponent().getClassName());
     }
 
     @Test

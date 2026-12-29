@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.Intent;
+import android.location.LocationManager;
 import android.os.Looper;
 import android.os.Process;
 import android.view.MotionEvent;
@@ -116,6 +117,26 @@ public class ActivityUtilsTest {
     }
 
     /**
+     * The map finds the location by itself, so the user does not wait for it twice
+     */
+    @Test
+    public void map_isOpenedBeforeTheLocationIsFound() {
+        FragmentActivity activity = startMap(true);
+
+        Intent map = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(map);
+        assertEquals(ClosestStationsMap.class.getName(), map.getComponent().getClassName());
+    }
+
+    @Test
+    public void map_isNotOpenedWhenTheLocationIsOff() {
+        FragmentActivity activity = startMap(false);
+
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertNotNull(activity.getSupportFragmentManager().findFragmentByTag("dialogFragment"));
+    }
+
+    /**
      * The system does not open a screen from an alarm when the application is closed
      */
     @Test
@@ -132,6 +153,19 @@ public class ActivityUtilsTest {
 
         // The old process keeps the old settings and can write them over the restored ones
         assertTrue(ShadowProcess.wasKilled(Process.myPid()));
+    }
+
+    private FragmentActivity startMap(boolean isLocationOn) {
+        shadowOf(application).grantPermissions(AppPermissions.MAP.getPermissions());
+        LocationManager locationManager = application.getSystemService(LocationManager.class);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, isLocationOn);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.NETWORK_PROVIDER, isLocationOn);
+        application.setServicesAvailable(true);
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class).setup().get();
+
+        ActivityUtils.startClosestStationsMap(activity, activity.getSupportFragmentManager(), false);
+        shadowOf(Looper.getMainLooper()).idle();
+        return activity;
     }
 
     private static boolean isClosedWithATapOutside(Class<? extends Activity> popup) {

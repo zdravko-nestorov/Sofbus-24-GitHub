@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.Html;
 import android.view.Menu;
@@ -28,6 +29,7 @@ import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GooglePlayServicesUtil;
@@ -51,6 +53,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.databases.StationsDataSource;
@@ -86,8 +89,14 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCallback {
 
     public static final String BUNDLE_IS_CS_MAP_HOME_SCREEN = "IS CLOSEST STATIONS MAP HOME SCREEN";
-    private static final String GPS_PROVIDER = LocationManager.GPS_PROVIDER;
-    private static final String NETWORK_PROVIDER = LocationManager.NETWORK_PROVIDER;
+    /**
+     * The user is still close to a location that is found in this time
+     */
+    private static final long NEW_LOCATION_NANOS = TimeUnit.MINUTES.toNanos(5);
+    /**
+     * The closest stations may be wrong, if the location is less accurate (in meters)
+     */
+    private static final float GOOD_ACCURACY = 500;
     /**
      * Connect each point over the map with the appropriate station
      */
@@ -356,32 +365,24 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Proceed with all needed actions when a new
                 // location is found
                 onLocationChanged(currentLocation);
+            } else if (currentLocation != null) {
+                // The map is already over my location
+                isMyLocationAlreadyFocused = true;
             }
             return null;
         });
         MapUtils.requestLocationUpdates(locationProviderClient, locationCallback);
 
-        // Start a new thread - just to wait 3 sec and if no location is
-        // found to display the last known location
+        // Display the last known location at once, if it is new and accurate.
+        // Otherwise - wait 3 sec and display it only if no other location is found
         Handler handler = new Handler();
 
         try {
             Runnable myRunnable = new Runnable() {
                 public void run() {
                     try {
-                        if (previousLocation == null) {
-                            // Getting LocationManager object from System
-                            // Service LOCATION_SERVICE
-                            LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
-
-                            // Getting Current Location
-                            Location location = !MapUtils.isLocationAllowed(context) ? null : locationManager
-                                    .getLastKnownLocation(GPS_PROVIDER) == null ? locationManager
-                                    .getLastKnownLocation(NETWORK_PROVIDER) == null ? null
-                                    : locationManager
-                                    .getLastKnownLocation(NETWORK_PROVIDER)
-                                    : locationManager
-                                    .getLastKnownLocation(GPS_PROVIDER);
+                        if (previousLocation == null && !isFinishing() && !isDestroyed()) {
+                            Location location = getLastKnownLocation();
 
                             // Check if any location is found. If no - just
                             // center the map over the center of Sofia
@@ -399,6 +400,15 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                                         vehiclesDatasource, location, null)
                                         .execute();
                             } else {
+                                // There is already a dialog, if the location is off
+                                if (!isCSMapHomeScreen && bundle == null
+                                        && MapUtils.isLocationAllowed(context)
+                                        && MapUtils.areLocationServicesAvailable(context)
+                                        && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                                    ActivityUtils.showLongToast(context,
+                                            getString(R.string.app_location_timeout_map_error));
+                                }
+
                                 // Sofia center location
                                 Location centerStationLocation = new Location(
                                         "no_location");
@@ -427,7 +437,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
             };
 
-            handler.postDelayed(myRunnable, isCSMapHomeScreen ? 1000 : 3000);
+            handler.postDelayed(myRunnable, isNewAndAccurate(getLastKnownLocation())
+                    ? 0 : isCSMapHomeScreen ? 1000 : 3000);
         } catch (Exception e) {
             /*
              * Strange bug from GooglePlayConsole (Last reported: 9 Jan
@@ -442,6 +453,39 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // Visualize the favorites stations on the map
         new LoadStationsFromDb(context, vehiclesDatasource, null, null)
                 .execute();
+    }
+
+    /**
+     * Get the newest location that is already known to the device
+     *
+     * @return the last known location or null if there isn't one
+     */
+    @SuppressLint("MissingPermission")
+    private Location getLastKnownLocation() {
+        Location lastLocation = null;
+        if (MapUtils.isLocationAllowed(context)) {
+            LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            for (String provider : locationManager.getProviders(false)) {
+                Location location = null;
+                try {
+                    location = locationManager.getLastKnownLocation(provider);
+                } catch (SecurityException e) {
+                    // Some devices do not give the approximate location of all providers
+                }
+
+                if (location != null && (lastLocation == null
+                        || location.getElapsedRealtimeNanos() > lastLocation.getElapsedRealtimeNanos())) {
+                    lastLocation = location;
+                }
+            }
+        }
+
+        return lastLocation;
+    }
+
+    private static boolean isNewAndAccurate(Location location) {
+        return location != null && location.getAccuracy() <= GOOD_ACCURACY
+                && SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos() < NEW_LOCATION_NANOS;
     }
 
     /**

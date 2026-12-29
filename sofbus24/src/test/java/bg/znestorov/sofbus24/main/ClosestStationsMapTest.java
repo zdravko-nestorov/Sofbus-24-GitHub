@@ -11,9 +11,13 @@ import android.app.Application;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.location.LocationManager;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Html;
 
+import com.google.android.gms.location.LocationCallback;
+import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.maps.model.LatLng;
 
 import org.junit.Before;
@@ -24,11 +28,16 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
+import org.robolectric.shadows.ShadowLocationManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +48,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the map of the closest stations
@@ -54,6 +64,7 @@ public class ClosestStationsMapTest {
     public void setUp() {
         application = RuntimeEnvironment.getApplication();
         shadowOf(application).grantPermissions(AppPermissions.MAP.getPermissions());
+        setLocationEnabled(true);
         ShadowPausedAsyncTask.overrideExecutor(tasks::add);
     }
 
@@ -133,6 +144,173 @@ public class ClosestStationsMapTest {
         assertEquals(1, new HashSet<>(shadowOf(application).getShownToasts()).size());
     }
 
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void lastKnownLocation_isShownAtOnceOnlyIfItIsNew() {
+        setLastKnownLocation(LocationManager.GPS_PROVIDER, 42.6, Duration.ofDays(1));
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofMinutes(4));
+        ClosestStationsMap map = openMap();
+        assertEquals(42.7, getShownLatitude(map), 0);
+
+        // An old location is shown only if there isn't another one after some seconds
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofMinutes(6));
+        map = openMap();
+        assertNull(ReflectionHelpers.getField(map, "previousLocation"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(42.7, getShownLatitude(map), 0);
+        assertNull(ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void lastKnownLocation_isNotShownAtOnceIfItIsNotAccurate() {
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofSeconds(10)).setAccuracy(1500);
+        ClosestStationsMap map = openMap();
+
+        assertNull(ReflectionHelpers.getField(map, "previousLocation"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(42.7, getShownLatitude(map), 0);
+    }
+
+    /**
+     * Some devices do not give the approximate location of all providers
+     */
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class, OnlyGpsLocationManager.class})
+    public void lastKnownLocation_refusedProvidersAreSkipped() {
+        setLastKnownLocation(LocationManager.GPS_PROVIDER, 42.6, Duration.ofSeconds(10));
+
+        assertEquals(42.6, getShownLatitude(openMap()), 0);
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void newLocation_movesTheMapOnlyOnce() {
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofSeconds(10));
+        ClosestStationsMap map = openMap();
+        assertEquals(1, FakeGoogleMap.moves);
+
+        findLocation(map, 42.71);
+        assertEquals(2, FakeGoogleMap.moves);
+        assertEquals(42.71, getShownLatitude(map), 0);
+
+        // The user may look at another place already
+        findLocation(map, 42.72);
+        assertEquals(2, FakeGoogleMap.moves);
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void newLocation_doesNotMoveTheMapLaterIfTheUserIsAtTheSamePlace() {
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofSeconds(10));
+        ClosestStationsMap map = openMap();
+
+        findLocation(map, 42.7);
+        findLocation(map, 42.71);
+        assertEquals(1, FakeGoogleMap.moves);
+        assertEquals(42.71, getShownLatitude(map), 0);
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void noLocation_theCenterOfSofiaIsShownWithAMessage() {
+        ClosestStationsMap map = openMap();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+
+        assertEquals(Constants.GLOBAL_PARAM_SOFIA_CENTER_LATITUDE, getShownLatitude(map), 0);
+        assertEquals(map.getString(R.string.app_location_timeout_map_error), ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void noLocation_noMessageAfterTheMapIsClosed() {
+        ClosestStationsMap closed = openMap();
+        closed.finish();
+        ActivityController<ClosestStationsMap> rotated = Robolectric.buildActivity(ClosestStationsMap.class).setup();
+        rotated.get().onMapReady(FakeGoogleMap.create());
+        rotated.pause().stop().destroy();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+
+        assertNull(ReflectionHelpers.getField(closed, "previousLocation"));
+        assertNull(ReflectionHelpers.getField(rotated.get(), "previousLocation"));
+        assertNull(ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void noLocation_noMessageOverAnotherScreen() {
+        ActivityController<ClosestStationsMap> controller = Robolectric.buildActivity(ClosestStationsMap.class).setup();
+        controller.get().onMapReady(FakeGoogleMap.create());
+        controller.pause().stop();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+
+        assertEquals(Constants.GLOBAL_PARAM_SOFIA_CENTER_LATITUDE, getShownLatitude(controller.get()), 0);
+        assertNull(ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void noLocation_noMessageIfTheLocationIsOff() {
+        setLocationEnabled(false);
+        ClosestStationsMap map = openMap();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+
+        // There is a dialog for it
+        assertNotNull(map.getSupportFragmentManager().findFragmentByTag("dialogFragment"));
+        assertEquals(Constants.GLOBAL_PARAM_SOFIA_CENTER_LATITUDE, getShownLatitude(map), 0);
+        assertNull(ShadowToast.getTextOfLatestToast());
+    }
+
+    private void setLocationEnabled(boolean isEnabled) {
+        ShadowLocationManager locationManager = shadowOf(application.getSystemService(LocationManager.class));
+        locationManager.setProviderEnabled(LocationManager.GPS_PROVIDER, isEnabled);
+        locationManager.setProviderEnabled(LocationManager.NETWORK_PROVIDER, isEnabled);
+    }
+
+    private Location setLastKnownLocation(String provider, double latitude, Duration age) {
+        // The clock of the tests starts from zero
+        if (SystemClock.elapsedRealtime() < Duration.ofDays(2).toMillis()) {
+            ShadowSystemClock.advanceBy(Duration.ofDays(2));
+        }
+        Location location = new Location(provider);
+        location.setLatitude(latitude);
+        location.setLongitude(23.3);
+        location.setTime(System.currentTimeMillis() - age.toMillis());
+        location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos() - age.toNanos());
+        shadowOf(application.getSystemService(LocationManager.class)).setLastKnownLocation(provider, location);
+        return location;
+    }
+
+    private static void findLocation(ClosestStationsMap map, double latitude) {
+        Location location = new Location("test");
+        location.setLatitude(latitude);
+        location.setLongitude(23.3);
+        LocationCallback callback = ReflectionHelpers.getField(map, "locationCallback");
+        callback.onLocationResult(LocationResult.create(Collections.singletonList(location)));
+    }
+
+    private static ClosestStationsMap openMap() {
+        ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
+        map.onMapReady(FakeGoogleMap.create());
+        shadowOf(Looper.getMainLooper()).idle();
+        return map;
+    }
+
+    private static double getShownLatitude(ClosestStationsMap map) {
+        Location location = ReflectionHelpers.getField(map, "previousLocation");
+        assertNotNull("No location is shown", location);
+        return location.getLatitude();
+    }
+
     private void refuse(ClosestStationsMap map, ShadowActivity.PermissionsRequest question) {
         int[] answers = new int[question.requestedPermissions.length];
         Arrays.fill(answers, PackageManager.PERMISSION_DENIED);
@@ -152,5 +330,21 @@ public class ClosestStationsMapTest {
 
         shadowOf((Activity) map).clickMenuItem(R.id.action_gm_map_route);
         return map;
+    }
+
+    /**
+     * Refuses the last location of the other providers
+     */
+    @Implements(LocationManager.class)
+    public static class OnlyGpsLocationManager extends ShadowLocationManager {
+
+        @Implementation
+        @Override
+        protected Location getLastKnownLocation(String provider) {
+            if (!LocationManager.GPS_PROVIDER.equals(provider)) {
+                throw new SecurityException("The provider is not allowed: " + provider);
+            }
+            return super.getLastKnownLocation(provider);
+        }
     }
 }

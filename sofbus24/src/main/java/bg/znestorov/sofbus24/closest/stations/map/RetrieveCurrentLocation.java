@@ -20,7 +20,6 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
 import bg.znestorov.sofbus24.main.ClosestStationsList;
 import bg.znestorov.sofbus24.main.ClosestStationsListDialog;
-import bg.znestorov.sofbus24.main.ClosestStationsMap;
 import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.DroidTransDialog;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
@@ -294,9 +293,6 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
 
             // Check which activity called the async task
             switch (retrieveCurrentLocationType) {
-                case CS_MAP_INIT:
-                    startClosestStationsMapActivity();
-                    break;
                 case CS_LIST_INIT:
                     startClosestStationsListActivity();
                     break;
@@ -314,15 +310,6 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
         } else {
             MapUtils.showLocationSourceDialog(fragmentManager);
         }
-    }
-
-    /**
-     * Start the ClosestStationsMap activity with all needed information
-     */
-    private void startClosestStationsMapActivity() {
-        Intent closestStationsMapIntent = new Intent(context,
-                ClosestStationsMap.class);
-        context.startActivity(closestStationsMapIntent);
     }
 
     /**
@@ -450,22 +437,6 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             boolean isLocationAllowed = MapUtils.isLocationAllowed(context);
 
             switch (retrieveCurrentLocationType) {
-                case CS_MAP_INIT:
-                    if (progressDialog.isShowing()) {
-
-                        // Check if the location is available
-                        if (areLocationServicesAvailable) {
-                            showLocationMapErrorToast();
-
-                            Intent closestStationsMapIntent = new Intent(context,
-                                    ClosestStationsMap.class);
-                            context.startActivity(closestStationsMapIntent);
-                        } else {
-                            MapUtils.showLocationSourceDialog(fragmentManager);
-                        }
-                    }
-
-                    break;
                 case CS_LIST_INIT:
                     if (progressDialog.isShowing()) {
 
@@ -535,23 +506,6 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             }
 
             actionsOnLocationFound();
-        }
-    }
-
-    /**
-     * Show location map permission/modules/timeout error toast
-     */
-    private void showLocationMapErrorToast() {
-
-        if (!MapUtils.isLocationAllowed(context)) {
-            showLongToast(context
-                    .getString(R.string.app_location_permission_error));
-        } else if (!isAnyProviderEnabled) {
-            showLongToast(context
-                    .getString(R.string.app_location_modules_error));
-        } else {
-            showLongToast(context
-                    .getString(R.string.app_location_timeout_map_error));
         }
     }
 
