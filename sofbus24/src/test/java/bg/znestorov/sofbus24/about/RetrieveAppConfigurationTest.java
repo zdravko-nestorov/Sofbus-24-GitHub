@@ -130,6 +130,22 @@ public class RetrieveAppConfigurationTest {
         }
     }
 
+    /**
+     * The screen is still visible for a moment after its end
+     */
+    @Test
+    public void check_theScreenIsClosingNow() {
+        for (boolean updateApp : new boolean[]{true, false}) {
+            openTheScreen();
+            startCheck(null, updateApp, NEW);
+            activity.finish();
+            endCheck();
+
+            assertNull(findDialog(activity));
+            assertFalse(progressDialog.isShowing());
+        }
+    }
+
     @Test
     public void check_theTabIsClosed() {
         Fragment tab = addTab();

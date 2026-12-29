@@ -168,7 +168,7 @@ public class RetrieveAppConfiguration extends AsyncTask<Void, Void, ConfigEntity
      * @param dialogFragment  the dialog with the result
      */
     private void showDialog(FragmentManager fragmentManager, DialogFragment dialogFragment) {
-        if (!fragmentManager.isStateSaved()) {
+        if (!context.isFinishing() && !fragmentManager.isStateSaved()) {
             dialogFragment.show(fragmentManager, "dialogFragment");
         }
     }
