@@ -15,6 +15,7 @@ import java.util.List;
 
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.Utils;
 
@@ -74,8 +75,10 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
         String historyValue = history.getHistoryValue();
         String searchName = Utils.getValueBeforeLast(historyValue, "(");
         String searchNumber = Utils.getValueBetweenLast(historyValue, "(", ")");
-        searchNumber = Utils.getNumberWithLatinX(
-                TranslatorCyrillicToLatin.translate(context, searchNumber));
+        if (!"bg".equals(LanguageChange.getUserLocale(context))) {
+            searchNumber = TranslatorCyrillicToLatin.translate(context, searchNumber);
+        }
+        searchNumber = Utils.getNumberWithLatinX(searchNumber);
 
         viewHolder.searchImage.setImageResource(getHistoryImage(history));
         viewHolder.searchText.setText(Html.fromHtml(getHistoryTitle(

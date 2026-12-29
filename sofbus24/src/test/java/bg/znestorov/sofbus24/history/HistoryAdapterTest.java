@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -21,6 +22,7 @@ import java.util.Collections;
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the rows of the history
@@ -64,6 +66,16 @@ public class HistoryAdapterTest {
             String title = getTitle(createRow("ПОСОКА (" + number + ")", VehicleTypeEnum.BUS));
             assertTrue(title, title.endsWith(" X9"));
         }
+    }
+
+    @Test
+    public void lineWithACyrillicLetter_isShownInTheLanguageOfTheApplication() {
+        assertEquals("Автобус У2", getTitle(createRow("ПОСОКА (У2)", VehicleTypeEnum.BUS)));
+
+        PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication()).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        String title = getTitle(createRow("POSOKA (У2)", VehicleTypeEnum.BUS));
+        assertTrue(title, title.endsWith(" U2"));
     }
 
     @Test
