@@ -49,6 +49,7 @@ import java.util.TimeZone;
 import java.util.TreeSet;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.StationsDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -101,6 +102,33 @@ public class ArrivalsWidgetTest {
             }
         }
         assertTrue("Names: " + names, names.contains("ПЛ. ОРЛОВ МОСТ"));
+    }
+
+    /**
+     * The end of the name is not a part of it, and there is no place for it. The number next to the name is
+     * left out only when it doesn't fit next to the short name
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void head_theNameIsWithoutOnRequest() {
+        for (String[] name : new String[][]{{"bg", "ЛИФТА"}, {"en", "LIFTA"}}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, name[0]).commit();
+            StationsDataSource stations = new StationsDataSource(activity);
+            stations.open();
+            StationEntity station = stations.getStation("1007");
+            stations.close();
+            assertEquals("ЛИФТА - ПО ЖЕЛАНИЕ", station.getOriginalName());
+
+            ArrivalsWidgetData data = new ArrivalsWidgetData(station, null);
+            data.updatedAt = System.currentTimeMillis();
+            data.setArrivals(Collections.singletonList(createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm"))));
+            // It is saved and read again
+            View widget = drawWidget(ArrivalsWidgetData.fromJson(data.toJson()), new int[]{250, 110});
+            assertEquals(name[1], getText(widget, R.id.arrivals_widget_station));
+            assertEquals("1007", getText(widget, R.id.arrivals_widget_station_number));
+            assertEquals(View.VISIBLE, find(widget, R.id.arrivals_widget_station_number).getVisibility());
+        }
     }
 
     @Test

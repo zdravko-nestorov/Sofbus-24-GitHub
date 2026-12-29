@@ -30,6 +30,7 @@ import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.widget.ArrivalsWidgetData.Arrival;
 
 /**
@@ -394,7 +395,7 @@ class ArrivalsWidgetRenderer {
         String updatedAt = data.updatedAt == 0 ? "" : getTime(data.updatedAt);
         RemoteViews views = new RemoteViews(context.getPackageName(), isNarrow
                 ? R.layout.arrivals_widget_header_narrow : R.layout.arrivals_widget_header);
-        views.setTextViewText(R.id.arrivals_widget_station, data.station.getName());
+        views.setTextViewText(R.id.arrivals_widget_station, getStationName());
         setColor(views, R.id.arrivals_widget_station, "setTextColor", R.color.arrivals_widget_text);
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
@@ -420,6 +421,13 @@ class ArrivalsWidgetRenderer {
                         + (updatedAt.isEmpty() ? "" : ", " + updatedAt));
 
         return views;
+    }
+
+    /**
+     * Get the name of the stop without "on request" at its end, there is no place for it
+     */
+    private String getStationName() {
+        return StopName.getName(context, data.station.getOriginalName(), data.station.getName());
     }
 
     /**
@@ -471,7 +479,7 @@ class ArrivalsWidgetRenderer {
         Paint paint = createPaint(13);
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
 
-        return paint.measureText(data.station.getName()) + toPixels(5) + measureText(number, 12)
+        return paint.measureText(getStationName()) + toPixels(5) + measureText(number, 12)
                 <= getNameAndSignWidth(updatedAt) - signWidth;
     }
 
