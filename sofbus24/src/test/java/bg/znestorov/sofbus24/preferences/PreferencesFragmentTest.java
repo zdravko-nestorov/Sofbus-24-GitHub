@@ -28,6 +28,7 @@ import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.PreferencesDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
 
@@ -61,6 +62,7 @@ public class PreferencesFragmentTest {
     @Test
     public void blindView_givesTheOldChoicesBack() {
         saved.edit().putString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeIconTitle")
+                .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, true)
                 .putBoolean(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS, true).commit();
         PreferencesFragment settings = openSettings(Preferences.class);
         CheckBoxPreference blindView = (CheckBoxPreference)
@@ -68,11 +70,15 @@ public class PreferencesFragmentTest {
         CheckBoxPreference extras = (CheckBoxPreference)
                 settings.findPreference(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS);
         Preference tabsType = settings.findPreference(Constants.PREFERENCE_KEY_TABS_TYPE);
+        CheckBoxPreference expanded = (CheckBoxPreference)
+                settings.findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED);
 
         blindView.setChecked(true);
         assertFalse(extras.isChecked());
         assertFalse(extras.isEnabled());
         assertFalse(tabsType.isEnabled());
+        assertFalse(expanded.isEnabled());
+        assertTrue(ActivityUtils.getGlobalContext(settings.getActivity()).isFavouritesChanged());
         assertFalse(Utils.areAdditionalExtrasAvailable(settings.getActivity()));
 
         blindView.setChecked(false);
@@ -80,6 +86,9 @@ public class PreferencesFragmentTest {
         assertTrue(extras.isEnabled());
         assertTrue(tabsType.isEnabled());
         assertTrue(Utils.areAdditionalExtrasAvailable(settings.getActivity()));
+        assertTrue(expanded.isEnabled());
+        assertTrue(expanded.isChecked());
+        assertTrue(saved.getBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, false));
         assertEquals("tabsTypeIconTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
     }
 

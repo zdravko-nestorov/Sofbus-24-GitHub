@@ -196,26 +196,21 @@ public class PreferencesFragment extends PreferenceFragment implements
             tabsTypePreference.setEnabled(!isBlindModeActive);
         }
 
+        // The favourites have no images in the blind view (the saved choice is not changed). This
+        // preference is not shown on the small tablets
+        Preference favouritesExpandedPreference = findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED);
+        if (favouritesExpandedPreference != null) {
+            favouritesExpandedPreference.setEnabled(!isBlindModeActive);
+        }
+
         // In case of init don't execute the next actions
         if (init) {
             return;
         }
 
-        // Try to disable the favourites images (only when blind mode is active)
-        if (isBlindModeActive) {
-            // This preference is not shown on the small tablets
-            CheckBoxPreference favouritesExpandedPreference = (CheckBoxPreference)
-                    findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED);
-            if (favouritesExpandedPreference != null) {
-                favouritesExpandedPreference.setChecked(false);
-            }
-            preferencesScreen.getEditor()
-                    .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, false)
-                    .commit();
-        }
-
-        // The type of the tabs is different in the blind view
+        // The type of the tabs and the images of the favourites are different in the blind view
         globalContext.setHomeScreenChanged(true);
+        globalContext.setFavouritesChanged(true);
     }
 
     /**
