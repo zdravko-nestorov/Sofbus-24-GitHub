@@ -175,8 +175,8 @@ public class VirtualBoardsTime extends FragmentActivity {
         // Refresh the VirtualBoardsTime fragment
         VirtualBoardsTimeFragment vbTimeFragmentInstance = ((VirtualBoardsTimeFragment) getSupportFragmentManager()
                 .findFragmentByTag(FRAGMENT_TAG_NAME));
-        if (vbTimeFragmentInstance != null) {
-            // Use the SwipeRefresh layout
+        if (vbTimeFragmentInstance != null && vbTimeFragmentInstance.getView() != null) {
+            // Use the SwipeRefresh layout (a restored fragment still has no view)
             vbTimeFragmentInstance.refreshFragment();
         } else {
             // Show the loading ProgressBar
@@ -326,6 +326,11 @@ public class VirtualBoardsTime extends FragmentActivity {
      */
     public void refreshVirtualBoardsTimeFragment(
             VirtualBoardsStationEntity newVBTimeStation, String vbTimeEmptyText) {
+        // The station of the arrivals widget is loaded, so the next ones are ordinary refreshes
+        if (newVBTimeStation != null) {
+            getIntent().removeExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD);
+        }
+
         // Refresh the time of info retrieval
         vbTimeCurrentTime.setText(String.format(
                 getString(R.string.vb_time_current_time),

@@ -290,9 +290,11 @@ public class RetrieveVirtualBoardsApi {
                                 station.getNumber());
                         break;
                     default:
-                        // The site had information for this number before the refresh
+                        // The site had information for this number before the refresh, except if
+                        // the arrivals widget opened the station without its vehicles
                         boolean isStationNumberChanged = isStationMissing
-                                && htmlRequestCode != HtmlRequestCodesEnum.REFRESH;
+                                && (htmlRequestCode != HtmlRequestCodesEnum.REFRESH
+                                || context.getIntent().hasExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD));
                         errorDialogMsg = String.format(
                                 context.getString(isStationNumberChanged
                                         ? R.string.app_station_number_changed : R.string.app_info_error),
