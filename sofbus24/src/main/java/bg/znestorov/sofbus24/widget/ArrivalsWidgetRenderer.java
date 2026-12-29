@@ -791,7 +791,8 @@ class ArrivalsWidgetRenderer {
             laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 31 - (int) (size * 2.6f);
         } else {
             size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
-            laterWidth = getSideWidth();
+            // The field of an exact time and the space after it are 3dp wider than getSideWidth() counts
+            laterWidth = getSideWidth() - (isArrivalTime ? 3 : 0);
             laterLimit = 1;
         }
 
