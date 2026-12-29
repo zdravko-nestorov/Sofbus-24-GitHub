@@ -51,6 +51,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -875,7 +876,7 @@ public class DroidTrans extends FragmentActivity {
     /**
      * Get the text that the WheelView will show for each station
      *
-     * @return the name (title) of the station
+     * @return the name (title) of the station, without the ending "on request"
      */
     private String[] getStationsNameArray() {
         if (Utils.isEmpty(vehicleStations)) {
@@ -886,7 +887,8 @@ public class DroidTrans extends FragmentActivity {
 
         for (int i = 0; i < vehicleStations.size(); i++) {
             StationEntity station = vehicleStations.get(i);
-            stationName[i] = String.format("%s (%s)", station.getName(),
+            stationName[i] = String.format("%s (%s)",
+                    StopName.getName(context, station.getOriginalName(), station.getName()),
                     station.getNumber());
         }
 

@@ -26,15 +26,18 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.DroidTransDataSource;
 import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
+import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.utils.Constants;
@@ -112,6 +115,32 @@ public class DroidTransTest {
 
             assertTrue(droidTrans.isFinishing());
             assertEquals(droidTrans.getString(R.string.droid_trans_no_info), ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    /**
+     * The wheel with the stops of bus 66 has the name without the ending, the number stays
+     */
+    @Test
+    public void onRequest_theWheelHasTheShortName() {
+        DroidTrans droidTrans = openDroidTrans();
+        DroidTransDataSource dataSource = new DroidTransDataSource(droidTrans);
+        dataSource.open();
+        List<StationEntity> stations = dataSource.getVehicleStations(VehicleTypeEnum.BUS, "66", 1);
+        dataSource.close();
+        ReflectionHelpers.setField(droidTrans, "vehicleStations", stations);
+
+        String[] names = ReflectionHelpers.callInstanceMethod(droidTrans, "getStationsNameArray");
+
+        assertTrue(Arrays.toString(names),
+                Arrays.asList(names).contains("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)"));
+        assertFalse(Arrays.toString(names), Arrays.toString(names).contains("ПО ЖЕЛАНИЕ ("));
+        assertEquals(stations.size(), new HashSet<>(Arrays.asList(names)).size());
+        // The stations of the line keep the whole name
+        for (StationEntity station : stations) {
+            if ("2696".equals(station.getNumber())) {
+                assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ", station.getName());
+            }
         }
     }
 
