@@ -491,6 +491,9 @@ public class RetrieveVirtualBoardsApi {
                             .setOnCancelListener(new DialogInterface.OnCancelListener() {
                                 public void onCancel(DialogInterface dialog) {
                                     cancel(true);
+                                    if (htmlRequestCode == HtmlRequestCodesEnum.MULTIPLE_RESULTS) {
+                                        ((VirtualBoardsFragment) callerInstance).onSearchCancelled();
+                                    }
                                 }
                             });
                     progressDialog.show();

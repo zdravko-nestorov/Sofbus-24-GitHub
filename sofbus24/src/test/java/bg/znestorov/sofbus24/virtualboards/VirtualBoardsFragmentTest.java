@@ -20,6 +20,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.util.ArrayDeque;
@@ -82,6 +83,19 @@ public class VirtualBoardsFragmentTest {
         controller.recreate();
         assertEquals(0, tasks.size());
         assertTrue(getStationsCount() > 0);
+    }
+
+    @Test
+    @Config(qualifiers = "bg-sw800dp-w800dp-h1280dp")
+    public void rotationAfterACancelledSearch_doesNotSearchAgain() {
+        search("орлов");
+        tasks.clear();
+        ShadowDialog.getLatestDialog().cancel();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        controller.recreate();
+
+        assertEquals(0, tasks.size());
     }
 
     private int getStationsCount() {

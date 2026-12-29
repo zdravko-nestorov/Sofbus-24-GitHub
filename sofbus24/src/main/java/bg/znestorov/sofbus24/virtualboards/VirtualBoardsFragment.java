@@ -262,6 +262,13 @@ public class VirtualBoardsFragment extends ListFragment implements
     }
 
     /**
+     * The user closed the loading dialog, so a rotation must not start the search again
+     */
+    void onSearchCancelled() {
+        isSearching = false;
+    }
+
+    /**
      * Set list adapter and the appropriate text message to it (using a list as
      * a parameter)
      *
