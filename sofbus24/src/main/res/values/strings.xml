@@ -147,7 +147,7 @@
     <!-- Closest Stations List -->
     <string name="cs_list_title">Най-близки спирки</string>
     <string name="cs_list_search_hint">Търсене по име или номер</string>
-    <string name="cs_list_item_empty_list">Няма намерени спирки в радиус от 100 км. за това търсене. Моля опитайте с други критерии или се приближете до София.</string>
+    <string name="cs_list_item_empty_list">Няма намерени спирки за това търсене. Моля, опитайте с друго име или номер.</string>
 
     <!-- Closest Stations Map -->
     <string name="cs_map_title">Карта</string>
@@ -204,8 +204,8 @@
     <string name="pref_category_map_position_title">Позициониране</string>
     <string name="pref_category_map_position_summary">Позициониране на картата при промяна на текущото местоположение</string>
     <string name="pref_category_more">ДОПЪЛНИТЕЛНИ НАСТРОЙКИ</string>
-    <string name="pref_category_more_automatic_update_title">Автоматично обновление на спирките</string>
-    <string name="pref_category_more_automatic_update_summary">Автоматична обновление при наличие на нови спирки и коли на СКГТ (няколко пъти месечно)</string>
+    <string name="pref_category_more_automatic_update_title">Автоматично обновяване на спирките</string>
+    <string name="pref_category_more_automatic_update_summary">Автоматично обновяване, когато има нови спирки и линии (най-много веднъж седмично)</string>
 
     <!-- Sofbus 24 Fragment -->
     <string name="sofbus24_favourites_title">Любими</string>
@@ -232,10 +232,8 @@
     <!-- About -->
     <string name="about_subtitle" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Версия %s]]></string>
     <string name="about_information" formatted="false" tools:ignore="StringFormatInvalid">
-<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Android системата предоставя подробна информация, 
-		свързана с използването на градския транспорт в София, като часове на пристигане в реално време, разписания на превозните средства, 
-		разположения на спирките на територията на София, както и локализиране на най-близките спирки, в зависимост от текущото местоположение.<br><br>
-		<font color="#FF0000"><i><b>Важно: Софбус 24 няма реклами и не изисква регистрация, а любимите спирки и историята на търсенията се пазят само на телефона и в неговото резервно копие. Приложението не е официално
+<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Приложението показва след колко минути идва вашият транспорт в София: автобусите, трамваите и тролеите на живо, метрото по разписание. Показва и спирките и маршрута на всяка линия, и най-близките до вас спирки.<br><br>
+		<font color="#FF0000"><i><b>Важно: Софбус 24 няма реклами и не изисква регистрация, а любимите спирки и историята се пазят на телефона ви. Ако архивирането на Android е включено, копие има и в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално
 		свързано с Центъра за градска мобилност (ЦГМ), Столична община или друга държавна институция. Всички данни за градския транспорт се извличат
 		автоматично от публично достъпната информация, публикувана на официалния сайт на ЦГМ:
 		<a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a></b></i></font><br><br>
@@ -292,7 +290,7 @@
     <string name="vb_search_hint">Търсене по име или номер</string>
     <string name="vb_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="vb_item_metro_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
-    <string name="vb_item_search_list" formatted="false"><![CDATA[Моля въведете вашите критерии за търсене (<b>номер - четирицифрен код (пр. 0013)</b> или <b>име (цифра/и или букви на кирилица или латиница)</b> на спирката). Ако търсите по име е нужно да въведете <b>поне 3 символа</b>.]]></string>
+    <string name="vb_item_search_list" formatted="false"><![CDATA[Моля, въведете вашите критерии за търсене (<b>номерът от табелата (пр. 0013)</b> или <b>име (цифра/и или букви на кирилица или латиница)</b> на спирката). Ако търсите по име е нужно да въведете <b>поне 3 символа</b>.]]></string>
 
     <!-- Virtual Boards Time Fragment -->
     <string name="vb_time_title">Виртуални табла</string>
@@ -333,7 +331,7 @@
     <string name="pt_trolley" formatted="false" tools:ignore="StringFormatInvalid">Тролей %s</string>
     <string name="pt_tram" formatted="false" tools:ignore="StringFormatInvalid">Трамвай %s</string>
     <string name="pt_metro" formatted="false" tools:ignore="StringFormatInvalid">Метролиния %s</string>
-    <string name="pt_item_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Извличане на разписанието за <b><i>%s</b></i>…]]></string>
+    <string name="pt_item_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на спирките на <b><i>%s</b></i>…]]></string>
     <string name="pt_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="pt_item_metro_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Спирка %s</string>
@@ -344,7 +342,7 @@
 
     <!-- Metro Fragment -->
     <string name="metro_item_station_number_text_sign" formatted="false">Метростанция %s</string>
-    <string name="metro_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Извличане на разписанието за спирка <b><i>%s (%s)</b></i>…]]></string>
+    <string name="metro_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на пристиганията за <b><i>%s (%s)</b></i>…]]></string>
 
     <!-- Station Route Map Fragment -->
     <string name="metro_search_tab_line1">Метролиния 1</string>
@@ -401,7 +399,7 @@
     <!-- Home Screen Select -->
     <string name="home_screen_copyright">Copyright © Софбус 24 2012. All rights reserved</string>
     <string name="home_screen_choice">Моля изберете стартов екран (може да бъде променен по всяко време от менюто в ляво):</string>
-    <string name="home_screen_summary">Намерете най-лесния маршрут в София.</string>
+    <string name="home_screen_summary">Вижте кога идва вашият транспорт в София.</string>
 
     <!-- Web Page -->
     <string name="web_page_title">ЦГМ - Разписания</string>
@@ -420,14 +418,14 @@
 
     <!-- Backup -->
     <string name="backup_import_export_choice">Избор на бекъп</string>
-    <string name="backup_import_loading" formatted="false"><![CDATA[Възстановяване на потребителските настройки…]]></string>
-    <string name="backup_import_success">Вашите настройки бяха възстановени успешно. Приложението ще се рестартира автоматично, за да има резултат от направените промени.</string>
-    <string name="backup_import_failed">Възникна проблем при възстановяването на вашите настройки. Моля опитайте отново.</string>
+    <string name="backup_import_loading" formatted="false"><![CDATA[Възстановяване на данните ви…]]></string>
+    <string name="backup_import_success">Любимите спирки, историята и настройките ви са възстановени. Приложението ще се отвори отново само.</string>
+    <string name="backup_import_failed">Възникна проблем при възстановяването на данните ви. Моля, опитайте отново.</string>
     <string name="backup_import_confirm_title">Потвърждение</string>
-    <string name="backup_import_confirm_msg" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Сигурни ли сте, че искате да презапишете потребителските си настройки с тези от файла <b><i>%s</i></b>?]]></string>
-    <string name="backup_export_loading" formatted="false"><![CDATA[Запазване на потребителските настройки…]]></string>
-    <string name="backup_export_success" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Вашите настройки бяха запазени успешно - <b>%s</b>. Те могат да бъдат възстановени по всяко време.]]></string>
-    <string name="backup_export_failed">Възникна проблем при запазването на вашите настройки. Моля опитайте отново.</string>
+    <string name="backup_import_confirm_msg" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Искате ли любимите спирки, историята и настройките ви да бъдат заменени с тези от файла <b><i>%s</i></b>?]]></string>
+    <string name="backup_export_loading" formatted="false"><![CDATA[Запазване на данните ви…]]></string>
+    <string name="backup_export_success" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Любимите спирки, историята и настройките ви са запазени - <b>%s</b>. Можете да ги възстановите по всяко време.]]></string>
+    <string name="backup_export_failed">Възникна проблем при запазването на данните ви. Моля, опитайте отново.</string>
 
     <!-- Application or Database Update -->
     <string name="update_db_app_choice">Актуализация</string>
