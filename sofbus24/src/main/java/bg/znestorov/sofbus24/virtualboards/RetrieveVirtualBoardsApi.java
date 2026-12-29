@@ -312,9 +312,8 @@ public class RetrieveVirtualBoardsApi {
             case NO_INFORMATION:
                 switch (htmlRequestCode) {
                     case MULTIPLE_RESULTS:
-                        errorDialogMsg = String.format(
-                                context.getString(R.string.app_info_error),
-                                station.getNumber());
+                        // The search is only in the stops of the application
+                        errorDialogMsg = context.getString(R.string.cs_list_item_empty_list);
                         break;
                     default:
                         // The site had information for this number before the refresh, except if
@@ -334,7 +333,8 @@ public class RetrieveVirtualBoardsApi {
                 break;
             default:
                 errorDialogMsg = context.getString(
-                        isSiteError ? R.string.app_site_error : R.string.app_internet_error);
+                        htmlRequestCode == HtmlRequestCodesEnum.MULTIPLE_RESULTS ? R.string.app_database_error
+                                : isSiteError ? R.string.app_site_error : R.string.app_internet_error);
                 break;
         }
 
@@ -460,8 +460,7 @@ public class RetrieveVirtualBoardsApi {
 
             } catch (Exception e) {
                 htmlResultCode = HtmlResultCodesEnum.NO_INTERNET;
-                isSiteError = htmlRequestCode != HtmlRequestCodesEnum.MULTIPLE_RESULTS
-                        && !(e instanceof UnknownHostException)
+                isSiteError = !(e instanceof UnknownHostException)
                         && Utils.haveNetworkConnection(context);
             }
 

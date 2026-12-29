@@ -1,5 +1,7 @@
 package bg.znestorov.sofbus24.virtualboards;
 
+import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -24,6 +26,7 @@ import org.robolectric.shadows.ShadowToast;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
@@ -103,6 +106,62 @@ public class RetrieveVirtualBoardsApiTest {
         assertEquals(1, screen.refreshes);
         assertNull(screen.station);
         assertEquals(SITE_ERROR, screen.text);
+    }
+
+    /**
+     * The search is only in the stops of the application, so the site has nothing to do with it
+     */
+    @Test
+    public void search_noResults() {
+        assertEquals("Няма намерени спирки за това търсене. Моля, опитайте с друго име или номер.",
+                searchWithoutResults("ЩЩЩЩ"));
+        assertTrue(FakeTransportSite.REQUESTS.isEmpty());
+    }
+
+    @Test
+    public void search_databaseErrorIsNotAnInternetError() {
+        assertTrue(activity.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        assertTrue(activity.getDatabasePath(Sofbus24SQLite.DB_NAME).mkdir());
+        assertEquals(activity.getString(R.string.app_database_error), searchWithoutResults("ОРЛОВ"));
+    }
+
+    /**
+     * @return the message in place of the list
+     */
+    private String searchWithoutResults(String text) {
+        String[] message = new String[1];
+        VirtualBoardsFragment fragment = new VirtualBoardsFragment() {
+            @Override
+            public void setAdapterViaSearch(ArrayList<StationEntity> stationsList, String emptyListMsg) {
+                assertTrue(stationsList.isEmpty());
+                message[0] = emptyListMsg;
+            }
+        };
+        new RetrieveVirtualBoardsApi(activity, fragment, createStation(text), null,
+                HtmlRequestCodesEnum.MULTIPLE_RESULTS).getSumcInformation();
+        shadowOf(Looper.getMainLooper()).idle();
+        return message[0];
+    }
+
+    /**
+     * After a day the hour would be the one of now
+     */
+    @Test
+    public void vehicleAfterExactly23Hours_isNotShown() {
+        FakeTransportSite.answer(200, GOOD_ANSWER.replace("{\"t\":5}", "{\"t\":5},{\"t\":1379},{\"t\":1380}"));
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+        assertEquals(2, getOpenedStation().getVehiclesList().get(0).getArrivalTimes().size());
+    }
+
+    /**
+     * An error with code 200 is not "no vehicles"
+     */
+    @Test
+    public void unknownObject_isAnError() {
+        FakeTransportSite.answer(200, "{\"message\":\"Server Error\"}");
+        open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+        assertOnlyMessage(SITE_ERROR);
     }
 
     @Test

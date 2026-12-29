@@ -58,7 +58,7 @@ public class VirtualBoardsFragmentTest {
     public void shortText_hasNoMessageForTheOldText() {
         search("ццц");
         runTasks();
-        assertTrue(getMessage(), getMessage().contains("ццц"));
+        assertTrue(getMessage(), getMessage().startsWith("Няма намерени спирки"));
 
         search("ц");
         assertShortText();

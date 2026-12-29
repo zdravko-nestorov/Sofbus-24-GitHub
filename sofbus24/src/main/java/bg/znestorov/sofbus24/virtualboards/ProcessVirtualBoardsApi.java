@@ -81,6 +81,10 @@ class ProcessVirtualBoardsApi {
 
         // Init the list of vehicles for this station
         ArrayList<VehicleEntity> stationVehicles = getStationVehicles(stationVehiclesJsonObject);
+        if (stationVehicles.isEmpty() && stationVehiclesJsonObject.size() > 0) {
+            // It is not a list of vehicles, for example an error of the site
+            return null;
+        }
         Collections.sort(stationVehicles);
 
         // Form the VirtualBoardsStationEntity using all data from the SKGT site
@@ -263,7 +267,7 @@ class ProcessVirtualBoardsApi {
 
         // A vehicle that is late or that comes after a day is not shown
         int minutes = Integer.parseInt(arrivalTimeInterval);
-        if (minutes < 0 || minutes > 23 * 60) {
+        if (minutes < 0 || minutes >= 23 * 60) {
             return null;
         }
 
