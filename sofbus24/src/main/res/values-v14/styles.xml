@@ -137,6 +137,7 @@
 
     <!-- HOME SCREEN CHOICE THEME -->
     <style name="AppThemeLauncher" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/app_start_window</item>
         <item name="appThemeText">@android:color/black</item>
         <item name="appThemeLauncherBackground">@drawable/bkg_home_screen_select</item>
         <item name="appThemeLauncherPanel">#D2FFFFFF</item>

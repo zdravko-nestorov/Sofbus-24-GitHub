@@ -21,12 +21,15 @@ import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RadioGroup;
 
 import androidx.fragment.app.DialogFragment;
@@ -608,6 +611,39 @@ public class HomeScreenSelectTest {
                 // The theme from the manifest, as before
                 assertEquals(theme, Resources.ID_NULL, startWindow.getSplashScreenTheme());
             }
+        }
+    }
+
+    /**
+     * This window is seen before the picture of the start screen
+     */
+    @Test
+    @Config(sdk = 30)
+    public void startWindow_isDarkBeforeAndroidTwelve() {
+        assertStartWindow(0xFF2C2D24);
+    }
+
+    /**
+     * Android 12+ draws its splash screen on this color, it is the background of AppCompat
+     */
+    @Test
+    @Config(sdk = {31, 35})
+    public void startWindow_isTheSameSinceAndroidTwelve() {
+        assertStartWindow(0xFFFAFAFA);
+    }
+
+    private void assertStartWindow(int color) {
+        for (String theme : new String[]{Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME, "sofbusThemeDark"}) {
+            PreferenceManager.getDefaultSharedPreferences(application).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_THEME, theme).commit();
+            View window = startScreen().get().getWindow().getDecorView();
+            assertEquals(theme, color, ((ColorDrawable) window.getBackground()).getColor());
+
+            // The picture covers all of it
+            View picture = ((ViewGroup) ((ViewGroup) window.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);
+            Rect bounds = new Rect();
+            assertTrue(picture.getGlobalVisibleRect(bounds));
+            assertEquals(new Rect(0, 0, window.getWidth(), window.getHeight()), bounds);
         }
     }
 

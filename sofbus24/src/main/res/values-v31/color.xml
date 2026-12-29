@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The splash screen of Android 12+ is drawn on this color. It is the light background of AppCompat, as before -->
+    <color name="app_start_window">#FAFAFA</color>
+
+</resources>

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- The window before the start screen is drawn: the average color of its picture under the dim layer -->
+    <color name="app_start_window">#2C2D24</color>
+
     <!-- DARK THEME colors -->
     <color name="app_dark_theme_tab_background">#2A000000</color>
     <color name="app_dark_theme_background">#CACACA</color>
