@@ -217,14 +217,15 @@ public class ArrivalsWidgetCentringTest {
         if (rows == null) {
             return;
         }
-        // In the low layouts the right side of a cell is its text, so its box is measured
+        // In the low layouts the right side of a cell is its text, so its box is measured without the
+        // empty space in it
         double cellsLeft = size[0];
         double cellsRight = 0;
         for (View item : findAll(rows, R.id.arrivals_widget_item)) {
             Rect field = getRect(widget, find(item, R.id.arrivals_widget_background));
             cellsLeft = Math.min(cellsLeft, field.left);
             cellsRight = Math.max(cellsRight, item instanceof FrameLayout ? field.right
-                    : getRect(widget, rows).right - rows.getPaddingRight());
+                    : getRect(widget, rows).right - rows.getPaddingRight() - item.getPaddingRight());
         }
         double left = nameInk.left;
         double right = size[0] - arrow.right;
