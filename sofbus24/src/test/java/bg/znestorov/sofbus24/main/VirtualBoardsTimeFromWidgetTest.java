@@ -22,6 +22,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.net.UnknownHostException;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
+import bg.znestorov.sofbus24.history.HistoryOfSearches;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -85,6 +87,24 @@ public class VirtualBoardsTimeFromWidgetTest {
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals("В момента сайтът на ЦГМ не дава информация за ПЛ. ОРЛОВ МОСТ (9999)."
                 + " Моля, опитайте пак по-късно.", getEmptyText(controller.get()));
+    }
+
+    /**
+     * The stop is taken from the database. Its short name is only shown, the history has the whole one
+     */
+    @Test
+    public void onRequest_theHistoryKeepsTheWholeName() {
+        ReflectionHelpers.setStaticField(HistoryOfSearches.class, "instance", null);
+        FakeTransportSite.answer(200, GOOD_ANSWER);
+        ActivityController<VirtualBoardsTime> controller = start("2696", Runnable::run);
+
+        Activity activity = controller.get();
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)",
+                ((TextView) activity.findViewById(R.id.vb_time_station_caption)).getText().toString());
+        String time = ((TextView) activity.findViewById(R.id.vb_time_current_time)).getText().toString();
+        assertTrue(time, time.endsWith(" · по желание"));
+        String history = HistoryOfSearches.getInstance(activity).getLastHistoryEntity(activity).getHistoryValue();
+        assertTrue(history, history.contains("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"));
     }
 
     /**

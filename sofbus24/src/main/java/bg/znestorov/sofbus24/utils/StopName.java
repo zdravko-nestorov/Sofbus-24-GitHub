@@ -1,14 +1,17 @@
 package bg.znestorov.sofbus24.utils;
 
+import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
 
 import java.util.regex.Pattern;
 
+import bg.znestorov.sofbus24.databases.FavouritesDataSource;
+import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 
 /**
- * The name of a stop and the small line under it, as the lists of stops show them. The ending
+ * The name of a stop and the small line under it, as the application shows them. The ending
  * "- ПО ЖЕЛАНИЕ" of a name goes to the small line. Only what is shown changes, not what is saved
  */
 public class StopName {
@@ -40,6 +43,23 @@ public class StopName {
         String name = ON_REQUEST.matcher(originalName).replaceFirst("").trim();
         return "bg".equals(LanguageChange.getUserLocale(context))
                 ? name : TranslatorCyrillicToLatin.translate(context, name);
+    }
+
+    /**
+     * The name of a station that can be a favourite
+     *
+     * @return the name that can have the ending, or an empty one when there is no ending to move. A name
+     * that the user wrote is shown as it is, also when it ends like this
+     */
+    public static String getNameOfStop(Activity context, StationEntity station) {
+        if (isOnRequest(station.getOriginalName())) {
+            String name = new FavouritesDataSource(context).getNameOfStop(station);
+            if (name != null) {
+                return name;
+            }
+        }
+
+        return "";
     }
 
     /**

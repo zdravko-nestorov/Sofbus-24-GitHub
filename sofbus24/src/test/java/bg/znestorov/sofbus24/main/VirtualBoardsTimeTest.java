@@ -21,6 +21,7 @@ import com.nostra13.universalimageloader.core.ImageLoader;
 
 import static org.junit.Assert.assertNull;
 import android.app.AlertDialog;
+import android.preference.PreferenceManager;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowDialog;
@@ -42,6 +43,7 @@ import java.util.GregorianCalendar;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
@@ -61,6 +63,8 @@ public class VirtualBoardsTimeTest {
     private static final String SHORT_NAME = "ПЛ. ОРЛОВ МОСТ";
     // The longest name in the database with the stops
     private static final String LONG_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ";
+    // A favourite can have a name that the user wrote, and it is shown as it is
+    private static final String LONG_NAME_OF_THE_USER = "МОЯТА " + LONG_NAME;
 
     // The intent as the system has it
     private static Intent savedIntent;
@@ -90,6 +94,79 @@ public class VirtualBoardsTimeTest {
     @Config(qualifiers = LANDSCAPE, fontScale = 2f)
     public void landscapeWithTheLargestFont_theNumberAfterALongNameIsVisible() throws Exception {
         assertWholeCaptionIsVisible(open(LONG_NAME));
+    }
+
+    @Test
+    public void onRequest_theEndingIsAfterTheTime() throws Exception {
+        ActivityController<VirtualBoardsTime> controller = start(LONG_NAME);
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)", getCaption(controller.get()));
+        assertEquals("Информация към 28.12.2026, 09:00 · по желание", getTimeLine(controller.get()));
+
+        controller.get().refreshVirtualBoardsTimeFragment(createStation(LONG_NAME, 10, "183"), "");
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)", getCaption(controller.get()));
+        assertEquals("Информация към 28.12.2026, 10:00 · по желание", getTimeLine(controller.get()));
+
+        // The same after the process is stopped
+        controller = startAgain(controller);
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)", getCaption(controller.get()));
+        assertEquals("Информация към 28.12.2026, 10:00 · по желание", getTimeLine(controller.get()));
+    }
+
+    @Test
+    public void withoutTheEnding_theTimeIsAlone() throws Exception {
+        Activity activity = open(SHORT_NAME);
+
+        assertEquals(SHORT_NAME + " (2696)", getCaption(activity));
+        assertEquals("Информация към 28.12.2026, 09:00", getTimeLine(activity));
+    }
+
+    @Test
+    public void nameOfTheUser_isShownAsItIsWritten() throws Exception {
+        Activity activity = open("МОЯТА - ПО ЖЕЛАНИЕ");
+
+        assertEquals("МОЯТА - ПО ЖЕЛАНИЕ (2696)", getCaption(activity));
+        assertEquals("Информация към 28.12.2026, 09:00", getTimeLine(activity));
+    }
+
+    @Test
+    public void onRequest_englishApplication() throws Exception {
+        PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication()).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        VirtualBoardsStationEntity station = createStation("RAZKLONA ZA DRAGALEVSKI MANASTIR - PO ZHELANIE", 9);
+        station.setOriginalName(LONG_NAME);
+
+        Activity activity = start(station).get();
+
+        assertEquals("RAZKLONA ZA DRAGALEVSKI MANASTIR (2696)", getCaption(activity));
+        assertEquals("Information at 28.12.2026, 09:00 · on request", getTimeLine(activity));
+    }
+
+    /**
+     * Only the shown name is short
+     */
+    @Test
+    public void onRequest_theFavouriteKeepsTheWholeName() throws Exception {
+        Activity activity = open(LONG_NAME);
+
+        shadowOf(activity).clickMenuItem(R.id.action_vb_time_favourites);
+
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        String name = favourites.getStation(createStation(LONG_NAME, 9)).getName();
+        favourites.close();
+        assertEquals(LONG_NAME, name);
+    }
+
+    @Test
+    @Config(qualifiers = PORTRAIT, fontScale = 2f)
+    public void portraitWithTheLargestFont_theNameOfTheUserIsWhole() throws Exception {
+        assertWholeCaptionIsVisible(open(LONG_NAME_OF_THE_USER));
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE, fontScale = 2f)
+    public void landscapeWithTheLargestFont_theNameOfTheUserIsWhole() throws Exception {
+        assertWholeCaptionIsVisible(open(LONG_NAME_OF_THE_USER));
     }
 
     @Test
@@ -232,11 +309,22 @@ public class VirtualBoardsTimeTest {
             assertTrue("line " + line, layout.getLineRight(line) <= caption.getWidth());
         }
 
-        // The date and the time of the information are not cut too
-        Layout currentTime = ((TextView) activity.findViewById(R.id.vb_time_current_time)).getLayout();
+        // The date, the time of the information and "on request" are not cut too
+        TextView timeView = activity.findViewById(R.id.vb_time_current_time);
+        Layout currentTime = timeView.getLayout();
         for (int line = 0; line < currentTime.getLineCount(); line++) {
             assertEquals("the time, line " + line, 0, currentTime.getEllipsisCount(line));
+            assertTrue("the time, line " + line, currentTime.getLineRight(line) <= timeView.getWidth());
         }
+        assertEquals(timeView.length(), currentTime.getLineEnd(currentTime.getLineCount() - 1));
+        Rect visibleTime = new Rect();
+        assertTrue(timeView.getLocalVisibleRect(visibleTime));
+        assertEquals(new Rect(0, 0, timeView.getWidth(), timeView.getHeight()), visibleTime);
+        Rect timeBounds = TestSupport.getBounds(picture, R.id.vb_time_current_time);
+        assertFalse(timeBounds + " is over the name", Rect.intersects(timeBounds,
+                TestSupport.getBounds(picture, R.id.vb_time_station_caption)));
+        assertFalse(timeBounds + " is next to the button", Rect.intersects(timeBounds,
+                TestSupport.getBounds(picture, R.id.vb_time_street_view_button)));
 
         // The whole view is inside the picture and does not go under the button
         Rect visible = new Rect();
@@ -251,9 +339,21 @@ public class VirtualBoardsTimeTest {
         return start(name).get();
     }
 
+    private static String getCaption(Activity activity) {
+        return ((TextView) activity.findViewById(R.id.vb_time_station_caption)).getText().toString();
+    }
+
+    private static String getTimeLine(Activity activity) {
+        return ((TextView) activity.findViewById(R.id.vb_time_current_time)).getText().toString();
+    }
+
     private static ActivityController<VirtualBoardsTime> start(String name) throws Exception {
-        Intent intent = new Intent().putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION,
-                createStation(name, 9));
+        return start(createStation(name, 9));
+    }
+
+    private static ActivityController<VirtualBoardsTime> start(VirtualBoardsStationEntity station)
+            throws Exception {
+        Intent intent = new Intent().putExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_STATION, station);
         savedIntent = copy(intent);
         ActivityController<VirtualBoardsTime> controller = Robolectric.buildActivity(VirtualBoardsTime.class,
                 intent).setup();

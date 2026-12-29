@@ -34,6 +34,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -233,15 +234,16 @@ public class VirtualBoardsTime extends FragmentActivity {
     /**
      * Set the station caption ([station name] ([station number])), time of
      * retrieval of the information and the onClickListener over the
-     * GoogleStreetView button
+     * GoogleStreetView button. The ending "on request" of the name is after the time
      */
     private void actionsOverStreetViewFields() {
         // Add some station meta information
+        String nameOfStop = vbTimeStation == null ? "" : StopName.getNameOfStop(context, vbTimeStation);
         vbTimeStationCaption.setText(Html.fromHtml(
-                Utils.getHtmlStationName(getStationCaption())));
-        vbTimeCurrentTime.setText(String.format(
+                Utils.getHtmlStationName(getStationCaption(nameOfStop))));
+        vbTimeCurrentTime.setText(StopName.getSmallLine(context, nameOfStop, String.format(
                 getString(R.string.vb_time_current_time),
-                getStationTime()));
+                getStationTime())));
 
         // Add a click listener over the google street view image button
         vbTimeStreetViewButton.setOnClickListener(new OnClickListener() {
@@ -294,14 +296,15 @@ public class VirtualBoardsTime extends FragmentActivity {
      * Create the caption of the station in format [station name] ([station
      * number])
      *
+     * @param nameOfStop the name that can have the ending "on request"
      * @return the caption of the station in format [station name] ([station
      * number])
      */
-    private String getStationCaption() {
+    private String getStationCaption(String nameOfStop) {
         if (vbTimeStation == null) {
             return "--- (---)";
         }
-        return String.format("%s (%s)", vbTimeStation.getName(),
+        return String.format("%s (%s)", StopName.getName(context, nameOfStop, vbTimeStation.getName()),
                 vbTimeStation.getNumber());
     }
 
@@ -331,11 +334,6 @@ public class VirtualBoardsTime extends FragmentActivity {
         if (newVBTimeStation != null) {
             getIntent().removeExtra(Constants.BUNDLE_VIRTUAL_BOARDS_TIME_LOAD);
         }
-
-        // Refresh the time of info retrieval
-        vbTimeCurrentTime.setText(String.format(
-                getString(R.string.vb_time_current_time),
-                vbTimeStation != null ? vbTimeStation.getTime(context) : "---"));
 
         // Refresh the fragment
         VirtualBoardsTimeFragment vbTimeFragment = ((VirtualBoardsTimeFragment) getSupportFragmentManager()
