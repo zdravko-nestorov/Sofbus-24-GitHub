@@ -18,6 +18,7 @@ import java.util.List;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.NameSearch;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -173,19 +174,17 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
                                 context, filterString);
                     }
 
+                    NameSearch search = new NameSearch(context, constraint.toString().trim());
                     String filteredNumber;
-                    String filterableDirection;
 
                     // Iterate over all stations and search which ones match
                     // the filter
                     for (VehicleEntity vehicle : originalVehicles) {
                         filteredNumber = vehicle.getNumber().toUpperCase();
-                        filterableDirection = vehicle.getDirection()
-                                .toUpperCase();
 
                         if (filteredNumber.contains(filterString)
                                 || Utils.getNumberWithLatinX(filteredNumber).contains(filterNumber)
-                                || filterableDirection.contains(filterString)) {
+                                || search.finds(vehicle.getOriginalDirection())) {
                             filterResultsData.add(vehicle);
                         }
                     }

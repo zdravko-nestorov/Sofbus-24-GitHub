@@ -3,10 +3,8 @@ package bg.znestorov.sofbus24.schedule;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
-import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.util.DisplayMetrics;
 import android.view.View;
@@ -25,7 +23,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.VehiclesDataSource;
@@ -33,6 +30,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.OldSpelling;
 
 /**
  * Tests with the rows of the lines
@@ -115,15 +113,44 @@ public class ScheduleVehicleAdapterTest {
         }
     }
 
-    private static List<String> search(ScheduleVehicleAdapter adapter, String text) throws Exception {
-        CountDownLatch filtered = new CountDownLatch(1);
-        adapter.getFilter().filter(text, count -> filtered.countDown());
-        // The filter works in another thread and publishes the result in this one
-        for (int i = 0; i < 500 && filtered.getCount() > 0; i++) {
-            Thread.sleep(10);
-            shadowOf(Looper.getMainLooper()).idle();
+    /**
+     * Every line of the database is found by its direction, written in the official and in the old
+     * Latin spelling
+     */
+    @Test
+    public void search_everyLineByBothSpellings() throws Exception {
+        Activity activity = TestSupport.createActivityWithStationsDb();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        VehiclesDataSource vehiclesDataSource = new VehiclesDataSource(activity);
+        vehiclesDataSource.open();
+        List<VehicleEntity> vehicles = vehiclesDataSource.getAllVehicles();
+        vehiclesDataSource.close();
+        ScheduleVehicleAdapter adapter = new ScheduleVehicleAdapter(activity,
+                new View(activity), new TextView(activity), "", vehicles);
+
+        assertEquals(TestSupport.count(activity, "SOF_VEHI"), vehicles.size());
+        for (VehicleEntity vehicle : vehicles) {
+            String direction = vehicle.getOriginalDirection();
+            for (String text : new String[]{vehicle.getDirection(), OldSpelling.of(direction),
+                    direction, vehicle.getNumber()}) {
+                TestSupport.filter(adapter.getFilter(), text);
+
+                assertTrue(direction + " - " + text, getRows(adapter).contains(vehicle));
+            }
         }
-        assertEquals(0, filtered.getCount());
+    }
+
+    private static List<VehicleEntity> getRows(ScheduleVehicleAdapter adapter) {
+        List<VehicleEntity> rows = new ArrayList<>();
+        for (int i = 0; i < adapter.getCount(); i++) {
+            rows.add(adapter.getItem(i));
+        }
+        return rows;
+    }
+
+    private static List<String> search(ScheduleVehicleAdapter adapter, String text) throws Exception {
+        TestSupport.filter(adapter.getFilter(), text);
 
         List<String> numbers = new ArrayList<>();
         for (int i = 0; i < adapter.getCount(); i++) {

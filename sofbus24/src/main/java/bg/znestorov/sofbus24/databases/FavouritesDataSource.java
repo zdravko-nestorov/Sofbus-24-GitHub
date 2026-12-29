@@ -6,6 +6,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
+import android.text.TextUtils;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.NameSearch;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -498,6 +500,7 @@ public class FavouritesDataSource {
         List<StationEntity> stations = new ArrayList<StationEntity>();
         Locale currentLocale = new Locale(language);
         searchText = searchText.toLowerCase(currentLocale);
+        String foundByLatin = getFoundByLatinCondition(searchText);
         searchText = TranslatorLatinToCyrillic.translate(context, searchText);
 
         StringBuilder query = new StringBuilder();
@@ -508,6 +511,7 @@ public class FavouritesDataSource {
                 + " AS TEXT)) LIKE ?									\n");
         query.append(" OR 													\n");
         query.append(" 	lower(" + FavouritesSQLite.COLUMN_NAME + ") LIKE ?	\n");
+        query.append(foundByLatin);
 
         // Get the stations which NUMBER or NAME contains the searched text
         try (Cursor cursor = database.rawQuery(query.toString(),
@@ -520,6 +524,35 @@ public class FavouritesDataSource {
         } catch (Exception e) {
             return stations;
         }
+    }
+
+    /**
+     * The database does not know the Latin spellings, so find these favourites here
+     *
+     * @param searchText the typed text
+     * @return a condition for the query of the search, or an empty string if it is not needed
+     */
+    private String getFoundByLatinCondition(String searchText) {
+        NameSearch search = new NameSearch(context, searchText);
+        if (!search.hasLatinLetters()) {
+            return "";
+        }
+
+        List<String> numbers = new ArrayList<>();
+        try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,
+                new String[]{FavouritesSQLite.COLUMN_NUMBER, FavouritesSQLite.COLUMN_NAME},
+                null, null, null, null, null)) {
+            while (cursor.moveToNext()) {
+                if (search.finds(cursor.getString(1))) {
+                    numbers.add(String.valueOf(cursor.getLong(0)));
+                }
+            }
+        } catch (Exception e) {
+            return "";
+        }
+
+        return numbers.isEmpty() ? "" : " OR " + FavouritesSQLite.COLUMN_NUMBER
+                + " IN (" + TextUtils.join(",", numbers) + ")";
     }
 
     /**

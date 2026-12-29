@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.text.TextUtils;
 import android.preference.PreferenceManager;
 
 import org.junit.After;
@@ -449,6 +450,39 @@ public class FavouritesDataSourceTest {
 
         assertEquals("ZASLON BAJ KRYSTJO - PO ZHELANIE", favourite.getName());
         assertEquals(Collections.singletonList("ЗАСЛОН БАЙ КРЪСТЬО - ПО ЖЕЛАНИЕ"), getSavedNames());
+    }
+
+    /**
+     * A favourite is found by its saved name in every spelling
+     */
+    @Test
+    public void search_bySpellings() {
+        add("1287", "БУЛ. ЦАР ОСВОБОДИТЕЛ");
+        add("0682", "Вкъщи");
+        add("2698", "SLAVEJKOV");
+        add("1", "Office 5");
+
+        openEnglishFavourites();
+        assertEquals("1287", getFoundNumbers("Tsar Osvo"));
+        assertEquals("1287", getFoundNumbers("car osvo"));
+        assertEquals("1287", getFoundNumbers("цар осво"));
+        assertEquals("0682", getFoundNumbers("vkashti"));
+        assertEquals("0682", getFoundNumbers("vkyshti"));
+        assertEquals("2698", getFoundNumbers("slavejkov"));
+        assertEquals("0001", getFoundNumbers("office"));
+        assertEquals("", getFoundNumbers("tsar asen"));
+
+        openBulgarianFavourites();
+        assertEquals("1287", getFoundNumbers("tsar"));
+        assertEquals("0682", getFoundNumbers("вкъщи"));
+    }
+
+    private String getFoundNumbers(String text) {
+        List<String> numbers = new ArrayList<>();
+        for (StationEntity station : favourites.getStationsViaSearch(text)) {
+            numbers.add(station.getNumber());
+        }
+        return TextUtils.join(",", numbers);
     }
 
     /**

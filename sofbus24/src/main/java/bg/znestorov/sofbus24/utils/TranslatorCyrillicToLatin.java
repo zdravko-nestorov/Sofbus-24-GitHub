@@ -86,6 +86,64 @@ public class TranslatorCyrillicToLatin {
     }
 
     /**
+     * Turn a text with small letters into the official Latin spelling, only for the search
+     */
+    static String toLatin(String input) {
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < input.length(); i++) {
+            output.append(toOfficialSymbol(input, i));
+        }
+        return output.toString();
+    }
+
+    /**
+     * Turn a text with small letters into the Latin spelling of the previous versions, only for the
+     * search
+     */
+    static String toOldLatin(String input) {
+        StringBuilder output = new StringBuilder();
+        for (int i = 0; i < input.length(); i++) {
+            String symbol = String.valueOf(input.charAt(i));
+            String latinSymbol = translatorMap.get(symbol);
+            output.append(latinSymbol == null ? symbol : latinSymbol);
+        }
+        return output.toString();
+    }
+
+    /**
+     * Get the official Latin letters for the symbol at this place, as small letters
+     */
+    private static String toOfficialSymbol(String input, int i) {
+        char symbol = Character.toLowerCase(input.charAt(i));
+        switch (symbol) {
+            case 'й':
+            case 'ь':
+                return "y";
+            case 'ц':
+                return "ts";
+            case 'ъ':
+                // The name of the country is an exception in the law
+                return isCountry(input, i - 1) ? "u" : "a";
+            case 'я':
+                // "ия" at the end of a word is "ia"
+                if (i > 0 && Character.toLowerCase(input.charAt(i - 1)) == 'и'
+                        && (i + 1 == input.length() || !Character.isLetter(input.charAt(i + 1)))) {
+                    return "a";
+                }
+                return "ya";
+            default:
+                String latinSymbol = translatorMap.get(String.valueOf(symbol));
+                return latinSymbol == null ? String.valueOf(input.charAt(i)) : latinSymbol;
+        }
+    }
+
+    private static boolean isCountry(String input, int start) {
+        String country = "българия";
+        return start >= 0 && input.regionMatches(true, start, country, 0, country.length())
+                && (start == 0 || !Character.isLetter(input.charAt(start - 1)));
+    }
+
+    /**
      * Translate the input Cyrillic text to a Latin one using a table with the
      * translation
      *

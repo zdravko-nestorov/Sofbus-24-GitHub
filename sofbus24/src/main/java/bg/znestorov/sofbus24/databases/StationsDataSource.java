@@ -6,11 +6,13 @@ import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.location.Location;
+import android.text.TextUtils;
 
 import com.google.android.gms.maps.model.LatLng;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -20,6 +22,7 @@ import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.NameSearch;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -282,6 +285,7 @@ public class StationsDataSource {
         List<StationEntity> stations = new ArrayList<StationEntity>();
         Locale currentLocale = new Locale(language);
         searchText = searchText.toLowerCase(currentLocale);
+        String foundByLatin = getFoundByLatinCondition(searchText);
         searchText = TranslatorLatinToCyrillic.translate(context, searchText);
 
         // Special case of search - for example: "0764"
@@ -300,12 +304,22 @@ public class StationsDataSource {
                 + " AS TEXT)) LIKE ?   									\n");
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
-                + ") LIKE ?)		 										\n");
+                + ") LIKE ?		 										\n");
+        query.append(foundByLatin + ")										\n");
+        List<String> arguments = new ArrayList<>(Arrays.asList(searchNumber, "%" + searchText + "%"));
+        if (!foundByLatin.isEmpty()) {
+            // The stops that are found only by the Latin spelling are after the others, so the limit
+            // does not remove a stop that the database finds
+            query.append(" ORDER BY (lower(CAST(" + Sofbus24SQLite.COLUMN_STAT_NUMBER
+                    + " AS TEXT)) LIKE ? OR lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
+                    + ") LIKE ?) DESC, " + Sofbus24SQLite.COLUMN_PK_STAT_ID + "		\n");
+            arguments.add(searchNumber);
+            arguments.add("%" + searchText + "%");
+        }
         query.append(" LIMIT 300											\n");
 
         // Get the stations which NUMBER or NAME contains the searched text
-        try (Cursor cursor = database.rawQuery(query.toString(),
-                new String[]{searchNumber, "%" + searchText + "%"})) {
+        try (Cursor cursor = database.rawQuery(query.toString(), arguments.toArray(new String[0]))) {
 
             // Iterating the cursor and fill the empty List<Station>
             cursor.moveToFirst();
@@ -319,6 +333,35 @@ public class StationsDataSource {
         } catch (Exception e) {
             return stations;
         }
+    }
+
+    /**
+     * The database does not know the Latin spellings, so find these stops here
+     *
+     * @param searchText the typed text
+     * @return a condition for the query of the search, or an empty string if it is not needed
+     */
+    private String getFoundByLatinCondition(String searchText) {
+        NameSearch search = new NameSearch(context, searchText);
+        if (!search.hasLatinLetters()) {
+            return "";
+        }
+
+        List<String> ids = new ArrayList<>();
+        try (Cursor cursor = database.query(Sofbus24SQLite.TABLE_SOF_STAT,
+                new String[]{Sofbus24SQLite.COLUMN_PK_STAT_ID, Sofbus24SQLite.COLUMN_STAT_NAME},
+                null, null, null, null, null)) {
+            while (cursor.moveToNext()) {
+                if (search.finds(cursor.getString(1))) {
+                    ids.add(String.valueOf(cursor.getLong(0)));
+                }
+            }
+        } catch (Exception e) {
+            return "";
+        }
+
+        return ids.isEmpty() ? "" : " OR " + Sofbus24SQLite.COLUMN_PK_STAT_ID
+                + " IN (" + TextUtils.join(",", ids) + ")";
     }
 
     /**
@@ -536,6 +579,7 @@ public class StationsDataSource {
 
         Locale currentLocale = new Locale(language);
         searchText = searchText.toLowerCase(currentLocale);
+        String foundByLatin = getFoundByLatinCondition(searchText);
         searchText = TranslatorLatinToCyrillic.translate(context, searchText);
 
         // IMPORTANT: Used for correct ordering
@@ -551,7 +595,7 @@ public class StationsDataSource {
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
                 + ") LIKE ?		 										\n");
-        query.append(" )													\n");
+        query.append(foundByLatin + ")										\n");
         query.append(" ORDER BY												\n");
         query.append(" 		( (												\n");
         query.append(Sofbus24SQLite.COLUMN_STAT_LATITUDE + " - "
@@ -631,6 +675,7 @@ public class StationsDataSource {
 
         Locale currentLocale = new Locale(language);
         searchText = searchText.toLowerCase(currentLocale);
+        String foundByLatin = getFoundByLatinCondition(searchText);
         searchText = TranslatorLatinToCyrillic.translate(context, searchText);
 
         // IMPORTANT: Used for correct ordering
@@ -646,7 +691,7 @@ public class StationsDataSource {
         query.append(" OR 													\n");
         query.append(" 		lower(" + Sofbus24SQLite.COLUMN_STAT_NAME
                 + ") LIKE ?		 										\n");
-        query.append(" )													\n");
+        query.append(foundByLatin + ")										\n");
         query.append(" ORDER BY												\n");
         query.append(" 		( (												\n");
         query.append(Sofbus24SQLite.COLUMN_STAT_LATITUDE + " - "

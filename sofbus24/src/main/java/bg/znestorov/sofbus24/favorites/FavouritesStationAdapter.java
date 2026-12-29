@@ -47,6 +47,7 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.StationMap;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.NameSearch;
 import bg.znestorov.sofbus24.utils.MapUtils;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
@@ -206,18 +207,16 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                                 context, filterString);
                     }
 
-                    String filterableName;
+                    NameSearch search = new NameSearch(context, constraint.toString().trim());
                     String filterableNumber;
 
                     // Iterate over all stations and search which ones match
                     // the filter
                     for (StationEntity station : originalStations) {
-                        filterableName = station.getName().toUpperCase();
                         filterableNumber = station.getNumber().toUpperCase();
 
-                        if (filterableName.contains(filterString)
+                        if (search.finds(station.getOriginalName())
                                 || filterableNumber.contains(filterString)
-                                || filterableName.contains(filterStringOrig)
                                 || filterableNumber.contains(filterStringOrig)) {
                             filterResultsData.add(station);
                         }

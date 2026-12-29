@@ -1,11 +1,16 @@
 package bg.znestorov.sofbus24;
 
+import static org.junit.Assert.assertEquals;
+import static org.robolectric.Shadows.shadowOf;
+
 import android.app.Activity;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Rect;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Filter;
 
 import org.robolectric.Robolectric;
 
@@ -15,6 +20,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
 import bg.znestorov.sofbus24.main.R;
@@ -89,6 +95,20 @@ public final class TestSupport {
      */
     public static int count(Activity activity, String table) {
         return Integer.parseInt(query(activity, "SELECT COUNT(*) FROM " + table).get(0));
+    }
+
+    /**
+     * Filter the rows of a list and wait for the result
+     */
+    public static void filter(Filter filter, String text) throws InterruptedException {
+        CountDownLatch filtered = new CountDownLatch(1);
+        filter.filter(text, count -> filtered.countDown());
+        // The filter works in another thread and publishes the result in this one
+        for (int i = 0; i < 500 && filtered.getCount() > 0; i++) {
+            Thread.sleep(10);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertEquals(0, filtered.getCount());
     }
 
     /**
