@@ -15,6 +15,7 @@ import java.util.Locale;
 
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 
@@ -385,8 +386,8 @@ public class DroidTransDataSource {
     }
 
     /**
-     * Put the number of the first station before the directions with the same name. It is not added
-     * when it is also the same, because the names stay equal
+     * Put the number of the first station before the directions with the same name. When it is also
+     * the same, put the count of the stations after them
      *
      * @param vehicleType   the type of the vehicle
      * @param vehicleNumber the number of the vehicle
@@ -396,16 +397,24 @@ public class DroidTransDataSource {
     private void addFirstStations(VehicleTypeEnum vehicleType, String vehicleNumber,
                                   ArrayList<Integer> routes, ArrayList<String> directions) {
         ArrayList<String> names = new ArrayList<String>(directions);
-        ArrayList<String> longNames = new ArrayList<String>();
+        ArrayList<String> namesWithNumber = new ArrayList<String>();
+        ArrayList<String> namesWithCount = new ArrayList<String>();
         for (int i = 0; i < routes.size(); i++) {
-            longNames.add(getVehicleStations(vehicleType, vehicleNumber, routes.get(i)).get(0).getNumber()
-                    + " " + names.get(i));
+            ArrayList<StationEntity> stations = getVehicleStations(vehicleType, vehicleNumber, routes.get(i));
+            namesWithNumber.add(stations.get(0).getNumber() + " " + names.get(i));
+            namesWithCount.add(names.get(i) + " (" + context.getResources().getQuantityString(
+                    R.plurals.pt_direction_stations, stations.size(), stations.size()) + ")");
         }
 
         for (int i = 0; i < routes.size(); i++) {
-            if (Collections.frequency(names, names.get(i)) > 1
-                    && Collections.frequency(longNames, longNames.get(i)) == 1) {
-                directions.set(i, longNames.get(i));
+            if (Collections.frequency(names, names.get(i)) == 1) {
+                continue;
+            }
+
+            if (Collections.frequency(namesWithNumber, namesWithNumber.get(i)) == 1) {
+                directions.set(i, namesWithNumber.get(i));
+            } else if (Collections.frequency(namesWithCount, namesWithCount.get(i)) == 1) {
+                directions.set(i, namesWithCount.get(i));
             }
         }
     }

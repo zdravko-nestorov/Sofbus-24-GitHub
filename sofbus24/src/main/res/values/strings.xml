@@ -337,6 +337,10 @@
     <string name="pt_item_station_number_text_sign" formatted="false">Спирка %s</string>
     <string name="pt_item_virtual_boards">Пристигания</string>
     <string name="pt_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени спирки за <b>%s</b> в посока <b>%s</b>. Моля, опитайте с други критерии за търсене.]]></string>
+    <plurals name="pt_direction_stations">
+        <item quantity="one">%d спирка</item>
+        <item quantity="other">%d спирки</item>
+    </plurals>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Изчертаване на маршрута…]]></string>
     <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> не е в текущия списък с линии.]]></string>
 

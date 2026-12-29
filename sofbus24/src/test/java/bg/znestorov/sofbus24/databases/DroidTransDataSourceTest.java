@@ -1,24 +1,31 @@
 package bg.znestorov.sofbus24.databases;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.preference.PreferenceManager;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.LanguageChange;
 
 /**
  * Tests with the stations database that is bundled in the application
@@ -106,8 +113,9 @@ public class DroidTransDataSourceTest {
                     String name = TestSupport.query(activity, "SELECT VEST_SKGT_NAME FROM SOF_VEST JOIN SOF_VEHI"
                             + " ON PK_VEHI_ID = FK_VEST_VEHI_ID WHERE VEST_DIRECTION = 2 AND VEHI_TYPE = '" + type
                             + "' AND VEHI_NUMBER = '" + number + "'").get(0).toUpperCase(new Locale("bg"));
+                    // Two routes of a line can have the same name and the same first stop
                     assertEquals(type + " " + number, name.replaceAll(" +", " "),
-                            droidTrans.getVehicleDirections(type, number).get(position));
+                            droidTrans.getVehicleDirections(type, number).get(position).replaceAll(" \\(\\d+ спирки\\)$", ""));
                 }
             }
         }
@@ -125,6 +133,59 @@ public class DroidTransDataSourceTest {
 
         assertEquals(Arrays.asList("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", "0611 Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ",
                 "0610 Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ"), droidTrans.getVehicleDirections(VehicleTypeEnum.BUS, "204"));
+    }
+
+    /**
+     * One of the routes misses a stop, and it has the same first and last stop
+     */
+    @Test
+    public void directions_sameNameAndFirstStopHaveTheCountOfTheStops() {
+        assertSameDirectionsHaveCounts("bg", "Б - А (27 спирки)", "Б - А (26 спирки)");
+        assertSameDirectionsHaveCounts("en", "B - A (27 stops)", "B - A (26 stops)");
+    }
+
+    private void assertSameDirectionsHaveCounts(String language, String second, String third) {
+        String line = "(SELECT PK_VEHI_ID FROM SOF_VEHI WHERE VEHI_TYPE = 'BUS' AND VEHI_NUMBER = '204')";
+        TestSupport.execute(activity, "DELETE FROM SOF_VEST WHERE FK_VEST_VEHI_ID = " + line);
+        for (int route = 1; route <= 3; route++) {
+            // The last two routes start from the same stop, and the other stops are different
+            TestSupport.execute(activity, "INSERT INTO SOF_VEST (FK_VEST_VEHI_ID, FK_VEST_STAT_ID, VEST_DIRECTION,"
+                    + " VEST_SKGT_ROUTE_ID, VEST_SKGT_LINE_ID, VEST_SKGT_NAME, VEST_SKGT_ROUTE_REF)"
+                    + " SELECT " + line + ", PK_STAT_ID, " + route + ", 0, 0, '" + (route == 1 ? "А - Б" : "Б - А") + "', 0"
+                    + " FROM (SELECT PK_STAT_ID FROM SOF_STAT WHERE STAT_TYPE = 'BTT' ORDER BY PK_STAT_ID LIMIT 400)"
+                    + " WHERE PK_STAT_ID = (SELECT MIN(PK_STAT_ID) FROM SOF_STAT WHERE STAT_TYPE = 'BTT') AND " + route + " > 1"
+                    + " OR PK_STAT_ID IN (SELECT PK_STAT_ID FROM SOF_STAT WHERE STAT_TYPE = 'BTT' ORDER BY PK_STAT_ID"
+                    + " LIMIT " + (route == 3 ? 25 : 26) + " OFFSET " + route * 100 + ")");
+        }
+
+        Locale.setDefault(new Locale(language));
+        RuntimeEnvironment.setQualifiers("+" + language);
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+        Activity screen = TestSupport.createActivity();
+        LanguageChange.selectLocale(screen);
+        DroidTransDataSource source = new DroidTransDataSource(screen);
+        source.open();
+        List<String> directions = source.getVehicleDirections(VehicleTypeEnum.BUS, "204");
+        source.close();
+        assertEquals(Arrays.asList(second, third), directions.subList(1, directions.size()));
+        assertFalse(directions.toString(), directions.get(0).contains("("));
+
+        // The other words of the same text
+        assertEquals("bg".equals(language) ? "1 спирка" : "1 stop",
+                screen.getResources().getQuantityString(R.plurals.pt_direction_stations, 1, 1));
+    }
+
+    /**
+     * The user has to choose between them
+     */
+    @Test
+    public void directions_ofALineAreAllDifferent() {
+        for (String line : TestSupport.query(activity, "SELECT VEHI_TYPE || ' ' || VEHI_NUMBER FROM SOF_VEHI")) {
+            String[] parts = line.split(" ", 2);
+            List<String> directions = droidTrans.getVehicleDirections(VehicleTypeEnum.valueOf(parts[0]), parts[1]);
+            assertEquals(line + ": " + directions, directions.size(), new HashSet<>(directions).size());
+        }
     }
 
     @Test

@@ -330,6 +330,10 @@
     <string name="pt_item_station_number_text_sign" formatted="false">Stop %s</string>
     <string name="pt_item_virtual_boards">Arrivals</string>
     <string name="pt_empty_list" formatted="false"><![CDATA[No stops are found for <b>%s</b> in direction <b>%s</b>. Please try again with another name or number.]]></string>
+    <plurals name="pt_direction_stations">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
     <string name="pt_menu_map_route_loading" formatted="false"><![CDATA[Drawing the route…]]></string>
     <string name="pt_line_missing" formatted="false"><![CDATA[<b>%s</b> is not in the current list of lines.]]></string>
 
