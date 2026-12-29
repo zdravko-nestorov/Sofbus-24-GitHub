@@ -101,10 +101,12 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     /**
      * Update all widgets, if they depend on the changed setting of the application
+     *
+     * @param setting the key of the setting or null if all of them are changed
      */
     public static void onSettingChanged(Context context, String setting) {
-        boolean isLanguage = Constants.PREFERENCE_KEY_APP_LANGUAGE.equals(setting);
-        boolean isTimeType = Constants.PREFERENCE_KEY_TIME_TYPE.equals(setting);
+        boolean isLanguage = setting == null || Constants.PREFERENCE_KEY_APP_LANGUAGE.equals(setting);
+        boolean isTimeType = setting == null || Constants.PREFERENCE_KEY_TIME_TYPE.equals(setting);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
 
         // It is null on the devices without widgets
@@ -113,15 +115,41 @@ public class ArrivalsWidget extends AppWidgetProvider {
         }
 
         for (int widgetId : getWidgetIds(context, manager)) {
-            String key = String.valueOf(widgetId);
-            String json = getSettings(context).getString(key, null);
-            // The names of the stations are saved in the old language, so load them again
-            if (isLanguage && json != null) {
-                ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
-                data.checkedAt = 0;
-                getSettings(context).edit().putString(key, data.toJson()).apply();
+            if (isLanguage) {
+                loadOnNextDraw(context, widgetId);
             }
             draw(context, manager, widgetId);
+        }
+    }
+
+    /**
+     * Update all widgets after the settings of the application are restored from a file. Only a new
+     * process reads them, and the application starts it after 3 seconds, so wait for it.
+     */
+    public static void onSettingsRestored(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+
+        // It is null on the devices without widgets
+        if (manager == null) {
+            return;
+        }
+
+        for (int widgetId : getWidgetIds(context, manager)) {
+            loadOnNextDraw(context, widgetId);
+            scheduleTick(context, widgetId, MIN_TICK_MS);
+        }
+    }
+
+    /**
+     * The names of the stations are saved in the old language, so they should be loaded again
+     */
+    private static void loadOnNextDraw(Context context, int widgetId) {
+        String key = String.valueOf(widgetId);
+        String json = getSettings(context).getString(key, null);
+        if (json != null) {
+            ArrivalsWidgetData data = ArrivalsWidgetData.fromJson(json);
+            data.checkedAt = 0;
+            getSettings(context).edit().putString(key, data.toJson()).apply();
         }
     }
 

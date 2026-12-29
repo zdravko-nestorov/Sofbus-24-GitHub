@@ -14,6 +14,7 @@ import androidx.fragment.app.DialogFragment;
 import bg.znestorov.sofbus24.main.PreferencesPreHoneycomb;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.widget.ArrivalsWidget;
 
 /**
  * Dialog alerting the user about preferences settings reset
@@ -46,6 +47,7 @@ public class ResetSettingsDialog extends DialogFragment {
                 SharedPreferences.Editor editor = preferences.edit();
                 editor.clear();
                 editor.apply();
+                ArrivalsWidget.onSettingChanged(context, null);
 
                 // Check if the user wants to restart the application
                 ActivityUtils.getGlobalContext(context)

@@ -9,20 +9,28 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.XmlResourceParser;
+import android.net.Uri;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.preference.CheckBoxPreference;
+import android.preference.ListPreference;
+import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.TextView;
+
+import androidx.fragment.app.FragmentActivity;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -44,21 +52,30 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
 import java.net.UnknownHostException;
+import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.backup.ExportDataAsync;
+import bg.znestorov.sofbus24.backup.ImportDataAsync;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
+import bg.znestorov.sofbus24.main.Preferences;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.main.VirtualBoardsTime;
+import bg.znestorov.sofbus24.preferences.PreferencesFragment;
+import bg.znestorov.sofbus24.preferences.ResetSettingsDialog;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.virtualboards.FakeTransportSite;
@@ -493,6 +510,73 @@ public class ArrivalsWidgetUpdateTest {
                 intents.get(intents.size() - 1).getComponent().getClassName());
     }
 
+    @Test
+    public void settingInTheApplication_changesTheWidget() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        update();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        PreferencesFragment settings = (PreferencesFragment) Robolectric.buildActivity(Preferences.class)
+                .setup().get().getFragmentManager().findFragmentById(android.R.id.content);
+        ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_TIME_TYPE)).setValue(
+                Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL);
+        assertEquals(getTime(5), getText(R.id.arrivals_widget_minutes));
+        waitForLoads();
+        assertEquals(0, getLoads());
+
+        // The name of the stop is in the old language, so it is loaded again
+        ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_APP_LANGUAGE)).setValue("en");
+        waitForLoads();
+        assertEquals(1, getLoads());
+        assertEquals("PL. ORLOV MOST", getText(R.id.arrivals_widget_station));
+
+        // The widget does not depend on this one
+        ((CheckBoxPreference) settings.findPreference(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED)).setChecked(true);
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void resetSettings_changesTheWidget() {
+        startWithOtherSettings();
+
+        AlertDialog dialog = ResetSettingsDialog.resetPreferences(
+                activity, (ResetSettingsDialog.OnResetSettingsListener) () -> {
+                });
+        dialog.show();
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        waitForLoads();
+
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        assertEquals("ПЛ. ОРЛОВ МОСТ", getText(R.id.arrivals_widget_station));
+        assertEquals(2, getLoads());
+    }
+
+    /**
+     * The application starts again after a restore, and its new process reads the restored settings
+     */
+    @Test
+    public void restoredSettings_changeTheWidgetAfterTheRestart() {
+        startWithOtherSettings();
+        FragmentActivity screen = Robolectric.buildActivity(FragmentActivity.class).setup().get();
+        Uri file = Uri.fromFile(new File(activity.getCacheDir(), "test.sofbus24"));
+        ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+        new ExportDataAsync(screen, file).execute();
+        new ImportDataAsync(screen, file).execute();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3500));
+        assertEquals(HomeScreenSelect.class.getName(),
+                shadowOf(activity.getApplication()).getNextStartedActivity().getComponent().getClassName());
+        assertEquals(1, getLoads());
+        PreferenceManager.getDefaultSharedPreferences(activity).edit().clear().commit();
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2000));
+        waitForLoads();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        assertEquals("ПЛ. ОРЛОВ МОСТ", getText(R.id.arrivals_widget_station));
+        assertEquals(2, getLoads());
+    }
+
     /**
      * The settings opened by a tap are not in the task of the application, so they do not become
      * its first screen
@@ -608,6 +692,23 @@ public class ArrivalsWidgetUpdateTest {
     private void tapRefresh() {
         activity.sendBroadcast(ArrivalsWidget.createRefreshIntent(activity, widgetId));
         waitForLoads();
+    }
+
+    private void startWithOtherSettings() {
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_TIME_TYPE, Constants.PREFERENCE_DEFAULT_VALUE_TIME_TYPE_ARRIVAL)
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        tapRefresh();
+        assertEquals(getTime(5), getText(R.id.arrivals_widget_minutes));
+        assertEquals("PL. ORLOV MOST", getText(R.id.arrivals_widget_station));
+        assertEquals(1, getLoads());
+    }
+
+    private static String getTime(int minutes) {
+        return new SimpleDateFormat("HH:mm", Locale.ENGLISH)
+                .format(new Date(System.currentTimeMillis() + minutes * 60000L));
     }
 
     /**

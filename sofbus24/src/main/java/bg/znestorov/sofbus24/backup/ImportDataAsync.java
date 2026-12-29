@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.widget.ArrivalsWidget;
 
 /**
  * An asynchronous class used to import the sofbus24 data (restore the user settings, favorites and etc.)
@@ -49,6 +50,7 @@ public class ImportDataAsync extends AsyncTask<Void, Void, Boolean> {
 
         // Check what is the status of importing the data and show the appropriate message
         if (isImportSuccessful) {
+            ArrivalsWidget.onSettingsRestored(context);
 
             // Show a toast
             ActivityUtils.showMiddleToast(context, context.getString(R.string.backup_import_success));
