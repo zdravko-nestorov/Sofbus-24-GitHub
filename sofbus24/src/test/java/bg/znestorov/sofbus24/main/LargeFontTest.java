@@ -103,6 +103,33 @@ public class LargeFontTest {
         }
     }
 
+    /**
+     * With the largest font the button for the arrivals can have two lines
+     */
+    @Test
+    public void vehicles_theButtonForTheArrivalsIsOnOneLine() {
+        for (String screen : new String[]{"w320dp-h480dp-small-port-xhdpi", "w320dp-h568dp-normal-port-xhdpi",
+                "w480dp-h320dp-small-land-xhdpi", "w568dp-h320dp-normal-land-xhdpi",
+                "sw600dp-w600dp-h960dp-large-port-xhdpi", "sw600dp-w960dp-h600dp-large-land-xhdpi"}) {
+            for (String language : new String[]{"bg-", "en-"}) {
+                for (float font : new float[]{1f, 1.3f, LARGEST_FONT}) {
+                    Activity activity = createActivity(language + screen, font);
+                    View root = activity.getLayoutInflater().inflate(R.layout.activity_droidtrans, null);
+                    root.measure(View.MeasureSpec.makeMeasureSpec(activity.getResources().getDisplayMetrics().widthPixels,
+                            View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(
+                            activity.getResources().getDisplayMetrics().heightPixels, View.MeasureSpec.EXACTLY));
+                    root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+
+                    TextView button = root.findViewById(R.id.droidtrans_schedule);
+                    String text = language + screen + ", " + font + ", " + button.getText() + ", " + button.getLineCount();
+                    assertTrue(text, button.getLineCount() <= (font < LARGEST_FONT ? 1 : 2));
+                    assertTrue(text, button.getLayout().getHeight() <= button.getHeight()
+                            - button.getPaddingTop() - button.getPaddingBottom());
+                }
+            }
+        }
+    }
+
     private static Activity createActivity(String screen, float fontScale) {
         RuntimeEnvironment.setQualifiers(screen);
         RuntimeEnvironment.setFontScale(fontScale);
