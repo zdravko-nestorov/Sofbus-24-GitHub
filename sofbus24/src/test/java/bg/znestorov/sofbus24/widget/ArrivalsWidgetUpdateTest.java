@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 import static org.robolectric.util.ReflectionHelpers.ClassParameter.from;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
@@ -131,6 +132,7 @@ public class ArrivalsWidgetUpdateTest {
         // The receiver of the last test belongs to another application
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isScreensaverOn", false);
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "checksStartedAt", 0L);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
@@ -255,17 +257,32 @@ public class ArrivalsWidgetUpdateTest {
      */
     @Test
     public void load_isOnTimeAlsoWithTheLongestDelayOfTheAlarms() {
-        for (int interval : new int[]{30, 40, 60, 90}) {
-            double passed = 0;
-            int alarms = 0;
-            while (passed < interval) {
-                double delay = Math.max(5, Math.min(34,
-                        ArrivalsWidget.getAlarmDelay((long) ((interval - passed) * 1000)) / 1000.0));
-                passed += delay < 10 ? delay : delay * 1.75;
-                alarms++;
+        FakeTransportSite.answer(200, createAnswer(2));
+        ShadowAlarmManager.setAutoSchedule(false);
+        for (VehicleEntity line : new VehicleEntity[]{LINE, null}) {
+            for (int minutes : new int[]{2, 8, 30}) {
+                FakeTransportSite.REQUESTS.clear();
+                save(createData(line, minutes));
+                turnOn();
+                update();
+                long interval = getInterval(line != null, minutes, 0, 0);
+                long passed = 0;
+                int alarms = 0;
+                for (; getLoads() == 0 && alarms < 10; alarms++) {
+                    ShadowAlarmManager.ScheduledAlarm alarm = getAlarms().peekNextScheduledAlarm();
+                    long delay = alarm.getTriggerAtMs() - SystemClock.elapsedRealtime();
+                    delay = delay < 10000 ? delay : delay * 7 / 4;
+                    passed += delay;
+                    ShadowSystemClock.advanceBy(Duration.ofMillis(delay));
+                    shiftDataMs(delay);
+                    getAlarms().fireAlarm(alarm);
+                    waitForLoads();
+                }
+                String result = line + ", " + minutes + ": " + passed / 1000 + " s for " + interval + ", " + alarms;
+                assertEquals(result, 1, getLoads());
+                assertTrue(result, passed <= (interval + 5) * 1000);
+                assertTrue(result, alarms <= 6);
             }
-            assertTrue(interval + ": " + passed, passed <= interval + 5);
-            assertTrue(interval + ": " + alarms, alarms <= 4);
         }
     }
 
@@ -401,14 +418,23 @@ public class ArrivalsWidgetUpdateTest {
     public void unlockWithoutAMessage_theOldArrivalsAreLoadedAfterSeconds() {
         FakeTransportSite.answer(200, createAnswer(5));
         save(createData(LINE, 5));
+        shiftData(300);
         setLocked(true);
         update();
-        passTime(600);
+        passTime(40);
         assertEquals(5000, getAlarmDelay(), 1000);
-
         setLocked(false);
         passTime(5);
         assertEquals(1, getLoads());
+
+        // The lock screen was shown for a long time, and Android may delay this alarm with up to 75%
+        setLocked(true);
+        update();
+        passTime(600);
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 20000);
+        setLocked(false);
+        passTime(20);
+        assertEquals(2, getLoads());
     }
 
     /**
@@ -581,28 +607,6 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
-     * A small widget doesn't have the hour of the last load, so a sign says that its arrivals are old
-     */
-    @Test
-    public void batterySaver_theOldHoursOfASmallWidgetHaveASign() {
-        Bundle options = new Bundle();
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110);
-        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 74);
-        AppWidgetManager.getInstance(activity).updateAppWidgetOptions(widgetId, options);
-        save(createData(LINE, 20));
-        setSavingBattery(true);
-        assertHoursAreShown();
-        assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_error));
-
-        shiftData(7 * 60);
-        update();
-        assertHoursAreShown();
-        assertEquals(new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(getData().updatedAt)),
-                widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_error)
-                        .getContentDescription().toString());
-    }
-
-    /**
      * The battery saver may last for hours, and the internet may be back since long ago
      */
     @Test
@@ -624,7 +628,7 @@ public class ArrivalsWidgetUpdateTest {
     @Test
     public void batterySaver_startsDuringALoad() {
         FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
-        save(createData(LINE, 5));
+        save(createData(LINE));
         FakeTransportSite.beforeAnswer(() -> shadowOf((PowerManager) activity.getSystemService(
                 Context.POWER_SERVICE)).setIsPowerSaveMode(true));
         tapRefresh();
@@ -1513,6 +1517,132 @@ public class ArrivalsWidgetUpdateTest {
         settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
         waitForLoads();
         assertEquals(0, getTimeLeft());
+    }
+
+    /**
+     * Only the live mode is changed, so the arrivals stay. In the battery saver no new ones would come.
+     */
+    @Test
+    public void settings_theArrivalsOfTheSameChoiceStay() {
+        Activity settings = openSettings(createData(null, 5));
+        setSavingBattery(true);
+        settings.findViewById(R.id.arrivals_widget_setup_live).performClick();
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+
+        assertHoursAreShown();
+        assertTrue(getTimeLeft() > 0);
+    }
+
+    /**
+     * The next drawing is held back until the end of the saver, so the sign is there from the start
+     */
+    @Test
+    public void batterySaver_aSmallWidgetHasASignFromTheStart() {
+        Bundle options = new Bundle();
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 74);
+        AppWidgetManager.getInstance(activity).updateAppWidgetOptions(widgetId, options);
+        ArrivalsWidgetData data = createData(LINE, 20);
+        data.errors = 1;
+        data.shortMessage = "Няма интернет";
+        save(data);
+        setSavingBattery(true);
+
+        assertHoursAreShown();
+        assertEquals("Информация към " + getTime(0), widgets.getViewFor(widgetId)
+                .findViewById(R.id.arrivals_widget_error).getContentDescription().toString());
+    }
+
+    /**
+     * "No vehicles are expected" is true only for some minutes
+     */
+    @Test
+    public void batterySaver_noVehiclesIsNotShown() {
+        FakeTransportSite.answer(200, "{}");
+        save(createData(LINE));
+        shiftData(600);
+        update();
+        String text = getText(R.id.arrivals_widget_text);
+        assertTrue(text, text.contains("не се очакват"));
+
+        setSavingBattery(true);
+        assertEquals("Докоснете за пристиганията", getText(R.id.arrivals_widget_text));
+    }
+
+    /**
+     * The saver stops the internet before the answer, so the error is not a reason to lose the hours
+     */
+    @Test
+    public void batterySaver_startsDuringALoad_theHoursStay() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE, 5));
+        FakeTransportSite.beforeAnswer(() -> shadowOf((PowerManager) activity.getSystemService(
+                Context.POWER_SERVICE)).setIsPowerSaveMode(true));
+        tapRefresh();
+        FakeTransportSite.beforeAnswer(null);
+        setSavingBattery(true);
+
+        assertHoursAreShown();
+    }
+
+    /**
+     * The battery of the application is on "Restricted", so Android 9+ holds its alarms back all the time
+     */
+    @Test
+    public void restrictedApplication_hoursAreShown() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        shadowOf((ActivityManager) activity.getApplication().getSystemService(Context.ACTIVITY_SERVICE))
+                .setBackgroundRestricted(true);
+        shiftData(300);
+        update();
+        assertHoursAreShown();
+        assertEquals(0, getLoads());
+
+        shadowOf((ActivityManager) activity.getApplication().getSystemService(Context.ACTIVITY_SERVICE))
+                .setBackgroundRestricted(false);
+        update();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+    }
+
+    /**
+     * The lock screen or the screensaver may be shown for hours
+     */
+    @Test
+    public void screenIsOnButThePhoneIsNotUsed_theChecksAreNotOften() {
+        save(createData(LINE, 5));
+        setLocked(true);
+        assertTrue("Lock screen", countChecksInAnHour() <= 200);
+
+        setLocked(false);
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STARTED));
+        waitForLoads();
+        assertTrue("Screensaver", countChecksInAnHour() <= 65);
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STOPPED));
+        waitForLoads();
+
+        // Each turning on of the screen starts again with quick checks
+        setLocked(true);
+        update();
+        passTime(90);
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 5000);
+        setScreenOn(false);
+        update();
+        setScreenOn(true);
+        update();
+        assertEquals(5000, getAlarmDelay(), 500);
+    }
+
+    private int countChecksInAnHour() {
+        update();
+        int checks = 0;
+        for (long passed = 0; passed < Duration.ofHours(1).toMillis(); checks++) {
+            long delay = getAlarmDelay();
+            passed += delay;
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(delay));
+        }
+        return checks;
     }
 
     @Test

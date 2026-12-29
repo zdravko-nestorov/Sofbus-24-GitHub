@@ -470,7 +470,7 @@ public class ArrivalsWidgetTest {
             assertEquals(message, find(widget, R.id.arrivals_widget_refresh) == null, sign != null);
             assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
             if (sign != null) {
-                assertEquals("Няма интернет, " + getTime(0, "HH:mm"), sign.getContentDescription());
+                assertEquals("Няма интернет, Информация към " + getTime(0, "HH:mm"), sign.getContentDescription());
                 assertNotNull(((ImageView) sign).getDrawable());
                 assertNotNull(((ImageView) sign).getColorFilter());
             }
@@ -1332,7 +1332,7 @@ public class ArrivalsWidgetTest {
     private static boolean isSaidThatItIsOld(View widget, String hour) {
         View sign = find(widget, R.id.arrivals_widget_error);
         if (sign != null) {
-            return sign.getWidth() > 0 && sign.getHeight() > 0 && sign.getContentDescription().toString().equals(hour);
+            return sign.getWidth() > 0 && sign.getHeight() > 0 && sign.getContentDescription().toString().equals("Информация към " + hour);
         }
 
         // The narrow widgets have it next to the number of the stop

@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.widget;
 
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
@@ -78,6 +79,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long MIN_TICK_MS = TimeUnit.SECONDS.toMillis(5);
     /**
+     * The time to the next check, when the lock screen is shown for more than a minute
+     */
+    private static final long LONG_LOCK_TICK_MS = TimeUnit.SECONDS.toMillis(20);
+    /**
      * Android delays only the alarms that are later than this
      */
     private static final long EXACT_ALARM_MS = TimeUnit.SECONDS.toMillis(10);
@@ -120,6 +125,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * manifest can't be used for them on Android 8+.
      */
     private static BroadcastReceiver unlockReceiver;
+    /**
+     * The start of the checks with the screen on, while the phone is not used. It is 0 if there are none.
+     */
+    private static volatile long checksStartedAt;
     /**
      * If the screensaver is on. The screen is on and may be unlocked, but nobody sees the widget.
      * Android can't be asked for it, so a new process doesn't know it until the next message.
@@ -399,9 +408,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
     /**
      * Check if the battery saver of the phone is on. Then the widget has no internet, and from Android 9
      * its alarms come after the end of the saver. So it loads nothing by itself and shows hours, because
-     * the minutes would soon be wrong.
+     * the minutes would soon be wrong. The same is true all the time if the user has restricted the battery
+     * of the application.
      */
     static boolean isSavingBattery(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && ((ActivityManager)
+                context.getApplicationContext().getSystemService(Context.ACTIVITY_SERVICE)).isBackgroundRestricted()) {
+            return true;
+        }
         PowerManager manager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         return manager.isPowerSaveMode() && !manager.isIgnoringBatteryOptimizations(context.getPackageName());
     }
@@ -447,10 +461,22 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Check later if the phone is used
+     * Check later if the phone is used. The unlock is usually soon after the screen is turned on, so the
+     * checks are quick only in the first minute. The lock screen or the screensaver may stay for hours.
      */
     private static void scheduleCheck(Context context, int widgetId) {
-        scheduleTick(context, widgetId, isScreenOn(context) ? MIN_TICK_MS : SCREEN_OFF_TICK_MS, true);
+        long delay = SCREEN_OFF_TICK_MS;
+        if (isScreenOn(context)) {
+            long now = SystemClock.elapsedRealtime();
+            if (checksStartedAt == 0) {
+                checksStartedAt = now;
+            }
+            delay = isScreensaverOn ? MINUTE_MS
+                    : now - checksStartedAt < MINUTE_MS ? MIN_TICK_MS : LONG_LOCK_TICK_MS;
+        } else {
+            checksStartedAt = 0;
+        }
+        scheduleTick(context, widgetId, delay, true);
     }
 
     private static PendingIntent createTick(Context context, int widgetId, boolean wasNotUsed) {
@@ -655,6 +681,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
             scheduleCheck(context, widgetId);
             return;
         }
+        checksStartedAt = 0;
         if (isSavingBattery(context)) {
             scheduleTick(context, widgetId, TICK_MS);
             return;

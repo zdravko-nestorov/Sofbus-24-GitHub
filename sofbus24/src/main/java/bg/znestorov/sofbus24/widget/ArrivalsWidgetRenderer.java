@@ -188,8 +188,9 @@ class ArrivalsWidgetRenderer {
 
         // In the battery saver no new ones come, so each hour is useful until its vehicle leaves
         this.lines = data.isTooOld(now) && !isSavingBattery ? new ArrayList<>() : getLines();
-        // Without the time in the header the old arrivals would look like new ones
-        this.hasErrorSign = !hasHeader && (data.errors > 0 || data.isTooOld(now)) && !isEmpty();
+        // Without the time in the header the old arrivals would look like new ones. In the battery saver the
+        // next drawing may be after its end, so the sign is there from the start.
+        this.hasErrorSign = !hasHeader && (data.errors > 0 || data.isTooOld(now) || isSavingBattery) && !isEmpty();
 
         selectLayout();
         if (isNarrow) {
@@ -392,10 +393,12 @@ class ArrivalsWidgetRenderer {
      * Get the text that is shown if there are no vehicles. It is shorter if there isn't enough space.
      */
     private String getText() {
-        // The battery saver may last for hours, so an error from before it says nothing about now
-        if (data.updatedAt == 0 || data.isTooOld(now)
-                || isSavingBattery && (data.errors > 0 || data.message == null)) {
-            return isSavingBattery ? getTapText() : context.getString(R.string.arrivals_widget_loading);
+        // The battery saver may last for hours, so a message from before it says nothing about now
+        if (isSavingBattery) {
+            return getTapText();
+        }
+        if (data.updatedAt == 0 || data.isTooOld(now)) {
+            return context.getString(R.string.arrivals_widget_loading);
         }
 
         // All vehicles may have left after the last load
@@ -790,7 +793,8 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_error, "setColorFilter", R.color.arrivals_widget_text);
         views.setViewVisibility(R.id.arrivals_widget_error, isVisible ? View.VISIBLE : View.INVISIBLE);
         views.setContentDescription(R.id.arrivals_widget_error,
-                (data.shortMessage == null ? "" : data.shortMessage + ", ") + getTime(data.updatedAt));
+                (data.shortMessage == null || isSavingBattery ? "" : data.shortMessage + ", ")
+                        + context.getString(R.string.vb_time_current_time, getTime(data.updatedAt)));
 
         return views;
     }

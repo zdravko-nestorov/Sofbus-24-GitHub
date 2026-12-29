@@ -165,6 +165,17 @@ class ArrivalsWidgetData {
     }
 
     /**
+     * Check if these are the arrivals of this station and line
+     *
+     * @param line the line or null for all lines
+     */
+    boolean isFor(StationEntity station, VehicleEntity line) {
+        return this.station.getNumber().equals(station.getNumber())
+                && (line == null ? this.line == null
+                : line.getNumber().equals(this.line) && line.getType() == lineType);
+    }
+
+    /**
      * Get the time from the last try to load them. It is unknown if the clock is moved back.
      */
     long getAge(long now) {
@@ -247,8 +258,9 @@ class ArrivalsWidgetData {
         shortMessage = context.getString(isInternetError ? R.string.arrivals_widget_internet_error_short
                 : R.string.arrivals_widget_site_error_short);
 
-        // The old arrivals are still more useful than an error, for example in the metro
-        if (isUserRefresh || arrivals.isEmpty()
+        // The old arrivals are still more useful than an error, for example in the metro. The battery saver
+        // stops the internet, so with it the error is not news for the user.
+        if (isUserRefresh && !ArrivalsWidget.isSavingBattery(context) || arrivals.isEmpty()
                 || arrivals.get(arrivals.size() - 1).time <= checkedAt) {
             updatedAt = checkedAt;
             arrivals.clear();

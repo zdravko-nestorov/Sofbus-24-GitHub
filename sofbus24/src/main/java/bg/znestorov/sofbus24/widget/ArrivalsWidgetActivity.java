@@ -373,7 +373,12 @@ public class ArrivalsWidgetActivity extends Activity {
             return;
         }
 
-        ArrivalsWidgetData data = new ArrivalsWidgetData(chosen.station, line);
+        // The arrivals of the same choice stay, because there may be no internet for new ones
+        String json = ArrivalsWidget.getSettings(this).getString(String.valueOf(widgetId), null);
+        ArrivalsWidgetData data = json == null ? null : ArrivalsWidgetData.fromJson(json);
+        if (data == null || !data.isFor(chosen.station, line)) {
+            data = new ArrivalsWidgetData(chosen.station, line);
+        }
         data.hasSameNumbers = chosen.hasSameNumbers();
         ArrivalsWidget.save(this, widgetId, data);
         // The hour of a widget that is already on does not start again
