@@ -1,5 +1,6 @@
 package bg.znestorov.sofbus24.history;
 
+import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -223,6 +224,25 @@ public class HistoryOfSearchesTest {
 
         history.putHistoryEntityInPreferences(activity, 1, search);
         assertEquals(saved, getPreferences(activity).getString("value_1", null));
+    }
+
+    /**
+     * Some old versions saved also the type with Cyrillic letters
+     */
+    @Test
+    public void typeWithCyrillicLetters_isRead() {
+        Activity activity = TestSupport.createActivity();
+        for (VehicleTypeEnum type : new VehicleTypeEnum[]{VehicleTypeEnum.BUS, VehicleTypeEnum.TROLLEY,
+                VehicleTypeEnum.TRAM, VehicleTypeEnum.BTT, VehicleTypeEnum.METRO1}) {
+            getPreferences(activity).edit()
+                    .putString("value_1", "ЦЕНТЪР - ГАРАТА (5)")
+                    .putString("date_1", "27.12.2014, 10:00:00")
+                    .putString("type_1", TranslatorLatinToCyrillic.translate(activity, type.name()))
+                    .putInt("next_search_number", 2).commit();
+            HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+            assertEquals(type, history.getHistoryOfSearches(activity).get(0).getHistoryType());
+            assertEquals(type, history.getLastHistoryEntity(activity).getHistoryType());
+        }
     }
 
     private static StationEntity getStation(Activity activity, String number) {

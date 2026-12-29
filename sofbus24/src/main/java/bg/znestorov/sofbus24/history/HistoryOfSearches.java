@@ -187,15 +187,14 @@ public class HistoryOfSearches {
             // Get the history search type
             String historyTypeString = historyPreferences.getString(
                     Constants.HISTORY_PREFERENCES_SEARCH_TYPE + lastSearchNumber, null);
-            historyTypeString = TranslatorCyrillicToLatin.translate(context,
-                    historyTypeString);
 
             // Strange case when the vehicle type written in the preferences
             // file is empty or not a valid one (GooglePlay bug:
             // IllegalArgumentException)
             VehicleTypeEnum historyType;
             try {
-                historyType = VehicleTypeEnum.valueOf(historyTypeString);
+                historyType = VehicleTypeEnum.valueOf(
+                        TranslatorCyrillicToLatin.translateAsBefore(historyTypeString));
             } catch (Exception e) {
                 historyType = VehicleTypeEnum.BTT;
             }
@@ -237,15 +236,14 @@ public class HistoryOfSearches {
             // Get the history search type
             String historyTypeString = historyPreferences.getString(
                     Constants.HISTORY_PREFERENCES_SEARCH_TYPE + i, null);
-            historyTypeString = TranslatorCyrillicToLatin.translate(context,
-                    historyTypeString);
 
             // Strange case when the vehicle type written in the preferences
             // file is empty or not a valid one (GooglePlay bug:
             // IllegalArgumentException)
             VehicleTypeEnum historyType;
             try {
-                historyType = VehicleTypeEnum.valueOf(historyTypeString);
+                historyType = VehicleTypeEnum.valueOf(
+                        TranslatorCyrillicToLatin.translateAsBefore(historyTypeString));
             } catch (Exception e) {
                 historyType = VehicleTypeEnum.BTT;
             }
