@@ -375,7 +375,7 @@
     <string name="droid_trans_type_trolley">Тролейбус</string>
     <string name="droid_trans_type_tram">Трамвай</string>
     <string name="droid_trans_type_metro">Метро</string>
-    <string name="droid_trans_schedule">Пристигания</string>
+    <string name="droid_trans_schedule">Покажи пристиганията</string>
     <string name="droid_trans_no_info">Няма достатъчно информация за избраната линия. Моля, опитайте с някой от другите начини за търсене.</string>
 
     <!-- Navigation Drawer -->

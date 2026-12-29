@@ -368,7 +368,7 @@
     <string name="droid_trans_type_trolley">Trolleybus</string>
     <string name="droid_trans_type_tram">Tram</string>
     <string name="droid_trans_type_metro">Metro</string>
-    <string name="droid_trans_schedule">Arrivals</string>
+    <string name="droid_trans_schedule">Show arrivals</string>
     <string name="droid_trans_no_info">The information is not enough to retrieve the times for the chosen vehicle. Please try with some of the other search options.</string>
 
     <!-- Navigation Drawer -->
