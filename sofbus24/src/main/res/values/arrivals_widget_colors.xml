@@ -10,6 +10,9 @@
     <color name="arrivals_widget_secondary_text">@color/arrivals_widget_secondary_text_light</color>
     <color name="arrivals_widget_tile">#EEF0F3</color>
 
+    <!-- The switch in the settings when it is off, at least 3:1 to both backgrounds -->
+    <color name="arrivals_widget_switch_off">#80868E</color>
+
     <!-- Softer versions of the colors of the vehicles in Sofia -->
     <color name="arrivals_widget_bus">#A8423E</color>
     <color name="arrivals_widget_trolley">#2F5F97</color>

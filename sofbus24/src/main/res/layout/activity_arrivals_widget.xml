@@ -170,8 +170,12 @@
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
                     android:showText="false"
+                    android:switchMinWidth="52dp"
+                    android:switchPadding="12dp"
                     android:textColor="@color/arrivals_widget_text"
-                    android:textSize="16sp" />
+                    android:textSize="16sp"
+                    android:thumb="@drawable/arrivals_widget_switch_thumb"
+                    android:track="@drawable/arrivals_widget_switch_track" />
             </LinearLayout>
         </ScrollView>
 

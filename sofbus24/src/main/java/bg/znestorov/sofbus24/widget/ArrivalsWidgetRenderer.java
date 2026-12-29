@@ -70,10 +70,23 @@ class ArrivalsWidgetRenderer {
     private static final int ICON_WIDTH = 14;
 
     /**
-     * The width of the error sign and the padding after it. The usual padding is 9dp.
+     * The space from the left and the right edge of the widget to the letters and the cells. With
+     * the space above the head it keeps them away from the round corners, which are up to 28dp.
+     */
+    private static final int SIDE_SPACE = 15;
+
+    /**
+     * The space after a cell of a low widget, the same as in its layout
+     */
+    private static final int CELL_PADDING = 2;
+
+    /**
+     * The width of the error sign and the space after it. A narrow widget has no place for the
+     * whole space, and the sign is in the middle of the height, away from the corners.
      */
     private static final int ERROR_WIDTH = 13;
-    private static final int ERROR_PADDING = 2;
+    private static final int ERROR_PADDING = 14;
+    private static final int NARROW_ERROR_PADDING = 6;
 
     /**
      * The sign of the live mode has words from this width, and from the second one they say when
@@ -122,11 +135,6 @@ class ArrivalsWidgetRenderer {
     private final boolean isArrivalTime;
     private final boolean isBothTimes;
 
-    /**
-     * The space from the edges of the widget to the cells
-     */
-    private final int cellMargin;
-
     private int layoutId;
     private int columns;
     private int rows;
@@ -160,7 +168,6 @@ class ArrivalsWidgetRenderer {
         this.isNarrow = width < 150;
         this.isSmall = isNarrow || height < 130;
         this.hasHeader = height >= (isNarrow ? 115 : 68);
-        this.cellMargin = isSmall ? 9 : 8;
 
         // In the battery saver no new ones come, so each hour is useful until its vehicle leaves
         this.lines = data.isTooOld(now) && !isSavingBattery ? new ArrayList<>() : getLines();
@@ -262,23 +269,32 @@ class ArrivalsWidgetRenderer {
      * the rest
      */
     private void setPaddings(RemoteViews views) {
-        int start = isSmall ? 9 : 5;
-        int end = hasErrorSign ? ERROR_PADDING : start;
-        int vertical = isSmall ? 6 : 5;
+        boolean isTiles = layoutId == R.layout.arrivals_widget_tile
+                || layoutId == R.layout.arrivals_widget_time_tile;
+        // The tiles have a margin and the cells of the low widgets have a padding after them
+        int start = isTiles ? SIDE_SPACE - 3 : SIDE_SPACE;
+        int end = hasErrorSign ? getErrorPadding() : layoutId == R.layout.arrivals_widget_cell
+                ? SIDE_SPACE - CELL_PADDING : start;
         if (hasHeader) {
+            // The two rows of the head of a narrow widget are closer to its top
+            // A larger font takes a part of the space above the letters
+            int top = (isNarrow ? 8 : 2) + Math.round(3 * Math.max(0, fontScale - 1));
             // The lowest widgets need the whole space for their rows or their message
             int headerHeight = isNarrow ? 35 : 32;
-            int bottom = Math.max(2, Math.min(vertical, height - headerHeight - (isEmpty() ? 36 : rows * 32)));
-            setPadding(views, android.R.id.background, 0, 0, 0, bottom);
+            int rowsHeight = isEmpty() ? 36 : rows * 32;
+            int bottom = Math.max(2, Math.min(layoutId == R.layout.arrivals_widget_cell ? 12 : 10,
+                    height - top - headerHeight - rowsHeight));
+            setPadding(views, android.R.id.background, 0, top, 0, bottom);
             setPadding(views, R.id.arrivals_widget_rows, start, 0, end, 0);
-            setPadding(views, R.id.arrivals_widget_text, start + 4, 0, end + 4, 0);
-            // The name and the arrow are drawn at the same distance from the edges as the cells.
-            // Their letters and drawing have some empty space around them.
-            setPadding(views, R.id.arrivals_widget_header, cellMargin - 1, 0, cellMargin - 3, 0);
+            setPadding(views, R.id.arrivals_widget_text, SIDE_SPACE, 0, SIDE_SPACE, 0);
+            // The letters and the drawing of the arrow have some empty space around them
+            setPadding(views, R.id.arrivals_widget_header, SIDE_SPACE - 1, 0, SIDE_SPACE - 3, 0);
         } else {
+            int vertical = isNarrow && !isEmpty()
+                    ? Math.max(6, Math.min(11, (height - rows * 32) / 2)) : isSmall ? 6 : 5;
             setPadding(views, android.R.id.background, start, vertical, end, vertical);
             setPadding(views, R.id.arrivals_widget_rows, 0, 0, 0, 0);
-            setPadding(views, R.id.arrivals_widget_text, 4, 0, 4, 0);
+            setPadding(views, R.id.arrivals_widget_text, 0, 0, 0, 0);
         }
     }
 
@@ -300,8 +316,8 @@ class ArrivalsWidgetRenderer {
                 : context.getString(R.string.arrivals_widget_no_arrivals_short);
 
         // A letter takes about 7.5dp and a row 15dp. The ends of the rows are empty.
-        double textRows = Math.ceil(text.length() * 7.5 / (width - 26)) + 1;
-        int textHeight = height - (hasHeader ? isNarrow ? 44 : 38 : 12);
+        double textRows = Math.ceil(text.length() * 7.5 / (width - 2 * SIDE_SPACE)) + 1;
+        int textHeight = height - (hasHeader ? isNarrow ? 52 : 46 : 12);
         return textRows * 15 > textHeight ? shortText : text;
     }
 
@@ -365,7 +381,7 @@ class ArrivalsWidgetRenderer {
             rows = bodyHeight / (columns == 1 ? 38 : 49);
         } else {
             layoutId = R.layout.arrivals_widget_tile;
-            columns = Math.min(5, (width - 10) / 66);
+            columns = Math.min(5, (width - 2 * SIDE_SPACE + 6) / 62);
             rows = bodyHeight / 95;
         }
         rows = Math.max(1, rows);
@@ -460,7 +476,7 @@ class ArrivalsWidgetRenderer {
 
         String both = number + " · " + updatedAt;
         int arrowWidth = hasSign ? 2 * TOUCH_WIDTH : NARROW_ARROW_WIDTH;
-        boolean isFitting = measureText(both, 11) <= toPixels(widthDp - 2 * cellMargin + 4 - arrowWidth);
+        boolean isFitting = measureText(both, 11) <= toPixels(widthDp - 2 * SIDE_SPACE + 4 - arrowWidth);
 
         return isFitting ? both : updatedAt;
     }
@@ -480,7 +496,7 @@ class ArrivalsWidgetRenderer {
         // The space before the hour, the one after it and the arrow
         float arrowWidth = isNarrow ? toPixels(TOUCH_WIDTH) : Math.max(toPixels(TOUCH_WIDTH),
                 toPixels(8 + 5 + 16) + measureText(updatedAt, 12));
-        return toPixels(widthDp - 2 * cellMargin + 4) - arrowWidth;
+        return toPixels(widthDp - 2 * SIDE_SPACE + 4) - arrowWidth;
     }
 
     /**
@@ -624,11 +640,11 @@ class ArrivalsWidgetRenderer {
         int laterWidth;
         int laterLimit = 2;
         if (isTile) {
-            laterWidth = (width - 10) / columns - 18;
+            laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 18;
             size = getTileTextSize(minutes, laterWidth);
         } else if (isTimeTile) {
-            size = width < 330 ? 22 : 25;
-            laterWidth = (width - 10) / columns - 28 - (int) (size * 2.6f);
+            size = width < 270 ? 20 : width < 330 ? 22 : 25;
+            laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 28 - (int) (size * 2.6f);
         } else {
             size = isArrivalTime ? 15 : minutes > 99 ? 17 : isLine ? 21 : 20;
             laterWidth = getSideWidth();
@@ -696,7 +712,20 @@ class ArrivalsWidgetRenderer {
         views.setViewVisibility(R.id.arrivals_widget_time,
                 hasTime ? View.VISIBLE : View.GONE);
         views.setTextViewText(R.id.arrivals_widget_later, later);
+        if (isLine) {
+            // An empty text of a larger size would move the number of the line out of the middle
+            views.setViewVisibility(R.id.arrivals_widget_later,
+                    later.length() == 0 && !hasTime ? View.GONE : View.VISIBLE);
+            if (lineSize < LINE_TEXT_SIZE) {
+                // The letters of a smaller text are higher, so the minutes are not moved down
+                setPadding(views, R.id.arrivals_widget_minutes, 3, 0, 3, 0);
+            }
+        }
         if (isTile) {
+            if (fontScale > 1) {
+                // A larger font and a narrow tile leave the minutes too high
+                setPadding(views, R.id.arrivals_widget_minutes, 0, 1, 0, 0);
+            }
             views.setTextViewText(R.id.arrivals_widget_next_time,
                     getLater(vehicles, true, 2, laterWidth - 20));
             views.setViewVisibility(R.id.arrivals_widget_next_time,
@@ -725,12 +754,17 @@ class ArrivalsWidgetRenderer {
         return views;
     }
 
+    private int getErrorPadding() {
+        return isNarrow ? NARROW_ERROR_PADDING : ERROR_PADDING;
+    }
+
     /**
      * Get the width next to the minutes in the small sizes
      */
     private int getSideWidth() {
-        int padding = 9 + (hasErrorSign ? ERROR_WIDTH + ERROR_PADDING : 9);
-        return (width - padding) / columns - (isArrivalTime ? 53 : 43);
+        int padding = SIDE_SPACE + (hasErrorSign ? ERROR_WIDTH + getErrorPadding() : SIDE_SPACE - CELL_PADDING);
+        // The cell has its padding, the minutes and the space after them
+        return (width - padding) / columns - CELL_PADDING - (isArrivalTime ? 46 : 35);
     }
 
     /**
@@ -738,9 +772,9 @@ class ArrivalsWidgetRenderer {
      * font changes only the texts there, but not the minutes, the icon and the spaces.
      */
     private float getRowWidth(boolean hasIcon) {
-        int padding = 9 + (hasErrorSign ? ERROR_WIDTH + ERROR_PADDING : 9);
-        int minutesWidth = isArrivalTime ? 46 : 38;
-        return width - (padding + minutesWidth + 8 + (hasIcon ? ICON_WIDTH : 0)) / fontScale;
+        int padding = SIDE_SPACE + (hasErrorSign ? ERROR_WIDTH + getErrorPadding() : SIDE_SPACE);
+        int minutesWidth = isArrivalTime ? 44 : 32;
+        return width - (padding + minutesWidth + 7 + (hasIcon ? ICON_WIDTH : 0)) / fontScale;
     }
 
     /**
@@ -789,7 +823,7 @@ class ArrivalsWidgetRenderer {
      */
     private float getTileTextSize(int minutes, int contentWidth) {
         // The line and the padding take 28dp and the exact time 14dp more
-        float contentHeight = (height - 35f) / rows - 28 - (isBothTimes ? 14 : 0);
+        float contentHeight = (height - 44f) / rows - 28 - (isBothTimes ? 14 : 0);
         float digits = Math.max(2, String.valueOf(minutes).length()) * DIGIT_WIDTH;
 
         return Math.min(26, Math.min(contentHeight / 1.17f,

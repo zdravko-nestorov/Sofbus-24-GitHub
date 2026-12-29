@@ -12,7 +12,7 @@
         android:layout_height="match_parent"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="2dp"
-        android:minWidth="38dp">
+        android:minWidth="32dp">
 
         <ImageView
             android:id="@+id/arrivals_widget_background"
@@ -27,17 +27,17 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:paddingStart="4dp"
+            android:paddingStart="3dp"
             android:paddingTop="1dp"
-            android:paddingEnd="4dp"
+            android:paddingEnd="3dp"
             android:textSize="20dp" />
         <ImageView
             android:id="@+id/arrivals_widget_live_dot"
             android:layout_width="5dp"
             android:layout_height="5dp"
             android:layout_gravity="top|end"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginTop="3dp"
+            android:layout_marginEnd="3dp"
             android:importantForAccessibility="no"
             android:src="@drawable/arrivals_widget_live_dot"
             android:visibility="gone" />
@@ -46,7 +46,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="3dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
