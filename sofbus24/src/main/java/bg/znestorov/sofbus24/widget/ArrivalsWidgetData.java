@@ -272,9 +272,12 @@ class ArrivalsWidgetData {
         calendar.set(Calendar.MILLISECOND, 0);
 
         // A time that is more than an hour back is on the next day, for example the first night bus.
-        // The rule is the same in Utils.getTimeDifference().
+        // A smaller difference is a vehicle that is late, also when the midnight is between both
+        // times. The rule is the same in Utils.getTimeDifference().
         if (calendar.getTimeInMillis() < updatedAt - TimeUnit.HOURS.toMillis(1)) {
             calendar.add(Calendar.DATE, 1);
+        } else if (calendar.getTimeInMillis() > updatedAt + TimeUnit.HOURS.toMillis(23)) {
+            calendar.add(Calendar.DATE, -1);
         }
 
         return calendar.getTimeInMillis();

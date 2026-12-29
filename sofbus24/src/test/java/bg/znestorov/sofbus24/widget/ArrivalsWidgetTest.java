@@ -34,9 +34,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 import bg.znestorov.sofbus24.TestSupport;
@@ -176,6 +178,19 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * The site shows a vehicle that is late with the time from before the midnight
+     */
+    @Test
+    public void arrivals_lateVehicleFromBeforeMidnightIsOnThePreviousDay() {
+        ArrivalsWidgetData data = createData(null, 0, 1,
+                createVehicle("N1", VehicleTypeEnum.BUS, "24:05", "23:59"));
+
+        assertEquals(Arrays.asList("N1 23:59", "N1 00:05"), getArrivals(data));
+        assertEquals(6 * 60 * 1000, data.arrivals.get(1).time - data.arrivals.get(0).time);
+        assertTrue(data.arrivals.get(0).time < data.updatedAt);
+    }
+
+    /**
      * The widget is loaded again when all vehicles have left, so a night bus that is known during
      * the day should not look like one of them
      */
@@ -231,6 +246,20 @@ public class ArrivalsWidgetTest {
         assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
         assertEquals("12\n40", getText(widget, R.id.arrivals_widget_later));
         assertNull(getText(widget, R.id.arrivals_widget_time));
+    }
+
+    /**
+     * In a narrow widget there is space only for two digits, and another number is a wrong time
+     */
+    @Test
+    public void widget_threeDigitsAreWholeOrMissing() {
+        Set<String> shown = new HashSet<>();
+        for (int width = 104; width <= 300; width++) {
+            shown.add(getText(drawWidget(width, 233, false, createVehicle("204", VehicleTypeEnum.BUS,
+                    getTime(5, "kk:mm"), getTime(12, "kk:mm"), getTime(130, "kk:mm"))), R.id.arrivals_widget_later));
+        }
+
+        assertEquals(new HashSet<>(Arrays.asList("12", "12\n130")), shown);
     }
 
     @Test
