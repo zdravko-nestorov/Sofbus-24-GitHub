@@ -819,8 +819,7 @@ class ArrivalsWidgetRenderer {
             laterWidth = (width - 2 * SIDE_SPACE + 6) / columns - 31 - (int) (size * 2.6f);
         } else {
             size = getMinutesSize(arrival);
-            // The field of an exact time and the space after it are 3dp wider than getSideWidth() counts
-            laterWidth = getSideWidth() - (isArrivalTime ? 3 : 0);
+            laterWidth = getSideWidth();
             laterLimit = 1;
         }
 
@@ -843,6 +842,22 @@ class ArrivalsWidgetRenderer {
             hasTime &= laterWidth >= 2.5f * SMALL_TEXT_DIGIT_WIDTH;
         }
 
+        // The widths above are estimates of how much to show. The texts are also measured, so none is cut.
+        float space = isTile ? Float.MAX_VALUE : getColumnWidth(arrival);
+        if (isLine) {
+            // The number is before them, and there is a space between it and the later vehicles
+            space -= (hasIcon ? getIconWidth() : 0) + toWholePixels(4) + Math.ceil(createStrongPaint(
+                    lineSize < LINE_TEXT_SIZE ? createPaint(lineSize).getTextSize()
+                            : createLayoutPaint(LINE_TEXT_SIZE).getTextSize()).measureText(arrival.line));
+        }
+        // In a cell there is a space after the next time
+        float timeWidth = (float) Math.ceil(createStrongPaint(createLayoutPaint(12).getTextSize())
+                .measureText(getTime(arrival.time).substring(2))) + (isCell ? toWholePixels(3) : 0);
+        hasTime &= isTile || timeWidth <= space;
+        if (hasTime && isCell) {
+            space -= timeWidth;
+        }
+
         // There is a place only for one of them next to the minutes
         String later;
         if (isTile) {
@@ -851,11 +866,11 @@ class ArrivalsWidgetRenderer {
         } else if (isLine && (isArrivalTime || isBothTimes)) {
             later = "";
         } else if (isArrivalTime) {
-            later = getLater(vehicles, true, laterLimit, laterWidth);
+            later = getLater(vehicles, true, laterLimit, laterWidth, space);
         } else if (isBothTimes) {
-            later = getLater(vehicles, true, 1, laterWidth - 20);
+            later = getLater(vehicles, true, 1, laterWidth - 20, space);
         } else {
-            later = getLater(vehicles, false, laterLimit, laterWidth);
+            later = getLater(vehicles, false, laterLimit, laterWidth, space);
         }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
@@ -902,7 +917,7 @@ class ArrivalsWidgetRenderer {
                 setPadding(views, R.id.arrivals_widget_minutes, 0, 1, 0, 0);
             }
             views.setTextViewText(R.id.arrivals_widget_next_time,
-                    getLater(vehicles, true, 2, laterWidth - 20));
+                    getLater(vehicles, true, 2, laterWidth - 20, Float.MAX_VALUE));
             views.setViewVisibility(R.id.arrivals_widget_next_time,
                     isBothTimes ? View.VISIBLE : View.GONE);
             if (!isBothTimes) {
@@ -1100,7 +1115,7 @@ class ArrivalsWidgetRenderer {
     /**
      * Get the vehicles after the first one, for which there is enough space
      */
-    private String getLater(List<Arrival> vehicles, boolean isTime, int limit, int maxWidth) {
+    private String getLater(List<Arrival> vehicles, boolean isTime, int limit, int maxWidth, float space) {
         String later = "";
         for (int i = 1; i <= limit && i < vehicles.size(); i++) {
             String text = isTime ? getShortTime(vehicles.get(i - 1), vehicles.get(i))
@@ -1108,7 +1123,8 @@ class ArrivalsWidgetRenderer {
             String longer = later.isEmpty() ? text : later + (isTime ? " " : ", ") + text;
             // The punctuation is two times narrower than the digits
             int digits = longer.replaceAll("[^0-9]", "").length();
-            if ((digits + (longer.length() - digits) / 2f) * SMALL_TEXT_DIGIT_WIDTH > maxWidth) {
+            if ((digits + (longer.length() - digits) / 2f) * SMALL_TEXT_DIGIT_WIDTH > maxWidth
+                    || createLayoutPaint(12).measureText(longer) > space) {
                 break;
             }
             later = longer;

@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -21,6 +22,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -119,6 +121,72 @@ public class LineNumberIsWholeTest {
             }
         }
         assertEquals(cut.toString(), 0, cut.size());
+    }
+
+    /**
+     * Every width, with all types of the time and with minutes of one, two and three digits, in low
+     * widgets without and with a head, and in large ones
+     */
+    @Test
+    public void everyWidthShowsWholeTexts() {
+        int[] ids = {R.id.arrivals_widget_line, R.id.arrivals_widget_minutes, R.id.arrivals_widget_later,
+                R.id.arrivals_widget_time, R.id.arrivals_widget_next_time};
+        Map<String, TreeSet<Integer>> cut = new TreeMap<>();
+        for (String timeType : new String[]{REMAINING, ARRIVAL, "timeBoth"}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_TIME_TYPE, timeType).commit();
+            for (int minutes : new int[]{5, 45, 120}) {
+                ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+                data.updatedAt = System.currentTimeMillis();
+                data.checkedAt = data.updatedAt;
+                data.setArrivals(Arrays.asList(
+                        createVehicle("M1", VehicleTypeEnum.METRO1, minutes, minutes + 20),
+                        createVehicle("N1", VehicleTypeEnum.BUS, minutes + 1, minutes + 21),
+                        createVehicle("304", VehicleTypeEnum.BUS, minutes + 2, minutes + 22),
+                        createVehicle("Х10", VehicleTypeEnum.BUS, minutes + 3, minutes + 23)));
+                for (int height : new int[]{60, 100, 140, 233}) {
+                    // Without a head a failed load has a sign, which takes a part of the width
+                    for (int errors = 0; errors <= (height < 68 ? 1 : 0); errors++) {
+                        data.errors = errors;
+                        for (int width = 100; width <= 400; width++) {
+                            View widget = draw(data, width, height);
+                            for (int id : ids) {
+                                for (TextView text : findTexts(widget, id, new ArrayList<>())) {
+                                    if (!isWhole(text)) {
+                                        cut.computeIfAbsent(timeType + " " + minutes + " min, height " + height
+                                                        + ", errors " + errors + ": "
+                                                        + activity.getResources().getResourceEntryName(id) + " "
+                                                        + text.getText(),
+                                                key -> new TreeSet<>()).add(width);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(cut.size() + " cut: " + cut, 0, cut.size());
+    }
+
+    private static boolean isWhole(TextView text) {
+        if (text.length() == 0) {
+            return true;
+        }
+        Layout layout = text.getLayout();
+        return layout != null && layout.getEllipsisCount(0) == 0 && layout.getLineEnd(0) == text.length()
+                && text.getRight() <= ((View) text.getParent()).getWidth();
+    }
+
+    private static VehicleEntity createVehicle(String number, VehicleTypeEnum type, int... minutes) {
+        VehicleEntity vehicle = new VehicleEntity(number, type, "⮕ ТЕСТ");
+        ArrayList<String> times = new ArrayList<>();
+        for (int minute : minutes) {
+            times.add(new SimpleDateFormat("kk:mm", Locale.ENGLISH)
+                    .format(new Date(System.currentTimeMillis() + minute * 60000L)));
+        }
+        vehicle.setArrivalTimes(times);
+        return vehicle;
     }
 
     private View draw(ArrivalsWidgetData data, int width, int height) {
