@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The last load has failed. It is only in the sizes without a title, where the time is not shown.
+     The widget sets the reason as a description. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/arrivals_widget_error"
+    android:layout_width="13dp"
+    android:layout_height="match_parent"
+    android:paddingStart="1dp"
+    android:paddingEnd="0dp"
+    android:scaleType="center"
+    android:src="@drawable/arrivals_widget_error"
+    tools:ignore="ContentDescription" />

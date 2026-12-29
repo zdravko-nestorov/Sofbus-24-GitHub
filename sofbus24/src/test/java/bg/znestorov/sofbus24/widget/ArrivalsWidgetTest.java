@@ -20,6 +20,7 @@ import android.text.Html;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.junit.Before;
@@ -60,6 +61,12 @@ public class ArrivalsWidgetTest {
      */
     private static final int[][] SIZES = {{104, 74}, {110, 74}, {110, 233}, {120, 233}, {149, 120}, {150, 100},
             {170, 70}, {200, 100}, {250, 100}, {290, 100}, {340, 125}, {280, 233}};
+
+    /**
+     * There is no space for the name of the stop and the time of the last update
+     */
+    private static final int[][] NO_TITLE_SIZES = {{104, 50}, {104, 74}, {110, 50}, {110, 74}, {149, 110},
+            {150, 60}, {170, 67}, {200, 60}, {250, 50}, {290, 60}, {330, 60}, {380, 60}};
 
     private Activity activity;
 
@@ -250,6 +257,64 @@ public class ArrivalsWidgetTest {
 
         assertNull(getText(widget, R.id.arrivals_widget_station));
         assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
+    }
+
+    /**
+     * The other sizes show the time of the last update
+     */
+    @Test
+    public void errorSign_isShownIfThereIsNoTitle() {
+        List<int[]> sizes = new ArrayList<>(Arrays.asList(SIZES));
+        sizes.addAll(Arrays.asList(NO_TITLE_SIZES));
+        for (int[] size : sizes) {
+            String message = size[0] + "x" + size[1];
+            ArrivalsWidgetData data = createData(createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
+                    createVehicle("94", VehicleTypeEnum.BUS, getTime(6, "kk:mm")));
+            assertNull(message, find(drawWidget(data, size), R.id.arrivals_widget_error));
+
+            data.errors = 1;
+            data.shortMessage = "Няма интернет";
+            View widget = drawWidget(data, size);
+            View sign = find(widget, R.id.arrivals_widget_error);
+            assertEquals(message, find(widget, R.id.arrivals_widget_refresh) == null, sign != null);
+            assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
+            if (sign != null) {
+                assertEquals("Няма интернет, " + getTime(0, "HH:mm"), sign.getContentDescription());
+                assertNotNull(((ImageView) sign).getDrawable());
+                assertNotNull(((ImageView) sign).getColorFilter());
+            }
+
+            // The message is shown in place of the arrivals
+            data.arrivals.clear();
+            data.message = "Няма интернет";
+            widget = drawWidget(data, size);
+            assertNull(message, find(widget, R.id.arrivals_widget_error));
+            assertEquals("Няма интернет", getText(widget, R.id.arrivals_widget_text));
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void errorSign_leavesSpaceForTheTexts() {
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (boolean hasSameNumbers : new boolean[]{false, true}) {
+                for (int[] size : NO_TITLE_SIZES) {
+                    ArrivalsWidgetData data = createData(
+                            createVehicle("304", VehicleTypeEnum.BUS, getTime(5, "kk:mm"), getTime(12, "kk:mm")),
+                            createVehicle("11", VehicleTypeEnum.TRAM, getTime(6, "kk:mm"), getTime(130, "kk:mm")),
+                            createVehicle("11", VehicleTypeEnum.BUS, getTime(27, "kk:mm"), getTime(40, "kk:mm")));
+                    data.hasSameNumbers = hasSameNumbers;
+                    data.errors = 1;
+                    View widget = drawWidget(data, size);
+                    layout(widget, size);
+                    String message = timeType + " " + size[0] + "x" + size[1] + " " + hasSameNumbers;
+                    assertTextsAreWhole(message, widget);
+                    View sign = widget.findViewById(R.id.arrivals_widget_error);
+                    assertTrue(message, sign.getWidth() == 13 && sign.getHeight() >= 12);
+                }
+            }
+        }
     }
 
     @Test
@@ -461,7 +526,11 @@ public class ArrivalsWidgetTest {
     private View drawWidget(int width, int height, boolean hasSameNumbers, VehicleEntity... vehicles) {
         ArrivalsWidgetData data = createData(vehicles);
         data.hasSameNumbers = hasSameNumbers;
-        return createRenderer(activity, data, width, height).createViews(1)
+        return drawWidget(data, new int[]{width, height});
+    }
+
+    private View drawWidget(ArrivalsWidgetData data, int[] size) {
+        return createRenderer(activity, data, size[0], size[1]).createViews(1)
                 .apply(activity, new FrameLayout(activity));
     }
 

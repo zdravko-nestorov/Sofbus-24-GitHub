@@ -58,6 +58,17 @@ class ArrivalsWidgetRenderer {
     private static final int SIDE_MARGIN = 5;
 
     /**
+     * The width of the icon in the small sizes together with the space after it
+     */
+    private static final int ICON_WIDTH = 14;
+
+    /**
+     * The width of the error sign and the padding after it. The usual padding is 9dp.
+     */
+    private static final int ERROR_WIDTH = 13;
+    private static final int ERROR_PADDING = 2;
+
+    /**
      * The width of a line and its direction. Only the first letters are enough for the metro,
      * because it goes in both directions.
      */
@@ -74,6 +85,7 @@ class ArrivalsWidgetRenderer {
     private final boolean isNarrow;
     private final boolean isSmall;
     private final boolean hasHeader;
+    private final boolean hasErrorSign;
     private final boolean isArrivalTime;
     private final boolean isBothTimes;
 
@@ -108,6 +120,8 @@ class ArrivalsWidgetRenderer {
         this.hasHeader = height >= (isNarrow ? 115 : 68);
 
         this.lines = getLines();
+        // Without the time in the header the old arrivals would look like new ones
+        this.hasErrorSign = !hasHeader && data.errors > 0 && !isEmpty();
 
         selectLayout();
     }
@@ -146,8 +160,9 @@ class ArrivalsWidgetRenderer {
             views.setInt(android.R.id.background, "setBackgroundResource", isNight
                     ? R.drawable.arrivals_widget_background_dark : R.drawable.arrivals_widget_background_light);
         }
-        setPadding(views, android.R.id.background, isSmall ? 9 : 5, isSmall ? 6 : 5);
-        setPadding(views, R.id.arrivals_widget_header, isSmall ? 3 : 9, 0);
+        setPadding(views, android.R.id.background, isSmall ? 9 : 5, isSmall ? 6 : 5,
+                hasErrorSign ? ERROR_PADDING : isSmall ? 9 : 5);
+        setPadding(views, R.id.arrivals_widget_header, isSmall ? 3 : 9, 0, isSmall ? 3 : 9);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         views.setOnClickPendingIntent(android.R.id.background,
@@ -181,6 +196,9 @@ class ArrivalsWidgetRenderer {
                 item.setViewVisibility(R.id.arrivals_widget_item,
                         i < lines.size() ? View.VISIBLE : View.INVISIBLE);
                 rowViews.addView(R.id.arrivals_widget_row, item);
+            }
+            if (hasErrorSign) {
+                rowViews.addView(R.id.arrivals_widget_row, createErrorSign(row == 0));
             }
             views.addView(R.id.arrivals_widget_rows, rowViews);
         }
@@ -257,7 +275,8 @@ class ArrivalsWidgetRenderer {
             columns = width < 250 ? 2 : width < 330 ? 3 : 4;
             // The direction of the metro doesn't fit next to the longer text of the time
             if (isArrivalTime && columns > 2 && !isEmpty() && isMetro(lines.get(0).get(0))
-                    || data.hasSameNumbers && getSideWidth() < getIconAndLineWidth(lines)) {
+                    || data.hasSameNumbers && getSideWidth() < getIconAndLineWidth(lines)
+                    || hasErrorSign && getSideWidth() < getIconAndLineWidth(lines) - ICON_WIDTH) {
                 columns--;
             }
             rows = bodyHeight / 36;
@@ -329,6 +348,20 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
+     * Create the sign that the shown arrivals are old. It takes space on all rows, so they look
+     * the same.
+     */
+    private RemoteViews createErrorSign(boolean isVisible) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget_error);
+        setColor(views, R.id.arrivals_widget_error, "setColorFilter", R.color.arrivals_widget_text);
+        views.setViewVisibility(R.id.arrivals_widget_error, isVisible ? View.VISIBLE : View.INVISIBLE);
+        views.setContentDescription(R.id.arrivals_widget_error,
+                data.shortMessage + ", " + getTime(data.updatedAt));
+
+        return views;
+    }
+
+    /**
      * Fill the item of a line. The views that are missing in the layout are skipped.
      *
      * @param vehicles the vehicles of the line, starting from the soonest one
@@ -359,7 +392,8 @@ class ArrivalsWidgetRenderer {
         // The small sizes have no icons, but then only the color would distinguish the same numbers
         int iconId = getIconId(arrival.type);
         boolean hasIcon = iconId != 0 && (data.hasSameNumbers
-                || !isLine && !(isCell && (width < 250 || isArrivalTime)));
+                || !isLine && !(isCell && (width < 250 || isArrivalTime)))
+                && (!hasErrorSign || getSideWidth() >= getIconAndLineWidth(lines));
         boolean hasTime = isBothTimes;
         if (isLine && hasIcon) {
             // They are on the same row
@@ -434,7 +468,8 @@ class ArrivalsWidgetRenderer {
      * Get the width next to the minutes in the small sizes
      */
     private int getSideWidth() {
-        return (width - 18) / columns - (isArrivalTime ? 53 : 43);
+        int padding = 9 + (hasErrorSign ? ERROR_WIDTH + ERROR_PADDING : 9);
+        return (width - padding) / columns - (isArrivalTime ? 53 : 43);
     }
 
     /**
@@ -446,7 +481,7 @@ class ArrivalsWidgetRenderer {
             length = Math.max(length, vehicles.get(0).line.length());
         }
 
-        return 14 + 8 * length;
+        return ICON_WIDTH + 8 * length;
     }
 
     /**
@@ -546,11 +581,11 @@ class ArrivalsWidgetRenderer {
         return isClear ? getTime(arrival.time).substring(2) : getTime(arrival.time);
     }
 
-    private void setPadding(RemoteViews views, int viewId, int horizontal, int vertical) {
+    private void setPadding(RemoteViews views, int viewId, int start, int vertical, int end) {
         float density = context.getResources().getDisplayMetrics().density;
-        int horizontalPx = Math.round(horizontal * density);
         int verticalPx = Math.round(vertical * density);
-        views.setViewPadding(viewId, horizontalPx, verticalPx, horizontalPx, verticalPx);
+        views.setViewPadding(viewId, Math.round(start * density), verticalPx,
+                Math.round(end * density), verticalPx);
     }
 
     /**
