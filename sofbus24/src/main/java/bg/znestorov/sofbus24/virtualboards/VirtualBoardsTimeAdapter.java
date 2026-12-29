@@ -230,7 +230,7 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
         for (int i = 0; i < arrivalTimesList.size(); i++) {
             String timeToUse = Utils.getTimeDifference(context,
                     arrivalTimesList.get(i), vbTimeStation.getMillis());
-            arrivalTimes.append(timeToUse)
+            arrivalTimes.append(joinWords(timeToUse))
                     .append(getAllExtrasImg(stationVehicle, i))
                     .append(", ");
         }
@@ -264,10 +264,7 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
             String remainingTime = Utils.getTimeDifference(context,
                     arrivalTimesList.get(i), vbTimeStation.getMillis());
 
-            bothTimes.append(timesOfArrival)
-                    .append(" (")
-                    .append(remainingTime)
-                    .append(")")
+            bothTimes.append(joinWords(timesOfArrival + " (" + remainingTime + ")"))
                     .append(getAllExtrasImg(stationVehicle, i))
                     .append(", ");
         }
@@ -281,6 +278,13 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
         }
 
         return bothTimes.toString();
+    }
+
+    /**
+     * A time and the images after it go to the next line together
+     */
+    private static String joinWords(String time) {
+        return time.replace(" ", TextViewWithImages.NO_BREAK_SPACE);
     }
 
     /**
