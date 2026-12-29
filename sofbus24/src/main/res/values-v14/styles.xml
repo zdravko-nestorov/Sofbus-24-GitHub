@@ -90,7 +90,9 @@
         <item name="android:actionBarStyle">@style/MyTheme.ActionBarStyleAmoled</item>
         <item name="android:actionBarSplitStyle">@style/MyTheme.ActionBarSplitStyleAmoled</item>
         <item name="android:windowBackground">@color/app_amoled_theme_background</item>
+        <item name="android:alertDialogTheme">@style/AppThemeAmoled.Dialog</item>
         <item name="android:listChoiceIndicatorMultiple">@drawable/btn_check_amoled</item>
+        <item name="android:listChoiceIndicatorSingle">@drawable/btn_radio_amoled</item>
         <item name="appThemeText">@color/app_amoled_theme_text</item>
         <item name="appThemeEmptyText">@color/app_amoled_theme_text</item>
         <item name="appThemeWheelText">@color/app_amoled_theme_text</item>
@@ -113,6 +115,12 @@
         <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_amoled</item>
         <item name="appThemeLauncherBackground">@color/app_amoled_theme_background</item>
         <item name="appThemeLauncherPanel">@color/app_amoled_theme_surface</item>
+    </style>
+
+    <!-- The dialogs of Android have an own theme, so they need the radio buttons too. The rest is as in Theme.Holo.Dialog.Alert -->
+    <style name="AppThemeAmoled.Dialog" parent="android:Theme.Holo.Dialog.MinWidth">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:listChoiceIndicatorSingle">@drawable/btn_radio_amoled</item>
     </style>
 
     <style name="MyTheme.ActionBarStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">

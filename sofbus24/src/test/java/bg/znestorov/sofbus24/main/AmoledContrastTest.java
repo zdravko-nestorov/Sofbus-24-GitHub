@@ -73,6 +73,12 @@ public class AmoledContrastTest {
         checkChoices("settings");
     }
 
+    @Test
+    public void radioButtons_areSeenInEveryState() {
+        checkChoices("settings-theme");
+        checkChoices("start-choice");
+    }
+
     private void checkChoices(String screen) {
         for (String density : TestSupport.DENSITIES) {
             View window = open(screen, density);
