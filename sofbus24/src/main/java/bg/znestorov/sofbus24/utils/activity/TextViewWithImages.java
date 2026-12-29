@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.Spannable;
+import android.text.SpannableStringBuilder;
 import android.text.style.ImageSpan;
 import android.util.AttributeSet;
 
@@ -100,6 +101,26 @@ public class TextViewWithImages extends AppCompatTextView {
     }
 
     /**
+     * Remove the code of the images that don't exist (with the space before it), otherwise the user
+     * sees it.
+     *
+     * @param context the Android context
+     * @param text    the provided text to be shown to the user
+     * @return the text only with the existing images
+     */
+    private static CharSequence removeMissingImages(Context context, CharSequence text) {
+        final SpannableStringBuilder existing = new SpannableStringBuilder(text);
+        final Matcher matcher = Pattern.compile(" ?" + PATTERN).matcher(text);
+        while (matcher.find()) {
+            if (context.getResources().getIdentifier(matcher.group(1), DRAWABLE, context.getPackageName()) == 0) {
+                final int removed = text.length() - existing.length();
+                existing.delete(matcher.start() - removed, matcher.end() - removed);
+            }
+        }
+        return existing;
+    }
+
+    /**
      * Replace the code of the images with their names, because TalkBack reads the text aloud.
      *
      * @param context the Android context
@@ -152,7 +173,8 @@ public class TextViewWithImages extends AppCompatTextView {
 
     @Override
     public void setText(CharSequence text, BufferType type) {
-        final Spannable spannable = getTextWithImages(getContext(), text, getLineHeight(), getCurrentTextColor());
+        final Spannable spannable = getTextWithImages(getContext(),
+                removeMissingImages(getContext(), text), getLineHeight(), getCurrentTextColor());
         super.setText(spannable, BufferType.SPANNABLE);
         setContentDescription(getTextWithWords(getContext(), text));
     }

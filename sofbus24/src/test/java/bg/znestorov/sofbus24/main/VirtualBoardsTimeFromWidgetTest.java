@@ -1,6 +1,8 @@
 package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -82,6 +84,22 @@ public class VirtualBoardsTimeFromWidgetTest {
         shadowOf(Looper.getMainLooper()).idle();
         assertEquals("В момента сайтът за градска мобилност не предоставя информация за ПЛ. ОРЛОВ МОСТ (9999)."
                 + " Моля опитайте пак по-късно.", getEmptyText(controller.get()));
+    }
+
+    /**
+     * There is no picture for this extra
+     */
+    @Test
+    public void doubledecker_isShownWithoutAPicture() {
+        FakeTransportSite.answer(200, GOOD_ANSWER.replace("{\"t\":5}", "{\"t\":5,\"ac\":true,\"dd\":true}"));
+        ActivityController<VirtualBoardsTime> controller = start("2696", Runnable::run);
+
+        assertEquals(Collections.singletonList("94"), getShownLines(controller.get()));
+        TextView times = controller.get().findViewById(R.id.cs_list_item_vehicle_time);
+        assertTrue(times.getText().toString(), times.getText().toString().contains("ic_vb_air_conditioning"));
+        assertFalse(times.getText().toString(), times.getText().toString().contains("ic_vb_doubledecker"));
+        assertTrue(times.getContentDescription().toString(),
+                times.getContentDescription().toString().contains("Климатик Двуетажен"));
     }
 
     @Test
