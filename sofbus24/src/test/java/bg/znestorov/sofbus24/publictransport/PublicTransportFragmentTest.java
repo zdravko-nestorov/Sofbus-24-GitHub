@@ -46,7 +46,7 @@ public class PublicTransportFragmentTest {
 
         fragment.onListItemClick(fragment.getListView(), null, 0, 0);
 
-        assertEquals("Извличане времената на пристигане за 100% ПАРК (2696)…",
+        assertEquals("Извличане на времената на пристигане за 100% ПАРК (2696)…",
                 shadowOf((ProgressDialog) ShadowDialog.getLatestDialog()).getMessage().toString());
     }
 }
