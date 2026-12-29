@@ -4,9 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.os.Looper;
 import android.preference.CheckBoxPreference;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
 import android.text.format.DateFormat;
@@ -117,6 +122,26 @@ public class PreferencesFragmentTest {
         switchBlindView(true);
         switchBlindView(false);
 
+        assertEquals("tabsTypeTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
+    }
+
+    /**
+     * After "Reset" and "No" for the restart the screen stays open, and the next choices are new ones
+     */
+    @Test
+    public void tabsWithTitlesAfterAReset_stayWithoutTheBlindView() {
+        PreferencesFragment settings = openSettings(Preferences.class);
+        AlertDialog reset = ResetSettingsDialog.resetPreferences(settings.getActivity(),
+                (ResetSettingsDialog.OnResetSettingsListener) () -> {
+                });
+        reset.show();
+        reset.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_TABS_TYPE)).setValue("tabsTypeTitle");
+        ((CheckBoxPreference) settings.findPreference(Constants.PREFERENCE_KEY_BLIND_VIEW)).setChecked(true);
+        // Later the settings are opened again
+        switchBlindView(false);
         assertEquals("tabsTypeTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
     }
 

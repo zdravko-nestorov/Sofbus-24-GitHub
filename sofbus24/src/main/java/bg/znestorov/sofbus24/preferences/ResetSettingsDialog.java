@@ -12,6 +12,7 @@ import android.preference.PreferenceManager;
 import androidx.fragment.app.DialogFragment;
 
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.widget.ArrivalsWidget;
 
@@ -44,7 +45,8 @@ public class ResetSettingsDialog extends DialogFragment {
                 SharedPreferences preferences = PreferenceManager
                         .getDefaultSharedPreferences(context);
                 SharedPreferences.Editor editor = preferences.edit();
-                editor.clear();
+                // There are no values of an old version after it
+                editor.clear().putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW_KEEPS_TABS, true);
                 editor.apply();
                 ArrivalsWidget.onSettingChanged(context, null);
 
