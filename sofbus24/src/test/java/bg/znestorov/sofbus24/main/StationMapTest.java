@@ -13,6 +13,9 @@ import android.os.Looper;
 
 import com.google.android.gms.maps.model.LatLng;
 
+import androidx.fragment.app.FragmentActivity;
+import com.google.android.gms.maps.OnMapReadyCallback;
+import org.robolectric.android.controller.ActivityController;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -135,6 +138,31 @@ public class StationMapTest {
         }
     }
 
+    /**
+     * The map can be ready after the user has left the screen
+     */
+    @Test
+    @Config(shadows = ClosestStationsMapTest.FakeLocationUpdates.class)
+    public void location_isOnOnlyWhileTheMapIsVisible() {
+        assertLocationIsOnOnlyWhileVisible(StationMap.class, new Intent(application, StationMap.class)
+                .putExtra(Constants.BUNDLE_STATION_MAP,
+                        new PublicTransportStationEntity(createStation("ПАРК", VehicleTypeEnum.BUS))));
+        assertLocationIsOnOnlyWhileVisible(StationRouteMap.class, createRouteIntent("ПАРК", VehicleTypeEnum.BUS));
+    }
+
+    private static <T extends FragmentActivity & OnMapReadyCallback> void assertLocationIsOnOnlyWhileVisible(
+            Class<T> screen, Intent intent) {
+        ActivityController<T> controller = Robolectric.buildActivity(screen, intent).setup();
+        controller.pause();
+        controller.get().onMapReady(FakeGoogleMap.create());
+        assertFalse(ClosestStationsMapTest.FakeLocationUpdates.isOn);
+
+        controller.stop().restart().resume();
+        assertTrue(ClosestStationsMapTest.FakeLocationUpdates.isOn);
+        controller.pause();
+        assertFalse(ClosestStationsMapTest.FakeLocationUpdates.isOn);
+    }
+
     private static StationEntity createStation(String name, VehicleTypeEnum type) {
         return new StationEntity("2220", "2696", name, "42.62", "23.297", type, "");
     }
@@ -145,12 +173,15 @@ public class StationMapTest {
     }
 
     private StationRouteMap openRoute(String name, VehicleTypeEnum type) {
+        return Robolectric.buildActivity(StationRouteMap.class, createRouteIntent(name, type)).setup().get();
+    }
+
+    private Intent createRouteIntent(String name, VehicleTypeEnum type) {
         ArrayList<ArrayList<StationEntity>> stations = new ArrayList<>();
         stations.add(new ArrayList<>(Collections.singletonList(createStation(name, type))));
         DirectionsEntity directions = new DirectionsEntity(new VehicleEntity("94", type, ""), 0,
                 new ArrayList<>(Collections.singletonList("А - Б")), stations);
-        Intent intent = new Intent(application, StationRouteMap.class)
+        return new Intent(application, StationRouteMap.class)
                 .putExtra(Constants.BUNDLE_STATION_ROUTE_MAP, directions);
-        return Robolectric.buildActivity(StationRouteMap.class, intent).setup().get();
     }
 }

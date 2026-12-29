@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
@@ -247,7 +248,11 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 }
                 return null;
             });
-            MapUtils.requestLocationUpdates(locationProviderClient, locationCallback);
+
+            // The user may be away already. Then the updates are started in "onResume"
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                MapUtils.requestLocationUpdates(locationProviderClient, locationCallback);
+            }
         }
     }
 
