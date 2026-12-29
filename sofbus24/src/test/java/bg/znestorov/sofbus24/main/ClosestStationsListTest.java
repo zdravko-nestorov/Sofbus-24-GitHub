@@ -37,6 +37,7 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -264,6 +265,48 @@ public class ClosestStationsListTest {
         runTheTasks();
 
         assertEquals(findClosest(OVCHA_KUPEL, 10, "1"), getStations(activity));
+    }
+
+    /**
+     * The last page is full, so the list asks once for the next one, which is empty
+     */
+    @Test
+    public void fullLastPage_theEmptyPageIsLoadedOnce() {
+        for (int count : new int[]{10, 20}) {
+            setUp();
+            TestSupport.execute(TestSupport.createActivity(), "UPDATE SOF_STAT SET STAT_NAME = 'кестен 1234567'"
+                    + " WHERE PK_STAT_ID IN (SELECT PK_STAT_ID FROM SOF_STAT WHERE STAT_NUMBER LIKE '1%' LIMIT "
+                    + count + ")");
+            holdTheTasks();
+            ActivityController<ClosestStationsList> controller = startList(ORLOV_MOST);
+            search(controller.get(), "1234567");
+
+            for (int page = 2; page <= count / 10 + 1; page++) {
+                scrollToTheEnd(controller.get());
+                assertEquals("Page " + page + " of " + count, 1, tasks.size());
+                runTheTasks();
+            }
+            assertEverythingIsLoaded(controller.get(), count);
+
+            // The same after the user comes back or rotates the device
+            controller.pause().resume();
+            assertEverythingIsLoaded(controller.get(), count);
+            controller.recreate();
+            scrollToTheEnd(controller.get());
+            assertEquals(1, tasks.size());
+            runTheTasks();
+            assertEverythingIsLoaded(controller.get(), count);
+        }
+    }
+
+    private void assertEverythingIsLoaded(ClosestStationsList activity, int count) {
+        ((ListView) activity.findViewById(android.R.id.list)).setSelection(0);
+        shadowOf(Looper.getMainLooper()).idle();
+        scrollToTheEnd(activity);
+
+        assertTrue("The empty page is loaded again", tasks.isEmpty());
+        assertEquals(findClosest(ORLOV_MOST, count, "1234567"), getStations(activity));
+        assertEquals(count, new HashSet<>(getStations(activity)).size());
     }
 
     private void holdTheTasks() {
