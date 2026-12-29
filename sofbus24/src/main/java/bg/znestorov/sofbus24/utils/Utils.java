@@ -304,6 +304,18 @@ public class Utils {
     }
 
     /**
+     * Get the number of a line with a Latin X. This letter is Latin in some lines and Cyrillic in
+     * others (its translation is H), and it is not the same in all versions of the stops. Use the
+     * result only to compare or to show it, because the site needs its own letter
+     *
+     * @param number the number of the line
+     * @return the number with a Latin X
+     */
+    public static String getNumberWithLatinX(String number) {
+        return number.replace('\u0425', 'X').replace('H', 'X');
+    }
+
+    /**
      * Filling a number with zeroes ("0") if it is lower than "outputLength"
      * digits
      *

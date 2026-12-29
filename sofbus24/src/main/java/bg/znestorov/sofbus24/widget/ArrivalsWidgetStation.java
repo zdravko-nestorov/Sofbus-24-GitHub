@@ -53,7 +53,8 @@ class ArrivalsWidgetStation {
      */
     VehicleEntity findLine(String number, VehicleTypeEnum type) {
         for (VehicleEntity line : lines) {
-            if (line.getNumber().equals(number) && line.getType() == type) {
+            if (line.getType() == type && Utils.getNumberWithLatinX(line.getNumber())
+                    .equals(Utils.getNumberWithLatinX(number))) {
                 return line;
             }
         }

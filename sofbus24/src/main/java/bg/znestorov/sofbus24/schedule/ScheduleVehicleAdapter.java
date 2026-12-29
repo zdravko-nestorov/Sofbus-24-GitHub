@@ -20,6 +20,7 @@ import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
+import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
@@ -158,6 +159,7 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
 
                     String filterString = constraint.toString().trim()
                             .toUpperCase();
+                    String filterNumber = Utils.getNumberWithLatinX(filterString);
                     if ("bg".equals(language)) {
                         filterString = TranslatorLatinToCyrillic.translate(
                                 context, filterString);
@@ -177,6 +179,7 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
                                 .toUpperCase();
 
                         if (filteredNumber.contains(filterString)
+                                || Utils.getNumberWithLatinX(filteredNumber).contains(filterNumber)
                                 || filterableDirection.contains(filterString)) {
                             filterResultsData.add(vehicle);
                         }

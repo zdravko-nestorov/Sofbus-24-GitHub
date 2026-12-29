@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -54,9 +55,28 @@ public class HistoryAdapterTest {
         }
     }
 
+    /**
+     * The letter is Cyrillic in some lines, but it looks the same
+     */
+    @Test
+    public void lineWithX_isShownWithX() {
+        for (String number : new String[]{"X9", "\u04259"}) {
+            String title = getTitle(createRow("ПОСОКА (" + number + ")", VehicleTypeEnum.BUS));
+            assertTrue(title, title.endsWith(" X9"));
+        }
+    }
+
+    private static String getTitle(View row) {
+        return ((TextView) row.findViewById(R.id.history_item_search_text)).getText().toString();
+    }
+
     private static View createRow() {
+        return createRow("ПЛ. ОРЛОВ МОСТ (1287)", VehicleTypeEnum.BTT);
+    }
+
+    private static View createRow(String value, VehicleTypeEnum type) {
         Activity activity = TestSupport.createActivity();
-        HistoryEntity search = new HistoryEntity("ПЛ. ОРЛОВ МОСТ (1287)", "28.12.2026, 12:00:00", VehicleTypeEnum.BTT);
+        HistoryEntity search = new HistoryEntity(value, "28.12.2026, 12:00:00", type);
         View row = new HistoryAdapter(activity, Collections.singletonList(search)).getView(0, null, null);
         TestSupport.layoutRow(row);
         return row;

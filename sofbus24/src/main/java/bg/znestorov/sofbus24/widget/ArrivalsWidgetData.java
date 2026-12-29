@@ -247,7 +247,8 @@ class ArrivalsWidgetData {
     void setArrivals(List<VehicleEntity> vehicles) {
         arrivals.clear();
         for (VehicleEntity vehicle : vehicles) {
-            if (line == null || line.equals(vehicle.getNumber()) && lineType == vehicle.getType()) {
+            if (line == null || lineType == vehicle.getType() && Utils.getNumberWithLatinX(line)
+                    .equals(Utils.getNumberWithLatinX(vehicle.getNumber()))) {
                 for (String time : vehicle.getArrivalTimes()) {
                     arrivals.add(new Arrival(vehicle, getMillis(time)));
                 }

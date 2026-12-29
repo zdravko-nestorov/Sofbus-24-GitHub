@@ -267,7 +267,8 @@ public class History extends ListActivity implements
         droidTransDataSource.close();
 
         for (String vehicleNumber : vehicleNumbers) {
-            if (searchNumber.equals(TranslatorCyrillicToLatin.translate(context, vehicleNumber))) {
+            if (Utils.getNumberWithLatinX(searchNumber).equals(Utils.getNumberWithLatinX(
+                    TranslatorCyrillicToLatin.translate(context, vehicleNumber)))) {
                 return vehicleNumber;
             }
         }

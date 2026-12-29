@@ -60,15 +60,35 @@ public class HistoryTest {
         assertEquals(LINES, openLinesFromHistory());
     }
 
+    /**
+     * The older versions of the stops have a Latin X in these lines, and the letter in the last one can be
+     * changed too
+     */
+    @Test
+    public void linesWithTheOtherLetter_areOpened() {
+        for (String language : new String[]{"bg", "en"}) {
+            setUp();
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+
+            assertEquals(language, Arrays.asList("\u04259", "\u042510", "X43"),
+                    openLinesFromHistory(Arrays.asList("X9", "X10", "\u042543")));
+        }
+    }
+
     private List<String> openLinesFromHistory() {
-        for (int i = 0; i < LINES.size(); i++) {
-            VehicleTypeEnum type = LINES.get(i).startsWith("M") ? VehicleTypeEnum.METRO4 : VehicleTypeEnum.BUS;
+        return openLinesFromHistory(LINES);
+    }
+
+    private List<String> openLinesFromHistory(List<String> lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            VehicleTypeEnum type = lines.get(i).startsWith("M") ? VehicleTypeEnum.METRO4 : VehicleTypeEnum.BUS;
             HistoryOfSearches.getInstance(activity).putHistoryEntityInPreferences(activity, i + 1,
-                    new HistoryEntity("Direction (" + LINES.get(i) + ")", "28.12.2026, 12:00:0" + (9 - i), type));
+                    new HistoryEntity("Direction (" + lines.get(i) + ")", "28.12.2026, 12:00:0" + (9 - i), type));
         }
 
         List<String> openedLines = new ArrayList<>();
-        for (int i = 0; i < LINES.size(); i++) {
+        for (int i = 0; i < lines.size(); i++) {
             History history = Robolectric.buildActivity(History.class).setup().get();
             shadowOf(Looper.getMainLooper()).idle();
             history.onListItemClick(null, null, i, i);

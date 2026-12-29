@@ -139,6 +139,26 @@ public class ArrivalsWidgetTest {
         assertEquals(Collections.singletonList("5 10:02"), getArrivals(data));
     }
 
+    /**
+     * The letter of the saved line can be Latin or Cyrillic, it depends on the version of the stops
+     */
+    @Test
+    public void arrivals_chosenLineWithTheOtherLetterX() {
+        for (String[] numbers : new String[][]{{"X9", "\u04259"}, {"\u042543", "X43"}}) {
+            ArrivalsWidgetData data = createData(createVehicle(numbers[0], VehicleTypeEnum.BUS), 10, 0,
+                    createVehicle("9", VehicleTypeEnum.BUS, "10:01"),
+                    createVehicle(numbers[1], VehicleTypeEnum.BUS, "10:02"));
+            assertEquals(Collections.singletonList(numbers[1] + " 10:02"), getArrivals(data));
+        }
+
+        String station = TestSupport.query(activity, "SELECT STAT_NUMBER FROM SOF_STAT JOIN SOF_VEST"
+                + " ON FK_VEST_STAT_ID = PK_STAT_ID JOIN SOF_VEHI ON FK_VEST_VEHI_ID = PK_VEHI_ID"
+                + " WHERE VEHI_NUMBER = '\u04259'").get(0);
+        ArrivalsWidgetStation chosen = ArrivalsWidgetStation.create(activity, Collections.singletonList(
+                new StationEntity("1", station, "", "", "", VehicleTypeEnum.BTT, ""))).get(0);
+        assertEquals("\u04259", chosen.findLine("X9", VehicleTypeEnum.BUS).getNumber());
+    }
+
     @Test
     public void arrivals_afterMidnightAreOnTheNextDay() {
         ArrivalsWidgetData data = createData(null, 23, 50,
