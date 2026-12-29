@@ -4,4 +4,8 @@
     <exclude
         domain="sharedpref"
         path="application_gcm.xml" />
+    <!-- The widgets have other ids on the new phone -->
+    <exclude
+        domain="sharedpref"
+        path="arrivals_widget.xml" />
 </full-backup-content>

@@ -286,8 +286,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static void draw(Context context, AppWidgetManager manager, int widgetId) {
         String json = getSettings(context).getString(String.valueOf(widgetId), null);
 
-        // The station is still not chosen
+        // The settings are not copied to a new phone, but the launcher may keep its widgets
         if (json == null) {
+            manager.updateAppWidget(widgetId, ArrivalsWidgetRenderer.createChooseViews(
+                    createLocalizedContext(context), widgetId));
             return;
         }
 

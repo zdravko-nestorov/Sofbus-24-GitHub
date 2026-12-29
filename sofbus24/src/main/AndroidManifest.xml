@@ -189,8 +189,10 @@
         </receiver>
         <activity
             android:name="bg.znestorov.sofbus24.widget.ArrivalsWidgetActivity"
+            android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/arrivals_widget_title"
+            android:taskAffinity=""
             android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

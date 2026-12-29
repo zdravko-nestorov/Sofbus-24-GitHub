@@ -11,11 +11,15 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.XmlResourceParser;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 
@@ -31,12 +35,15 @@ import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
+import org.xmlpull.v1.XmlPullParser;
 
+import java.io.File;
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
@@ -401,6 +408,51 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * The launcher may put its widgets on a new phone, but they have no settings there
+     */
+    @Test
+    public void noSettings_theStationCanBeChosen() {
+        save(createData(LINE, 5));
+        update();
+        ArrivalsWidget.getSettings(activity).edit().clear().commit();
+        update();
+
+        assertEquals("Изберете спирка", getText(R.id.arrivals_widget_text));
+        assertNull(getText(R.id.arrivals_widget_station));
+        assertNull(getText(R.id.arrivals_widget_minutes));
+        Intent intent = tapWidget();
+        assertEquals(ArrivalsWidgetActivity.class.getName(), intent.getComponent().getClassName());
+        assertEquals(widgetId, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
+        assertEquals(0, getLoads());
+    }
+
+    /**
+     * The settings opened by a tap are not in the task of the application, so they do not become
+     * its first screen
+     */
+    @Test
+    public void settings_haveTheirOwnTask() throws Exception {
+        ActivityInfo info = activity.getPackageManager().getActivityInfo(
+                new ComponentName(activity, ArrivalsWidgetActivity.class), 0);
+        assertTrue("Affinity: " + info.taskAffinity, TextUtils.isEmpty(info.taskAffinity));
+        assertTrue((info.flags & ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS) != 0);
+    }
+
+    /**
+     * The settings of the widgets are for the ids on this phone
+     */
+    @Test
+    public void settings_areNotCopiedToANewPhone() throws Exception {
+        String path = "sharedpref/arrivals_widget.xml";
+        save(createData(LINE, 5));
+        assertTrue(new File(activity.getDataDir(), "shared_prefs/arrivals_widget.xml").exists());
+
+        assertTrue(getExcluded(R.xml.backup_descriptor, "full-backup-content").contains(path));
+        assertTrue(getExcluded(R.xml.data_extraction_rules, "cloud-backup").contains(path));
+        assertTrue(getExcluded(R.xml.data_extraction_rules, "device-transfer").contains(path));
+    }
+
+    /**
      * A site with a wrong clock may send only vehicles that have left
      */
     @Test
@@ -489,6 +541,36 @@ public class ArrivalsWidgetUpdateTest {
     private void tapRefresh() {
         activity.sendBroadcast(ArrivalsWidget.createRefreshIntent(activity, widgetId));
         waitForLoads();
+    }
+
+    /**
+     * Get the screen that a tap on the widget opens
+     */
+    private Intent tapWidget() {
+        while (shadowOf(activity.getApplication()).getNextStartedActivity() != null) {
+            // Skip the older ones
+        }
+        widgets.getViewFor(widgetId).findViewById(android.R.id.background).performClick();
+        return shadowOf(activity.getApplication()).getNextStartedActivity();
+    }
+
+    /**
+     * Get the files that a section of the backup rules excludes
+     */
+    private List<String> getExcluded(int xmlId, String section) throws Exception {
+        List<String> excluded = new ArrayList<>();
+        String parent = null;
+        try (XmlResourceParser parser = activity.getResources().getXml(xmlId)) {
+            for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
+                if (event == XmlPullParser.START_TAG && !"exclude".equals(parser.getName())) {
+                    parent = parser.getName();
+                } else if (event == XmlPullParser.START_TAG && section.equals(parent)) {
+                    excluded.add(parser.getAttributeValue(null, "domain") + "/"
+                            + parser.getAttributeValue(null, "path"));
+                }
+            }
+        }
+        return excluded;
     }
 
     /**

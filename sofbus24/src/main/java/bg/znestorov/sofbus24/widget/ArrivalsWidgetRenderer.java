@@ -109,6 +109,26 @@ class ArrivalsWidgetRenderer {
         return lines.isEmpty();
     }
 
+    /**
+     * Create a widget without a station. A tap opens its settings.
+     */
+    static RemoteViews createChooseViews(Context context, int widgetId) {
+        Intent intent = new Intent(context, ArrivalsWidgetActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget);
+        views.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, widgetId,
+                intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        views.setTextViewText(R.id.arrivals_widget_text, context.getString(R.string.arrivals_widget_choose));
+
+        // The views may be applied on the old ones
+        views.removeAllViews(R.id.arrivals_widget_header);
+        views.setViewVisibility(R.id.arrivals_widget_text, View.VISIBLE);
+        views.setViewVisibility(R.id.arrivals_widget_rows, View.GONE);
+
+        return views;
+    }
+
     RemoteViews createViews(int widgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget);
         boolean isSmall = isNarrow || height < 130;
