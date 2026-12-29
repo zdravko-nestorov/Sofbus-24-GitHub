@@ -103,7 +103,7 @@ class ArrivalsWidgetRenderer {
     /**
      * The sign is not shown if the name of the stop would have less than this width
      */
-    private static final int MIN_NAME_WIDTH = 70;
+    private static final int MIN_NAME_WIDTH = 58;
 
     /**
      * The width of the arrow together with its space to the name in a narrow widget. The rest of
