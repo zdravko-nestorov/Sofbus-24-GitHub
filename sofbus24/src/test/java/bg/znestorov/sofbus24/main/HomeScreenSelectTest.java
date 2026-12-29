@@ -50,6 +50,7 @@ import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
 /**
  * Tests with the start of the application
@@ -372,6 +373,40 @@ public class HomeScreenSelectTest {
         assertEquals(homeScreens(DroidTrans.class), finishStart(controller));
     }
 
+    /**
+     * The start screen shows only a message, so it has to try again when the user comes back
+     */
+    @Test
+    public void mapWithoutGooglePlayServices_startsAgainOnReturn() {
+        application.setServicesAvailable(false);
+        chooseHomeScreen(MAP);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        assertEquals(homeScreens(), finishStart(controller));
+        assertEquals(1, countServicesErrors(controller));
+
+        // The message is still open
+        leave(controller);
+        comeBack(controller);
+        assertEquals(homeScreens(), finishStart(controller));
+        assertEquals(1, countServicesErrors(controller));
+
+        controller.recreate();
+        assertEquals(homeScreens(), finishStart(controller));
+        assertEquals(1, countServicesErrors(controller));
+
+        closeServicesErrors(controller);
+        leave(controller);
+        comeBack(controller);
+        assertEquals(homeScreens(), finishStart(controller));
+        assertEquals(1, countServicesErrors(controller));
+
+        closeServicesErrors(controller);
+        application.setServicesAvailable(true);
+        leave(controller);
+        comeBack(controller);
+        assertEquals(homeScreens(ClosestStationsMap.class), finishStart(controller));
+    }
+
     @Test
     public void changedHomeScreen_opensOnce() {
         chooseHomeScreen(STANDARD);
@@ -555,6 +590,28 @@ public class HomeScreenSelectTest {
         controller.get().getSupportFragmentManager().executePendingTransactions();
         Fragment dialog = controller.get().getSupportFragmentManager().findFragmentByTag("dialog");
         return dialog instanceof Sofbus24DatabaseErrorDialog;
+    }
+
+    private int countServicesErrors(ActivityController<HomeScreenSelect> controller) {
+        return servicesErrors(controller).size();
+    }
+
+    private void closeServicesErrors(ActivityController<HomeScreenSelect> controller) {
+        for (GooglePlayServicesErrorDialog error : servicesErrors(controller)) {
+            error.dismiss();
+        }
+        assertEquals(0, countServicesErrors(controller));
+    }
+
+    private List<GooglePlayServicesErrorDialog> servicesErrors(ActivityController<HomeScreenSelect> controller) {
+        controller.get().getSupportFragmentManager().executePendingTransactions();
+        List<GooglePlayServicesErrorDialog> errors = new ArrayList<>();
+        for (Fragment fragment : controller.get().getSupportFragmentManager().getFragments()) {
+            if (fragment instanceof GooglePlayServicesErrorDialog) {
+                errors.add((GooglePlayServicesErrorDialog) fragment);
+            }
+        }
+        return errors;
     }
 
     /**

@@ -426,6 +426,12 @@ public class HomeScreenSelect extends FragmentActivity implements
             case 1:
                 ActivityUtils.startClosestStationsMap(context,
                         getSupportFragmentManager(), true);
+
+                // The map can't be opened (there is only a message), so try again in "onResume"
+                if (isStartDataLoading) {
+                    isStartDataLoading = false;
+                    shouldExecuteOnResume = true;
+                }
                 break;
             case 2:
                 // The vehicles first wait for the location, and this may take some seconds

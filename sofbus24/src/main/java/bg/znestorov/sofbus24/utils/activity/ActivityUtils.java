@@ -927,6 +927,11 @@ public class ActivityUtils {
         GlobalEntity globalContext = getGlobalContext(context);
 
         if (!globalContext.areServicesAvailable()) {
+            // The start screen tries again on every return, and the message may be still open
+            if (fragmentManager.findFragmentByTag("GooglePlayServicesErrorDialog") != null) {
+                return;
+            }
+
             GooglePlayServicesErrorDialog googlePlayServicesErrorDialog = GooglePlayServicesErrorDialog
                     .newInstance(context
                             .getString(R.string.app_google_play_msg));
