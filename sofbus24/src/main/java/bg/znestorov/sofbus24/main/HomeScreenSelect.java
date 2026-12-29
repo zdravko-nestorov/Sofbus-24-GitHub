@@ -4,8 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.ImageButton;
@@ -32,7 +30,6 @@ import bg.znestorov.sofbus24.metro.MetroLoadStations;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
 import bg.znestorov.sofbus24.utils.LanguageChange;
-import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 import bg.znestorov.sofbus24.widget.ArrivalsWidget;
@@ -67,9 +64,6 @@ public class HomeScreenSelect extends FragmentActivity implements
     private static final String BUNDLE_IS_HOME_SCREEN_BOX_VIEW_VISIBLE = "IS HOME SCREEN BOX VIEW VISIBLE";
     private static final String BUNDLE_IS_START_DATA_LOADING = "IS START DATA LOADING";
     private static final Integer MAX_STARTUP_COUNT = 2;
-    // A quick start (in milliseconds) shows only the background and not the loading view
-    static final int LOADING_VIEW_DELAY = 500;
-    private final Handler loadingViewHandler = new Handler(Looper.getMainLooper());
     private FragmentActivity context;
     private GlobalEntity globalContext;
     private int userChoice = -1;
@@ -117,15 +111,10 @@ public class HomeScreenSelect extends FragmentActivity implements
         initApplicationHssContext();
 
         LanguageChange.selectLocale(this);
+        setContentView(R.layout.activity_home_screen_select);
 
         // Get the application and the current context
         context = HomeScreenSelect.this;
-
-        // The question with its big picture is needed only if the home screen is not chosen yet
-        if (!NavDrawerHomeScreenPreferences.isUserHomeScreenChosen(context)) {
-            setContentView(R.layout.activity_home_screen_select);
-        }
-
         userChoice = savedInstanceState == null ? -1 : savedInstanceState
                 .getInt(BUNDLE_USER_CHOICE);
         isHomeScreenBoxViewVisible = savedInstanceState == null || savedInstanceState
@@ -165,15 +154,9 @@ public class HomeScreenSelect extends FragmentActivity implements
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        loadingViewHandler.removeCallbacksAndMessages(null);
-    }
-
-    @Override
     protected void onSaveInstanceState(Bundle outState) {
 
-        isHomeScreenBoxViewVisible = homeScreenBoxView == null || homeScreenBoxView
+        isHomeScreenBoxViewVisible = homeScreenBoxView
                 .getVisibility() == View.VISIBLE;
 
         outState.putInt(BUNDLE_USER_CHOICE, userChoice);
@@ -207,14 +190,8 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void initLayoutFields(Bundle savedInstanceState,
                                   boolean isFirstTimeStart) {
 
-        // Without a question there is nothing to show, so only load the data
-        homeScreenBoxView = findViewById(R.id.sofbus24_home_screen_box_view);
-        if (homeScreenBoxView == null) {
-            processAppStartUp(savedInstanceState, isFirstTimeStart);
-            return;
-        }
-
         // Check if the home screen box view should be visible or not
+        homeScreenBoxView = findViewById(R.id.sofbus24_home_screen_box_view);
         if (isHomeScreenBoxViewVisible) {
             showHomeScreenBoxView();
         } else {
@@ -369,10 +346,6 @@ public class HomeScreenSelect extends FragmentActivity implements
     private void processAppStartUp(Bundle savedInstanceState,
                                    boolean isFirstTimeStart) {
 
-        // Use the background of the home screen, so there is no flash before it is opened
-        getWindow().setBackgroundDrawableResource(ThemeChange.isLightTheme(context)
-                ? android.R.color.background_light : R.color.app_dark_theme_background);
-
         if (savedInstanceState == null || !isFirstTimeStart || isStartDataLoading) {
 
             // Creates the configuration file
@@ -388,7 +361,6 @@ public class HomeScreenSelect extends FragmentActivity implements
      */
     private void createDatabase() {
         isStartDataLoading = true;
-        loadingViewHandler.postDelayed(this::showLoadingView, LOADING_VIEW_DELAY);
 
         CreateDatabases createDatabases = new CreateDatabases(context, 1);
         createDatabases.execute();
@@ -429,16 +401,13 @@ public class HomeScreenSelect extends FragmentActivity implements
                 ActivityUtils.startClosestStationsMap(context,
                         getSupportFragmentManager(), true);
 
-                // The map can't be opened and there is only a message, so the start is not ready. Show
-                // the loading view behind the message and try again in "onResume"
+                // The map can't be opened and there is only a message, so the start is not ready. The
+                // loading view stays behind the message. Try again in "onResume"
                 if (isStartDataLoading) {
                     isHomeScreenPostponed = true;
-                    showLoadingView();
                 }
                 break;
             case 2:
-                // The vehicles first wait for the location, and this may take some seconds
-                showLoadingView();
                 ActivityUtils.startDroidTrans(context, getSupportFragmentManager(),
                         true);
                 break;
@@ -447,21 +416,8 @@ public class HomeScreenSelect extends FragmentActivity implements
 
     @Override
     public void onRecreateDatabaseClicked() {
-        showLoadingView();
         showHomeScreenBoxView();
         createDatabase();
-    }
-
-    /**
-     * Show that the application is loading (if the screen is still empty)
-     */
-    private void showLoadingView() {
-        if (homeScreenBoxView == null) {
-            setContentView(R.layout.activity_home_screen_select);
-            homeScreenBoxView = findViewById(R.id.sofbus24_home_screen_box_view);
-            findViewById(R.id.sofbus24_home_screen).setVisibility(View.GONE);
-            findViewById(R.id.sofbus24_loading).setVisibility(View.VISIBLE);
-        }
     }
 
     /**
@@ -469,9 +425,7 @@ public class HomeScreenSelect extends FragmentActivity implements
      * choose home screen and loading parts)
      */
     private void showHomeScreenBoxView() {
-        if (homeScreenBoxView != null) {
-            homeScreenBoxView.setVisibility(View.VISIBLE);
-        }
+        homeScreenBoxView.setVisibility(View.VISIBLE);
     }
 
     /**
@@ -479,9 +433,7 @@ public class HomeScreenSelect extends FragmentActivity implements
      * choose home screen and loading parts)
      */
     private void hideHomeScreenBoxView() {
-        if (homeScreenBoxView != null) {
-            homeScreenBoxView.setVisibility(View.GONE);
-        }
+        homeScreenBoxView.setVisibility(View.GONE);
     }
 
     /**
@@ -500,7 +452,6 @@ public class HomeScreenSelect extends FragmentActivity implements
      */
     private void showDatabaseErrorDialog() {
         isStartDataLoading = false;
-        loadingViewHandler.removeCallbacksAndMessages(null);
         hideHomeScreenBoxView();
 
         getSupportFragmentManager().beginTransaction()
@@ -652,8 +603,6 @@ public class HomeScreenSelect extends FragmentActivity implements
             if (isClosed()) {
                 return;
             }
-
-            loadingViewHandler.removeCallbacksAndMessages(null);
 
             // The system may not open a screen while the user is away
             if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {

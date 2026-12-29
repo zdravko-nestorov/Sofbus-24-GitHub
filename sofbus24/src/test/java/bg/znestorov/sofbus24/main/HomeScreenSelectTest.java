@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -14,14 +15,10 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.sqlite.SQLiteDatabase;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
-import android.preference.PreferenceManager;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.RadioGroup;
 
 import androidx.fragment.app.DialogFragment;
@@ -40,7 +37,6 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
-import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,7 +52,6 @@ import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.schedule.ScheduleLoadVehicles;
-import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.activity.GooglePlayServicesErrorDialog;
 
@@ -166,67 +161,38 @@ public class HomeScreenSelectTest {
     }
 
     /**
-     * The question and its big picture slow the start, so they are not created without a need
+     * The user sees the picture with the loading in the first moment, and not an empty screen
      */
     @Test
-    public void start_showsOnlyTheBackgroundOfTheTheme() {
-        chooseHomeScreen(STANDARD);
-        assertEquals(Color.WHITE, startBackground());
+    public void start_showsTheLoadingAtOnce() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = Robolectric.buildActivity(HomeScreenSelect.class).create();
+            View loading = controller.get().findViewById(R.id.sofbus24_loading);
+            assertNotNull(loading);
+            assertEquals(View.VISIBLE, loading.getVisibility());
 
-        PreferenceManager.getDefaultSharedPreferences(application).edit()
-                .putString(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemeDark").commit();
-        assertEquals(application.getColor(R.color.app_dark_theme_background), startBackground());
+            // It stays until the home screen is opened, also when the vehicles wait for the location
+            controller.start().resume().visible();
+            for (int i = 0; i < MAX_TASKS && !tasks.isEmpty(); i++) {
+                assertTrue(isLoadingVisible(controller));
+                assertFalse(isQuestionVisible(controller));
+                runNextTask();
+            }
+            assertEquals(1, openedHomeScreens(controller.get()).size());
+            assertTrue(isLoadingVisible(controller));
+        }
     }
 
-    /**
-     * For example the first start after an update, when the database is copied
-     */
     @Test
-    public void slowStart_showsTheLoading() {
+    public void recreatedWhileLoading_showsTheLoadingAtOnce() {
         chooseHomeScreen(STANDARD);
         ActivityController<HomeScreenSelect> controller = startScreen();
 
-        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY / 2);
-        assertFalse(isLoadingVisible(controller));
+        controller.recreate();
 
-        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY / 2);
         assertTrue(isLoadingVisible(controller));
         assertFalse(isQuestionVisible(controller));
-        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
-    }
-
-    @Test
-    public void quickStart_doesNotShowTheLoading() {
-        chooseHomeScreen(STANDARD);
-        ActivityController<HomeScreenSelect> controller = startScreen();
-        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
-
-        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
-
-        assertFalse(isLoadingVisible(controller));
-    }
-
-    @Test
-    public void closedWhileLoading_doesNotShowTheLoading() {
-        chooseHomeScreen(STANDARD);
-        ActivityController<HomeScreenSelect> controller = startScreen();
-        HomeScreenSelect activity = controller.get();
-        controller.pause().stop().destroy();
-
-        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
-
-        assertNull(activity.findViewById(R.id.sofbus24_loading));
-    }
-
-    @Test
-    public void vehiclesWaitForTheLocation_showsTheLoading() {
-        chooseHomeScreen(DROIDTRANS);
-        ActivityController<HomeScreenSelect> controller = startScreen();
-        runNextTask();
-        runNextTask();
-
-        assertFalse(isQuestionVisible(controller));
-        assertEquals(View.VISIBLE, controller.get().findViewById(R.id.sofbus24_loading).getVisibility());
     }
 
     @Test
@@ -462,7 +428,6 @@ public class HomeScreenSelectTest {
 
         for (int i = 0; i < 2; i++) {
             closeMessages(message);
-            waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
             assertTrue(isLoadingVisible(messageController));
 
             leave(messageController);
@@ -521,7 +486,6 @@ public class HomeScreenSelectTest {
         assertTrue(tasks.isEmpty());
         assertTrue(isErrorVisible(controller));
         assertEquals(homeScreens(), openedHomeScreens(controller.get()));
-        waitFor(HomeScreenSelect.LOADING_VIEW_DELAY);
         assertFalse(isLoadingVisible(controller));
 
         // The button "Restart" of the message starts from the beginning
@@ -531,29 +495,25 @@ public class HomeScreenSelectTest {
     }
 
     /**
-     * The loading view is not created before the error of a quick start, and is hidden behind the error of
-     * a slow one
+     * The loading is hidden behind the error
      */
     @Test
     public void restartAfterTheError_showsTheLoading() {
-        for (int waiting : new int[]{0, HomeScreenSelect.LOADING_VIEW_DELAY}) {
-            chooseHomeScreen(STANDARD);
-            application.setHasToRestart(true);
-            ActivityController<HomeScreenSelect> controller = startScreen();
-            runNextTask();
-            breakDatabase();
-            waitFor(waiting);
-            runAllTasks();
-            assertTrue(isErrorVisible(controller));
-            assertFalse(isLoadingVisible(controller));
+        chooseHomeScreen(STANDARD);
+        application.setHasToRestart(true);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        breakDatabase();
+        runAllTasks();
+        assertTrue(isErrorVisible(controller));
+        assertFalse(isLoadingVisible(controller));
 
-            assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).delete());
-            controller.get().onRecreateDatabaseClicked();
+        assertTrue(application.getDatabasePath(Sofbus24SQLite.DB_NAME).delete());
+        controller.get().onRecreateDatabaseClicked();
 
-            assertTrue(isLoadingVisible(controller));
-            assertFalse(isQuestionVisible(controller));
-            assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
-        }
+        assertTrue(isLoadingVisible(controller));
+        assertFalse(isQuestionVisible(controller));
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
     }
 
     @Test
@@ -663,12 +623,6 @@ public class HomeScreenSelectTest {
         return loading != null && loading.isShown();
     }
 
-    private int startBackground() {
-        HomeScreenSelect activity = startScreen().get();
-        assertEquals(0, ((ViewGroup) activity.findViewById(android.R.id.content)).getChildCount());
-        return ((ColorDrawable) activity.getWindow().getDecorView().getBackground()).getColor();
-    }
-
     private boolean isErrorVisible(ActivityController<HomeScreenSelect> controller) {
         controller.get().getSupportFragmentManager().executePendingTransactions();
         Fragment dialog = controller.get().getSupportFragmentManager().findFragmentByTag("dialog");
@@ -757,10 +711,6 @@ public class HomeScreenSelectTest {
         // A task that cancels itself interrupts its thread, here this is the thread of the test
         Thread.interrupted();
         runDelayed();
-    }
-
-    private static void waitFor(long milliseconds) {
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(milliseconds));
     }
 
     private static void runDelayed() {
