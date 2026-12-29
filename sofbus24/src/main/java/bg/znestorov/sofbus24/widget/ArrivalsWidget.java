@@ -12,7 +12,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
@@ -46,20 +49,29 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final String EXTRA_IS_USER_REFRESH = "IS USER REFRESH";
     private static final long MINUTE_MS = TimeUnit.MINUTES.toMillis(1);
     /**
-     * Android delays the alarms with up to 75%, so the minutes are right after at most a minute.
-     * It is also the time to the next check while the screen is off. Such an alarm is received
-     * when the screen is turned on or when something else needs the device.
+     * Android delays the alarms with up to 75%, so the minutes are right after at most a minute
      */
     private static final long TICK_MS = TimeUnit.SECONDS.toMillis(34);
     /**
-     * The shortest time of an alarm. Android doesn't delay such alarms, so it is also the time to
-     * the next check while the screen is on, but the phone is still locked.
+     * The shortest time of an alarm. It is also the time to the next check while the screen is on,
+     * but the phone is still locked.
      */
     private static final long MIN_TICK_MS = TimeUnit.SECONDS.toMillis(5);
     /**
      * Android delays only the alarms that are later than this
      */
     private static final long EXACT_ALARM_MS = TimeUnit.SECONDS.toMillis(10);
+    /**
+     * The time to the next check while the screen is off. If the device sleeps, the check is right
+     * after the screen is turned on. Music or navigation may keep it awake, so Android should not
+     * delay this alarm.
+     */
+    private static final long SCREEN_OFF_TICK_MS = TimeUnit.SECONDS.toMillis(9);
+    /**
+     * How long a check waits for the unlock. It ends before the next check.
+     */
+    private static final long UNLOCK_LIMIT_MS = 4500;
+    private static final long UNLOCK_CHECK_MS = 200;
     /**
      * A second tap on the refresh button is ignored for this time
      */
@@ -236,9 +248,13 @@ public class ArrivalsWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (ACTION_TICK.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
-            // Nobody sees the widget while the phone is not used
-            if (isPhoneUsed(context)) {
+            // Nobody sees the widget while the screen is off
+            if (isScreenOn(context) && !isScreensaverOn) {
+                // On the lock screen too, so the minutes are right at the moment of the unlock
                 draw(context, manager, widgetId);
+                if (!isPhoneUsed(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    waitForUnlock(context);
+                }
             } else {
                 scheduleCheck(context, widgetId);
             }
@@ -259,9 +275,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
     /**
      * Load the old arrivals at once when the phone is unlocked or the screensaver is stopped. The
-     * receiver lives as long as the process. If it is stopped, or Android holds this message back,
-     * the tick does the same. It comes when the screen is turned on, and then on every
-     * {@link #MIN_TICK_MS}.
+     * receiver lives as long as the process. If it is stopped, the tick starts it when the screen is
+     * turned on. Android 14+ holds these messages back, so see {@link #waitForUnlock} too.
      */
     private static synchronized void registerUnlockReceiver(Context context) {
         if (unlockReceiver == null) {
@@ -269,16 +284,43 @@ public class ArrivalsWidget extends AppWidgetProvider {
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     isScreensaverOn = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
-                    AppWidgetManager manager = AppWidgetManager.getInstance(context);
-                    for (int widgetId : getWidgetIds(context, manager)) {
-                        draw(context, manager, widgetId);
-                    }
+                    drawAll(context);
                 }
             };
             IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
             filter.addAction(Intent.ACTION_DREAMING_STARTED);
             filter.addAction(Intent.ACTION_DREAMING_STOPPED);
             context.getApplicationContext().registerReceiver(unlockReceiver, filter);
+        }
+    }
+
+    /**
+     * Load the old arrivals at once when the phone is unlocked. Android 14+ doesn't give the message
+     * for the unlock to a process that does nothing, so ask for it while the lock screen is shown.
+     * The next check goes on with it.
+     */
+    private void waitForUnlock(Context context) {
+        PendingResult pendingResult = goAsync();
+        Handler handler = new Handler(Looper.getMainLooper());
+        long end = SystemClock.elapsedRealtime() + UNLOCK_LIMIT_MS;
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isPhoneUsed(context)) {
+                    drawAll(context);
+                } else if (isScreenOn(context) && SystemClock.elapsedRealtime() < end) {
+                    handler.postDelayed(this, UNLOCK_CHECK_MS);
+                    return;
+                }
+                pendingResult.finish();
+            }
+        }, UNLOCK_CHECK_MS);
+    }
+
+    private static void drawAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (int widgetId : getWidgetIds(context, manager)) {
+            draw(context, manager, widgetId);
         }
     }
 
@@ -296,10 +338,6 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Draw the widget again after some time. This type of alarm doesn't wake the device. If its
-     * time comes while the device sleeps, it is received when the screen is turned on.
-     */
-    /**
      * Android delays the alarms after 10 or more seconds with up to 75%. Such an alarm is planned
      * earlier, and the next one is for the rest of the time.
      */
@@ -307,17 +345,20 @@ public class ArrivalsWidget extends AppWidgetProvider {
         return time < EXACT_ALARM_MS ? time : time * 4 / 7;
     }
 
+    /**
+     * Draw the widget again after some time. This type of alarm doesn't wake the device. If its
+     * time comes while the device sleeps, it is received when the screen is turned on.
+     */
     private static void scheduleTick(Context context, int widgetId, long delay) {
         ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME,
                 SystemClock.elapsedRealtime() + delay, createTick(context, widgetId));
     }
 
     /**
-     * Check later if the phone is used. While the screen is off, music or navigation may keep the
-     * device awake for hours, so the check is not often.
+     * Check later if the phone is used
      */
     private static void scheduleCheck(Context context, int widgetId) {
-        scheduleTick(context, widgetId, isScreenOn(context) ? MIN_TICK_MS : TICK_MS);
+        scheduleTick(context, widgetId, isScreenOn(context) ? MIN_TICK_MS : SCREEN_OFF_TICK_MS);
     }
 
     private static PendingIntent createTick(Context context, int widgetId) {

@@ -113,6 +113,10 @@ public class ArrivalsWidgetUpdateTest {
     private Activity activity;
     private ShadowAppWidgetManager widgets;
     private int widgetId;
+    /**
+     * The real time of the last second in {@link #passTime}
+     */
+    private long lastSecondMs;
 
     @Before
     public void setUp() throws Exception {
@@ -397,6 +401,70 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * Android 14+ gives the message for the unlock only to a process that does something
+     */
+    @Test
+    public void unlockWithoutAMessage_isNoticedAtOnceByACheck() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        setLocked(true);
+        update();
+        shiftData(300);
+
+        // The first check is on the 5th second, and it goes on with the next one
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(13000));
+        waitForLoads();
+        assertEquals(0, getLoads());
+        setLocked(false);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));
+        waitForLoads();
+        assertEquals(1, getLoads());
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+    }
+
+    /**
+     * They are seen at the moment of the unlock, before the new ones are loaded
+     */
+    @Test
+    public void lockScreen_theMinutesGoDownWithoutInternet() {
+        save(createData(LINE, 5));
+        setLocked(true);
+        update();
+        shiftData(120);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5));
+        assertEquals("3", getText(R.id.arrivals_widget_minutes));
+        assertEquals(0, getLoads());
+    }
+
+    @Test
+    public void veryOldArrivals_areNotShown() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5, 30));
+        setLocked(true);
+        shiftData(380);
+        update();
+        assertEquals("24", getText(R.id.arrivals_widget_minutes));
+
+        shiftData(20);
+        update();
+        assertNull(getText(R.id.arrivals_widget_minutes));
+        assertEquals("Зареждане…", getText(R.id.arrivals_widget_text));
+
+        setLocked(false);
+        update();
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+
+        // Without internet they are still useful
+        ArrivalsWidgetData data = createData(LINE, 30);
+        data.errors = 1;
+        save(data);
+        shiftData(400);
+        setLocked(true);
+        update();
+        assertEquals("24", getText(R.id.arrivals_widget_minutes));
+    }
+
+    /**
      * Music or navigation may keep the device awake for hours
      */
     @Test
@@ -407,7 +475,7 @@ public class ArrivalsWidgetUpdateTest {
             setScreenOn(false);
             update();
             for (int i = 0; i < 3; i++) {
-                assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() >= 30000);
+                assertEquals(9000, getAlarmDelay(), 500);
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
             }
             assertEquals(1, getAlarms().getScheduledAlarms().size());
@@ -1416,27 +1484,34 @@ public class ArrivalsWidgetUpdateTest {
 
     /**
      * The clock of the computer can't be changed, so change the saved times. The alarms are real.
+     * On a busy computer a second of the test takes some time, and the saved times get old by it too.
      */
     private void passTime(int seconds) {
         for (int i = 0; i < seconds; i++) {
-            shiftData(1);
+            long startedAt = System.currentTimeMillis();
+            shiftDataMs(Math.max(0, 1000 - lastSecondMs));
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
             waitForLoads();
+            lastSecondMs = System.currentTimeMillis() - startedAt;
         }
     }
 
     private void shiftData(int seconds) {
+        shiftDataMs(seconds * 1000L);
+    }
+
+    private void shiftDataMs(long ms) {
         JsonObject data = JsonParser.parseString(getJson()).getAsJsonObject();
-        shift(data, "updatedAt", seconds);
-        shift(data, "checkedAt", seconds);
+        shift(data, "updatedAt", ms);
+        shift(data, "checkedAt", ms);
         for (JsonElement arrival : data.getAsJsonArray("arrivals")) {
-            shift(arrival.getAsJsonObject(), "time", seconds);
+            shift(arrival.getAsJsonObject(), "time", ms);
         }
         save(ArrivalsWidgetData.fromJson(data.toString()));
     }
 
-    private static void shift(JsonObject object, String key, int seconds) {
-        object.addProperty(key, object.get(key).getAsLong() - seconds * 1000L);
+    private static void shift(JsonObject object, String key, long ms) {
+        object.addProperty(key, object.get(key).getAsLong() - ms);
     }
 
     private void waitForLoads() {

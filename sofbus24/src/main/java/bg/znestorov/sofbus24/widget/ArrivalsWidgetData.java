@@ -41,6 +41,10 @@ class ArrivalsWidgetData {
     private static final long LOAD_CLOSE_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(60);
     private static final long LOAD_LATER_MS = TimeUnit.SECONDS.toMillis(90);
     private static final long LOAD_NO_VEHICLES_MS = TimeUnit.MINUTES.toMillis(5);
+    /**
+     * The longest time between two loads and the delay of the alarm
+     */
+    private static final long TOO_OLD_MS = LOAD_NO_VEHICLES_MS + TimeUnit.SECONDS.toMillis(90);
     private static final long LOAD_FIRST_ERROR_MS = TimeUnit.MINUTES.toMillis(2);
     private static final long LOAD_NEXT_ERROR_MS = TimeUnit.MINUTES.toMillis(5);
     /**
@@ -151,6 +155,15 @@ class ArrivalsWidgetData {
         long age = now - checkedAt;
         return age < 0 ? 0 : Math.max(0,
                 getLoadInterval(line != null, nextVehicleMs, errors, errorRandom) - age);
+    }
+
+    /**
+     * Check if the arrivals are so old that they are not shown until the new ones come. While the
+     * phone is used, they are always newer, so it was locked for a long time. After an error they
+     * are still useful, for example in the metro.
+     */
+    boolean isTooOld(long now) {
+        return errors == 0 && updatedAt > 0 && now - updatedAt > TOO_OLD_MS;
     }
 
     /**

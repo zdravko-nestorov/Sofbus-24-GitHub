@@ -119,7 +119,7 @@ class ArrivalsWidgetRenderer {
         this.isSmall = isNarrow || height < 130;
         this.hasHeader = height >= (isNarrow ? 115 : 68);
 
-        this.lines = getLines();
+        this.lines = data.isTooOld(now) ? new ArrayList<>() : getLines();
         // Without the time in the header the old arrivals would look like new ones
         this.hasErrorSign = !hasHeader && data.errors > 0 && !isEmpty();
 
@@ -210,7 +210,7 @@ class ArrivalsWidgetRenderer {
      * Get the text that is shown if there are no vehicles. It is shorter if there isn't enough space.
      */
     private String getText() {
-        if (data.updatedAt == 0) {
+        if (data.updatedAt == 0 || data.isTooOld(now)) {
             return context.getString(R.string.arrivals_widget_loading);
         }
 
