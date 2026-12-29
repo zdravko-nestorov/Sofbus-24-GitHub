@@ -1476,6 +1476,7 @@ public class Utils {
      */
     private static void copyAndReplaceFile(File sourceLocation, File targetLocation, int copyAttempts) throws IOException {
 
+        File newLocation = new File(targetLocation.getPath() + ".tmp");
         try {
             // If the source location is not found, do nothing (skip)
             if (!sourceLocation.exists()) {
@@ -1484,7 +1485,6 @@ public class Utils {
 
             // The old file is replaced only when all of the new one is written. Otherwise the favourites
             // would be lost, if there is no space or the application is stopped meanwhile.
-            File newLocation = new File(targetLocation.getPath() + ".tmp");
             try (InputStream in = new FileInputStream(sourceLocation);
                  FileOutputStream out = new FileOutputStream(newLocation)) {
 
@@ -1500,6 +1500,8 @@ public class Utils {
                 throw new IOException("The file can't be replaced: " + targetLocation);
             }
         } catch (IOException e) {
+            // The next backup would take it
+            newLocation.delete();
             if (copyAttempts == MAX_COPY_FILE_ATTEMPTS) {
                 throw e;
             } else {

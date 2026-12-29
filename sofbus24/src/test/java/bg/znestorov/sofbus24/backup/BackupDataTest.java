@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.backup;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -161,7 +162,8 @@ public class BackupDataTest {
         // There is no space for the new file
         assertTrue(source.setReadable(true));
         File part = new File(target.getPath() + ".tmp");
-        assertTrue(part.mkdir());
+        File partFile = new File(part, "file");
+        assertTrue(part.mkdir() && partFile.createNewFile());
         try {
             Utils.copyAndReplaceFileOrDirectory(source.getPath(), target.getPath());
             fail("The file can not be written");
@@ -169,10 +171,17 @@ public class BackupDataTest {
             assertArrayEquals(new byte[]{2}, Files.readAllBytes(target.toPath()));
         }
 
-        part.delete();
+        assertTrue(partFile.delete() && part.delete());
         Utils.copyAndReplaceFileOrDirectory(source.getPath(), target.getPath());
         assertArrayEquals(new byte[]{1}, Files.readAllBytes(target.toPath()));
         assertFalse(part.exists());
+
+        // The part must not stay, because the next backup would take it
+        File folderWithAFile = folder.newFolder("folder.db");
+        assertTrue(new File(folderWithAFile, "file").createNewFile());
+        assertThrows(IOException.class, () -> Utils.copyAndReplaceFileOrDirectory(
+                source.getPath(), folderWithAFile.getPath()));
+        assertFalse(new File(folderWithAFile.getPath() + ".tmp").exists());
     }
 
     private File getDatabaseFile(String name) {
