@@ -8,20 +8,28 @@ import android.util.AttributeSet;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
+import bg.znestorov.sofbus24.main.R;
+
 /**
  * Shows the whole name of a stop or a direction on up to "maxLines" lines. When they are not enough,
- * the middle is left out, because the end of a direction is the important part
+ * the middle is left out, because the end of a direction is the important part. With a large font the
+ * lines are as many as the name needs
  */
 @SuppressLint("AppCompatCustomView")
 public class NameTextView extends TextView {
 
     private static final String DOTS = "\u2026";
+    private static final float LARGE_FONT = 1.3f;
 
     // Without an initial value, because the constructor of the parent already sets the text
     private CharSequence name;
 
     public NameTextView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        // The tabs of a line have a fixed height, so they keep their lines
+        if (getResources().getConfiguration().fontScale >= LARGE_FONT && getId() != R.id.pt_tab_direction) {
+            setMaxLines(Integer.MAX_VALUE);
+        }
     }
 
     @Override

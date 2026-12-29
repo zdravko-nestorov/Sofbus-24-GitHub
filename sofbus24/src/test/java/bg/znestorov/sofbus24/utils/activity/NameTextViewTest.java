@@ -15,7 +15,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-import java.util.Arrays;
 import java.util.List;
 
 import bg.znestorov.sofbus24.TestSupport;
@@ -49,25 +48,33 @@ public class NameTextViewTest {
     }
 
     @Test
-    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 1.3f)
-    public void largeFont_allNamesAreWhole() {
-        // The row of a favourite has three buttons, so the longest name is cut in the middle
-        assertNamesAreWhole(R.id.favourites_item_station_name);
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 1.15f)
+    public void largerFont_allNamesAreWhole() {
+        assertNamesAreWhole();
     }
 
     @Test
-    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 2f)
-    public void largestFont_theEndOfANameIsAlwaysThere() {
-        Activity activity = TestSupport.createActivityWithStationsDb();
-        for (int[] row : ROWS) {
-            View view = activity.getLayoutInflater().inflate(row[0], null);
-            for (String name : getNames(activity)) {
-                String shown = getShownName(view, row[1], name);
-                assertTrue(name + " -> " + shown, shown.equals(name)
-                        || shown.contains("\u2026") && name.endsWith(shown.substring(shown.indexOf('\u2026') + 1)));
-                assertTrue(name, shown.length() > name.length() / 2);
-            }
-        }
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 1.3f)
+    public void largeFont_allNamesAreWhole() {
+        assertNamesAreWhole();
+    }
+
+    @Test
+    @Config(qualifiers = "bg-w320dp-h568dp-port-xhdpi", fontScale = 2f)
+    public void largestFont_allNamesAreWhole() {
+        assertNamesAreWhole();
+    }
+
+    /**
+     * The height of the tabs is fixed, so more lines would be under their edge
+     */
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 1.3f)
+    public void largeFont_theTabsKeepTheirLines() {
+        TextView tab = (TextView) TestSupport.createActivity().getLayoutInflater()
+                .inflate(R.layout.activity_public_transport_tab, null);
+
+        assertEquals(3, tab.getMaxLines());
     }
 
     @Test
@@ -128,12 +135,9 @@ public class NameTextViewTest {
         }
     }
 
-    private static void assertNamesAreWhole(Integer... narrowRows) {
+    private static void assertNamesAreWhole() {
         Activity activity = TestSupport.createActivityWithStationsDb();
         for (int[] row : ROWS) {
-            if (Arrays.asList(narrowRows).contains(row[1])) {
-                continue;
-            }
             View view = activity.getLayoutInflater().inflate(row[0], null);
             for (String name : getNames(activity)) {
                 assertEquals(activity.getResources().getResourceEntryName(row[1]), name, getShownName(view, row[1], name));
@@ -156,8 +160,10 @@ public class NameTextViewTest {
         view.setText(name);
         TestSupport.layoutRow(row);
 
-        assertTrue(name, view.getLineCount() <= 3);
+        boolean isLargeFont = row.getResources().getConfiguration().fontScale >= 1.3f;
+        assertTrue(name, view.getLineCount() <= 3 || isLargeFont);
         assertTrue(name, view.getHeight() >= view.getLayout().getHeight());
+        assertTrue(name, TestSupport.getBounds(row, viewId).bottom <= row.getHeight());
         return view.getText().toString();
     }
 }
