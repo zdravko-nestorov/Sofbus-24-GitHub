@@ -83,6 +83,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long LONG_LOCK_TICK_MS = TimeUnit.SECONDS.toMillis(20);
     /**
+     * After a longer time without a check the screen was off, because Android holds the checks then. It is
+     * longer than {@link #LONG_LOCK_TICK_MS} with the longest delay.
+     */
+    private static final long LOCK_GAP_MS = TimeUnit.SECONDS.toMillis(40);
+    /**
      * Android delays only the alarms that are later than this
      */
     private static final long EXACT_ALARM_MS = TimeUnit.SECONDS.toMillis(10);
@@ -126,9 +131,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static BroadcastReceiver unlockReceiver;
     /**
-     * The start of the checks with the screen on, while the phone is not used. It is 0 if there are none.
+     * The first and the last check with the screen on, while the phone is not used. The last one is 0 if there
+     * are none.
      */
     private static volatile long checksStartedAt;
+    private static volatile long lastCheckAt;
     /**
      * If the screensaver is on. The screen is on and may be unlocked, but nobody sees the widget.
      * Android can't be asked for it, so a new process doesn't know it until the next message.
@@ -468,13 +475,14 @@ public class ArrivalsWidget extends AppWidgetProvider {
         long delay = SCREEN_OFF_TICK_MS;
         if (isScreenOn(context)) {
             long now = SystemClock.elapsedRealtime();
-            if (checksStartedAt == 0) {
+            if (lastCheckAt == 0 || now - lastCheckAt > LOCK_GAP_MS) {
                 checksStartedAt = now;
             }
+            lastCheckAt = now;
             delay = isScreensaverOn ? MINUTE_MS
                     : now - checksStartedAt < MINUTE_MS ? MIN_TICK_MS : LONG_LOCK_TICK_MS;
         } else {
-            checksStartedAt = 0;
+            lastCheckAt = 0;
         }
         scheduleTick(context, widgetId, delay, true);
     }
@@ -681,7 +689,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
             scheduleCheck(context, widgetId);
             return;
         }
-        checksStartedAt = 0;
+        lastCheckAt = 0;
         if (isSavingBattery(context)) {
             scheduleTick(context, widgetId, TICK_MS);
             return;

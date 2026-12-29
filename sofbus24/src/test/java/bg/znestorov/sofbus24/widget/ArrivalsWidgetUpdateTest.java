@@ -132,7 +132,7 @@ public class ArrivalsWidgetUpdateTest {
         // The receiver of the last test belongs to another application
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isScreensaverOn", false);
-        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "checksStartedAt", 0L);
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "lastCheckAt", 0L);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
@@ -1631,6 +1631,26 @@ public class ArrivalsWidgetUpdateTest {
         update();
         setScreenOn(true);
         update();
+        assertEquals(5000, getAlarmDelay(), 500);
+    }
+
+    /**
+     * Android holds the check while the screen is off, and gives it when the screen is turned on. So no check has
+     * seen the dark screen, but the unlock is again soon after the turning on.
+     */
+    @Test
+    public void screenIsTurnedOnAfterAHeldCheck_theChecksAreQuickAgain() {
+        save(createData(LINE, 5));
+        setLocked(true);
+        update();
+        assertEquals(5000, getAlarmDelay(), 500);
+
+        ShadowAlarmManager.setAutoSchedule(false);
+        setScreenOn(false);
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(10));
+        setScreenOn(true);
+        getAlarms().fireAlarm(getAlarms().peekNextScheduledAlarm());
+        waitForLoads();
         assertEquals(5000, getAlarmDelay(), 500);
     }
 
