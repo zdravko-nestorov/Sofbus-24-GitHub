@@ -5,7 +5,9 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
 import android.text.TextUtils;
@@ -13,6 +15,7 @@ import android.widget.ArrayAdapter;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentActivity;
@@ -47,7 +50,7 @@ public class ChooseBackupDialog extends DialogFragment {
     public static void registerFilePickers(FragmentActivity context) {
 
         ActivityResultLauncher<String[]> importLauncher = context.registerForActivityResult(
-                new ActivityResultContracts.OpenDocument(), uri -> confirmImport(context, uri));
+                new OpenBackup(), uri -> confirmImport(context, uri));
         ActivityResultLauncher<String> exportLauncher = context.registerForActivityResult(
                 new ActivityResultContracts.CreateDocument("application/octet-stream"), uri -> {
                     if (uri != null) {
@@ -93,6 +96,23 @@ public class ChooseBackupDialog extends DialogFragment {
         String fileName = DocumentFile.fromSingleUri(context, uri).getName();
 
         return TextUtils.htmlEncode(fileName != null ? fileName : uri.toString());
+    }
+
+    /**
+     * On Android 7 "Downloads" doesn't show the backup that the old versions wrote there. The user finds
+     * it in the storage of the phone, but before Android 10 the picker hides it without this extra.
+     */
+    private static class OpenBackup extends ActivityResultContracts.OpenDocument {
+
+        @NonNull
+        @Override
+        public Intent createIntent(@NonNull Context context, @NonNull String[] types) {
+            Intent intent = super.createIntent(context, types);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
+            }
+            return intent;
+        }
     }
 
     @Override
