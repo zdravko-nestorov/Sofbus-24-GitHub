@@ -11,6 +11,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.net.HttpURLConnection;
+import java.util.Locale;
 
 import bg.znestorov.sofbus24.TestSupport;
 
@@ -53,6 +54,25 @@ public class UtilsTest {
     public void getTimeDifference_bothAfterMidnight() {
         assertEquals("~20м", Utils.getTimeDifference(activity, "00:30", "00:10"));
         assertEquals("~20м", Utils.getTimeDifference(activity, "01:10", "00:50"));
+    }
+
+    /**
+     * The numbers of the stops are keys for the database and for the site, so they always have
+     * the same digits
+     */
+    @Test
+    public void formatNumberOfDigits_doesNotDependOnTheLanguageOfThePhone() {
+        Locale defaultLocale = Locale.getDefault();
+        try {
+            for (String language : new String[]{"bg-BG", "en-US", "ar-EG-u-nu-arab", "fa-IR-u-nu-arabext"}) {
+                Locale.setDefault(Locale.forLanguageTag(language));
+                assertEquals(language, "0682", Utils.formatNumberOfDigits("682", 4));
+                assertEquals(language, "100007", Utils.formatNumberOfDigits("100007", 4));
+                assertEquals(language, "ГРЕШКА", Utils.formatNumberOfDigits("ГРЕШКА", 4));
+            }
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Test

@@ -1,10 +1,12 @@
 package bg.znestorov.sofbus24.databases;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.preference.PreferenceManager;
 
 import org.junit.After;
 import org.junit.Before;
@@ -14,13 +16,16 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the stations database that is bundled in the application
@@ -113,6 +118,41 @@ public class VehiclesDataSourceTest {
                 VehicleTypeEnum.getStationTypeByVehicleType(found.get("100007").get(0).getType()));
         assertTrue(found.get("9999").isEmpty());
         assertTrue(vehicles.getVehiclesViaStations(new ArrayList<>()).isEmpty());
+    }
+
+    /**
+     * The direction is the one from this stop, and not the common one of the line
+     */
+    @Test
+    public void vehiclesOnSeveralStops_haveTheirDirections() {
+        for (String number : new String[]{"0610", "1287", "100007"}) {
+            List<String> expected = TestSupport.query(activity, "SELECT DISTINCT VEHI_NUMBER || ' ' || VEST_SKGT_NAME"
+                    + " FROM SOF_VEST JOIN SOF_VEHI ON PK_VEHI_ID = FK_VEST_VEHI_ID"
+                    + " JOIN SOF_STAT ON PK_STAT_ID = FK_VEST_STAT_ID WHERE STAT_NUMBER = " + Integer.parseInt(number));
+            assertFalse(expected.isEmpty());
+
+            Set<String> found = new HashSet<>();
+            for (VehicleEntity vehicle : vehicles.getVehiclesViaStations(
+                    Arrays.asList(createStation(number), createStation("0682"))).get(number)) {
+                assertTrue("Direction: " + vehicle.getDirection(), vehicle.getDirection().contains(" - "));
+                found.add(vehicle.getNumber() + " " + vehicle.getDirection());
+            }
+            assertEquals(new HashSet<>(expected), found);
+        }
+    }
+
+    @Test
+    public void vehiclesOnSeveralStops_haveLatinDirectionsInEnglish() {
+        vehicles.close();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        vehicles = new VehiclesDataSource(activity);
+        vehicles.open();
+
+        for (VehicleEntity vehicle : vehicles.getVehiclesViaStations(
+                Arrays.asList(createStation("0610"), createStation("1287"))).get("1287")) {
+            assertTrue("Direction: " + vehicle.getDirection(), vehicle.getDirection().matches("[^а-яА-Я]+"));
+        }
     }
 
     private static StationEntity createStation(String number) {
