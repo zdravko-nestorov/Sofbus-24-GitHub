@@ -160,7 +160,7 @@ public class RouteChangesTest {
 
     @Test
     public void source_hasALinkToTheLicence() {
-        assertSource(open(notice("Автобус 9", "")), "Център за градска мобилност и Столична община, CC BY 4.0");
+        assertSource(open(notice("Автобус 9", "")), "Център за градска мобилност и Столична община, CC\u00a0BY\u00a04.0");
     }
 
     private static void assertSource(RouteChanges activity, String source) {
