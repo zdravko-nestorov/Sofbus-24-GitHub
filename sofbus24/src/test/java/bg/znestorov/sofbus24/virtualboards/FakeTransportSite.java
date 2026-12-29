@@ -104,6 +104,10 @@ public final class FakeTransportSite extends HttpURLConnection {
         cookies("XSRF-TOKEN=token%3D; path=/", "sofia_traffic_session=session%3D; path=/");
     }
 
+    public static void clearAnswers() {
+        ANSWERS.clear();
+    }
+
     public static void answer(int code, String body) {
         ANSWERS.add(new Object[]{code, body});
     }

@@ -30,6 +30,7 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.preference.CheckBoxPreference;
 import android.preference.ListPreference;
 import android.preference.PreferenceManager;
@@ -72,11 +73,14 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.backup.ExportDataAsync;
@@ -141,16 +145,16 @@ public class ArrivalsWidgetUpdateTest {
         double random = 0;
         assertEquals(30, getInterval(true, 0, 0, random));
         assertEquals(30, getInterval(true, 3, 0, random));
-        assertEquals(30000, ArrivalsWidgetData.getLoadInterval(true, 180000L, 0, random));
-        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 180001L, 0, random));
+        assertEquals(30000, ArrivalsWidgetData.getLoadInterval(true, 180000L, 0, random, true));
+        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 180001L, 0, random, true));
         assertEquals(60, getInterval(true, 4, 0, random));
         assertEquals(60, getInterval(true, 10, 0, random));
-        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 600000L, 0, random));
-        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(true, 600001L, 0, random));
+        assertEquals(60000, ArrivalsWidgetData.getLoadInterval(true, 600000L, 0, random, true));
+        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(true, 600001L, 0, random, true));
         assertEquals(90, getInterval(true, 11, 0, random));
         assertEquals(40, getInterval(false, 0, 0, random));
-        assertEquals(40000, ArrivalsWidgetData.getLoadInterval(false, 180000L, 0, random));
-        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(false, 180001L, 0, random));
+        assertEquals(40000, ArrivalsWidgetData.getLoadInterval(false, 180000L, 0, random, true));
+        assertEquals(90000, ArrivalsWidgetData.getLoadInterval(false, 180001L, 0, random, true));
         assertEquals(90, getInterval(false, 10, 0, random));
         assertEquals(90, getInterval(false, 45, 0, random));
         assertEquals(300, getInterval(true, null, 0, random));
@@ -233,8 +237,10 @@ public class ArrivalsWidgetUpdateTest {
 
     @Test
     public void phoneIsUsed_theOldArrivalsAreLoaded() {
+        turnOn();
         assertLoads(LINE, 5, 60);
-        assertLoads(null, 5, 90);
+        // The arrival is a whole minute, so after 6 minutes it is still more than 3 minutes away
+        assertLoads(null, 6, 90);
         assertLoads(LINE, 30, 90);
         assertLoads(null, 30, 90);
         assertLoads(LINE, 2, 30);
@@ -275,13 +281,14 @@ public class ArrivalsWidgetUpdateTest {
             }
         });
         save(createData(LINE, 2));
+        turnOn();
         shiftData(60);
         update();
 
         ArrivalsWidgetData data = getData();
         assertEquals(1, getLoads());
         assertTrue(data.checkedAt - data.updatedAt >= 1500);
-        assertEquals(30000, data.getTimeToLoad(data.checkedAt));
+        assertEquals(30000, data.getTimeToLoad(data.checkedAt, true));
         assertEquals(1, getAlarms().getScheduledAlarms().size());
     }
 
@@ -300,6 +307,7 @@ public class ArrivalsWidgetUpdateTest {
     public void error_isTriedAgainLater() {
         FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
         save(createData(LINE, 100));
+        turnOn();
         update();
         assertSecondsToLoad(90, 90);
         // The arrivals are still useful
@@ -906,7 +914,7 @@ public class ArrivalsWidgetUpdateTest {
         shiftData(300);
         // The data is read before the load, and again to check if it is changed
         changeDuring(change, "load", 2, from(AppWidgetManager.class, AppWidgetManager.getInstance(activity)),
-                from(int.class, widgetId), from(boolean.class, false));
+                from(int.class, widgetId), from(boolean.class, false), from(long.class, Long.MAX_VALUE));
         waitForLoads();
     }
 
@@ -1337,6 +1345,7 @@ public class ArrivalsWidgetUpdateTest {
     @Test
     public void allVehiclesHaveLeft_theSiteIsNotAskedAllTheTime() {
         save(createData(LINE, -5));
+        turnOn();
         FakeTransportSite.answer(200, createAnswer(-5));
         update();
         assertEquals("В момента не се очакват превозни средства.", getText(R.id.arrivals_widget_text));
@@ -1359,6 +1368,401 @@ public class ArrivalsWidgetUpdateTest {
         new ArrivalsWidget().onDeleted(activity, new int[]{widgetId});
         assertTrue(getAlarms().getScheduledAlarms().isEmpty());
         assertFalse(ArrivalsWidget.getSettings(activity).contains(String.valueOf(widgetId)));
+    }
+
+    @Test
+    public void normalMode_arrivalsAreLoadedEveryThreeMinutes() {
+        assertLoads(LINE, 2, 180);
+        assertLoads(null, 2, 180);
+        assertLoads(LINE, 30, 180);
+    }
+
+    @Test
+    public void loadInterval_normalMode() {
+        for (boolean isOneLine : new boolean[]{true, false}) {
+            for (Long nextVehicleMs : new Long[]{0L, 180000L, 600001L}) {
+                assertEquals(180000, ArrivalsWidgetData.getLoadInterval(isOneLine, nextVehicleMs, 0, 0, false));
+            }
+            assertEquals(300000, ArrivalsWidgetData.getLoadInterval(isOneLine, null, 0, 0, false));
+            assertEquals(120000, ArrivalsWidgetData.getLoadInterval(isOneLine, 1L, 1, 0, false));
+            assertEquals(300000, ArrivalsWidgetData.getLoadInterval(isOneLine, 1L, 2, 0, false));
+        }
+    }
+
+    @Test
+    public void normalMode_errorsAreTriedAgainAsInTheLiveMode() {
+        FakeTransportSite.answer(new UnknownHostException("www.sofiatraffic.bg"));
+        save(createData(LINE, 100));
+        update();
+        assertSecondsToLoad(180, 180);
+        assertSecondsToLoad(120, 140);
+        assertSecondsToLoad(300, 320);
+    }
+
+    @Test
+    public void live_noVehiclesAreLoadedOnFiveMinutes() {
+        FakeTransportSite.answer(200, "{}");
+        for (boolean isLive : new boolean[]{false, true}) {
+            save(createData(null));
+            if (isLive) {
+                turnOn();
+            }
+            update();
+            for (int i = 0; i < 2; i++) {
+                assertSecondsToLoad(300, 300);
+            }
+        }
+    }
+
+    /**
+     * Also a new widget and one that is saved by the old application. Both have no saved end.
+     */
+    @Test
+    public void live_isOffByDefault() {
+        save(createData(LINE, 5));
+        assertEquals(0, getTimeLeft());
+    }
+
+    /**
+     * The clock of the computer does not move here, so only the clock since the start of the phone
+     * can end the live mode. A change of the time or of the time zone does not move that clock.
+     */
+    @Test
+    public void live_endsAfterAnHour() {
+        save(createData(LINE, 5));
+        turnOn();
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(30));
+        // It is not started again
+        turnOn();
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(29));
+        TimeZone timeZone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
+        try {
+            assertEquals(60000, getTimeLeft(), 1000);
+        } finally {
+            TimeZone.setDefault(timeZone);
+        }
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1));
+        assertEquals(0, getTimeLeft());
+
+        turnOn();
+        assertEquals(ArrivalsWidgetLive.DURATION_MS, getTimeLeft(), 1000);
+    }
+
+    /**
+     * The clock since the start of the phone begins again, so the same time can come once more
+     */
+    @Test
+    public void live_isOffAfterARestartOfThePhone() {
+        save(createData(LINE, 5));
+        for (int minutes : new int[]{0, 30}) {
+            Settings.Global.putInt(activity.getContentResolver(), Settings.Global.BOOT_COUNT, 5);
+            ArrivalsWidgetLive.turnOff(activity, widgetId);
+            turnOn();
+            ShadowSystemClock.advanceBy(Duration.ofMinutes(minutes));
+            assertTrue(getTimeLeft() > 0);
+
+            Settings.Global.putInt(activity.getContentResolver(), Settings.Global.BOOT_COUNT, 6);
+            assertEquals(0, getTimeLeft());
+        }
+    }
+
+    /**
+     * After a restart the clock since the start is smaller, and the saved end may be far ahead
+     */
+    @Test
+    public void live_isOffWithAnEndTooFarAhead() {
+        save(createData(LINE, 5));
+        turnOn();
+        String key = "live_end_" + widgetId;
+        SharedPreferences settings = ArrivalsWidget.getSettings(activity);
+        settings.edit().putLong(key, settings.getLong(key, 0) + 60000).commit();
+
+        assertEquals(0, getTimeLeft());
+    }
+
+    @Test
+    public void live_isNeverOnForTheMetro() {
+        ArrivalsWidgetData data = createData(null, 5);
+        data.station = new StationEntity("1", "3309", "СЕРДИКА", "", "", VehicleTypeEnum.METRO1, "");
+        save(data);
+        turnOn();
+        assertEquals(0, getTimeLeft());
+
+        save(new ArrivalsWidgetData(STATION, new VehicleEntity("M1", VehicleTypeEnum.METRO1, "")));
+        assertEquals(0, getTimeLeft());
+        save(createData(LINE, 5));
+        assertTrue(getTimeLeft() > 0);
+    }
+
+    @Test
+    public void live_twoWidgetsDoNotChangeEachOther() {
+        int first = widgetId;
+        save(createData(LINE, 5));
+        turnOn();
+        widgetId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        save(createData(LINE, 5));
+        assertEquals(0, getTimeLeft());
+        turnOn();
+        ArrivalsWidgetLive.turnOff(activity, first);
+        assertTrue(getTimeLeft() > 0);
+
+        new ArrivalsWidget().onDeleted(activity, new int[]{widgetId});
+        assertEquals(Collections.emptyMap(), ArrivalsWidget.getSettings(activity).getAll().keySet().stream()
+                .filter(key -> key.startsWith("live_"))
+                .collect(Collectors.toMap(key -> key, key -> key)));
+    }
+
+    @Test
+    public void live_turningOnLoadsAtOnce() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        shiftData(3);
+        ArrivalsWidget.setLive(activity, widgetId, true);
+        waitForLoads();
+        // They are just loaded
+        assertEquals(0, getLoads());
+
+        ArrivalsWidget.setLive(activity, widgetId, false);
+        shiftData(7);
+        ArrivalsWidget.setLive(activity, widgetId, true);
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void live_manyQuickChangesStartOneLoad() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        shiftData(10);
+        for (int i = 0; i < 11; i++) {
+            ArrivalsWidget.setLive(activity, widgetId, i % 2 == 0);
+        }
+        waitForLoads();
+
+        assertEquals(1, getLoads());
+        assertTrue(getTimeLeft() > 0);
+    }
+
+    @Test
+    public void live_turningOffLoadsNothing() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        turnOn();
+        // Also old arrivals are not loaded at this moment
+        shiftData(200);
+        ArrivalsWidget.setLive(activity, widgetId, false);
+        waitForLoads();
+
+        assertEquals(0, getLoads());
+        assertEquals(0, getTimeLeft());
+    }
+
+    @Test
+    public void live_aChangeDuringALoadKeepsItsResult() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        // The message of the first time can be shown only by the main thread, which is busy here
+        ArrivalsWidget.getSettings(activity).edit().putBoolean("live_message_shown", true).commit();
+        AtomicBoolean isChanged = new AtomicBoolean();
+        FakeTransportSite.beforeAnswer(() -> {
+            FakeTransportSite.beforeAnswer(null);
+            ArrivalsWidget.setLive(activity, widgetId, true);
+            isChanged.set(true);
+        });
+        save(createData(LINE, 30));
+        shiftData(300);
+        update();
+
+        assertTrue(isChanged.get());
+        assertEquals("5", getText(R.id.arrivals_widget_minutes));
+        assertTrue(getTimeLeft() > 0);
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void live_screenIsOff_nothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        turnOn();
+        setScreenOn(false);
+
+        assertNothingIsLoadedForAnHour();
+    }
+
+    @Test
+    public void live_phoneIsLocked_nothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        turnOn();
+        setLocked(true);
+
+        assertNothingIsLoadedForAnHour();
+    }
+
+    @Test
+    public void live_screensaver_nothingIsLoadedByItself() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        turnOn();
+        update();
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STARTED));
+
+        assertNothingIsLoadedForAnHour();
+    }
+
+    /**
+     * The hour goes on while the screen is off
+     */
+    @Test
+    public void normalMode_phoneIsNotUsed_nothingIsLoaded() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 5));
+        update();
+        FakeTransportSite.REQUESTS.clear();
+        setScreenOn(false);
+        assertNothingIsLoadedForAnHour();
+
+        setScreenOn(true);
+        setLocked(true);
+        assertNothingIsLoadedForAnHour();
+
+        setLocked(false);
+        activity.sendBroadcast(new Intent(Intent.ACTION_DREAMING_STARTED));
+        assertNothingIsLoadedForAnHour();
+    }
+
+    @Test
+    public void live_endsAlsoWhileTheScreenIsOff() {
+        save(createData(LINE, 5));
+        turnOn();
+        setScreenOn(false);
+        update();
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(61));
+        setScreenOn(true);
+
+        assertEquals(0, getTimeLeft());
+    }
+
+    @Test
+    public void live_theWidgetIsDrawnAgainAtTheEnd() throws Exception {
+        TestSupport.waitForTheMinute(20000);
+        turnOn();
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3580));
+        save(createData(LINE, 30));
+        update();
+
+        // The alarm may be delayed with up to 75%
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 20000 / 1.75);
+    }
+
+    /**
+     * The unlock is received, so the arrivals that are older than a minute are loaded at once
+     */
+    @Test
+    public void unlock_arrivalsOlderThanAMinuteAreLoaded() {
+        FakeTransportSite.answer(200, createAnswer(30));
+        for (boolean isLive : new boolean[]{false, true}) {
+            for (int age : new int[]{59, 61}) {
+                FakeTransportSite.REQUESTS.clear();
+                // It is far, so the live mode doesn't load it by its time
+                save(createData(LINE, 30));
+                ArrivalsWidgetLive.turnOff(activity, widgetId);
+                if (isLive) {
+                    turnOn();
+                }
+                update();
+                shiftData(age);
+                activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+                waitForLoads();
+
+                assertEquals(isLive + " " + age, age > 60 ? 1 : 0, getLoads());
+            }
+        }
+    }
+
+    /**
+     * The process was stopped meanwhile, so only the alarm is left. It knows that the phone was not
+     * used.
+     */
+    @Test
+    public void unlockWithoutAMessage_arrivalsOlderThanAMinuteAreLoaded() {
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        shiftData(100);
+        setLocked(false);
+        passTime(5);
+        assertEquals(1, getLoads());
+
+        // While the phone is used all the time they are not loaded
+        shiftData(100);
+        passTime(35);
+        assertEquals(1, getLoads());
+    }
+
+    /**
+     * The arrivals are not yet old for the normal mode, but they are older than a minute
+     */
+    @Test
+    public void unlockSeenByAWaitingCheck_arrivalsOlderThanAMinuteAreLoaded() {
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        shiftData(100);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5100));
+        waitForLoads();
+        assertEquals(0, getLoads());
+
+        setLocked(false);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    /**
+     * An hour with the screen on and a vehicle of the line every 10 minutes. The times of the
+     * vehicles are whole minutes of the clock of the computer, so the numbers differ a little from
+     * one run to the next one.
+     */
+    @Test
+    public void oneHourOfUse() {
+        for (VehicleEntity line : new VehicleEntity[]{LINE, null}) {
+            int normal = countLoadsInAnHour(line, false);
+            int live = countLoadsInAnHour(line, true);
+            String lines = line == null ? "All lines" : "One line";
+            System.out.println(lines + ": " + normal + " requests in an hour, " + live + " in the live mode");
+
+            assertTrue(lines + ": " + normal, normal >= 18 && normal <= 21);
+            assertTrue(lines + ": " + live, line == null ? live >= 40 && live <= 70 : live >= 60 && live <= 95);
+        }
+    }
+
+    private int countLoadsInAnHour(VehicleEntity line, boolean isLive) {
+        ArrivalsWidgetLive.turnOff(activity, widgetId);
+        FakeTransportSite.reset();
+        save(createData(line, 10, 20, 30));
+        if (isLive) {
+            turnOn();
+        }
+        update();
+        for (int second = 1; second <= 3600; second++) {
+            int minutes = (600 - second % 600 + 59) / 60;
+            FakeTransportSite.clearAnswers();
+            FakeTransportSite.answer(200, createAnswer(minutes, minutes + 10, minutes + 20));
+            passTime(1);
+        }
+
+        return getLoads();
+    }
+
+    private void turnOn() {
+        ArrivalsWidgetLive.turnOn(activity, widgetId);
+    }
+
+    private long getTimeLeft() {
+        return ArrivalsWidgetLive.getTimeLeft(activity, widgetId, getData());
     }
 
     /**
@@ -1577,7 +1981,7 @@ public class ArrivalsWidgetUpdateTest {
 
     private static long getInterval(boolean isOneLine, Integer nextVehicleMinutes, int errors, double random) {
         return ArrivalsWidgetData.getLoadInterval(isOneLine,
-                nextVehicleMinutes == null ? null : nextVehicleMinutes * 60000L, errors, random) / 1000;
+                nextVehicleMinutes == null ? null : nextVehicleMinutes * 60000L, errors, random, true) / 1000;
     }
 
     /**
@@ -1587,7 +1991,7 @@ public class ArrivalsWidgetUpdateTest {
         ArrivalsWidgetData data = createData(line, minutes);
         data.checkedAt = data.updatedAt - ageSeconds * 1000L;
         data.errors = errors;
-        return data.getTimeToLoad(data.updatedAt) / 1000;
+        return data.getTimeToLoad(data.updatedAt, true) / 1000;
     }
 
     /**
@@ -1609,9 +2013,10 @@ public class ArrivalsWidgetUpdateTest {
         return ArrivalsWidgetData.fromJson(json.toString());
     }
 
-    private static String createAnswer(int minutes) {
+    private static String createAnswer(Integer... minutes) {
         return "{\"A94\":{\"name\":\"94\",\"ext_id\":\"A94\",\"type\":1,\"route_name\":\"СТАНЦИЯ - ТЕСТ\","
-                + "\"last_stop\":\"A0682\",\"details\":[{\"t\":" + minutes + "}]}}";
+                + "\"last_stop\":\"A0682\",\"details\":[" + Arrays.stream(minutes)
+                .map(minute -> "{\"t\":" + minute + "}").collect(Collectors.joining(",")) + "]}}";
     }
 
 }

@@ -30,9 +30,13 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 class ArrivalsWidgetData {
 
     /**
-     * How often a widget is loaded by itself while the phone is used. The last minutes before the
-     * vehicle matter most, and the site often corrects them. If all lines are shown, there is almost
-     * always a close vehicle, so the site would be overloaded with the times for one line.
+     * How often a widget is loaded by itself while the phone is used
+     */
+    private static final long LOAD_NORMAL_MS = TimeUnit.MINUTES.toMillis(3);
+    /**
+     * How often a live widget is loaded. The last minutes before the vehicle matter most, and the
+     * site often corrects them. If all lines are shown, there is almost always a close vehicle, so
+     * the site would be overloaded with the times for one line.
      */
     private static final long SOON_VEHICLE_MS = TimeUnit.MINUTES.toMillis(3);
     private static final long CLOSE_VEHICLE_MS = TimeUnit.MINUTES.toMillis(10);
@@ -122,14 +126,19 @@ class ArrivalsWidgetData {
      * @param nextVehicleMs the time to the next vehicle or null if there are no vehicles
      * @param errors        the number of the errors after the last good answer
      * @param errorRandom   the random part of the time after an error (from 0 to 1)
+     * @param isLive        if the widget is in the live mode
      */
-    static long getLoadInterval(boolean isOneLine, Long nextVehicleMs, int errors, double errorRandom) {
+    static long getLoadInterval(boolean isOneLine, Long nextVehicleMs, int errors, double errorRandom,
+                                boolean isLive) {
         if (errors > 0) {
             return (errors == 1 ? LOAD_FIRST_ERROR_MS : LOAD_NEXT_ERROR_MS)
                     + (long) (errorRandom * LOAD_ERROR_RANDOM_MS);
         }
         if (nextVehicleMs == null) {
             return LOAD_NO_VEHICLES_MS;
+        }
+        if (!isLive) {
+            return LOAD_NORMAL_MS;
         }
         if (nextVehicleMs <= SOON_VEHICLE_MS) {
             return isOneLine ? LOAD_SOON_ONE_LINE_MS : LOAD_SOON_ALL_LINES_MS;
@@ -141,7 +150,7 @@ class ArrivalsWidgetData {
     /**
      * Get the time to the next load. It is 0 if the arrivals are old.
      */
-    long getTimeToLoad(long now) {
+    long getTimeToLoad(long now, boolean isLive) {
         // If all known vehicles have left, there may be new ones
         Long nextVehicleMs = arrivals.isEmpty() ? null : Long.valueOf(0);
         for (Arrival arrival : arrivals) {
@@ -151,10 +160,16 @@ class ArrivalsWidgetData {
             }
         }
 
-        // The clock may be moved back
+        return Math.max(0,
+                getLoadInterval(line != null, nextVehicleMs, errors, errorRandom, isLive) - getAge(now));
+    }
+
+    /**
+     * Get the time from the last try to load them. It is unknown if the clock is moved back.
+     */
+    long getAge(long now) {
         long age = now - checkedAt;
-        return age < 0 ? 0 : Math.max(0,
-                getLoadInterval(line != null, nextVehicleMs, errors, errorRandom) - age);
+        return age < 0 ? Long.MAX_VALUE : age;
     }
 
     /**
