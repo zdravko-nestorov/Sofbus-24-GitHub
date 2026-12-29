@@ -314,6 +314,26 @@ public class FavouritesStationFragmentTest {
         assertEquals(View.VISIBLE, getRow(open(NAME)).findViewById(R.id.favourites_item_bg_image).getVisibility());
     }
 
+    /**
+     * Each tap on the button does the opposite of what is on the screen, also when the favourite is open
+     * from the start
+     */
+    @Test
+    public void expandButton_opensAndClosesTheFavourite() {
+        for (boolean isOpen : new boolean[]{false, true}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, isOpen).commit();
+            View row = getRow(open(NAME));
+            View picture = row.findViewById(R.id.favourites_item_bg_image);
+
+            assertEquals(isOpen ? View.VISIBLE : View.GONE, picture.getVisibility());
+            row.findViewById(R.id.favourites_item_expand).performClick();
+            assertEquals(isOpen ? View.GONE : View.VISIBLE, picture.getVisibility());
+            row.findViewById(R.id.favourites_item_expand).performClick();
+            assertEquals(isOpen ? View.VISIBLE : View.GONE, picture.getVisibility());
+        }
+    }
+
     @Test
     public void expandedFavourites_haveNoPicturesInBlindView() {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
