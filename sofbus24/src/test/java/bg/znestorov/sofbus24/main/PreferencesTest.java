@@ -25,6 +25,7 @@ import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 
 /**
  * Tests with the question for a restart after a change of the language
@@ -62,6 +63,18 @@ public class PreferencesTest {
     }
 
     @Test
+    public void noRestart_theOldThemeIsBack() {
+        change(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemeDark");
+        assertFalse(ThemeChange.isLightTheme(controller.get()));
+        controller.recreate();
+
+        answer(DialogInterface.BUTTON_NEGATIVE);
+
+        assertTrue(ThemeChange.isLightTheme(controller.get()));
+        assertFalse(application.isHasToRestart());
+    }
+
+    @Test
     public void restart_theNewLanguageIsKept() {
         changeLanguage("en");
 
@@ -72,9 +85,13 @@ public class PreferencesTest {
     }
 
     private void changeLanguage(String language) {
+        change(Constants.PREFERENCE_KEY_APP_LANGUAGE, language);
+    }
+
+    private void change(String key, String value) {
         PreferenceFragment settings = (PreferenceFragment)
                 controller.get().getFragmentManager().findFragmentById(android.R.id.content);
-        ((ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_APP_LANGUAGE)).setValue(language);
+        ((ListPreference) settings.findPreference(key)).setValue(value);
         assertTrue(application.isHasToRestart());
     }
 

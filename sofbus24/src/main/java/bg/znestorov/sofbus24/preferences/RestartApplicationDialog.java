@@ -57,7 +57,7 @@ public class RestartApplicationDialog extends DialogFragment {
             public void onClick(DialogInterface dialog, int which) {
                 if (!isResetted) {
                     if (context instanceof Preferences) {
-                        ((Preferences) context).restoreLanguage();
+                        ((Preferences) context).restoreLanguageAndTheme();
                     }
 
                     ActivityUtils.getGlobalContext(context)

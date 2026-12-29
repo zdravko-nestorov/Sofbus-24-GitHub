@@ -29,12 +29,14 @@ public class Preferences extends FragmentActivity implements
         OnResetSettingsListener {
 
     private static final String BUNDLE_OPENED_LANGUAGE = "OPENED LANGUAGE";
+    private static final String BUNDLE_OPENED_THEME = "OPENED THEME";
 
     private final PreferencesFragment preferencesFragment = new PreferencesFragment();
     private Activity context;
     private GlobalEntity globalContext;
-    // The language of the screens that are already open
+    // The language and the theme of the screens that are already open
     private String openedLanguage;
+    private String openedTheme;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -51,6 +53,10 @@ public class Preferences extends FragmentActivity implements
         openedLanguage = savedInstanceState == null
                 ? LanguageChange.getUserLocale(context)
                 : savedInstanceState.getString(BUNDLE_OPENED_LANGUAGE);
+        openedTheme = savedInstanceState == null
+                ? PreferenceManager.getDefaultSharedPreferences(context).getString(
+                Constants.PREFERENCE_KEY_APP_THEME, Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME)
+                : savedInstanceState.getString(BUNDLE_OPENED_THEME);
 
         // Set up the action bar
         ActionBar actionBar = getActionBar();
@@ -86,6 +92,7 @@ public class Preferences extends FragmentActivity implements
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(BUNDLE_OPENED_LANGUAGE, openedLanguage);
+        outState.putString(BUNDLE_OPENED_THEME, openedTheme);
     }
 
     @Override
@@ -139,12 +146,13 @@ public class Preferences extends FragmentActivity implements
     }
 
     /**
-     * Put back the language of the open screens. Used when the user does not
-     * want to restart the application
+     * Put back the language and the theme of the open screens. Used when the
+     * user does not want to restart the application
      */
-    public void restoreLanguage() {
+    public void restoreLanguageAndTheme() {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
                 .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, openedLanguage)
+                .putString(Constants.PREFERENCE_KEY_APP_THEME, openedTheme)
                 .apply();
         LanguageChange.selectLocale(context);
     }
