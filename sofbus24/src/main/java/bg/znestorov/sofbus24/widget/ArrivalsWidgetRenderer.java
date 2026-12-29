@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Paint;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -68,6 +69,12 @@ class ArrivalsWidgetRenderer {
     private static final int ERROR_PADDING = 2;
 
     /**
+     * The width of a narrow widget without the number and the hour below the name: the paddings
+     * and the arrow
+     */
+    private static final int NARROW_HEADER_CHROME = 44;
+
+    /**
      * The width of a line and its direction. Only the first letters are enough for the metro,
      * because it goes in both directions.
      */
@@ -80,6 +87,7 @@ class ArrivalsWidgetRenderer {
     private final List<List<Arrival>> lines;
 
     private final float fontScale;
+    private final int widthDp;
     private final int width;
     private final int height;
     private final boolean isNarrow;
@@ -113,7 +121,8 @@ class ArrivalsWidgetRenderer {
 
         // Some launchers don't set the size. A larger text needs more space.
         this.fontScale = Math.max(1, context.getResources().getConfiguration().fontScale);
-        this.width = (int) ((optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth) / fontScale);
+        this.widthDp = optionsWidth == 0 ? DEFAULT_WIDTH : optionsWidth;
+        this.width = (int) (widthDp / fontScale);
         this.height = (int) ((optionsHeight == 0 ? DEFAULT_HEIGHT : optionsHeight) / fontScale);
         this.isNarrow = width < 150;
         this.isSmall = isNarrow || height < 130;
@@ -331,9 +340,7 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
         if (isNarrow) {
-            // There is no space for the long numbers of the metro stations
-            views.setTextViewText(R.id.arrivals_widget_station_number,
-                    number.length() > 4 ? updatedAt : updatedAt.isEmpty() ? number : number + " · " + updatedAt);
+            views.setTextViewText(R.id.arrivals_widget_station_number, getNumberAndTime(number, updatedAt));
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
@@ -345,6 +352,34 @@ class ArrivalsWidgetRenderer {
                         + (updatedAt.isEmpty() ? "" : ", " + updatedAt));
 
         return views;
+    }
+
+    /**
+     * Get the second row of the head of a narrow widget. The hour is more important than the
+     * number of the stop, so the number is left out if they don't fit together.
+     */
+    private String getNumberAndTime(String number, String updatedAt) {
+        if (updatedAt.isEmpty()) {
+            return number;
+        }
+
+        // There is never a place for the long numbers of the metro stations
+        String both = number + " · " + updatedAt;
+        boolean isFitting = number.length() <= 4
+                && measureText(both, 11) <= toPixels(widthDp - NARROW_HEADER_CHROME);
+
+        return isFitting ? both : updatedAt;
+    }
+
+    private float measureText(String text, int size) {
+        Paint paint = new Paint();
+        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
+                context.getResources().getDisplayMetrics()));
+        return paint.measureText(text);
+    }
+
+    private float toPixels(int dp) {
+        return dp * context.getResources().getDisplayMetrics().density;
     }
 
     /**

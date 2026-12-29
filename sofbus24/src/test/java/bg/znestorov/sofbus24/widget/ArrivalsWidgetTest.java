@@ -708,6 +708,36 @@ public class ArrivalsWidgetTest {
         }
     }
 
+    /**
+     * In the narrowest widgets the number of the stop and the hour don't fit together, so only
+     * the hour is shown
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void narrowHead_theHourIsWholeAndTheNumberOnlyIfItFits() {
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            Configuration configuration = new Configuration(activity.getResources().getConfiguration());
+            configuration.fontScale = fontScale;
+            Context context = activity.createConfigurationContext(configuration);
+            for (int width = 100; width < 150 * fontScale; width++) {
+                int[] size = {width, (int) (233 * fontScale)};
+                ArrivalsWidgetData data = createData();
+                View widget = createRenderer(context, data, size[0], size[1])
+                        .createViews(1).apply(context, new FrameLayout(activity));
+                layout(widget, size);
+                TextView view = widget.findViewById(R.id.arrivals_widget_station_number);
+                String text = view.getText().toString();
+                String message = fontScale + " " + width + ": " + text;
+                assertTrue(message, view.getPaint().measureText(text) <= view.getWidth());
+                assertTrue(message, text.endsWith(
+                        new SimpleDateFormat("HH:mm", Locale.ENGLISH).format(new Date(data.updatedAt))));
+                if (fontScale == 1 && (width == 100 || width >= 115)) {
+                    assertEquals(message, width >= 115, text.startsWith("1287 · "));
+                }
+            }
+        }
+    }
+
     private static void layout(View widget, int[] size) {
         widget.measure(View.MeasureSpec.makeMeasureSpec(size[0], View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(size[1], View.MeasureSpec.EXACTLY));
