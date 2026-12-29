@@ -202,6 +202,30 @@ public class ClosestStationsListTest {
     }
 
     @Test
+    public void lastPage_isAddedOnce() {
+        String text = findTextWithTwoPages();
+        holdTheTasks();
+        ClosestStationsList activity = startList(ORLOV_MOST).get();
+        search(activity, text);
+        scrollToTheEnd(activity);
+        runTheTasks();
+        List<String> stations = getStations(activity);
+        assertTrue("Stations: " + stations, stations.size() > 10 && stations.size() < 20);
+
+        scrollToTheEnd(activity);
+        assertTrue("The last page is loaded again", tasks.isEmpty());
+        assertEquals(stations, getStations(activity));
+
+        // The next page of a new location can be loaded
+        activity.refreshClosestStationsListFragment(OVCHA_KUPEL);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(10, getStations(activity).size());
+        scrollToTheEnd(activity);
+        runTheTasks();
+        assertEquals(findClosest(OVCHA_KUPEL, stations.size(), text), getStations(activity));
+    }
+
+    @Test
     public void nextPage_isIgnoredWhenTheSearchTextIsChanged() {
         holdTheTasks();
         ClosestStationsList activity = startList(ORLOV_MOST).get();
@@ -274,6 +298,22 @@ public class ClosestStationsListTest {
             numbers.add(((StationEntity) list.getItemAtPosition(i)).getNumber());
         }
         return numbers;
+    }
+
+    private static String findTextWithTwoPages() {
+        StationsDataSource stations = new StationsDataSource(TestSupport.createActivity());
+        stations.open();
+        try {
+            for (int number = 100; number < 1000; number++) {
+                int count = stations.getClosestStations(ORLOV_MOST, 20, String.valueOf(number)).size();
+                if (count > 10 && count < 20) {
+                    return String.valueOf(number);
+                }
+            }
+        } finally {
+            stations.close();
+        }
+        throw new AssertionError("There is no such text");
     }
 
     private static List<String> findClosest(LatLng location, int count, String text) {

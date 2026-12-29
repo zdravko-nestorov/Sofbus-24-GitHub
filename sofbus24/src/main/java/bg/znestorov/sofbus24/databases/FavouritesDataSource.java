@@ -96,9 +96,9 @@ public class FavouritesDataSource {
             values.put(FavouritesSQLite.COLUMN_NUMBER, station.getNumber());
             values.put(FavouritesSQLite.COLUMN_NAME, getNameToSave(station, true));
             values.put(FavouritesSQLite.COLUMN_LAT,
-                    getCoordinates(station.getNumber(), station.getLat()));
+                    getCoordinates(station.getNumber(), station.getLat(), true));
             values.put(FavouritesSQLite.COLUMN_LON,
-                    getCoordinates(station.getNumber(), station.getLon()));
+                    getCoordinates(station.getNumber(), station.getLon(), false));
             values.put(FavouritesSQLite.COLUMN_CUSTOM_FIELD,
                     getCustomField(station));
 
@@ -216,10 +216,11 @@ public class FavouritesDataSource {
      * @param stationNumber     the number of the station (used to search the DB for the
      *                          station)
      * @param stationCoordinate the coordinate of the station (latitude or longitude)
+     * @param isLatitude        if the coordinate is the latitude
      * @return the coordinate (latitude or longitude), which will be inserted in
      * the database
      */
-    private String getCoordinates(String stationNumber, String stationCoordinate) {
+    private String getCoordinates(String stationNumber, String stationCoordinate, boolean isLatitude) {
         String coordinate = Constants.GLOBAL_PARAM_EMPTY;
 
         StationsDataSource stationsDS = new StationsDataSource(context);
@@ -227,8 +228,11 @@ public class FavouritesDataSource {
 
         if (stationCoordinate != null && !stationCoordinate.isEmpty()) {
             coordinate = stationCoordinate;
-        } else if (stationsDS.getStation(stationNumber) != null) {
-            coordinate = stationsDS.getStation(stationNumber).getLat();
+        } else {
+            StationEntity station = stationsDS.getStation(stationNumber);
+            if (station != null) {
+                coordinate = isLatitude ? station.getLat() : station.getLon();
+            }
         }
         stationsDS.close();
 
