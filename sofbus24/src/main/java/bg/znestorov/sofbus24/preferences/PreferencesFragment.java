@@ -10,6 +10,7 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
+import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
@@ -40,6 +41,7 @@ public class PreferencesFragment extends PreferenceFragment implements
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LanguageChange.selectLocale(getActivity());
+        removeTabsTypeOfOldBlindView();
 
         // Load the preferences from an XML resource
         addPreferencesFromResource(R.xml.preferences);
@@ -108,6 +110,26 @@ public class PreferencesFragment extends PreferenceFragment implements
                 .equals(Constants.PREFERENCE_KEY_POSITION_FOCUS))) {
             globalContext.setHasToRestart(true);
         }
+    }
+
+    /**
+     * The versions up to 4.4.2 saved the tabs with titles themselves when the blind view was switched
+     * on, and the ones with icons when it was switched off. So this value is not a choice of the user.
+     * It is removed only once, because now the choice is not changed by the blind view.
+     */
+    private void removeTabsTypeOfOldBlindView() {
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(getActivity());
+        if (settings.contains(Constants.PREFERENCE_KEY_BLIND_VIEW_KEEPS_TABS)) {
+            return;
+        }
+
+        SharedPreferences.Editor editor = settings.edit()
+                .putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW_KEEPS_TABS, true);
+        if (Utils.isBlindMode(getActivity()) && Constants.PREFERENCE_DEFAULT_VALUE_TABS_TYPE_TITLE.equals(
+                settings.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null))) {
+            editor.remove(Constants.PREFERENCE_KEY_TABS_TYPE);
+        }
+        editor.commit();
     }
 
     /**

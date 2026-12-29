@@ -70,6 +70,7 @@ public class Constants {
     public static final String PREFERENCE_DEFAULT_VALUE_TABS_TYPE = "tabsTypeIcon";
     public static final String PREFERENCE_DEFAULT_VALUE_TABS_TYPE_TITLE = "tabsTypeTitle";
     public static final String PREFERENCE_KEY_BLIND_VIEW = "blindView";
+    public static final String PREFERENCE_KEY_BLIND_VIEW_KEEPS_TABS = "blindViewKeepsTabs";
     public static final boolean PREFERENCE_DEFAULT_VALUE_BLIND_VIEW = false;
     public static final String PREFERENCE_KEY_TIME_TYPE = "timeType";
     public static final String PREFERENCE_DEFAULT_VALUE_TIME_TYPE = "timeRemaining";

@@ -92,6 +92,34 @@ public class PreferencesFragmentTest {
         assertEquals("tabsTypeIconTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
     }
 
+    /**
+     * 4.4.2 saved the tabs with titles itself when the blind view was switched on
+     */
+    @Test
+    public void blindViewOfThePreviousVersion_theTabsHaveIconsAfterIt() {
+        saved.edit().putBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true)
+                .putString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeTitle").commit();
+
+        switchBlindView(false);
+        assertEquals("tabsTypeIcon", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeIcon"));
+
+        // The next choice is one of the user
+        saved.edit().putString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeTitle").commit();
+        switchBlindView(true);
+        switchBlindView(false);
+        assertEquals("tabsTypeTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
+    }
+
+    @Test
+    public void tabsWithTitles_stayWithoutTheBlindView() {
+        saved.edit().putString(Constants.PREFERENCE_KEY_TABS_TYPE, "tabsTypeTitle").commit();
+
+        switchBlindView(true);
+        switchBlindView(false);
+
+        assertEquals("tabsTypeTitle", saved.getString(Constants.PREFERENCE_KEY_TABS_TYPE, null));
+    }
+
     @Test
     public void blindView_doesNotSwitchTheExtrasOn() {
         saved.edit().putBoolean(Constants.PREFERENCE_KEY_VEHICLE_EXTRAS, false)
@@ -117,6 +145,11 @@ public class PreferencesFragmentTest {
         assertNull(settings.findPreference("timeSource"));
         assertEquals(DateFormat.format("dd.MM.yyy, kk:mm", siteTime).toString(),
                 station.getTime(settings.getActivity()));
+    }
+
+    private static void switchBlindView(boolean isOn) {
+        ((CheckBoxPreference) openSettings(Preferences.class)
+                .findPreference(Constants.PREFERENCE_KEY_BLIND_VIEW)).setChecked(isOn);
     }
 
     private static PreferencesFragment openSettings(Class<? extends Preferences> screen) {
