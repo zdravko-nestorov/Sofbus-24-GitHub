@@ -194,7 +194,7 @@
     <string name="pref_category_stations_timeType_title">Извлечена информация</string>
     <string name="pref_category_stations_timeType_summary">Оставащо време или времена на пристигане</string>
     <string name="pref_category_stations_vehicleExtras_title">Допълнителна информация</string>
-    <string name="pref_category_stations_vehicleExtras_summary">Показване на допълнителните екстри на превозното средство</string>
+    <string name="pref_category_stations_vehicleExtras_summary">Показване на екстрите на превозното средство</string>
     <string name="pref_category_map">КАРТА</string>
     <string name="pref_category_map_marker_type_title">Вид на маркера върху картата</string>
     <string name="pref_category_map_marker_type_summary">Определяне на вида на картинката на маркера върху картата</string>
