@@ -24,6 +24,7 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.io.File;
@@ -306,6 +307,28 @@ public class Sofbus24DatabaseInstallTest {
         for (String suffix : new String[]{"-wal", "-shm", "-journal"}) {
             assertFalse(suffix, databaseFile(suffix).exists());
         }
+        assertEquals(bundledStop, readStop());
+    }
+
+    /**
+     * The widget can be in the middle of the opening of the database
+     */
+    @Test
+    public void damagedDatabase_isDeletedOnlyWhenNobodyOpensIt() throws InterruptedException {
+        installOldStops(BUNDLED_VERSION + 1);
+        Thread delete = new Thread(() -> Sofbus24DatabaseUtils.deleteSofbus24Database(activity));
+
+        synchronized (ReflectionHelpers.<Object>getStaticField(Sofbus24DatabaseUtils.class, "DB_LOCK")) {
+            delete.start();
+            delete.join(500);
+            assertTrue(databaseFile("").exists());
+            assertEquals(BUNDLED_VERSION + 1, savedVersion());
+        }
+        delete.join();
+        assertFalse(databaseFile("").exists());
+        assertEquals(BUNDLED_VERSION, savedVersion());
+
+        start();
         assertEquals(bundledStop, readStop());
     }
 

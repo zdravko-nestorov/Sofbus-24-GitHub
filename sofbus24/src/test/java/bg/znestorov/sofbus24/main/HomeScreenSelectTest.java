@@ -12,6 +12,7 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.location.LocationManager;
@@ -123,6 +124,28 @@ public class HomeScreenSelectTest {
 
         chooseHomeScreen(DROIDTRANS);
         assertEquals(homeScreens(DroidTrans.class), finishStart(startScreen()));
+    }
+
+    /**
+     * The widget opens the stops after the damaged ones are deleted, so there is an empty database again
+     */
+    @Test
+    public void damagedStops_areCopiedAgainEvenIfTheWidgetOpensThem() {
+        chooseHomeScreen(STANDARD);
+        finishStart(startScreen());
+        assertTrue(application.deleteDatabase(Sofbus24SQLite.DB_NAME));
+        openEmptyDatabase();
+
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        for (int i = 0; i < MAX_TASKS && !tasks.isEmpty(); i++) {
+            runNextTask();
+            if (!application.getDatabasePath(Sofbus24SQLite.DB_NAME).exists()) {
+                openEmptyDatabase();
+            }
+        }
+
+        assertFalse(isErrorVisible(controller));
+        assertEquals(homeScreens(Sofbus24.class), openedHomeScreens(controller.get()));
     }
 
     /**
@@ -651,6 +674,13 @@ public class HomeScreenSelectTest {
             }
         }
         return messages;
+    }
+
+    /**
+     * The database can be opened, but it has no stops
+     */
+    private void openEmptyDatabase() {
+        SQLiteDatabase.openOrCreateDatabase(application.getDatabasePath(Sofbus24SQLite.DB_NAME), null).close();
     }
 
     /**

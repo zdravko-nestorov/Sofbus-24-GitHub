@@ -133,6 +133,19 @@ public class Sofbus24DatabaseUtils {
     }
 
     /**
+     * Delete a damaged database, so the bundled one is copied again. If the widget opens it before
+     * that, there is an empty file in its place, so an existing file must not stop the copy
+     *
+     * @param context the current activity context
+     */
+    public static void deleteSofbus24Database(Activity context) {
+        synchronized (DB_LOCK) {
+            context.deleteDatabase(Sofbus24SQLite.DB_NAME);
+            Configuration.resetBundledDbConfigurationFields(context, DB_STATIONS_VERSION);
+        }
+    }
+
+    /**
      * Delete all records from the Station DB (the DB remains empty - it is not
      * deleted)
      *

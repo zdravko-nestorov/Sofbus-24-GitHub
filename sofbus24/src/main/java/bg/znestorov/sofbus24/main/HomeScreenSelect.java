@@ -24,7 +24,6 @@ import androidx.lifecycle.Lifecycle;
 import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.databases.ScheduleDatabaseUtils;
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
-import bg.znestorov.sofbus24.databases.Sofbus24SQLite;
 import bg.znestorov.sofbus24.droidtrans.DroidTransLoadInfo;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.home.screen.Sofbus24DatabaseErrorDialog;
@@ -552,16 +551,10 @@ public class HomeScreenSelect extends FragmentActivity implements
                 new LoadStartingData(context, 1).execute();
             } else {
 
-                // Reset the version of the DB to the original one. This way,
-                // the application will continue to automatically look for
-                // updates when the time comes
-                Configuration.editDbConfigurationVersionField(context,
-                        Sofbus24DatabaseUtils.DB_STATIONS_VERSION);
-
                 // Delete the database (this way each time you restart the
                 // application, it will automatically try to recreate the DB
                 // copying the one placed in assets)
-                deleteDatabase(Sofbus24SQLite.DB_NAME);
+                Sofbus24DatabaseUtils.deleteSofbus24Database(context);
 
                 // If there are more than @MAX_STARTUP_COUNT, alert the user
                 // IMPORTANT: This case should not be reached anytime (very rare
