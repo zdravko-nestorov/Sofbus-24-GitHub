@@ -462,7 +462,6 @@
     <string name="arrivals_widget_live_until">до %1$s</string>
     <string name="arrivals_widget_live_off_description">На живо, изключено. Докоснете, за да включите за един час.</string>
     <string name="arrivals_widget_live_on_description">На живо, включено до %1$s. Докоснете, за да изключите.</string>
-    <string name="arrivals_widget_live_message">По-чести обновявания за един час. После спират сами.</string>
     <string name="arrivals_widget_live_switch">На живо за един час</string>
     <string name="arrivals_widget_live_switch_info">По-чести обновявания. Спират сами.</string>
 

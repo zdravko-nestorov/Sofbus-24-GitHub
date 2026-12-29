@@ -402,13 +402,20 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
         boolean hasSign = hasLiveSign(updatedAt);
+        String message = hasSign ? getLiveMessage(updatedAt) : "";
+        if (!message.isEmpty()) {
+            views.setTextViewText(R.id.arrivals_widget_station, message);
+            // The sign already says it to the blind people
+            views.setContentDescription(R.id.arrivals_widget_station, getStationName());
+        }
         if (isNarrow) {
             views.setTextViewText(R.id.arrivals_widget_station_number,
                     getNumberAndTime(number, updatedAt, hasSign));
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
-                    width < 200 || hasSign && !isNumberFitting(number, updatedAt) ? View.GONE : View.VISIBLE);
+                    width < 200 || !message.isEmpty() || hasSign && !isNumberFitting(number, updatedAt)
+                            ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
         if (hasSign) {
@@ -476,10 +483,7 @@ class ArrivalsWidgetRenderer {
             // The sign, the spaces around it and its words
             signWidth = Math.max(signWidth, toPixels(28) + measureText(getLongestLiveWords(), 12));
         }
-        Paint paint = createPaint(13);
-        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-
-        return paint.measureText(getStationName()) + toPixels(5) + measureText(number, 12)
+        return measureName(getStationName()) + toPixels(5) + measureText(number, 12)
                 <= getNameAndSignWidth(updatedAt) - signWidth;
     }
 
@@ -526,6 +530,22 @@ class ArrivalsWidgetRenderer {
                 : context.getString(R.string.arrivals_widget_live) + " " + words;
     }
 
+    /**
+     * Get the text that is in the place of the name for some seconds after the live mode is turned on,
+     * or an empty one. The wide widgets do not need it, because their sign has words. If there is no
+     * place even for the hour, the name stays.
+     */
+    private String getLiveMessage(String updatedAt) {
+        if (width >= LIVE_WORDS_WIDTH || ArrivalsWidgetLive.getMessageTimeLeft(liveLeft) <= 0) {
+            return "";
+        }
+
+        float place = getNameAndSignWidth(updatedAt) - toPixels(TOUCH_WIDTH);
+        String until = context.getString(R.string.arrivals_widget_live_until, getTime(now + liveLeft));
+        String message = context.getString(R.string.arrivals_widget_live) + " " + until;
+        return measureName(message) <= place ? message : measureName(until) <= place ? until : "";
+    }
+
     private String getLongestLiveWords() {
         String off = context.getString(R.string.arrivals_widget_live);
         String on = getLiveWords("00:00");
@@ -544,6 +564,12 @@ class ArrivalsWidgetRenderer {
 
     private float measureText(String text, int size) {
         return createPaint(size).measureText(text);
+    }
+
+    private float measureName(String text) {
+        Paint paint = createPaint(13);
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return paint.measureText(text);
     }
 
     private Paint createPaint(int size) {

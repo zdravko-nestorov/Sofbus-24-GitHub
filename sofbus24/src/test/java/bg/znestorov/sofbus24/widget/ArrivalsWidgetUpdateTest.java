@@ -54,7 +54,6 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowToast;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
 import org.robolectric.shadows.ShadowBroadcastPendingResult;
@@ -1278,7 +1277,6 @@ public class ArrivalsWidgetUpdateTest {
         settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
         waitForLoads();
         assertTrue(getTimeLeft() > 0);
-        assertEquals(1, ShadowToast.shownToastCount());
 
         // Saved again after 10 minutes, so its hour does not start again
         ShadowSystemClock.advanceBy(Duration.ofMinutes(10));
@@ -1639,8 +1637,6 @@ public class ArrivalsWidgetUpdateTest {
     @Test
     public void live_aChangeDuringALoadKeepsItsResult() {
         FakeTransportSite.answer(200, createAnswer(5));
-        // The message of the first time can be shown only by the main thread, which is busy here
-        ArrivalsWidget.getSettings(activity).edit().putBoolean("live_message_shown", true).commit();
         AtomicBoolean isChanged = new AtomicBoolean();
         FakeTransportSite.beforeAnswer(() -> {
             FakeTransportSite.beforeAnswer(null);
@@ -1694,16 +1690,33 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(0, getTimeLeft());
     }
 
+    /**
+     * Android 13+ doesn't show a message of an application in the background, so it is in the head
+     */
     @Test
-    public void sign_theMessageIsShownOnlyTheFirstTime() {
-        ArrivalsWidgetLive.turnOn(activity, widgetId);
-        assertEquals(1, ShadowToast.shownToastCount());
-        assertEquals("По-чести обновявания за един час. После спират сами.", ShadowToast.getTextOfLatestToast());
+    public void sign_theHeadSaysForSecondsThatTheModeIsOn() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        save(createData(LINE, 30));
+        update();
+        for (int i = 0; i < 2; i++) {
+            tapSign();
+            String message = getText(R.id.arrivals_widget_station);
+            assertTrue(message, message.matches("На живо до \\d{2}:\\d{2}"));
+            assertNull(getText(R.id.arrivals_widget_station_number));
+            // The sign says it to the blind people, so here is the name
+            assertEquals(STATION.getName(), widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_station)
+                    .getContentDescription());
 
-        ArrivalsWidgetLive.turnOff(activity, widgetId);
-        ArrivalsWidgetLive.turnOn(activity, widgetId);
-        ArrivalsWidgetLive.turnOn(activity, widgetId + 1);
-        assertEquals(1, ShadowToast.shownToastCount());
+            // The process may be stopped, so an alarm brings the name back
+            assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 8000);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay() + 1000));
+            waitForLoads();
+            assertEquals(STATION.getName(), getText(R.id.arrivals_widget_station));
+            assertNotNull(getText(R.id.arrivals_widget_station_number));
+            assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_station).getContentDescription());
+            assertTrue(getTimeLeft() > 0);
+            tapSign();
+        }
     }
 
     @Test

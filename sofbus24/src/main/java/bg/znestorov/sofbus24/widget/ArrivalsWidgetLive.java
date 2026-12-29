@@ -4,12 +4,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.widget.Toast;
 
 import java.util.concurrent.TimeUnit;
 
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
-import bg.znestorov.sofbus24.main.R;
 
 /**
  * The live mode of a widget: for one hour its arrivals are loaded more often, and then it ends by
@@ -24,14 +22,14 @@ class ArrivalsWidgetLive {
      * widget never shows it as on after its end.
      */
     private static final long END_MARGIN_MS = TimeUnit.SECONDS.toMillis(5);
+    /**
+     * The time after the start of the mode when the head of the widget says that it is on. Android 13+
+     * doesn't show a message of an application in the background.
+     */
+    private static final long MESSAGE_MS = TimeUnit.SECONDS.toMillis(8);
 
     private static final String KEY_END = "live_end_";
     private static final String KEY_BOOT = "live_boot_";
-    /**
-     * If the message that explains the mode is already shown. It is with the data of the widgets,
-     * so it is not in the backup.
-     */
-    private static final String KEY_MESSAGE_SHOWN = "live_message_shown";
 
     private ArrivalsWidgetLive() {
     }
@@ -52,8 +50,7 @@ class ArrivalsWidgetLive {
     }
 
     /**
-     * Start the hour of the live mode. It does not start again while the mode is on. The first time
-     * a message says what the mode does.
+     * Start the hour of the live mode. It does not start again while the mode is on
      */
     static void turnOn(Context context, int widgetId) {
         if (getSavedTimeLeft(context, widgetId) == 0) {
@@ -61,18 +58,14 @@ class ArrivalsWidgetLive {
                     .putLong(KEY_END + widgetId, SystemClock.elapsedRealtime() + DURATION_MS)
                     .putInt(KEY_BOOT + widgetId, getBootCount(context))
                     .apply();
-            showMessageOnce(context);
         }
     }
 
-    private static void showMessageOnce(Context context) {
-        SharedPreferences settings = ArrivalsWidget.getSettings(context);
-        if (!settings.getBoolean(KEY_MESSAGE_SHOWN, false)) {
-            settings.edit().putBoolean(KEY_MESSAGE_SHOWN, true).apply();
-            // The application is in the background, so Android shows only a text of its own
-            Toast.makeText(context, ArrivalsWidget.createLocalizedContext(context)
-                    .getString(R.string.arrivals_widget_live_message), Toast.LENGTH_LONG).show();
-        }
+    /**
+     * Get the time to the end of the message that the mode is on, or a negative one after it
+     */
+    static long getMessageTimeLeft(long timeLeft) {
+        return timeLeft - (DURATION_MS - MESSAGE_MS);
     }
 
     static void turnOff(Context context, int widgetId) {

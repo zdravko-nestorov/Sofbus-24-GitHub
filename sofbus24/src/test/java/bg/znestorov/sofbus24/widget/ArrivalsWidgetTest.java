@@ -897,6 +897,43 @@ public class ArrivalsWidgetTest {
         }
     }
 
+    /**
+     * The message is in the place of the name, and it is never cut. The wide widgets have the words of the sign
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_theMessageIsWhole() {
+        ArrivalsWidgetLive.turnOn(activity, 1);
+        for (float fontScale : new float[]{1, 1.3f, 2}) {
+            for (String[] texts : new String[][]{{"bg", "(На живо )?до "}, {"en", "(Live )?until "}}) {
+                Configuration configuration = new Configuration(createContext(texts[0], false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                int messages = 0;
+                for (int width = 180; width <= 760; width += 5) {
+                    int[] size = {width, (int) (233 * fontScale)};
+                    View widget = drawSigned(context, createData(), size);
+                    layout(widget, size);
+                    TextView name = (TextView) find(widget, R.id.arrivals_widget_station);
+                    String message = fontScale + " " + width + ": " + name.getText();
+                    boolean isWide = (int) (width / fontScale) >= 300;
+                    if (findSign(widget) == null || isWide || width < 215 * fontScale
+                            && STATION.getName().contentEquals(name.getText())) {
+                        assertEquals(message, STATION.getName(), name.getText().toString());
+                        continue;
+                    }
+                    messages++;
+                    assertTrue(message, name.getText().toString().matches(texts[1] + "\\d{2}:\\d{2}"));
+                    assertEquals(message, 0, name.getLayout().getEllipsisCount(0));
+                }
+                assertTrue(fontScale + " " + messages, messages > 5);
+                assertTrue(getText(drawSigned(context, createData(), new int[]{(int) (250 * fontScale), 400}),
+                        R.id.arrivals_widget_station).length() > 10);
+            }
+        }
+    }
+
     @Test
     public void sign_saysItsStateToAScreenReader() {
         String[][] texts = {
