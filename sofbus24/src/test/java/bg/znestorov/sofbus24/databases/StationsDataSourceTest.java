@@ -292,6 +292,7 @@ public class StationsDataSourceTest {
                     stations.getClosestStationsByPage(ORLOV_MOST, 1, text);
                     closest = Math.min(closest, System.nanoTime() - start);
                 }
+                assertTrue(language + ", " + text, found > 0);
                 System.out.println("TIME " + language + " '" + text + "' found " + found
                         + ", search " + search / 100000 / 10.0 + " ms, closest " + closest / 100000 / 10.0 + " ms");
             }

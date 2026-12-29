@@ -169,10 +169,10 @@
     <string name="cs_map_clear_info">Картата беше върната в началното си положение.</string>
     <string name="cs_map_traffic_on_info">Слоят, показващ трафика върху картата, беше активиран.</string>
     <string name="cs_map_traffic_off_info">Слоят, показващ трафика върху картата, беше деактивиран.</string>
-    <string name="cs_map_normal" formatted="false"><![CDATA[Слоят <b><i>Normal</i></b> беше активиран.]]></string>
-    <string name="cs_map_terrain" formatted="false"><![CDATA[Слоят <b><i>Terrain</i></b> беше активиран.]]></string>
-    <string name="cs_map_satellite" formatted="false"><![CDATA[Слоят <b><i>Satellite</i></b> беше активиран.]]></string>
-    <string name="cs_map_hybrid" formatted="false"><![CDATA[Слоят <b><i>Hybrid</i></b> беше активиран.]]></string>
+    <string name="cs_map_normal" formatted="false"><![CDATA[Слоят <b><i>Нормален</i></b> беше активиран.]]></string>
+    <string name="cs_map_terrain" formatted="false"><![CDATA[Слоят <b><i>Терен</i></b> беше активиран.]]></string>
+    <string name="cs_map_satellite" formatted="false"><![CDATA[Слоят <b><i>Сателит</i></b> беше активиран.]]></string>
+    <string name="cs_map_hybrid" formatted="false"><![CDATA[Слоят <b><i>Хибрид</i></b> беше активиран.]]></string>
 
     <!-- Preferences -->
     <string name="pref_reset">Сигурни ли сте, че искате да нулирате всички настройки и да ги върнете в началното им положение?</string>
@@ -193,7 +193,7 @@
     <string name="pref_category_stations">ИНФОРМАЦИЯ ЗА СПИРКИ</string>
     <string name="pref_category_stations_timeType_title">Извлечена информация</string>
     <string name="pref_category_stations_timeType_summary">Оставащо време или времена на пристигане</string>
-    <string name="pref_category_stations_vehicleExtras_title">Допълнителни екстри</string>
+    <string name="pref_category_stations_vehicleExtras_title">Допълнителна информация</string>
     <string name="pref_category_stations_vehicleExtras_summary">Показване на допълнителните екстри на превозното средство</string>
     <string name="pref_category_map">КАРТА</string>
     <string name="pref_category_map_marker_type_title">Вид на маркера върху картата</string>
@@ -301,7 +301,7 @@
     <string name="vb_time_trolley" formatted="false">Тролей %s</string>
     <string name="vb_time_tram" formatted="false">Трамвай %s</string>
     <string name="vb_time_metro" formatted="false">Метролиния %s</string>
-    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Извличане времената на пристигане за <b><i>%s</b></i>…]]></string>
+    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Извличане на времената на пристигане за <b><i>%s</b></i>…]]></string>
     <string name="vb_time_item_remaining_time" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Оставащо време: %s</font></b>]]></string>
     <string name="vb_time_item_time_of_arrival" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Часове на пристигане: %s</font></b>]]></string>
     <string name="vb_time_item_both" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Времена: %s</font></b>]]></string>

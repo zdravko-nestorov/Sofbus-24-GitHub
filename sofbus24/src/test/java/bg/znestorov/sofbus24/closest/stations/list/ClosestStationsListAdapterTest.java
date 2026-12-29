@@ -37,5 +37,8 @@ public class ClosestStationsListAdapterTest {
         // The number is under the name, with the distance
         assertEquals("Спирка номер: 2696 \u00b7 ~0м",
                 ((TextView) row.findViewById(R.id.cs_list_item_station_distance)).getText().toString());
+        // TalkBack says what the number after it is
+        assertEquals("Спирка номер: 2696, Разстояние: 0м",
+                row.findViewById(R.id.cs_list_item_station_distance).getContentDescription().toString());
     }
 }

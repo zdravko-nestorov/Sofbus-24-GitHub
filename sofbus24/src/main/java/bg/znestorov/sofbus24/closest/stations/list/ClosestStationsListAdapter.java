@@ -86,9 +86,13 @@ class ClosestStationsListAdapter extends ArrayAdapter<StationEntity> {
         String stationNumber = context.getString(station.isMetroStationByType()
                 ? R.string.vb_item_metro_station_number_text
                 : R.string.vb_item_station_number_text);
+        stationNumber = String.format(stationNumber, station.getNumber());
+        String distance = MapUtils.getMapDistance(context, currentLocation, station);
         viewHolder.stationDistance.setText(StopName.getSmallLine(context, station.getOriginalName(),
-                String.format(stationNumber, station.getNumber()),
-                "~" + MapUtils.getMapDistance(context, currentLocation, station)));
+                stationNumber, "~" + distance));
+        viewHolder.stationDistance.setContentDescription(StopName.getSmallLine(context, station.getOriginalName(),
+                stationNumber, context.getString(R.string.app_distance, distance).replace("~", ""))
+                .toString().replace(" \u00b7 ", ", "));
 
         // Set the actions over the ImageView
         actionsOverFavouritesImageViews(viewHolder, station);
