@@ -53,6 +53,7 @@
     <string name="app_distance_none">Distance: ∞ (calculating&#8230;)</string>
     <string name="app_distance_meters">m</string>
     <string name="app_distance_kilometers">km&#160;</string>
+    <string name="app_station_on_request">on request</string>
     <string name="app_remaining_minutes">m</string>
     <string name="app_remaining_minutes_blind">min</string>
     <string name="app_remaining_hours">h</string>

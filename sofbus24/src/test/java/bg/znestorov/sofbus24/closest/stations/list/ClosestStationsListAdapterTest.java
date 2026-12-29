@@ -32,7 +32,10 @@ public class ClosestStationsListAdapterTest {
         View row = new ClosestStationsListAdapter(TestSupport.createActivityWithStationsDb(),
                 new LatLng(42.62, 23.297), Collections.singletonList(station)).getView(0, null, null);
 
-        assertEquals("100% ПАРК (2696)",
+        assertEquals("100% ПАРК",
                 ((TextView) row.findViewById(R.id.cs_list_item_station_caption)).getText().toString());
+        // The number is under the name, with the distance
+        assertEquals("Спирка номер: 2696 \u00b7 ~0м",
+                ((TextView) row.findViewById(R.id.cs_list_item_station_distance)).getText().toString());
     }
 }

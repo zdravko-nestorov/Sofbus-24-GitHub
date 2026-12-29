@@ -261,6 +261,31 @@ public class FavouritesStationFragmentTest {
         assertEquals("My job", getShownName(Robolectric.buildActivity(Favourites.class).setup().get()));
     }
 
+    /**
+     * The list shows the name without the ending, the window has the whole saved name
+     */
+    @Test
+    public void onRequestStop_theRenameWindowKeepsTheSavedName() {
+        String name = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ";
+        for (String[] texts : new String[][]{
+                {"bg", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", name},
+                {"en", "RAZKLONA ZA DRAGALEVSKI MANASTIR", "RAZKLONA ZA DRAGALEVSKI MANASTIR - PO ZHELANIE"}}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, texts[0]).commit();
+            Favourites screen = open("2696", name);
+            assertEquals(texts[1], getShownName(screen));
+
+            AlertDialog window = openRenameWindow(screen);
+            assertEquals(texts[2], getInput(window).getText().toString());
+            window.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+
+            assertEquals(name, readNameFromTheDatabase("2696"));
+            assertEquals(texts[1], getShownName(screen));
+            screen.finish();
+        }
+    }
+
     @Test
     public void remove_theStationsDatabaseIsClosed() {
         Favourites screen = open(NAME);
@@ -306,10 +331,14 @@ public class FavouritesStationFragmentTest {
      * Save one favourite and open the list
      */
     private Favourites open(String name) {
+        return open(NUMBER, name);
+    }
+
+    private Favourites open(String number, String name) {
         FavouritesDataSource favourites = new FavouritesDataSource(activity);
         favourites.open();
         favourites.deleteAllStations();
-        assertNotNull(favourites.createStation(createStation(NUMBER, name)));
+        assertNotNull(favourites.createStation(createStation(number, name)));
         favourites.close();
 
         Favourites screen = Robolectric.buildActivity(Favourites.class).setup().get();
@@ -358,9 +387,13 @@ public class FavouritesStationFragmentTest {
     }
 
     private String readNameFromTheDatabase() {
+        return readNameFromTheDatabase(NUMBER);
+    }
+
+    private String readNameFromTheDatabase(String number) {
         try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
                 activity.getDatabasePath("favourites.db").getPath(), null, SQLiteDatabase.OPEN_READONLY);
-             Cursor cursor = database.rawQuery("SELECT name FROM favourites WHERE id = " + NUMBER, null)) {
+             Cursor cursor = database.rawQuery("SELECT name FROM favourites WHERE id = " + number, null)) {
             assertTrue(cursor.moveToFirst());
             return cursor.getString(0);
         }

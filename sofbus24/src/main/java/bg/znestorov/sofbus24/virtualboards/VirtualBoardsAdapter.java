@@ -19,6 +19,7 @@ import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
@@ -96,14 +97,14 @@ class VirtualBoardsAdapter extends ArrayAdapter<StationEntity> {
 
     private void fillTexts(ViewHolder viewHolder, int position) {
         StationEntity station = stations.get(position);
-        viewHolder.stationName.setText(Html.fromHtml(station.getName()));
+        viewHolder.stationName.setText(Html.fromHtml(
+                StopName.getName(context, station.getOriginalName(), station.getName())));
 
         String stationTitle = station.isMetroStationByType()
                 ? context.getString(R.string.vb_item_metro_station_number_text)
                 : context.getString(R.string.vb_item_station_number_text);
-        viewHolder.stationNumber.setText(String.format(
-                stationTitle,
-                station.getNumber()));
+        viewHolder.stationNumber.setText(StopName.getSmallLine(context, station.getOriginalName(),
+                String.format(stationTitle, station.getNumber())));
     }
 
     @Override

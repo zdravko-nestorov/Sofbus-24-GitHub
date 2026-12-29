@@ -49,6 +49,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
 import bg.znestorov.sofbus24.utils.NameSearch;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.Utils;
@@ -344,7 +345,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
      * @return the station name
      */
     private String getStationName(StationEntity station) {
-        String stationName = station.getName();
+        String stationName = StopName.getName(context, getNameOfStop(station), station.getName());
         VehicleTypeEnum stationType = station.getType();
 
         if (stationType == VehicleTypeEnum.METRO
@@ -358,11 +359,26 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                     || stationName.startsWith("METROSTANCIYA ")
                     || stationName.startsWith("МЕТР. ")
                     || stationName.startsWith("МЕТРОСТАНЦИЯ "))
-                stationName = Utils.getValueAfter(station.getName(), " ")
+                stationName = Utils.getValueAfter(stationName, " ")
                         .trim();
         }
 
         return stationName;
+    }
+
+    /**
+     * Get the name that can have the ending "по желание", or an empty one when there is no ending to
+     * move. A name that the user wrote is shown as it is
+     */
+    private String getNameOfStop(StationEntity station) {
+        if (StopName.isOnRequest(station.getOriginalName())) {
+            String name = favouritesDatasource.getNameOfStop(station);
+            if (name != null) {
+                return name;
+            }
+        }
+
+        return "";
     }
 
     /**
@@ -392,7 +408,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
                 break;
         }
 
-        return stationNumber;
+        return StopName.getSmallLine(context, getNameOfStop(station), stationNumber);
     }
 
     /**

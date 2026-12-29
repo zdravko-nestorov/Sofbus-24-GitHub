@@ -54,6 +54,7 @@
     <string name="app_distance_none">Разстояние: ∞ (изчислява се&#8230;)</string>
     <string name="app_distance_meters">м</string>
     <string name="app_distance_kilometers">км&#160;</string>
+    <string name="app_station_on_request">по желание</string>
     <string name="app_remaining_minutes">м</string>
     <string name="app_remaining_minutes_blind">мин.</string>
     <string name="app_remaining_hours">ч</string>

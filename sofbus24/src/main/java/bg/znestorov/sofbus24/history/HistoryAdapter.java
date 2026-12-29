@@ -16,6 +16,7 @@ import java.util.List;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.Utils;
 
@@ -80,11 +81,18 @@ public class HistoryAdapter extends ArrayAdapter<HistoryEntity> implements
         }
         searchNumber = Utils.getNumberWithLatinX(searchNumber);
 
+        // The name of a stop as it is saved, without the number. A line has a direction there
+        String stopName = "";
+        if (historyType == VehicleTypeEnum.BTT || historyType == VehicleTypeEnum.METRO) {
+            stopName = Utils.getValueBeforeLast(history.getOriginalValue(), "(").trim();
+            searchName = StopName.getName(context, stopName, searchName.trim());
+        }
+
         viewHolder.searchImage.setImageResource(getHistoryImage(history));
         viewHolder.searchText.setText(Html.fromHtml(Utils.getHtmlStationName(
                 getHistoryTitle(historyType, searchName, searchNumber))));
-        viewHolder.searchType.setText(Html.fromHtml(getHistorySubtitle(
-                historyType, searchName, searchNumber)));
+        String subtitle = getHistorySubtitle(historyType, searchName, searchNumber);
+        viewHolder.searchType.setText(Html.fromHtml(StopName.getSmallLine(context, stopName, subtitle)));
         viewHolder.searchDate.setText(Html.fromHtml(context.getString(
                 R.string.history_item_search_date, getHistoryType(history),
                 history.getHistoryDateWithoutSeconds())));

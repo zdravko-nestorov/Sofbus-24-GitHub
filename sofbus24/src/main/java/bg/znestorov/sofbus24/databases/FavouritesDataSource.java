@@ -202,21 +202,47 @@ public class FavouritesDataSource {
      * that the user wrote is shown as in the previous versions
      */
     private String getShownName(String savedName, StationEntity dbStation) {
+        String dbName = getDbName(savedName, dbStation);
+        return dbName != null
+                ? TranslatorCyrillicToLatin.translate(context, dbName)
+                : TranslatorCyrillicToLatin.translateAsBefore(savedName);
+    }
+
+    /**
+     * Get the name of the stop that a saved name stands for
+     *
+     * @return the saved name, the name in the stations database for a name that a previous version turned
+     * back from Latin, or null for a name that the user wrote
+     */
+    private String getDbName(String savedName, StationEntity dbStation) {
         if (dbStation != null) {
             String dbName = dbStation.getOriginalName().trim();
             if (savedName.trim().equalsIgnoreCase(dbName)) {
-                return TranslatorCyrillicToLatin.translate(context, savedName);
+                return savedName;
             }
 
             // The previous versions turned the Latin name back to Cyrillic before saving it
             String turnedBack = TranslatorLatinToCyrillic.translate(context,
                     TranslatorCyrillicToLatin.translateAsBefore(dbName));
             if (savedName.trim().equalsIgnoreCase(turnedBack)) {
-                return TranslatorCyrillicToLatin.translate(context, dbName);
+                return dbName;
             }
         }
 
-        return TranslatorCyrillicToLatin.translateAsBefore(savedName);
+        return null;
+    }
+
+    /**
+     * Get the name of the stop of a favourite, only to show it in the list
+     *
+     * @return the Cyrillic name that is shown in the language of the application, or null for a name
+     * that the user wrote
+     */
+    public String getNameOfStop(StationEntity station) {
+        String savedName = station.getOriginalName();
+        String dbName = getDbName(savedName, getDbStation(station.getNumber()));
+        // In Bulgarian the saved name is on the screen, also when it was turned back
+        return dbName != null && "bg".equals(language) ? savedName : dbName;
     }
 
     /**

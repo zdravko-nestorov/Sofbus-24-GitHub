@@ -21,6 +21,7 @@ import bg.znestorov.sofbus24.databases.FavouritesDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.MapUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
@@ -79,12 +80,15 @@ class ClosestStationsListAdapter extends ArrayAdapter<StationEntity> {
         // Favorites button
         setFavouritesStation(context, favouritesDatasource, station, viewHolder.addToFavourites);
 
-        // Station caption & distance
-        viewHolder.stationCaption.setText(Html.fromHtml(String.format(
-                "%s (%s)", station.getName(), station.getNumber())));
-        viewHolder.stationDistance.setText(String.format(
-                context.getString(R.string.app_distance),
-                MapUtils.getMapDistance(context, currentLocation, station)));
+        // Station name, then the number and the distance under it
+        viewHolder.stationCaption.setText(Html.fromHtml(
+                StopName.getName(context, station.getOriginalName(), station.getName())));
+        String stationNumber = context.getString(station.isMetroStationByType()
+                ? R.string.vb_item_metro_station_number_text
+                : R.string.vb_item_station_number_text);
+        viewHolder.stationDistance.setText(StopName.getSmallLine(context, station.getOriginalName(),
+                String.format(stationNumber, station.getNumber()),
+                "~" + MapUtils.getMapDistance(context, currentLocation, station)));
 
         // Set the actions over the ImageView
         actionsOverFavouritesImageViews(viewHolder, station);

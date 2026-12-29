@@ -24,6 +24,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.NameSearch;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -102,13 +103,13 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
         setFavouritesStation(context, favouritesDatasource, station, viewHolder.addToFavourites);
 
         // Station name & number
-        viewHolder.stationName.setText(Html.fromHtml(station.getName()));
+        viewHolder.stationName.setText(Html.fromHtml(
+                StopName.getName(context, station.getOriginalName(), station.getName())));
         int stationNumberStringResource = station.isMetroStationByType()
                 ? R.string.pt_item_metro_number_text
                 : R.string.pt_item_station_number_text;
-        viewHolder.stationNumber.setText(String.format(
-                context.getString(stationNumberStringResource),
-                station.getNumber()));
+        viewHolder.stationNumber.setText(StopName.getSmallLine(context, station.getOriginalName(),
+                String.format(context.getString(stationNumberStringResource), station.getNumber())));
 
         // Set the actions over the ImageView
         actionsOverFavouritesImageViews(viewHolder, station);

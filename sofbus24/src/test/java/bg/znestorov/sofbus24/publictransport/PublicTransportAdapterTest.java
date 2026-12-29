@@ -51,6 +51,11 @@ public class PublicTransportAdapterTest {
             }
             TestSupport.filter(adapter.getFilter(), "orlov");
             assertEquals(language, Arrays.asList("1287"), getNumbers(adapter));
+            // The ending is not in the name, but it can still be typed
+            for (String text : new String[]{"по желание", "po zhelanie"}) {
+                TestSupport.filter(adapter.getFilter(), text);
+                assertEquals(language + " " + text, Arrays.asList("2698"), getNumbers(adapter));
+            }
         }
     }
 

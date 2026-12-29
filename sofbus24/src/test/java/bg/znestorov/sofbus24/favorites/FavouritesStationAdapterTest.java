@@ -1,8 +1,11 @@
 package bg.znestorov.sofbus24.favorites;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 import android.app.Activity;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.TextView;
@@ -24,6 +27,7 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
+import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
 
 /**
  * Tests with the search in the favourites
@@ -74,6 +78,115 @@ public class FavouritesStationAdapterTest {
 
         TextView shown = row.findViewById(R.id.favourites_item_station_name);
         assertEquals("SERDIKA", shown.getText().toString());
+    }
+
+    /**
+     * The ending is not in the name, but it can still be typed in the search
+     */
+    @Test
+    public void search_byTheEnding() throws Exception {
+        for (String language : new String[]{"bg", "en"}) {
+            Activity activity = TestSupport.createActivityWithStationsDb();
+            FavouritesDataSource favourites = new FavouritesDataSource(activity);
+            favourites.open();
+            favourites.deleteAllStations();
+            add(favourites, "2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ");
+            add(favourites, "1287", "ПЛ. ОРЛОВ МОСТ");
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+            favourites.close();
+            FavouritesStationAdapter adapter = new FavouritesStationAdapter(activity, false,
+                    new View(activity), null, load(activity));
+            adapter.getView(0, null, null);
+
+            for (String text : new String[]{"по желание", "po zhelanie"}) {
+                assertEquals(language + " " + text, Arrays.asList("2696"), search(adapter, text));
+            }
+        }
+    }
+
+    /**
+     * The ending is left out only when the saved name is the name of the stop, also as a previous version
+     * turned it back from Latin. A name that the user wrote is shown as it is
+     */
+    @Test
+    public void onRequest_onlyTheNameOfTheStopLosesTheEnding() {
+        for (String language : new String[]{"bg", "en"}) {
+            Activity activity = TestSupport.createActivityWithStationsDb();
+
+            // A stop whose name is not the same after it is turned into Latin and back
+            String number = null;
+            String name = null;
+            String turnedBack = null;
+            for (String row : TestSupport.query(activity, "SELECT STAT_NUMBER || '|' || STAT_NAME FROM SOF_STAT "
+                    + "WHERE STAT_NAME LIKE '%- ПО ЖЕЛАНИЕ' ORDER BY STAT_NUMBER")) {
+                number = row.substring(0, row.indexOf('|'));
+                name = row.substring(row.indexOf('|') + 1);
+                turnedBack = TranslatorLatinToCyrillic.translate(activity,
+                        TranslatorCyrillicToLatin.translateAsBefore(name));
+                if (!turnedBack.equalsIgnoreCase(name)) {
+                    break;
+                }
+            }
+            assertFalse(name, turnedBack.equalsIgnoreCase(name));
+
+            FavouritesDataSource favourites = new FavouritesDataSource(activity);
+            favourites.open();
+            favourites.deleteAllStations();
+            add(favourites, "2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ");
+            add(favourites, "1287", "Баба - по желание");
+            add(favourites, number, turnedBack);
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+            favourites.close();
+            List<String> saved = getSavedNames(activity);
+
+            FavouritesStationAdapter adapter = new FavouritesStationAdapter(activity, false,
+                    new View(activity), null, load(activity));
+            boolean english = language.equals("en");
+            assertRow(adapter, 0, english ? "RAZKLONA ZA DRAGALEVSKI MANASTIR"
+                    : "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", true);
+            assertRow(adapter, 1, english ? "Baba - po zhelanie" : "Баба - по желание", false);
+            String expected = english
+                    ? TranslatorCyrillicToLatin.translate(activity, name.substring(0, name.lastIndexOf(" - ")))
+                    : turnedBack.substring(0, turnedBack.lastIndexOf(" - "));
+            assertRow(adapter, 2, expected, true);
+
+            assertEquals(saved, getSavedNames(activity));
+        }
+    }
+
+    private static void assertRow(FavouritesStationAdapter adapter, int position, String name, boolean onRequest) {
+        View row = adapter.getView(position, null, null);
+        String line = ((TextView) row.findViewById(R.id.favourites_item_station_number)).getText().toString();
+
+        assertEquals(name, ((TextView) row.findViewById(R.id.favourites_item_station_name)).getText().toString());
+        assertEquals(line, onRequest, line.endsWith(" \u00b7 "
+                + row.getContext().getString(R.string.app_station_on_request)));
+        assertEquals(line, onRequest, line.contains("\u00b7"));
+    }
+
+    /**
+     * The language is read when the data source is created
+     */
+    private static List<StationEntity> load(Activity activity) {
+        FavouritesDataSource favourites = new FavouritesDataSource(activity);
+        favourites.open();
+        List<StationEntity> stations = favourites.getAllStationsSorted(SortTypeEnum.CUSTOM);
+        favourites.close();
+        return stations;
+    }
+
+    private static List<String> getSavedNames(Activity activity) {
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(
+                activity.getDatabasePath("favourites.db").getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = database.rawQuery("SELECT name FROM favourites ORDER BY id", null)) {
+            List<String> names = new ArrayList<>();
+            while (cursor.moveToNext()) {
+                names.add(cursor.getString(0));
+            }
+            return names;
+        }
     }
 
     private static List<String> search(FavouritesStationAdapter adapter, String text) throws Exception {

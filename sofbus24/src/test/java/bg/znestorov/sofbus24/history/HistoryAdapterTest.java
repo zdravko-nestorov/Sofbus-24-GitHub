@@ -103,6 +103,45 @@ public class HistoryAdapterTest {
         }
     }
 
+    @Test
+    public void stopOnRequest_theEndingIsInTheSmallLine() {
+        View row = createRow("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ (2696)", VehicleTypeEnum.BTT);
+
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", getTitle(row));
+        assertEquals("Спирка номер: 2696 \u00b7 по желание", getSubtitle(row));
+    }
+
+    /**
+     * A line has a direction under it, which is shown as it is
+     */
+    @Test
+    public void line_theDirectionKeepsTheEnding() {
+        View row = createRow("КВ. БОЯНА - ПО ЖЕЛАНИЕ (64)", VehicleTypeEnum.BUS);
+
+        assertEquals("КВ. БОЯНА - ПО ЖЕЛАНИЕ", getSubtitle(row).trim());
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp-xhdpi")
+    public void stopOnRequest_isRecognisedInTheSavedName() {
+        PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication()).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        Activity activity = TestSupport.createActivity();
+        HistoryEntity search = new HistoryEntity("RAZKLONA - PO ZHELANIE (2696)", "28.12.2026, 12:00:00",
+                VehicleTypeEnum.BTT);
+        search.setOriginalValue("РАЗКЛОНА - ПО ЖЕЛАНИЕ (2696)");
+
+        View row = new HistoryAdapter(activity, Collections.singletonList(search)).getView(0, null, null);
+
+        assertEquals("RAZKLONA", getTitle(row));
+        assertEquals("Stop number: 2696 \u00b7 on request", getSubtitle(row));
+        assertEquals("РАЗКЛОНА - ПО ЖЕЛАНИЕ (2696)", search.getOriginalValue());
+    }
+
+    private static String getSubtitle(View row) {
+        return ((TextView) row.findViewById(R.id.history_item_search_type)).getText().toString();
+    }
+
     private static String getTitle(View row) {
         return ((TextView) row.findViewById(R.id.history_item_search_text)).getText().toString();
     }
