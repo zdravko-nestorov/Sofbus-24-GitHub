@@ -110,6 +110,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * until the screen is turned on, so there is always one of the two.
      */
     private static final long SCREEN_LIMIT_MS = SCREEN_OFF_TICK_MS + 500;
+    private static final long SCREEN_CHECK_MS = TimeUnit.SECONDS.toMillis(1);
     /**
      * How long a check waits for the unlock. It ends before the next check.
      */
@@ -406,9 +407,13 @@ public class ArrivalsWidget extends AppWidgetProvider {
      * one is seconds later. Android 14+ doesn't tell a process that does nothing that the screen is on, so there is
      * a message until the next check. It only listens, and it doesn't keep the device awake as the one of
      * the alarm does. The messages of the screen wait for the end of this one, but the changes of the display don't.
+     * <p>
+     * The time of the handler stops while the device sleeps, and the time of the next check doesn't. This check
+     * keeps the device awake until its turn comes, so after a sleep the message ends at the next look at the clock.
      */
     private void waitForScreen(Context context) {
         PendingResult pendingResult = goAsync();
+        long end = SystemClock.elapsedRealtime() + SCREEN_LIMIT_MS;
         Handler handler = new Handler(Looper.getMainLooper());
         DisplayManager manager = (DisplayManager) context.getApplicationContext()
                 .getSystemService(Context.DISPLAY_SERVICE);
@@ -429,15 +434,21 @@ public class ArrivalsWidget extends AppWidgetProvider {
             public void onDisplayChanged(int displayId) {
                 if (!isEnded && isScreenOn(context)) {
                     context.sendBroadcast(new Intent(context, ArrivalsWidget.class).setAction(ACTION_SCREEN_ON));
-                    run();
+                    end();
                 }
             }
 
-            /**
-             * End the message, after the screen is turned on or because the next check comes
-             */
             @Override
             public void run() {
+                long left = end - SystemClock.elapsedRealtime();
+                if (left > 0) {
+                    handler.postDelayed(this, Math.min(left, SCREEN_CHECK_MS));
+                } else {
+                    end();
+                }
+            }
+
+            private void end() {
                 isEnded = true;
                 isWaitingForScreen = false;
                 handler.removeCallbacks(this);
@@ -448,7 +459,7 @@ public class ArrivalsWidget extends AppWidgetProvider {
 
         ScreenListener listener = new ScreenListener();
         manager.registerDisplayListener(listener, handler);
-        handler.postDelayed(listener, SCREEN_LIMIT_MS);
+        listener.run();
         // The screen may be turned on before the listener is ready
         listener.onDisplayChanged(Display.DEFAULT_DISPLAY);
     }

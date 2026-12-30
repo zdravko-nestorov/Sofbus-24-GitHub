@@ -2659,6 +2659,52 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("", late.toString());
     }
 
+    /**
+     * The device sleeps while the message waits for the screen. Then the next check is long due, and it keeps the
+     * device awake until the message ends. With the screen on the unlock is noticed as usual.
+     */
+    @Test
+    public void deviceSleepsWhileAMessageWaits_theMessageEndsInASecondAfterIt() {
+        for (boolean isScreenOnAfterIt : new boolean[]{false, true}) {
+            FakeTransportSite.reset();
+            FakeTransportSite.answer(200, createAnswer(30));
+            save(createData(LINE, 30));
+            setLocked(true);
+            setScreenOn(false);
+            ShadowAlarmManager.setAutoSchedule(false);
+            update();
+            shiftData(100);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            assertTrue(isWaitingForScreen());
+
+            ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(10));
+            assertTrue(getAlarmDelay() < 0);
+            if (isScreenOnAfterIt) {
+                setScreenOn(true);
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            waitForLoads();
+            assertFalse("Screen on: " + isScreenOnAfterIt, isWaitingForScreen());
+            assertEquals(0, getLoads());
+
+            if (isScreenOnAfterIt) {
+                setLocked(false);
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+                waitForLoads();
+                assertEquals(1, getLoads());
+            } else {
+                // The check has waited for the end of the message. It plans the next one and starts a new message.
+                getAlarms().fireAlarm(getAlarms().peekNextScheduledAlarm());
+                waitForLoads();
+                assertEquals(9000, getAlarmDelay(), 500);
+                assertTrue(isWaitingForScreen());
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10));
+                assertFalse(isWaitingForScreen());
+            }
+            ShadowAlarmManager.setAutoSchedule(true);
+        }
+    }
+
     @Test
     public void screenIsOff_oneMessageWaitsForAllWidgets() {
         int otherId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
@@ -2672,13 +2718,13 @@ public class ArrivalsWidgetUpdateTest {
         activity.sendBroadcast(ArrivalsWidget.createUpdateIntent(activity, otherId));
         waitForLoads();
         assertEquals(1, countScreenMessages() - before);
-        assertTrue(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        assertTrue(isWaitingForScreen());
 
         // It ends by itself after the time of the next alarm, and only that one starts it again
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9));
-        assertTrue(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        assertTrue(isWaitingForScreen());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
-        assertFalse(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        assertFalse(isWaitingForScreen());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5));
         assertEquals(1, countScreenMessages() - before);
 
@@ -2687,7 +2733,7 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(2, countScreenMessages() - before);
         setScreenOn(true);
         waitForLoads();
-        assertFalse(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        assertFalse(isWaitingForScreen());
         assertEquals(2, countScreenMessages() - before);
         assertEquals(0, getLoads());
     }
@@ -2723,6 +2769,10 @@ public class ArrivalsWidgetUpdateTest {
         int before = countScreenMessages();
         update();
         assertEquals(before, countScreenMessages());
+    }
+
+    private static boolean isWaitingForScreen() {
+        return ReflectionHelpers.getStaticField(ArrivalsWidget.class, "isWaitingForScreen");
     }
 
     private int countScreenMessages() {
