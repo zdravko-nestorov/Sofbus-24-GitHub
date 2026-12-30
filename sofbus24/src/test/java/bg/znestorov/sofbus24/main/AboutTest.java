@@ -103,7 +103,7 @@ public class AboutTest {
 
         String english = open("en").getText().toString().replace('\u00a0', ' ');
         assertTrue(english, english.contains("Route changes: Open data of "
-                + "Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"));
+                + "the Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"));
     }
 
     @Test

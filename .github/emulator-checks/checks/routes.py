@@ -14,7 +14,7 @@ MESSAGES = {SITE_ERROR: "не отговаря", NO_INTERNET: "проверет�
 TITLES = {"bg": ["Градски транспорт", "Автобус 72, 75, 213"], "en": ["Public transport", "Bus 72, 75, 213"]}
 MENU_INFO = "Информация|Information"
 CREDIT = {"bg": "Маршрутни промени: Отворени данни на Център за градска мобилност и Столична община, CC BY 4.0",
-          "en": "Route changes: Open data of Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"}
+          "en": "Route changes: Open data of the Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"}
 FIRST_WORDS = {"bg": "Организация на градския транспорт", "en": "Public transport arrangements"}
 
 
