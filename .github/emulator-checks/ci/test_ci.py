@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -571,22 +572,35 @@ class RemoveTheWidget(unittest.TestCase):
 
 class SearchInTheList(unittest.TestCase):
     """Android 17 can lose the text that is written in the list of the widgets."""
-    def written(self, *seen):
+    def written(self, *arrives):
+        """arrives: what comes in the field each time the text is written. Return the text in the field, how often it was written and how often this was named."""
+        text, comes = [], list(arrives)
+
+        def shell(command):
+            if command.startswith("input text "):
+                text.append(comes.pop(0))
+            for _ in range(command.count("KEYCODE_DEL")):
+                text[:] = ["".join(text)[:-1]]
         device = mock.Mock()
         device.wait = lambda condition, limit: condition()
-        device.find.side_effect = seen
+        device.shell.side_effect = shell
+        device.find.side_effect = lambda text=None, limit=0, written=text: [1, 2, 3, 4] if re.fullmatch(text, "".join(written)) else None
         field = {"name": "Search", "clickable": True, "box": [0, 300, 1080, 440]}
         with mock.patch.object(widget, "nodes", return_value=[field]), contextlib.redirect_stdout(io.StringIO()) as said:
             widget.search_list(device)
         self.assertEqual(1, device.tap_box.call_count)
-        return device.shell.call_count, said.getvalue().count("NOTE")
+        return "".join(text), len(arrives) - len(comes), said.getvalue().count("NOTE")
 
     def test_a_lost_text_is_written_again_and_named(self):
-        self.assertEqual((1, 0), self.written([1, 2, 3, 4]))
-        self.assertEqual((2, 1), self.written(None, [1, 2, 3, 4]))
+        self.assertEqual(("24", 1, 0), self.written("24", "24", "24"))
+        self.assertEqual(("24", 2, 1), self.written("", "24", "24"))
+
+    def test_a_part_of_the_text_goes_away_before_the_next_try(self):
+        self.assertEqual(("24", 2, 1), self.written("4", "24", "24"))
+        self.assertEqual(("24", 3, 2), self.written("2", "4", "24"))
 
     def test_it_ends_after_three(self):
-        self.assertEqual((3, 2), self.written(None, None, None))
+        self.assertEqual(("", 3, 2), self.written("", "", ""))
 
 
 class Picture(unittest.TestCase):

@@ -194,7 +194,8 @@ def refused(log):
 def search_list(device):
     """Android 17: write in the field for a search of the list. The text is lost when the field does not take keys yet.
 
-    It is written again only when nothing of it is on the screen. This is the way to the widget, not a part of the check.
+    It is written again only when the whole of it is not on the screen, and then the field is made empty first: of "24" sometimes only the "4" comes, and
+    a second "24" makes "244" of it. This is the way to the widget, not a part of the check.
     """
     field = []
 
@@ -206,6 +207,8 @@ def search_list(device):
         raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
     device.tap_box(min(field, key=lambda box: box[1]))
     for number in range(1, 4):
+        if number > 1:
+            device.shell("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL" * 3 * len(SEARCH))
         device.shell(f"input text {SEARCH}")
         if device.find(text=f".*{SEARCH}.*", limit=8) or number == 3:
             return  # the next tap says it when the application is not in the list
