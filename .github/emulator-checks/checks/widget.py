@@ -190,6 +190,27 @@ def refused(log):
     return sum("ProxyActivityStarter" in line for line in starts) == 2 and not any(name in line for line in starts for name in ("AppWidgetConfigActivityProxy", SETUP))
 
 
+def search_list(device):
+    """Android 17: write in the field for a search of the list. The text is lost when the field does not take keys yet.
+
+    It is written again only when nothing of it is on the screen. This is the way to the widget, not a part of the check.
+    """
+    field = []
+
+    def has_field():
+        # A widget in the list can also have the name "Search", but it is lower
+        field[:] = [node["box"] for node in nodes(device) if node["name"] == "Search" and node["clickable"]]
+        return field
+    if not device.wait(has_field, 20):
+        raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
+    device.tap_box(min(field, key=lambda box: box[1]))
+    for number in range(1, 4):
+        device.shell(f"input text {SEARCH}")
+        if device.find(text=f".*{SEARCH}.*", limit=8) or number == 3:
+            return  # the next tap says it when the application is not in the list
+        print(f"NOTE  the list of the widgets lost the text of the search, try {number}", flush=True)
+
+
 def tap_add(app):
     """Find the widget in the list of the home screen and tap its button "Add"."""
     device = app.device
@@ -201,16 +222,7 @@ def tap_add(app):
         device.tap(id="widget_preview_container")
         device.tap(id="widget_add_button")
     else:  # a new list: the names of the views are other ones, and the button "Add" has none
-        field = []
-
-        def has_field():
-            # A widget in the list can also have the name "Search", but it is lower
-            field[:] = [node["box"] for node in nodes(device) if node["name"] == "Search" and node["clickable"]]
-            return field
-        if not device.wait(has_field, 20):
-            raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
-        device.tap_box(min(field, key=lambda box: box[1]))
-        device.shell(f"input text {SEARCH}")
+        search_list(device)
         device.tap(text=".* 24")
         device.tap(id="widget_preview")
         device.tap(id="widget_details")  # the button is in the middle of it

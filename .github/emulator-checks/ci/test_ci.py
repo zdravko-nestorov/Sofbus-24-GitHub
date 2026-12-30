@@ -265,6 +265,26 @@ class Refused(unittest.TestCase):
             self.assertFalse(widget.refused(log))
 
 
+class SearchInTheList(unittest.TestCase):
+    """Android 17 can lose the text that is written in the list of the widgets."""
+    def written(self, *seen):
+        device = mock.Mock()
+        device.wait = lambda condition, limit: condition()
+        device.find.side_effect = seen
+        field = {"name": "Search", "clickable": True, "box": [0, 300, 1080, 440]}
+        with mock.patch.object(widget, "nodes", return_value=[field]), contextlib.redirect_stdout(io.StringIO()) as said:
+            widget.search_list(device)
+        self.assertEqual(1, device.tap_box.call_count)
+        return device.shell.call_count, said.getvalue().count("NOTE")
+
+    def test_a_lost_text_is_written_again_and_named(self):
+        self.assertEqual((1, 0), self.written([1, 2, 3, 4]))
+        self.assertEqual((2, 1), self.written(None, [1, 2, 3, 4]))
+
+    def test_it_ends_after_three(self):
+        self.assertEqual((3, 2), self.written(None, None, None))
+
+
 class Picture(unittest.TestCase):
     """Android sometimes gives an empty picture of the screen, or a part of it."""
     SIZE = (4).to_bytes(4, "little") + (3).to_bytes(4, "little") + bytes(8)
