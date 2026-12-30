@@ -221,7 +221,7 @@ def drag_widget(app, down=None):
     old = widgets(app)
     places = down if isinstance(down, tuple) else (down,) * 3
     for number, place in enumerate(places, 1):  # the list can still move when the finger takes the widget, or a place can have no space
-        drag_once(app, place)
+        drag_once(app, place, number)
         if app.device.wait(lambda: app.device.screen() == SETUP, 8):
             return
         taken = [one for one in widgets(app) if one not in old]
@@ -232,7 +232,7 @@ def drag_widget(app, down=None):
     app.device.wait_screen(SETUP)
 
 
-def drag_once(app, down=None):
+def drag_once(app, down=None, number=1):
     device, others = app.device, len(widgets(app))
     if device.api < 26:
         to_home(app)
@@ -278,7 +278,7 @@ def drag_once(app, down=None):
     mouse(x, y, 1)
     time.sleep(1.5)  # a long press
     for _ in range(0 if down else others):  # a page has no place for many widgets, so hold it at the edge until Android shows the next page
-        for right, pause in ((width // 2, 0.3), (width - 40, 0.3), (width - 4, 1)):
+        for right, pause in ((width // 2, 0.3), (width - 40, 0.3), (width - 4, number)):  # Android 13 can need more than one second
             mouse(right, height // 2, 1)
             time.sleep(pause)
         x, y = width - 4, height // 2
@@ -287,8 +287,8 @@ def drag_once(app, down=None):
         mouse(x + (width // 2 - x) * step // 10, y + (end - y) * step // 10, 1)
         time.sleep(0.1)
     time.sleep(1)
-    if down:
-        device.screenshot(f"widget-drag-{round(down * 100)}")  # where the finger lets it go
+    if down or number > 1:
+        device.screenshot(f"widget-drag-{round((down or 0.5) * 100)}-try-{number}")  # where the finger lets it go
     mouse(width // 2, end, 0)
 
 
