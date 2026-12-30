@@ -46,6 +46,12 @@ android {
             // All tests run in one process, and it keeps several versions of Android in the memory
             all {
                 maxHeapSize = '3g'
+                // If GitHub stops a run, its log shows the class that ran at that moment
+                beforeSuite { if (it.className) logger.lifecycle("Tests of $it.className") }
+                afterTest { test, result ->
+                    long seconds = (result.endTime - result.startTime).intdiv(1000)
+                    if (seconds > 30) logger.lifecycle("Slow test, $seconds s: $test.className.$test.name")
+                }
             }
         }
     }
