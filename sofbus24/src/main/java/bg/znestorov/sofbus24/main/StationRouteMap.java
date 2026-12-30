@@ -10,10 +10,12 @@ import android.graphics.Color;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.text.Html;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
@@ -227,6 +229,12 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
             // Set ActionBar title and subtitle
             actionBar.setTitle(getLineName(vehicle));
             actionBar.setSubtitle(Direction.getTitle(this, directionName));
+            // On a narrow phone the middle of a long name is left out, because its end is the important part
+            TextView subtitle = getWindow().getDecorView().findViewById(
+                    getResources().getIdentifier("action_bar_subtitle", "id", "android"));
+            if (subtitle != null) {
+                subtitle.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            }
 
             // Set a click listener over the map (when the map is clicked the
             // snippet became hidden)

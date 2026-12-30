@@ -338,6 +338,27 @@ public class StationMapTest {
         return Robolectric.buildActivity(StationMap.class, intent).setup().get();
     }
 
+    /**
+     * The end of a long last stop is visible on a narrow phone, after the arrow
+     */
+    @Test
+    @Config(qualifiers = "bg-w320dp-h568dp-port-xhdpi", fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void longLastStopOfTheRoute_theMiddleIsLeftOut() {
+        StationRouteMap map = openRoute("ПАРК", VehicleTypeEnum.BUS);
+        map.onMapReady(FakeGoogleMap.create());
+        TextView subtitle = map.getWindow().getDecorView().findViewById(
+                map.getResources().getIdentifier("action_bar_subtitle", "id", "android"));
+        assertTrue(subtitle.getText().toString(), subtitle.getText().toString().startsWith("\u2b95 "));
+
+        subtitle.setText("\u2b95 МЕТРОСТАНЦИЯ ХАДЖИ ДИМИТЪР");
+        subtitle.measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        subtitle.layout(0, 0, 300, subtitle.getMeasuredHeight());
+        String shown = subtitle.getLayout().getText().toString().replace("\ufeff", "");
+        assertTrue(shown, shown.contains("\u2026") && shown.endsWith("ИТЪР") && shown.startsWith("\u2b95 "));
+    }
+
     private StationRouteMap openRoute(String name, String number, VehicleTypeEnum type) {
         return Robolectric.buildActivity(StationRouteMap.class, createRouteIntent(
                 new StationEntity("", number, name, "42.62", "23.297", type, ""), type)).setup().get();
