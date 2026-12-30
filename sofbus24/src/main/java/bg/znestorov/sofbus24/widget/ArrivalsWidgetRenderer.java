@@ -32,7 +32,6 @@ import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
-import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.widget.ArrivalsWidgetData.Arrival;
 
 /**
@@ -172,6 +171,11 @@ class ArrivalsWidgetRenderer {
     private int rows;
     private int sideSpace = SIDE_SPACE;
     private long liveLeft;
+    /**
+     * If another widget is for a different stop with the same name. Then the number of the stop is more
+     * important than the words of the live mode.
+     */
+    boolean isNumberImportant;
 
     ArrivalsWidgetRenderer(Context context, ArrivalsWidgetData data, Bundle options,
                            boolean isPortrait) {
@@ -600,18 +604,19 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
         boolean hasSign = hasLiveSign(updatedAt);
+        boolean hasWords = hasLiveWords(number, updatedAt);
         if (isNarrow) {
             views.setTextViewText(R.id.arrivals_widget_station_number,
                     getNumberAndTime(number, updatedAt, hasSign));
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
-                    width < 200 || hasSign && !isNumberFitting(number, updatedAt) ? View.GONE : View.VISIBLE);
+                    width < 200 || hasSign && !isNumberFitting(number, updatedAt, hasWords) ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
         if (hasSign) {
-            views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId, hasLiveWords(updatedAt)));
-            if (hasLiveWords(updatedAt)) {
+            views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId, hasWords));
+            if (hasWords) {
                 // The button must not touch the hour
                 setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
             }
@@ -623,11 +628,8 @@ class ArrivalsWidgetRenderer {
         return views;
     }
 
-    /**
-     * Get the name of the stop without "on request" at its end, there is no place for it
-     */
     private String getStationName() {
-        return StopName.getName(context, data.station.getOriginalName(), data.station.getName());
+        return data.getStationName(context);
     }
 
     /**
@@ -668,19 +670,21 @@ class ArrivalsWidgetRenderer {
      * The number is left out if it doesn't fit next to the name and the sign of the live mode. The
      * sign takes the same width when it is on and off, so turning it on moves nothing else.
      */
-    private boolean isNumberFitting(String number, String updatedAt) {
-        float signWidth = hasLiveWords(updatedAt) ? getLiveWordsWidth() : toPixels(TOUCH_WIDTH);
+    private boolean isNumberFitting(String number, String updatedAt, boolean hasWords) {
+        float signWidth = hasWords ? getLiveWordsWidth() : toPixels(TOUCH_WIDTH);
         return measureName(getStationName()) + toPixels(5) + measureText(number, 12)
                 <= getNameAndSignWidth(updatedAt) - signWidth;
     }
 
     /**
      * The button has words if the name of the stop is whole next to them. A wide widget has them
-     * also next to a name that is too long even for the sign alone. It is the same when the mode is
-     * on and off.
+     * also next to a name that is too long even for the sign alone. If the number is important, the
+     * words are left out when only without them it has a place. It is the same when the mode is on
+     * and off.
      */
-    private boolean hasLiveWords(String updatedAt) {
-        if (isNarrow) {
+    private boolean hasLiveWords(String number, String updatedAt) {
+        if (isNarrow || isNumberImportant && width >= 200 && !isNumberFitting(number, updatedAt, true)
+                && isNumberFitting(number, updatedAt, false)) {
             return false;
         }
 
@@ -716,7 +720,9 @@ class ArrivalsWidgetRenderer {
                     : context.getString(R.string.arrivals_widget_live));
             views.setViewVisibility(R.id.arrivals_widget_live_words, View.VISIBLE);
             setColor(views, R.id.arrivals_widget_live_words, "setTextColor", colorId);
-            views.setTextViewText(R.id.arrivals_widget_live_space, getLongestLiveWords());
+            // Both are there on two rows, so the view itself finds the longer one
+            views.setTextViewText(R.id.arrivals_widget_live_space,
+                    context.getString(R.string.arrivals_widget_live) + "\n" + getLiveWords("00:00"));
             views.setViewVisibility(R.id.arrivals_widget_live_space, View.INVISIBLE);
             // The same as in the layout of the words, so both have one middle line
             setPadding(views, R.id.arrivals_widget_live_sign, 0, 1, 0, 0);

@@ -1857,10 +1857,9 @@ public class ArrivalsWidgetUpdateTest {
         ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
                 ArrivalsWidgetActivity.class, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
         // Each screen has its own list of the widgets in the tests
-        Map<Integer, Object> added = ReflectionHelpers.getField(widgets, "widgetInfos");
         ReflectionHelpers.<Map<Integer, Object>>getField(
                 shadowOf(AppWidgetManager.getInstance(controller.get())), "widgetInfos")
-                .put(widgetId, added.get(widgetId));
+                .putAll(ReflectionHelpers.<Map<Integer, Object>>getField(widgets, "widgetInfos"));
         save(data);
         return controller;
     }
@@ -2557,6 +2556,113 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(Collections.emptyList(), FakeTransportSite.REQUESTS);
         // The next check is planned, so the phone may be used again
         assertEquals(1, getAlarms().getScheduledAlarms().size());
+    }
+
+    /**
+     * The number of the stop may get a place in the other widget or lose it, see {@link SameNameTest}. The
+     * saved minutes are changed without a drawing, so the new ones show that it is drawn. They are old
+     * enough for a load.
+     */
+    @Test
+    public void sameName_theOtherWidgetIsDrawnAtOnceAndWithoutALoad() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        int first = widgetId;
+        save(createData("0010", "14-ТИ ДКЦ", 5));
+        update();
+
+        // The second one is added
+        int second = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        saveWithoutDrawing(first, 6);
+        widgetId = second;
+        openSettings(createData("0011", "14-ТИ ДКЦ", 5)).findViewById(R.id.arrivals_widget_setup_save)
+                .performClick();
+        waitForLoads();
+        assertEquals("6", getMinutes(first));
+        assertEquals(0, getLoads());
+
+        // It is changed to a stop with another name
+        widgetId = second;
+        Activity settings = openSettings(getData());
+        chooseStation(settings, STATION);
+        saveWithoutDrawing(first, 7);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals("ПЛ. ОРЛОВ МОСТ", getData().station.getName());
+        assertEquals("7", getMinutes(first));
+        // Only the new stop is loaded
+        assertEquals(1, getLoads());
+
+        // Now their names are different, so its settings do not draw the first one
+        widgetId = second;
+        settings = openSettings(getData());
+        saveWithoutDrawing(first, 8);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals("7", getMinutes(first));
+
+        // It is changed to a stop with the same name, and then it is removed
+        widgetId = second;
+        settings = openSettings(getData());
+        chooseStation(settings, createData("0011", "14-ТИ ДКЦ", 5).station);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals("8", getMinutes(first));
+        saveWithoutDrawing(first, 9);
+        new ArrivalsWidget().onDeleted(activity, new int[]{second});
+        assertEquals("9", getMinutes(first));
+        assertEquals(2, getLoads());
+    }
+
+    private static void chooseStation(Activity settings, StationEntity station) {
+        ListView stations = settings.findViewById(R.id.arrivals_widget_setup_stations);
+        stations.setAdapter(new ArrivalsWidgetStationAdapter(settings,
+                ArrivalsWidgetStation.create(settings, Collections.singletonList(station)), false));
+        stations.performItemClick(null, 0, 0);
+    }
+
+    /**
+     * The names are in the new language after a load, and the widgets are loaded one after another
+     */
+    @Test
+    public void sameName_isFoundAlsoAfterANewLanguage() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        int first = widgetId;
+        save(createData("0010", "14-ТИ ДКЦ", 5));
+        int second = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        widgetId = second;
+        save(createData("0011", "14-ТИ ДКЦ", 5));
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en").commit();
+        for (int id : new int[]{first, second}) {
+            widgetId = id;
+            if (id == second) {
+                saveWithoutDrawing(first, 9);
+            }
+            tapRefresh();
+        }
+        assertEquals("9", getMinutes(first));
+        assertEquals(2, getLoads());
+    }
+
+    private static ArrivalsWidgetData createData(String number, String name, int minutes) {
+        ArrivalsWidgetData data = createData(null, minutes);
+        data.station = new StationEntity("1", number, name, "", "", VehicleTypeEnum.BTT, "");
+        return data;
+    }
+
+    private void saveWithoutDrawing(int id, int minutes) {
+        int lastId = widgetId;
+        widgetId = id;
+        StationEntity station = getData().station;
+        ArrivalsWidgetData changed = createData(station.getNumber(), station.getName(), minutes);
+        changed.checkedAt -= 240 * 1000;
+        save(changed);
+        widgetId = lastId;
+    }
+
+    private String getMinutes(int id) {
+        widgetId = id;
+        return getText(R.id.arrivals_widget_minutes);
     }
 
     /**

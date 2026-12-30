@@ -21,8 +21,12 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -604,11 +608,51 @@ public class ArrivalsWidget extends AppWidgetProvider {
         draw(context, manager, widgetId);
     }
 
+    /**
+     * Draw the other widgets for different stops with the same name, because the number of their stop
+     * may get a place in them or lose it. Nothing is loaded for that.
+     *
+     * @param widgetId the changed widget
+     * @param changed  its old and its new data. Each can be null.
+     */
+    static void drawSameName(Context context, int widgetId, String... changed) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        Set<Integer> sameNameIds = new HashSet<>();
+        for (String json : changed) {
+            if (json != null) {
+                sameNameIds.addAll(getSameNameIds(context, manager, widgetId, ArrivalsWidgetData.fromJson(json)));
+            }
+        }
+        for (int sameNameId : sameNameIds) {
+            draw(context, manager, sameNameId, NO_LOAD);
+        }
+    }
+
+    /**
+     * Get the other widgets on the home screen that are for different stops with the same name
+     */
+    private static List<Integer> getSameNameIds(Context context, AppWidgetManager manager, int widgetId,
+                                                ArrivalsWidgetData data) {
+        List<Integer> sameNameIds = new ArrayList<>();
+        Context localizedContext = createLocalizedContext(context);
+        for (int otherId : getWidgetIds(context, manager)) {
+            String json = getSettings(context).getString(String.valueOf(otherId), null);
+            if (otherId != widgetId && json != null
+                    && data.hasSameName(localizedContext, ArrivalsWidgetData.fromJson(json))) {
+                sameNameIds.add(otherId);
+            }
+        }
+        return sameNameIds;
+    }
+
     @Override
     public void onDeleted(Context context, int[] widgetIds) {
+        String[] deleted = new String[widgetIds.length];
         synchronized (ArrivalsWidget.class) {
             SharedPreferences.Editor editor = getSettings(context).edit();
-            for (int widgetId : widgetIds) {
+            for (int i = 0; i < widgetIds.length; i++) {
+                int widgetId = widgetIds[i];
+                deleted[i] = getSettings(context).getString(String.valueOf(widgetId), null);
                 editor.remove(String.valueOf(widgetId));
                 ArrivalsWidgetLive.remove(editor, widgetId);
                 ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
@@ -616,6 +660,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
             }
             editor.apply();
         }
+        // They have no saved data any more, so none of them is drawn
+        drawSameName(context, AppWidgetManager.INVALID_APPWIDGET_ID, deleted);
     }
 
     private static void load(Context context, AppWidgetManager manager, int widgetId,
@@ -636,6 +682,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
         saveLoaded(context, widgetId, json, data);
         if (getSettings(context).contains(key)) {
             draw(context, manager, widgetId);
+            // The name may be new, for example after a change of the language
+            if (!data.station.getName().equals(ArrivalsWidgetData.fromJson(json).station.getName())) {
+                drawSameName(context, widgetId, data.toJson());
+            }
         }
     }
 
@@ -678,6 +728,9 @@ public class ArrivalsWidget extends AppWidgetProvider {
         Bundle options = manager.getAppWidgetOptions(widgetId);
         ArrivalsWidgetRenderer portrait = new ArrivalsWidgetRenderer(localizedContext, data, options, true);
         ArrivalsWidgetRenderer landscape = new ArrivalsWidgetRenderer(localizedContext, data, options, false);
+        boolean isNumberImportant = !getSameNameIds(context, manager, widgetId, data).isEmpty();
+        portrait.isNumberImportant = isNumberImportant;
+        landscape.isNumberImportant = isNumberImportant;
         manager.updateAppWidget(widgetId, new RemoteViews(
                 landscape.createViews(widgetId), portrait.createViews(widgetId)));
     }

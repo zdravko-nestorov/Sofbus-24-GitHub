@@ -1382,6 +1382,42 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * The view that keeps the place has both words, so it measures the longer one by itself. Android 7 measures
+     * a text in a view a little wider than the widget does. The head is not higher because of the second row.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_thePlaceIsForTheLongerWords() {
+        String[][] words = {{"bg", "На живо\nдо 00:00", "На живо\nНа живо до 00:00"},
+                {"en", "Live\nuntil 00:00", "Live\nLive until 00:00"}};
+        for (String[] language : words) {
+            for (float fontScale : new float[]{1, 2}) {
+                Configuration configuration = new Configuration(createContext(language[0], false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                Context context = activity.createConfigurationContext(configuration);
+                for (int i = 1; i <= 2; i++) {
+                    int[] size = {(int) ((i == 1 ? 310 : 400) * fontScale), (int) (233 * fontScale)};
+                    View widget = drawSigned(context, createData(), size);
+                    layout(widget, size);
+                    TextView space = widget.findViewById(R.id.arrivals_widget_live_space);
+                    assertEquals(language[i], space.getText().toString());
+                    assertEquals(View.INVISIBLE, space.getVisibility());
+                    for (String row : language[i].split("\n")) {
+                        float free = space.getWidth() - space.getPaddingLeft() - space.getPaddingRight()
+                                - space.getPaint().measureText(row);
+                        assertTrue(row + " " + free, free >= 0);
+                    }
+                    int headHeight = find(widget, R.id.arrivals_widget_header).getHeight();
+                    ((ViewGroup) space.getParent()).removeView(space);
+                    layout(widget, size);
+                    assertEquals(headHeight, find(widget, R.id.arrivals_widget_header).getHeight());
+                }
+            }
+        }
+    }
+
+    /**
      * The words are there only if the whole name of the stop is next to them. On and off have the same place,
      * and the field is as high as the picture that the owner chose, or more with a larger font.
      */

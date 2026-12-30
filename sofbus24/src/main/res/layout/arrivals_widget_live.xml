@@ -8,12 +8,15 @@
     android:minWidth="48dp">
 
     <!-- It keeps the place for the longer words, so turning the mode on moves nothing else. Its
-         paddings are the ones around the words in the field. -->
+         paddings are the ones around the words in the field. Only its width matters, and without a
+         height its two rows can't make the head higher. -->
     <TextView
         android:id="@+id/arrivals_widget_live_space"
         style="@style/ArrivalsWidgetText.Strong"
+        android:layout_height="0dp"
         android:layout_gravity="end|center_vertical"
         android:importantForAccessibility="no"
+        android:maxLines="2"
         android:paddingStart="17dp"
         android:paddingEnd="8dp"
         android:textSize="12sp"

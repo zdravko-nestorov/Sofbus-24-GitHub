@@ -442,6 +442,7 @@ public class ArrivalsWidgetActivity extends Activity {
             ArrivalsWidgetLive.turnOff(this, widgetId);
         }
         sendBroadcast(ArrivalsWidget.createUpdateIntent(this, widgetId));
+        ArrivalsWidget.drawSameName(this, widgetId, json, data.toJson());
 
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
         finish();

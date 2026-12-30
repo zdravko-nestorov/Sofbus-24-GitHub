@@ -24,6 +24,7 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
+import bg.znestorov.sofbus24.utils.StopName;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 
@@ -201,6 +202,23 @@ class ArrivalsWidgetData {
             }
         }
         return true;
+    }
+
+    /**
+     * Get the name of the stop without "on request" at its end, there is no place for it
+     */
+    String getStationName(Context context) {
+        return StopName.getName(context, station.getOriginalName(), station.getName());
+    }
+
+    /**
+     * Check if the other data is for a different stop that has the same name in its widget, for example
+     * on the other side of the street. The metro stations show no number.
+     */
+    boolean hasSameName(Context context, ArrivalsWidgetData other) {
+        return !station.isMetroStationByType() && !other.station.isMetroStationByType()
+                && !station.getNumber().equals(other.station.getNumber())
+                && getStationName(context).equalsIgnoreCase(other.getStationName(context));
     }
 
     private boolean isChosen(VehicleEntity vehicle) {
