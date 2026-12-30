@@ -1168,7 +1168,7 @@ def end_pictures(device, taking, box, unlocked):
     said, shots = taking.communicate(timeout=60)[0].decode("utf-8", "replace"), []
     for number, began, ended in re.findall(r"^(\d+) ([0-9.]+) ([0-9.]+)\s*$", said, re.M):
         raw = device.run("exec-out", f"cat {SHOTS}/{number}").stdout
-        if len(raw) > 8 and len(raw) >= int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little") * 4 + 12:  # Android can give a part of a picture
+        if is_whole(raw):  # Android can give a part of a picture
             shots.append((float(began) - unlocked, float(ended) - unlocked, cut_out(raw)(box)))
     if len(shots) < 5:
         raise Fail("pictures of the screen after the unlock", f"{len(shots)}: {said[:200]}")
@@ -1244,6 +1244,12 @@ def judge_unlock(shots, old):
     return seen, came, ""
 
 
+def longest_stop(log, unlocked):
+    """The seconds of the longest time in which a screen of Android stood still around the unlock. Android writes such a line for more than 0.7 seconds."""
+    return max((round(int(length) / 1000, 1) for at, length in re.findall(r"^\s*([0-9.]+) .*Davey! duration=(\d+)ms", log, re.M)
+                if unlocked - 2 <= float(at) <= unlocked + 9), default=0)
+
+
 def unlock_quickly(app, site):
     """The user looks at the widget right after the unlock. The seconds from the unlock to the first request, and to the new minutes in the widget.
 
@@ -1257,7 +1263,7 @@ def unlock_quickly(app, site):
     expect_minutes(app, [("4", 6)], "when it is new")
     before = time.time()
     ahead = float(device.shell("echo $EPOCHREALTIME")) - (before + time.time()) / 2  # the clock of the phone
-    starts, ends, shown_at, seen_at, problems, folder = [], [], [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
+    starts, ends, shown_at, seen_at, problems, speed, folder = [], [], [], [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
 
     def saved():
         return clock(device.shell(f"run-as {PACKAGE} stat -c %y {folder}/{WIDGETS}").split()[1])
@@ -1309,6 +1315,7 @@ def unlock_quickly(app, site):
             (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
             taken = end_pictures(device, taking, hour, by_phone)  # the hour in the head: what the user sees, and when
             shots = [(began, rows) for began, _, rows in taken]
+            speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
             (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
                 f"{began:.2f} to {ended:.2f} " + ("the last hour" if same_picture(rows, shots[-1][1]) else "the old hour" if same_picture(rows, old_hour) else "other")
                 for began, ended, rows in taken))
@@ -1348,7 +1355,7 @@ def unlock_quickly(app, site):
     waits = [seen - max(start, 0) > 2.5 for start, seen in zip(starts, seen_at)]  # the request was sent, the new hour came long after it
     show = "seconds from the unlock to the request {}, to the new hour on the screen {}".format
     return max(starts) <= 1 and not problems, show("up to 1", f"up to {LIMIT}, or later when Android shows no widget before it"), (
-        f"problems {problems}, the first picture with the widget {shown_at}, "
+        f"problems {problems}, the speed of the machine: pictures in 9 seconds and the longest stop of a screen of Android in seconds {speed}, the first picture with the widget {shown_at}, "
         f"late requests {sum(late)}, late after the request {sum(waits)}, of {len(starts)} unlocks: "
         + show(starts, seen_at) + f", to the written file {ends}, the answer of the site + the work until the file: after the unlock {after_unlock}, "
         f"by the arrow {unlocked_phone}, the slowest ping at the unlock {network}, the slowest answer to another process of the phone {others}")
@@ -1543,7 +1550,18 @@ def rotate(app, site):
 
 def picture(device):
     """Take a picture of the screen. Return a function that cuts out the pixels of a box, in rows, 4 bytes for a pixel."""
-    return cut_out(device.run("exec-out", "screencap").stdout)
+    for _ in range(3):  # now and then Android gives nothing, or only a part of the picture
+        raw = device.run("exec-out", "screencap").stdout
+        if is_whole(raw):
+            return cut_out(raw)
+        print(f"NOTE  Android gave no whole picture of the screen, only {len(raw)} bytes", flush=True)
+    raise Fail("a picture of the screen", f"{len(raw)} bytes")
+
+
+def is_whole(raw):
+    """Do the bytes of "screencap" have all pixels that their head promises?"""
+    pixels = int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little")
+    return pixels > 0 and len(raw) >= pixels * 4 + 12
 
 
 def cut_out(raw):

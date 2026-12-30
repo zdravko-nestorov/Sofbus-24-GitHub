@@ -387,6 +387,35 @@ class WhatTheUserSees(unittest.TestCase):
         self.assertIn("at the end", self.judge((1.0, self.NEW), (3.0, self.WALL), (8.8, self.WALL))[2])
 
 
+class PictureOfTheScreen(unittest.TestCase):
+    """Android can give nothing or a part of a picture. The check then takes another one, and does not judge what it does not have."""
+    WHOLE = (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + bytes(4) + b"abcdefgh"
+
+    def take(self, *answers):
+        device = mock.Mock()
+        device.run.side_effect = [mock.Mock(stdout=raw) for raw in answers]
+        return widget.picture(device)([0, 0, 2, 1])
+
+    def test_it_takes_another_one(self):
+        self.assertEqual([b"abcdefgh"], self.take(self.WHOLE))
+        self.assertEqual([b"abcdefgh"], self.take(b"", self.WHOLE[:-3], self.WHOLE))
+
+    def test_it_stops_after_three(self):
+        with self.assertRaises(widget.Fail):
+            self.take(b"", b"", b"", self.WHOLE)
+
+
+class HowSlowIsTheMachine(unittest.TestCase):
+    """A late hour on a slow machine is not the same as one on a fast machine, so the report says how long the screen stood still."""
+    def test_only_the_time_after_the_unlock_counts(self):
+        log = ("  1798663489.135 2122 2415 I OpenGLRenderer: Davey! duration=9000ms; Flags=1\n  1798663500.500  2122  2415 I OpenGLRenderer: Davey! duration=1396ms; Flags=1\n"
+               "  1798663501.100  900  950 I HWUI    : Davey! duration=800ms; Flags=0\n  1798663599.100  900  950 I HWUI    : Davey! duration=7000ms; Flags=0\n")
+        self.assertEqual(1.4, widget.longest_stop(log, 1798663500.0))
+
+    def test_no_stop(self):
+        self.assertEqual(0, widget.longest_stop("", 1798663500.0))
+
+
 class OtherThings(unittest.TestCase):
     """What a failed try left on the home screen is removed, and nothing else."""
     def removed(self, before, after, **more):
