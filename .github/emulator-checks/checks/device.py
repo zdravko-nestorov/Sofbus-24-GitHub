@@ -1,5 +1,6 @@
 """One emulator: adb commands, the screen and the crash log."""
 import contextlib
+import hashlib
 import os
 import re
 import shutil
@@ -64,7 +65,24 @@ def tap_without_screen(events, began, ended):
 
 
 # These only read, and always say something. Now and then adb gives nothing back from Android 7, so they are asked again
+PROOF = 'proof() {{ echo "$(md5sum < {0} | cut -c 1-32) $(stat -c %s {0})"; }}'
 ALWAYS_ANSWERS = re.compile(r"cat /proc/uptime|wm (size|density)|echo \$EPOCHREALTIME|dumpsys \w+|cmd uimode night")
+
+
+def whole_file(said):
+    """The answer has the checksum and the size, the bytes of the file, and the checksum and the size again. Return the bytes, and what is wrong with them.
+
+    Two times the same sum, but other bytes: adb lost something. Two sums: the application was just writing the file.
+    """
+    before, _, rest = said.partition(b"\n")
+    end = re.search(rb"([0-9a-f]{32})? (\d*)\n\Z", rest)
+    after, data = (end[0].strip(b"\n"), rest[:end.start()]) if end else (b"", rest)
+    if before == after == b" " and not data:
+        return b"", ""  # no such file
+    if before == after == f"{hashlib.md5(data).hexdigest()} {len(data)}".encode():
+        return data, ""
+    show = " and ".join((one.decode("ascii", "replace")[:60].strip() or "nothing") for one in (before, after))
+    return data, f"checksum and size on the phone before and after: {show}, {len(data)} bytes came"
 
 
 class Device:
@@ -109,6 +127,20 @@ class Device:
             if said:
                 break
         return said
+
+    def file(self, path, owner=""):
+        """The bytes of a file on the phone, with the proof that all of them came. A file that is not there is empty here.
+
+        On Android 7 adb now and then gives nothing or only a part. So the phone says the checksum and the size before and after the bytes. When they are
+        not the same as what came, the file is read again and this is named. "owner": the start of a command that may read the file.
+        """
+        for number in range(1, 4):
+            data, problem = whole_file(self.run("exec-out", f"{owner}sh -c '{PROOF.format(path)}; proof; cat {path}; proof' 2>/dev/null").stdout)
+            if not problem:
+                return data
+            print(f"NOTE  not the whole file {path} came, try {number}: {problem}", flush=True)
+            time.sleep(1)
+        raise Fail(f"the whole file {path} comes from the phone", problem)
 
     def install(self, apk, older=False):
         """older: this version may be older than the one that is on the phone, and the data stay."""

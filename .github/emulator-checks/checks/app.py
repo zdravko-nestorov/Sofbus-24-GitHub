@@ -47,11 +47,7 @@ class App:
     # Files of the app
 
     def read(self, path):
-        for _ in range(3):  # adb can give an empty answer for a moment
-            said = self.device.run("exec-out", "run-as", PACKAGE, "cat", path).stdout
-            if said:
-                break
-        return said
+        return self.device.file(path, f"run-as {PACKAGE} ")
 
     def write(self, path, data):
         self.device.shell(f"run-as {PACKAGE} sh -c 'mkdir -p {path.rsplit('/', 1)[0]} && cat > {path}'", data=data)
@@ -81,6 +77,8 @@ class App:
     def stations(self, data=None):
         """The number of the stations and a short hash of all the data. Without data: the installed database."""
         data = self.read(STATIONS) if data is None else data
+        if not data:
+            return 0, "unreadable: the file is not there or it is empty"
         try:
             rows = [self.query(data, f"select * from {table}") for table in ("SOF_STAT", "SOF_VEHI", "SOF_VEST")]
         except sqlite3.Error as error:
@@ -354,7 +352,7 @@ class App:
         if not self.device.wait(lambda: self.device.shell(f"stat -c %s {path}").strip("0").isdigit(), 10):
             raise Fail(f"the backup is in {path}", "no such file, or it is empty")
         time.sleep(1)
-        return self.device.run("exec-out", "cat", path).stdout
+        return self.device.file(path)
 
     def restore(self, name):
         """Choose a file from the Download folder and confirm the question of the app."""

@@ -213,7 +213,7 @@ def picture(app, options, home):
             device.shell(f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 12 {FILM} & sleep 2; {ICON}; wait")
             word = next(word for word, number in HOMES.items() if number == home)
             video = device.out / f"start-picture-{word}-step-{mode}.mp4"
-            video.write_bytes(device.run("exec-out", "cat", FILM).stdout)
+            video.write_bytes(device.file(FILM))
             seen = kinds(video, image, window(device))
             if device.screen() != HOME_SCREENS[home]:
                 raise Fail(f"the screen {HOME_SCREENS[home]} opens after the start screen", f"the screen is {device.screen()}")
