@@ -9,10 +9,12 @@ import android.graphics.Rect;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.TextView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
@@ -128,6 +130,39 @@ public class LargeFontTest {
                 }
             }
         }
+    }
+
+    /**
+     * The search field of the schedule has no place above the keyboard there. The second height is the one of
+     * the same phone before Android 15, without the bars of the system
+     */
+    @Test
+    public void smallPhoneWithTheLargestFont_theKeyboardMovesTheScreen() {
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN, getKeyboardMode("w360dp-h640dp-normal-port-xhdpi", LARGEST_FONT));
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN, getKeyboardMode("w360dp-h568dp-normal-port-xhdpi", LARGEST_FONT));
+    }
+
+    /**
+     * The last rows of a list have to be seen above the keyboard, so all others keep the usual way
+     */
+    @Test
+    public void allOthers_theKeyboardMakesTheScreenSmaller() {
+        for (String screen : new String[]{"w360dp-h640dp-normal-port-xhdpi", "w640dp-h360dp-normal-land-xhdpi",
+                "w411dp-h731dp-normal-port-420dpi", "w411dp-h659dp-normal-port-420dpi", "w411dp-h914dp-normal-port-420dpi", "w914dp-h411dp-normal-land-420dpi",
+                "sw600dp-w600dp-h960dp-large-port-xhdpi", "sw800dp-w1280dp-h800dp-xlarge-land-xhdpi"}) {
+            for (float font : new float[]{0.85f, 1f, 1.3f, 1.5f, LARGEST_FONT}) {
+                if (!screen.startsWith("w360dp-h640dp") || font < LARGEST_FONT) {
+                    assertEquals(screen + ", " + font, WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED, getKeyboardMode(screen, font));
+                }
+            }
+        }
+    }
+
+    private static int getKeyboardMode(String screen, float fontScale) {
+        createActivity(screen, fontScale);
+        TestSupport.createActivityWithStationsDb();
+        Activity activity = Robolectric.buildActivity(Sofbus24.class).setup().get();
+        return activity.getWindow().getAttributes().softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
     }
 
     private static Activity createActivity(String screen, float fontScale) {

@@ -2,9 +2,11 @@ package bg.znestorov.sofbus24.main;
 
 import android.app.ActionBar;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.ListView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -30,6 +32,13 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 public class Sofbus24 extends FragmentActivity {
 
     private static final String TAG_SOFBUS_24_FRAGMENT = "SOFBUS_24_FRAGMENT";
+
+    // The height of the screen in dp for a font of 1.0. Measured with the highest keyboard of Google and a font of 2.0:
+    // on 360x640 dp (320, before Android 15 it is 284) the search field of the schedule has no place, on 411x731 dp (365)
+    // it has. The limit is so near to 320, because before Android 15 the height is without the bars of the system,
+    // so the second phone has only 329 there and has to keep the usual way
+    private static final int MIN_HEIGHT_ABOVE_KEYBOARD = 325;
+
     private FragmentActivity context;
     private DrawerLayout mDrawerLayout;
     private ListView mDrawerList;
@@ -42,6 +51,7 @@ public class Sofbus24 extends FragmentActivity {
         super.onCreate(savedInstanceState);
 
         LanguageChange.selectLocale(this);
+        makePlaceForKeyboard();
         setContentView(R.layout.activity_sofbus24);
 
         // Get the application and current context;
@@ -123,11 +133,23 @@ public class Sofbus24 extends FragmentActivity {
 
     @Override
     public void onConfigurationChanged(
-            android.content.res.Configuration newConfig) {
+            Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
         // Pass any configuration change to the drawer toggles
         mDrawerToggle.onConfigurationChanged(newConfig);
+    }
+
+    /**
+     * The keyboard makes the screen smaller, so the whole list can be seen above it. On a small phone with a
+     * very large font nothing is left for the search field then, so there the keyboard only moves the screen up
+     */
+    private void makePlaceForKeyboard() {
+        Configuration configuration = getResources().getConfiguration();
+        if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+                && configuration.screenHeightDp / configuration.fontScale < MIN_HEIGHT_ABOVE_KEYBOARD) {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+        }
     }
 
     /**
