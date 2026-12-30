@@ -607,6 +607,30 @@ class SearchInTheList(unittest.TestCase):
         self.assertEqual(("", 3, 2), self.written("", "", ""))
 
 
+class NumberOfTheStop(unittest.TestCase):
+    """Android can stop its keyboard while the number of the stop is written in the settings of the widget."""
+    def written(self, *arrives):
+        """Return the text in the field at the end, how often it was written and how often this was named."""
+        field, comes = [""], list(arrives)
+        app = mock.Mock()
+        app.device.type.side_effect = lambda text: field.__setitem__(0, comes.pop(0))
+        app.device.find.side_effect = lambda text=None, id=None, limit=0: [1, 2, 3, 4] if id == "arrivals_widget_setup_query" and re.fullmatch(text, field[0]) else None
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            widget.choose(app, "1287")
+        self.assertEqual("0*1287", app.device.tap.call_args_list[1].kwargs["text"])
+        return field[0], len(arrives) - len(comes), said.getvalue().count("NOTE")
+
+    def test_the_whole_number_is_written_once(self):
+        self.assertEqual(("1287", 1, 0), self.written("1287", "1287"))
+
+    def test_a_part_is_written_again_and_named(self):
+        self.assertEqual(("1287", 2, 1), self.written("12", "1287"))
+        self.assertEqual(("1287", 3, 2), self.written("", "128", "1287"))
+
+    def test_it_ends_after_three(self):
+        self.assertEqual(("12", 3, 2), self.written("12", "12", "12", "1287"))
+
+
 class Picture(unittest.TestCase):
     """Android sometimes gives an empty picture of the screen, or a part of it."""
     SIZE = (4).to_bytes(4, "little") + (3).to_bytes(4, "little") + bytes(8)
