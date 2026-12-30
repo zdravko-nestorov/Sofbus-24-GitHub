@@ -103,7 +103,7 @@ public class LineNumberIsWholeTest {
                             new Date(System.currentTimeMillis() + (firstMinutes + i) * 60000L)))));
             vehicles.add(vehicle);
         }
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
         data.updatedAt = System.currentTimeMillis();
         data.checkedAt = data.updatedAt;
         data.setArrivals(vehicles);
@@ -136,7 +136,7 @@ public class LineNumberIsWholeTest {
             PreferenceManager.getDefaultSharedPreferences(activity).edit()
                     .putString(Constants.PREFERENCE_KEY_TIME_TYPE, timeType).commit();
             for (int minutes : new int[]{5, 45, 120}) {
-                ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+                ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
                 data.updatedAt = System.currentTimeMillis();
                 data.checkedAt = data.updatedAt;
                 data.setArrivals(Arrays.asList(

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.robolectric.Shadows.shadowOf;
@@ -38,6 +39,9 @@ import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Switch;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -841,7 +845,7 @@ public class ArrivalsWidgetUpdateTest {
         for (Intent intent : new Intent[]{ArrivalsWidget.createUpdateIntent(activity, widgetId),
                 ArrivalsWidget.createRefreshIntent(activity, widgetId).setAction(
                         "bg.znestorov.sofbus24.widget.TICK")}) {
-            save(new ArrivalsWidgetData(STATION, LINE));
+            save(new ArrivalsWidgetData(STATION, TestSupport.toLines(LINE)));
             List<Intent> loads = receive(intent);
             assertEquals(1, loads.size());
             assertFalse(loads.get(0).getBooleanExtra("IS USER REFRESH", true));
@@ -1043,7 +1047,7 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals("5", getText(R.id.arrivals_widget_minutes));
 
         save(new ArrivalsWidgetData(new StationEntity(
-                "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), null));
+                "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), Collections.emptyList()));
         activity.sendBroadcast(ArrivalsWidget.createUpdateIntent(activity, widgetId));
         FakeTransportSite.answer(200, createAnswer(7));
         String[] duringTheLoad = new String[4];
@@ -1070,7 +1074,7 @@ public class ArrivalsWidgetUpdateTest {
         FakeTransportSite.beforeAnswer(() -> {
             FakeTransportSite.beforeAnswer(null);
             save(new ArrivalsWidgetData(new StationEntity(
-                    "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), null));
+                    "2", "0682", "ДРУГА СПИРКА", "", "", VehicleTypeEnum.BTT, ""), Collections.emptyList()));
         });
         tapRefresh();
 
@@ -1094,7 +1098,7 @@ public class ArrivalsWidgetUpdateTest {
         settings.findViewById(R.id.arrivals_widget_setup_all_lines).performClick();
 
         changeAtTheEndOfALoad(() -> settings.findViewById(R.id.arrivals_widget_setup_save).performClick());
-        assertNull(getData().line);
+        assertTrue(getData().lines.isEmpty());
     }
 
     @Test
@@ -1132,7 +1136,7 @@ public class ArrivalsWidgetUpdateTest {
         save(createData(LINE, 5));
         changeDuring(() -> ArrivalsWidget.save(activity, widgetId, createData(null, 7)),
                 "loadOnNextDraw", 1, from(int.class, widgetId));
-        assertNull(getData().line);
+        assertTrue(getData().lines.isEmpty());
     }
 
     private void changeAtTheEndOfALoad(Runnable change) throws Exception {
@@ -1450,6 +1454,11 @@ public class ArrivalsWidgetUpdateTest {
         FakeTransportSite.answer(200, "{}");
         assertMessage("Няма превозни средства", STATION, null);
         assertMessage("94: Няма превозни средства", STATION, LINE);
+        save(new ArrivalsWidgetData(STATION, Arrays.asList(LINE, new VehicleEntity("11", VehicleTypeEnum.BUS, ""),
+                new VehicleEntity("11", VehicleTypeEnum.TROLLEY, ""))));
+        update();
+        assertEquals("Няма превозни средства", getText(R.id.arrivals_widget_text));
+        assertEquals("94, 11: В момента не се очакват превозни средства.", getData().message);
         assertMessage("Номерът на спирката е променен", new StationEntity(
                 "1", "9999", "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""), null);
         FakeTransportSite.reset();
@@ -1466,7 +1475,7 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     private void assertMessage(String message, StationEntity station, VehicleEntity line) {
-        save(new ArrivalsWidgetData(station, line));
+        save(new ArrivalsWidgetData(station, TestSupport.toLines(line)));
         update();
         assertEquals(message, getText(R.id.arrivals_widget_text));
     }
@@ -1481,7 +1490,7 @@ public class ArrivalsWidgetUpdateTest {
                     .createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
             controller.get().getIntent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
             save(new ArrivalsWidgetData(new StationEntity(
-                    "1", number, "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""), null));
+                    "1", number, "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""), Collections.emptyList()));
 
             controller.setup().get().findViewById(R.id.arrivals_widget_setup_save).performClick();
 
@@ -1518,6 +1527,163 @@ public class ArrivalsWidgetUpdateTest {
         settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
         waitForLoads();
         assertEquals(0, getTimeLeft());
+    }
+
+    /**
+     * A tap adds a line or removes it, and without the last one all lines are chosen
+     */
+    @Test
+    public void settings_severalLinesCanBeChosen() {
+        Activity settings = openSettings(createData(null, 5));
+        assertChosen(settings, "all");
+        assertTrue("The stop has few lines", getLineViews(settings).size() > 3);
+
+        View first = getLineViews(settings).get(0);
+        first.performClick();
+        assertSame("The tapped button is made again", first, getLineViews(settings).get(0));
+        assertChosen(settings, "0");
+        getLineViews(settings).get(2).performClick();
+        assertChosen(settings, "0 2");
+        first.performClick();
+        assertChosen(settings, "2");
+        getLineViews(settings).get(2).performClick();
+        assertChosen(settings, "all");
+
+        getLineViews(settings).get(2).performClick();
+        getLineViews(settings).get(1).performClick();
+        settings.findViewById(R.id.arrivals_widget_setup_all_lines).performClick();
+        assertChosen(settings, "all");
+        // A tap on it when it is chosen changes nothing
+        settings.findViewById(R.id.arrivals_widget_setup_all_lines).performClick();
+        assertChosen(settings, "all");
+
+        // Every line one by one is still a choice of lines
+        StringBuilder every = new StringBuilder();
+        for (int i = 0; i < getLineViews(settings).size(); i++) {
+            getLineViews(settings).get(i).performClick();
+            every.append(i == 0 ? "" : " ").append(i);
+        }
+        assertChosen(settings, every.toString());
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals(getLineViews(settings).size(), getData().lines.size());
+    }
+
+    @Test
+    public void settings_theChosenLinesAreSavedAndShownAgain() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        Activity settings = openSettings(createData(null, 5));
+        getLineViews(settings).get(2).performClick();
+        getLineViews(settings).get(0).performClick();
+        String[] numbers = {getNumber(settings, 0), getNumber(settings, 2)};
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+
+        // In the order of the buttons, and with one question to the site
+        assertEquals(1, getLoads());
+        assertEquals(2, getData().lines.size());
+        assertEquals(numbers[0], getData().lines.get(0).number);
+        assertEquals(numbers[1], getData().lines.get(1).number);
+
+        settings = openSettings(getData());
+        assertChosen(settings, "0 2");
+        // The same choice keeps its arrivals
+        long updatedAt = getData().updatedAt;
+        assertTrue(updatedAt > 0);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void settings_theChosenLinesStayAfterARotation() {
+        ActivityController<ArrivalsWidgetActivity> controller = createSettings(createData(null, 5));
+        Activity settings = controller.setup().get();
+        getLineViews(settings).get(1).performClick();
+        getLineViews(settings).get(3).performClick();
+        Bundle state = new Bundle();
+        controller.saveInstanceState(state).pause().stop().destroy();
+
+        assertChosen(createSettings(getData()).setup(state).get(), "1 3");
+    }
+
+    /**
+     * The database may be newer than the widget. The other lines stay, and without any it shows all lines
+     */
+    @Test
+    public void settings_aLineThatIsNotAtTheStopIsLeftOut() {
+        VehicleEntity gone = new VehicleEntity("999", VehicleTypeEnum.BUS, "");
+        Activity settings = openSettings(new ArrivalsWidgetData(STATION, Arrays.asList(gone,
+                new VehicleEntity("4", VehicleTypeEnum.TROLLEY, ""))));
+        assertEquals(1, countChosen(settings));
+        assertFalse(settings.findViewById(R.id.arrivals_widget_setup_all_lines).isActivated());
+
+        assertChosen(openSettings(new ArrivalsWidgetData(STATION, Collections.singletonList(gone))), "all");
+    }
+
+    @Test
+    public void settings_aScreenReaderSaysWhatIsChosen() {
+        Activity settings = openSettings(createData(null, 5));
+        View all = settings.findViewById(R.id.arrivals_widget_setup_all_lines);
+        View line = getLineViews(settings).get(1);
+        for (boolean isLineChosen : new boolean[]{false, true, false}) {
+            assertEquals(isLineChosen, isChecked(line));
+            assertEquals(!isLineChosen, isChecked(all));
+            line.performClick();
+        }
+        assertTrue(line.getContentDescription().toString(), line.getContentDescription().length() > 3);
+    }
+
+    private static boolean isChecked(View view) {
+        AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+        assertTrue(info.isCheckable());
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        view.onInitializeAccessibilityEvent(event);
+        assertEquals(info.isChecked(), event.isChecked());
+        return info.isChecked();
+    }
+
+    /**
+     * Check the chosen buttons by their places, or "all" for all lines
+     */
+    private static void assertChosen(Activity settings, String places) {
+        List<String> chosen = new ArrayList<>();
+        List<View> views = getLineViews(settings);
+        for (int i = 0; i < views.size(); i++) {
+            if (views.get(i).isActivated()) {
+                chosen.add(String.valueOf(i));
+            }
+        }
+        boolean isAll = settings.findViewById(R.id.arrivals_widget_setup_all_lines).isActivated();
+        assertEquals(chosen.isEmpty(), isAll);
+        assertEquals(places, isAll ? "all" : String.join(" ", chosen));
+    }
+
+    private static int countChosen(Activity settings) {
+        int chosen = 0;
+        for (View view : getLineViews(settings)) {
+            chosen += view.isActivated() ? 1 : 0;
+        }
+        return chosen;
+    }
+
+    private static String getNumber(Activity settings, int place) {
+        return ((TextView) getLineViews(settings).get(place).findViewById(R.id.arrivals_widget_setup_line_number))
+                .getText().toString();
+    }
+
+    /**
+     * The buttons of the lines, without the empty views at the end of the last row
+     */
+    private static List<View> getLineViews(Activity settings) {
+        ViewGroup grid = settings.findViewById(R.id.arrivals_widget_setup_station_lines);
+        List<View> views = new ArrayList<>();
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            if (grid.getChildAt(i).findViewById(R.id.arrivals_widget_setup_line_number) != null) {
+                views.add(grid.getChildAt(i));
+            }
+        }
+        return views;
     }
 
     /**
@@ -1669,7 +1835,7 @@ public class ArrivalsWidgetUpdateTest {
     @Test
     public void settings_theMetroHasNoSwitch() {
         ArrivalsWidgetData data = new ArrivalsWidgetData(new StationEntity("1", "3009", "СЕРДИКА", "", "",
-                VehicleTypeEnum.METRO1, ""), null);
+                VehicleTypeEnum.METRO1, ""), Collections.emptyList());
         Activity settings = openSettings(data);
         assertEquals(View.GONE, settings.findViewById(R.id.arrivals_widget_setup_live).getVisibility());
 
@@ -1684,6 +1850,10 @@ public class ArrivalsWidgetUpdateTest {
      * Open the settings of the widget with these saved data
      */
     private Activity openSettings(ArrivalsWidgetData data) {
+        return createSettings(data).setup().get();
+    }
+
+    private ActivityController<ArrivalsWidgetActivity> createSettings(ArrivalsWidgetData data) {
         ActivityController<ArrivalsWidgetActivity> controller = Robolectric.buildActivity(
                 ArrivalsWidgetActivity.class, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
         // Each screen has its own list of the widgets in the tests
@@ -1692,13 +1862,13 @@ public class ArrivalsWidgetUpdateTest {
                 shadowOf(AppWidgetManager.getInstance(controller.get())), "widgetInfos")
                 .put(widgetId, added.get(widgetId));
         save(data);
-        return controller.setup().get();
+        return controller;
     }
 
     @Test
     public void settings_theChosenNameIsWithoutOnRequest() {
         Activity settings = openSettings(new ArrivalsWidgetData(new StationEntity(
-                "1", "1007", "ЛИФТА - ПО ЖЕЛАНИЕ", "", "", VehicleTypeEnum.BTT, ""), null));
+                "1", "1007", "ЛИФТА - ПО ЖЕЛАНИЕ", "", "", VehicleTypeEnum.BTT, ""), Collections.emptyList()));
 
         assertEquals("ЛИФТА", ((TextView) settings.findViewById(R.id.arrivals_widget_setup_station_name))
                 .getText().toString());
@@ -1936,10 +2106,33 @@ public class ArrivalsWidgetUpdateTest {
         turnOn();
         assertEquals(0, getTimeLeft());
 
-        save(new ArrivalsWidgetData(STATION, new VehicleEntity("M1", VehicleTypeEnum.METRO1, "")));
+        save(new ArrivalsWidgetData(STATION, TestSupport.toLines(new VehicleEntity("M1", VehicleTypeEnum.METRO1, ""))));
         assertEquals(0, getTimeLeft());
+        VehicleEntity metro1 = new VehicleEntity("M1", VehicleTypeEnum.METRO1, "");
+        save(new ArrivalsWidgetData(STATION, Arrays.asList(metro1,
+                new VehicleEntity("M2", VehicleTypeEnum.METRO2, ""))));
+        assertEquals(0, getTimeLeft());
+        save(new ArrivalsWidgetData(STATION, Arrays.asList(metro1, LINE)));
+        assertTrue(getTimeLeft() > 0);
         save(createData(LINE, 5));
         assertTrue(getTimeLeft() > 0);
+    }
+
+    /**
+     * More lines have a close vehicle almost always, so they are not loaded as often as a single one
+     */
+    @Test
+    public void live_severalLinesAreLoadedAsAllLines() {
+        long[] seconds = new long[3];
+        int place = 0;
+        for (List<VehicleEntity> lines : Arrays.asList(Collections.singletonList(LINE),
+                Arrays.asList(LINE, new VehicleEntity("11", VehicleTypeEnum.BUS, "")),
+                Collections.<VehicleEntity>emptyList())) {
+            ArrivalsWidgetData data = createData(LINE, 2);
+            data.lines = new ArrivalsWidgetData(STATION, lines).lines;
+            seconds[place++] = data.getTimeToLoad(data.updatedAt, true) / 1000;
+        }
+        assertEquals("30 40 40", seconds[0] + " " + seconds[1] + " " + seconds[2]);
     }
 
     @Test
@@ -2036,12 +2229,12 @@ public class ArrivalsWidgetUpdateTest {
         tapSign();
         assertTrue(getTimeLeft() > 0);
         assertEquals(1, getLoads());
-        assertEquals(R.drawable.arrivals_widget_live_on, getSignIcon());
+        assertEquals(R.drawable.arrivals_widget_live_words_on, getSignIcon());
 
         tapSign();
         assertEquals(0, getTimeLeft());
         assertEquals(1, getLoads());
-        assertEquals(R.drawable.arrivals_widget_live_off, getSignIcon());
+        assertEquals(R.drawable.arrivals_widget_live_words_off, getSignIcon());
     }
 
     @Test
@@ -2061,46 +2254,19 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(0, getTimeLeft());
     }
 
-    /**
-     * Android 13+ doesn't show a message of an application in the background, so it is in the head
-     */
     @Test
-    public void sign_theHeadSaysForSecondsThatTheModeIsOn() {
+    public void sign_theNameStaysWhenTheModeIsTurnedOn() {
         FakeTransportSite.answer(200, createAnswer(5));
         save(createData(LINE, 30));
         update();
-        for (int i = 0; i < 2; i++) {
-            long startedAt = SystemClock.elapsedRealtime();
-            tapSign();
-            String message = getText(R.id.arrivals_widget_station);
-            assertTrue(message, message.matches("На живо до \\d{2}:\\d{2}"));
-            assertNull(getText(R.id.arrivals_widget_station_number));
-            // The sign says it to the blind people, so here is the name
-            assertEquals(STATION.getName(), widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_station)
-                    .getContentDescription());
+        String number = getText(R.id.arrivals_widget_station_number);
+        tapSign();
 
-            // The process may be stopped, so an alarm brings the name back
-            assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 8000);
-
-            // A new minute draws the widget too, and that doesn't end the message
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
-            update();
-            while (SystemClock.elapsedRealtime() - startedAt < 8000) {
-                // Only the clock for the alarms goes on here, so the hour can be a minute earlier
-                String shown = getText(R.id.arrivals_widget_station);
-                assertTrue(shown, shown.matches("На живо до \\d{2}:\\d{2}"));
-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
-                waitForLoads();
-            }
-            // There are at least 5 seconds between two alarms
-            long shownMs = SystemClock.elapsedRealtime() - startedAt;
-            assertTrue("Shown: " + shownMs, shownMs <= 13500);
-            assertEquals(STATION.getName(), getText(R.id.arrivals_widget_station));
-            assertNotNull(getText(R.id.arrivals_widget_station_number));
-            assertNull(widgets.getViewFor(widgetId).findViewById(R.id.arrivals_widget_station).getContentDescription());
-            assertTrue(getTimeLeft() > 0);
-            tapSign();
-        }
+        assertTrue(getTimeLeft() > 0);
+        assertEquals(STATION.getName(), getText(R.id.arrivals_widget_station));
+        assertEquals(number, getText(R.id.arrivals_widget_station_number));
+        // Nothing has to be drawn again after 8 seconds
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 8000 || getAlarmDelay() >= getMillisToTheMinute() - 1000);
     }
 
     @Test
@@ -2369,6 +2535,10 @@ public class ArrivalsWidgetUpdateTest {
     /**
      * Get the time from the last load
      */
+    private static long getMillisToTheMinute() {
+        return 60000 - System.currentTimeMillis() % 60000;
+    }
+
     private long getAge() {
         return System.currentTimeMillis() - getData().checkedAt;
     }
@@ -2574,7 +2744,7 @@ public class ArrivalsWidgetUpdateTest {
      * Create arrivals that are just loaded, without a rounding to whole minutes
      */
     private static ArrivalsWidgetData createData(VehicleEntity line, Integer... minutes) {
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, line);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, TestSupport.toLines(line));
         data.updatedAt = System.currentTimeMillis();
         data.checkedAt = data.updatedAt;
         VehicleEntity vehicle = new VehicleEntity("94", VehicleTypeEnum.BUS, "ТЕСТ");

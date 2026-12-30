@@ -40,7 +40,12 @@ public class NameSearch {
      * @return if the typed text is inside the name
      */
     public boolean finds(String name) {
-        String[] spellings = SPELLINGS.computeIfAbsent(name, NameSearch::getSpellings);
+        // Map.computeIfAbsent() does the same, but Android 7.0 may crash while it compiles its caller
+        String[] spellings = SPELLINGS.get(name);
+        if (spellings == null) {
+            spellings = getSpellings(name);
+            SPELLINGS.put(name, spellings);
+        }
         return spellings[0].contains(typed)
                 || spellings[0].contains(typedInCyrillic)
                 || spellings[1].contains(typed)

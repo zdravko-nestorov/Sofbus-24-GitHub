@@ -29,14 +29,14 @@
             android:gravity="center"
             android:paddingStart="3dp"
             android:paddingEnd="3dp"
-            android:textSize="20dp" />
+            android:textSize="18dp" />
         <ImageView
             android:id="@+id/arrivals_widget_live_dot"
             android:layout_width="3dp"
             android:layout_height="3dp"
             android:layout_gravity="top|end"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginTop="3.5dp"
+            android:layout_marginEnd="3.5dp"
             android:importantForAccessibility="no"
             android:src="@drawable/arrivals_widget_live_dot"
             android:visibility="gone" />

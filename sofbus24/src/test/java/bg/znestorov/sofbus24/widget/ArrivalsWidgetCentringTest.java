@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -131,7 +130,6 @@ public class ArrivalsWidgetCentringTest {
         View off = draw(context, data, size);
         Bitmap offPicture = toBitmap(off, size);
         ArrivalsWidgetLive.turnOn(activity, 1);
-        endLiveMessage();
         View on = draw(context, data, size);
         Bitmap onPicture = toBitmap(on, size);
 
@@ -139,15 +137,6 @@ public class ArrivalsWidgetCentringTest {
         measureHead(on, size, place + " on");
         measureItems(on, place);
         compare(off, offPicture, on, onPicture, place);
-    }
-
-    /**
-     * For the first 8 seconds the head says that the mode is on. Move the saved end of the hour
-     * back, as if they have passed.
-     */
-    private void endLiveMessage() {
-        SharedPreferences settings = ArrivalsWidget.getSettings(activity);
-        settings.edit().putLong("live_end_1", settings.getLong("live_end_1", 0) - 9000).commit();
     }
 
     private View draw(Context context, ArrivalsWidgetData data, int[] size) {
@@ -483,7 +472,7 @@ public class ArrivalsWidgetCentringTest {
 
     private static ArrivalsWidgetData createData(boolean isOneLine) {
         VehicleEntity line = createVehicle("94", VehicleTypeEnum.BUS, 4, 12, 27);
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, isOneLine ? line : null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, TestSupport.toLines(isOneLine ? line : null));
         data.updatedAt = System.currentTimeMillis();
         data.setArrivals(isOneLine ? Collections.singletonList(line) : Arrays.asList(line,
                 createVehicle("11", VehicleTypeEnum.TROLLEY, 6, 15), createVehicle("204", VehicleTypeEnum.BUS, 9, 31),

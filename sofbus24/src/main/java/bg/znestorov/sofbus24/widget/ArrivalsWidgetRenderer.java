@@ -103,11 +103,28 @@ class ArrivalsWidgetRenderer {
     private static final int NARROW_ERROR_PADDING = 6;
 
     /**
-     * The sign of the live mode has words from this width, and from the second one they say when
-     * it ends together with its name
+     * From this width the words of the live mode say when it ends, and from the second one together
+     * with its name. In a smaller widget they are only its name.
      */
     private static final int LIVE_WORDS_WIDTH = 300;
     private static final int LIVE_LONG_WIDTH = 360;
+
+    /**
+     * The button of the live mode without its words, and the space before it
+     */
+    private static final int LIVE_WORDS_SIDES = 25;
+    private static final int LIVE_WORDS_SPACE = 8;
+
+    /**
+     * The space on both sides of the button when it has only the sign, up to the area of a tap
+     */
+    private static final int LIVE_SIGN_SPACE = 9;
+
+    /**
+     * The sign and the space on its both sides in the field, the same as in its layout
+     */
+    private static final int LIVE_SIGN_WIDTH = 16;
+    private static final int LIVE_FIELD_PADDING = 7;
 
     /**
      * The width of the area of a tap on the sign or on the arrow
@@ -583,26 +600,19 @@ class ArrivalsWidgetRenderer {
         setColor(views, R.id.arrivals_widget_station_number, "setTextColor", R.color.arrivals_widget_secondary_text);
         setColor(views, R.id.arrivals_widget_refresh, "setTextColor", R.color.arrivals_widget_secondary_text);
         boolean hasSign = hasLiveSign(updatedAt);
-        String message = hasSign ? getLiveMessage(updatedAt) : "";
-        if (!message.isEmpty()) {
-            views.setTextViewText(R.id.arrivals_widget_station, message);
-            // The sign already says it to the blind people
-            views.setContentDescription(R.id.arrivals_widget_station, getStationName());
-        }
         if (isNarrow) {
             views.setTextViewText(R.id.arrivals_widget_station_number,
                     getNumberAndTime(number, updatedAt, hasSign));
         } else {
             views.setTextViewText(R.id.arrivals_widget_station_number, number);
             views.setViewVisibility(R.id.arrivals_widget_station_number,
-                    width < 200 || !message.isEmpty() || hasSign && !isNumberFitting(number, updatedAt)
-                            ? View.GONE : View.VISIBLE);
+                    width < 200 || hasSign && !isNumberFitting(number, updatedAt) ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
         if (hasSign) {
-            views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId));
-            if (width >= LIVE_WORDS_WIDTH) {
-                // The words must not touch the hour
+            views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId, hasLiveWords(updatedAt)));
+            if (hasLiveWords(updatedAt)) {
+                // The button must not touch the hour
                 setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
             }
         }
@@ -659,38 +669,65 @@ class ArrivalsWidgetRenderer {
      * sign takes the same width when it is on and off, so turning it on moves nothing else.
      */
     private boolean isNumberFitting(String number, String updatedAt) {
-        float signWidth = toPixels(TOUCH_WIDTH);
-        if (width >= LIVE_WORDS_WIDTH) {
-            // The sign, the spaces around it and its words
-            signWidth = Math.max(signWidth, toPixels(28) + measureText(getLongestLiveWords(), 12));
-        }
+        float signWidth = hasLiveWords(updatedAt) ? getLiveWordsWidth() : toPixels(TOUCH_WIDTH);
         return measureName(getStationName()) + toPixels(5) + measureText(number, 12)
                 <= getNameAndSignWidth(updatedAt) - signWidth;
     }
 
     /**
-     * Create the sign of the live mode. Its words are only in the wide widgets. A tap turns the
-     * mode on or off.
+     * The button has words if the name of the stop is whole next to them. A wide widget has them
+     * also next to a name that is too long even for the sign alone. It is the same when the mode is
+     * on and off.
      */
-    private RemoteViews createLiveSign(int widgetId) {
+    private boolean hasLiveWords(String updatedAt) {
+        if (isNarrow) {
+            return false;
+        }
+
+        float nameSpace = getNameAndSignWidth(updatedAt) - measureName(getStationName()) - 1;
+        return nameSpace >= getLiveWordsWidth()
+                || width >= LIVE_WORDS_WIDTH && nameSpace < toPixels(TOUCH_WIDTH);
+    }
+
+    /**
+     * Get the width of the button with its longest words and the space before it
+     */
+    private float getLiveWordsWidth() {
+        return Math.max(toPixels(TOUCH_WIDTH), toPixels(LIVE_WORDS_SPACE + LIVE_WORDS_SIDES)
+                + measureStrongText(getLongestLiveWords(), 12));
+    }
+
+    /**
+     * Create the button of the live mode: a round field with words, or only with the sign if there
+     * is no place for them. A tap turns the mode on or off.
+     */
+    private RemoteViews createLiveSign(int widgetId, boolean hasWords) {
         boolean isLive = liveLeft > 0;
         String until = getTime(now + liveLeft);
         int colorId = isLive ? R.color.arrivals_widget_metro_3 : R.color.arrivals_widget_secondary_text;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget_live);
-        views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
-                ? R.drawable.arrivals_widget_live_on : R.drawable.arrivals_widget_live_off);
+        setColor(views, R.id.arrivals_widget_live_background, "setColorFilter",
+                isLive ? R.color.arrivals_widget_metro_3_tint : R.color.arrivals_widget_tile);
         setColor(views, R.id.arrivals_widget_live_sign, "setColorFilter", colorId);
-        if (width >= LIVE_WORDS_WIDTH) {
+        if (hasWords) {
+            views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
+                    ? R.drawable.arrivals_widget_live_words_on : R.drawable.arrivals_widget_live_words_off);
             views.setTextViewText(R.id.arrivals_widget_live_words, isLive ? getLiveWords(until)
                     : context.getString(R.string.arrivals_widget_live));
             views.setViewVisibility(R.id.arrivals_widget_live_words, View.VISIBLE);
             setColor(views, R.id.arrivals_widget_live_words, "setTextColor", colorId);
             views.setTextViewText(R.id.arrivals_widget_live_space, getLongestLiveWords());
-            setPadding(views, R.id.arrivals_widget_live_row, 8, 0, 0, 0);
-        } else if (isNarrow) {
-            // The area of the arrow is over the end of the sign
-            setPadding(views, R.id.arrivals_widget_live_row, 16, 0,
-                    16 + TOUCH_WIDTH - NARROW_ARROW_WIDTH, 0);
+            views.setViewVisibility(R.id.arrivals_widget_live_space, View.INVISIBLE);
+            setPadding(views, R.id.arrivals_widget_live, LIVE_WORDS_SPACE, 0, 0, 0);
+        } else {
+            views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
+                    ? R.drawable.arrivals_widget_live_on : R.drawable.arrivals_widget_live_off);
+            // In a narrow widget the area of the arrow is over the end of this one
+            // The rest up to the whole width, because the parts are rounded to whole pixels
+            int start = toWholePixels(LIVE_SIGN_SPACE);
+            int end = toWholePixels(isNarrow ? 2 * TOUCH_WIDTH - NARROW_ARROW_WIDTH : TOUCH_WIDTH)
+                    - start - 2 * toWholePixels(LIVE_FIELD_PADDING) - toWholePixels(LIVE_SIGN_WIDTH);
+            views.setViewPadding(R.id.arrivals_widget_live, start, 0, end, 0);
         }
         views.setContentDescription(R.id.arrivals_widget_live, isLive
                 ? context.getString(R.string.arrivals_widget_live_on_description, until)
@@ -706,31 +743,19 @@ class ArrivalsWidgetRenderer {
      * Get the words of the sign when the live mode is on
      */
     private String getLiveWords(String until) {
+        if (width < LIVE_WORDS_WIDTH) {
+            return context.getString(R.string.arrivals_widget_live);
+        }
+
         String words = context.getString(R.string.arrivals_widget_live_until, until);
         return width < LIVE_LONG_WIDTH ? words
                 : context.getString(R.string.arrivals_widget_live) + " " + words;
     }
 
-    /**
-     * Get the text that is in the place of the name for some seconds after the live mode is turned on,
-     * or an empty one. The wide widgets do not need it, because their sign has words. If there is no
-     * place even for the hour, the name stays.
-     */
-    private String getLiveMessage(String updatedAt) {
-        if (width >= LIVE_WORDS_WIDTH || ArrivalsWidgetLive.getMessageTimeLeft(liveLeft) <= 0) {
-            return "";
-        }
-
-        float place = getNameAndSignWidth(updatedAt) - toPixels(TOUCH_WIDTH);
-        String until = context.getString(R.string.arrivals_widget_live_until, getTime(now + liveLeft));
-        String message = context.getString(R.string.arrivals_widget_live) + " " + until;
-        return measureName(message) <= place ? message : measureName(until) <= place ? until : "";
-    }
-
     private String getLongestLiveWords() {
         String off = context.getString(R.string.arrivals_widget_live);
         String on = getLiveWords("00:00");
-        return measureText(on, 12) > measureText(off, 12) ? on : off;
+        return measureStrongText(on, 12) > measureStrongText(off, 12) ? on : off;
     }
 
     /**
@@ -748,7 +773,11 @@ class ArrivalsWidgetRenderer {
     }
 
     private float measureName(String text) {
-        return createStrongPaint(createLayoutPaint(13).getTextSize()).measureText(text);
+        return measureStrongText(text, 13);
+    }
+
+    private float measureStrongText(String text, int size) {
+        return createStrongPaint(createLayoutPaint(size).getTextSize()).measureText(text);
     }
 
     /**
@@ -981,8 +1010,8 @@ class ArrivalsWidgetRenderer {
             return width < 270 ? 20 : width < 330 ? 22 : 25;
         }
 
-        return isArrivalTime ? 15 : getMinutes(arrival) > 99 ? 17
-                : layoutId == R.layout.arrivals_widget_line ? 21 : 20;
+        // Their fields are small, and the dot of the live mode needs a free corner
+        return isArrivalTime ? 15 : getMinutes(arrival) > 99 ? 16 : 18;
     }
 
     /**

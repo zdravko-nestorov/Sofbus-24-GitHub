@@ -22,6 +22,8 @@ import android.text.style.RelativeSizeSpan;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
@@ -29,6 +31,7 @@ import android.widget.ListView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -45,7 +48,7 @@ import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * The settings of the arrivals widget. The user chooses a station from the favourite ones or
- * searches for it, and then may choose one of its lines.
+ * searches for it, and then may choose some of its lines.
  */
 public class ArrivalsWidgetActivity extends Activity {
 
@@ -55,9 +58,9 @@ public class ArrivalsWidgetActivity extends Activity {
     private int widgetId;
     private ArrivalsWidgetStation chosen;
     /**
-     * The chosen line or null for all lines
+     * The chosen lines. It is empty for all lines.
      */
-    private VehicleEntity line;
+    private final List<VehicleEntity> lines = new ArrayList<>();
 
     private View searchView;
     private EditText queryView;
@@ -127,7 +130,13 @@ public class ArrivalsWidgetActivity extends Activity {
             try {
                 ArrivalsWidgetStation station = ArrivalsWidgetStation.create(
                         this, Collections.singletonList(data.station)).get(0);
-                line = station.findLine(data.line, data.lineType);
+                for (ArrivalsWidgetData.Line line : data.lines) {
+                    // The line may not go through the station anymore
+                    VehicleEntity vehicle = station.findLine(line.number, line.type);
+                    if (vehicle != null) {
+                        lines.add(vehicle);
+                    }
+                }
                 showStation(station);
             } catch (SQLException e) {
                 // The database is damaged, so only the search is shown
@@ -140,7 +149,7 @@ public class ArrivalsWidgetActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (chosen != null) {
-            state.putString(BUNDLE_CHOICE, new ArrivalsWidgetData(chosen.station, line).toJson());
+            state.putString(BUNDLE_CHOICE, new ArrivalsWidgetData(chosen.station, lines).toJson());
         }
     }
 
@@ -184,7 +193,7 @@ public class ArrivalsWidgetActivity extends Activity {
             }
         });
         stationsView.setOnItemClickListener((parent, view, position, id) -> {
-            line = null;
+            lines.clear();
             showStation((ArrivalsWidgetStation) parent.getItemAtPosition(position));
         });
 
@@ -282,21 +291,17 @@ public class ArrivalsWidgetActivity extends Activity {
      * Show all lines of the station as buttons. There is nothing to choose if it has a single line.
      */
     private void showLines() {
-        // The metro has no live mode
-        liveView.setVisibility(ArrivalsWidgetLive.isMetroOnly(new ArrivalsWidgetData(chosen.station, line))
-                ? View.GONE : View.VISIBLE);
-
-        List<VehicleEntity> lines = chosen.lines;
-        TextView allLinesView = (TextView) findViewById(R.id.arrivals_widget_setup_all_lines);
-        allLinesView.setVisibility(lines.size() > 1 ? View.VISIBLE : View.GONE);
-        initLineView(allLinesView, null, R.color.arrivals_widget_trolley_tint,
-                R.color.arrivals_widget_trolley);
+        List<VehicleEntity> stationLines = chosen.lines;
+        View allLinesView = findViewById(R.id.arrivals_widget_setup_all_lines);
+        allLinesView.setVisibility(stationLines.size() > 1 ? View.VISIBLE : View.GONE);
+        initLineView(allLinesView, null);
 
         linesView.removeAllViews();
         float density = getResources().getDisplayMetrics().density;
-        for (int i = 0; lines.size() > 1 && (i < lines.size() || i % linesView.getColumnCount() != 0); i++) {
+        for (int i = 0; stationLines.size() > 1
+                && (i < stationLines.size() || i % linesView.getColumnCount() != 0); i++) {
             // The empty views keep the size of the buttons on the last row
-            View view = i < lines.size() ? createLineView(lines.get(i)) : new View(this);
+            View view = i < stationLines.size() ? createLineView(stationLines.get(i)) : new View(this);
             GridLayout.LayoutParams params = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             int margin = Math.round(4 * density);
@@ -304,6 +309,25 @@ public class ArrivalsWidgetActivity extends Activity {
             params.height = Math.round(48 * density);
             params.setMargins(margin, margin, margin, margin);
             linesView.addView(view, params);
+        }
+        showChoice();
+    }
+
+    /**
+     * Mark the chosen lines. The buttons stay the same, so a screen reader stays on the tapped one.
+     */
+    private void showChoice() {
+        // The metro has no live mode
+        liveView.setVisibility(ArrivalsWidgetLive.isMetroOnly(new ArrivalsWidgetData(chosen.station, lines))
+                ? View.GONE : View.VISIBLE);
+
+        markLineView(findViewById(R.id.arrivals_widget_setup_all_lines), lines.isEmpty(),
+                R.color.arrivals_widget_trolley_tint, R.color.arrivals_widget_trolley);
+        for (int i = 0; i < linesView.getChildCount() && i < chosen.lines.size(); i++) {
+            VehicleEntity vehicle = chosen.lines.get(i);
+            markLineView(linesView.getChildAt(i), lines.contains(vehicle),
+                    ArrivalsWidgetRenderer.getTintId(vehicle.getType()),
+                    ArrivalsWidgetRenderer.getColorId(vehicle.getType()));
         }
     }
 
@@ -325,22 +349,43 @@ public class ArrivalsWidgetActivity extends Activity {
                     + " " + vehicle.getNumber());
         }
 
-        initLineView(view, vehicle, ArrivalsWidgetRenderer.getTintId(type), colorId);
+        initLineView(view, vehicle);
         return view;
     }
 
     /**
-     * Set the background and the action of the button of a line (null for all lines)
+     * Set the action of the button of a line (null for all lines). A tap adds the line or removes it.
+     * Without the last one all lines are chosen.
      */
-    private void initLineView(View view, VehicleEntity vehicle, int tintId, int colorId) {
-        boolean isSelected = vehicle == line;
-        view.setSelected(isSelected);
-        view.setBackground(createBackground(this, isSelected ? tintId : R.color.arrivals_widget_tile,
-                isSelected ? colorId : 0, 14, 14));
-        view.setOnClickListener(clickedView -> {
-            line = vehicle;
-            showLines();
+    private void initLineView(View view, VehicleEntity vehicle) {
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setCheckable(true);
+                info.setChecked(host.isActivated());
+            }
+
+            @Override
+            public void onInitializeAccessibilityEvent(View host, AccessibilityEvent event) {
+                super.onInitializeAccessibilityEvent(host, event);
+                event.setChecked(host.isActivated());
+            }
         });
+        view.setOnClickListener(clickedView -> {
+            if (vehicle == null) {
+                lines.clear();
+            } else if (!lines.remove(vehicle)) {
+                lines.add(vehicle);
+            }
+            showChoice();
+        });
+    }
+
+    private void markLineView(View view, boolean isChosen, int tintId, int colorId) {
+        view.setActivated(isChosen);
+        view.setBackground(createBackground(this, isChosen ? tintId : R.color.arrivals_widget_tile,
+                isChosen ? colorId : 0, 14, 14));
     }
 
     /**
@@ -366,6 +411,15 @@ public class ArrivalsWidgetActivity extends Activity {
         return new RippleDrawable(ColorStateList.valueOf(0x22808080), shape, null);
     }
 
+    /**
+     * Get the chosen lines in the order of the buttons, because a message of the widget names them
+     */
+    private List<VehicleEntity> getOrderedLines() {
+        List<VehicleEntity> ordered = new ArrayList<>(chosen.lines);
+        ordered.retainAll(lines);
+        return ordered;
+    }
+
     private void save() {
         // Otherwise its data would stay saved and it would be loaded all the time
         if (!ArrivalsWidget.isAdded(this, widgetId)) {
@@ -376,8 +430,8 @@ public class ArrivalsWidgetActivity extends Activity {
         // The arrivals of the same choice stay, because there may be no internet for new ones
         String json = ArrivalsWidget.getSettings(this).getString(String.valueOf(widgetId), null);
         ArrivalsWidgetData data = json == null ? null : ArrivalsWidgetData.fromJson(json);
-        if (data == null || !data.isFor(chosen.station, line)) {
-            data = new ArrivalsWidgetData(chosen.station, line);
+        if (data == null || !data.isFor(chosen.station, lines)) {
+            data = new ArrivalsWidgetData(chosen.station, getOrderedLines());
         }
         data.hasSameNumbers = chosen.hasSameNumbers();
         ArrivalsWidget.save(this, widgetId, data);

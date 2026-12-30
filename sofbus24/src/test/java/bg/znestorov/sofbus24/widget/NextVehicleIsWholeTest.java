@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -85,7 +86,7 @@ public class NextVehicleIsWholeTest {
                                     String... lines) {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putString(Constants.PREFERENCE_KEY_TIME_TYPE, timeType).commit();
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
         data.updatedAt = System.currentTimeMillis();
         data.checkedAt = data.updatedAt;
         List<VehicleEntity> vehicles = new ArrayList<>();

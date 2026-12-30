@@ -17,6 +17,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.main.R;
@@ -49,6 +54,24 @@ public class AndroidSevenTest {
             }
         }
         assertTrue("no list was found", lists > 0);
+    }
+
+    /**
+     * Android 7.0 crashes while it compiles a method that calls Map.computeIfAbsent()
+     */
+    @Test
+    public void computeIfAbsent_isNotUsed() throws IOException {
+        List<Path> files;
+        try (Stream<Path> paths = Files.walk(Paths.get("src/main/java"))) {
+            files = paths.filter(path -> path.toString().endsWith(".java")).collect(Collectors.toList());
+        }
+        assertTrue("no code was found", files.size() > 100);
+        for (Path file : files) {
+            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                boolean isComment = line.trim().startsWith("*") || line.trim().startsWith("//");
+                assertFalse(file + ": " + line.trim(), !isComment && line.contains("computeIfAbsent"));
+            }
+        }
     }
 
     @Test

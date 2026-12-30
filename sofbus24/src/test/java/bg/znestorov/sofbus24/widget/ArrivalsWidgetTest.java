@@ -35,6 +35,8 @@ import android.widget.ListView;
 import android.widget.RemoteViews;
 import android.widget.TextView;
 
+import com.google.gson.Gson;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -155,7 +157,7 @@ public class ArrivalsWidgetTest {
             StationEntity station = getStation("1007");
             assertEquals("ЛИФТА - ПО ЖЕЛАНИЕ", station.getOriginalName());
 
-            ArrivalsWidgetData data = new ArrivalsWidgetData(station, null);
+            ArrivalsWidgetData data = new ArrivalsWidgetData(station, Collections.emptyList());
             data.updatedAt = System.currentTimeMillis();
             data.setArrivals(Collections.singletonList(createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm"))));
             // It is saved and read again
@@ -174,7 +176,7 @@ public class ArrivalsWidgetTest {
     public void head_theInnerNumberOfTheMetroIsNotShown() {
         for (String[] metro : new String[][]{{"bg", "Метро"}, {"en", "Metro"}}) {
             Context context = createContext(metro[0], false);
-            ArrivalsWidgetData data = new ArrivalsWidgetData(getStation("100001"), null);
+            ArrivalsWidgetData data = new ArrivalsWidgetData(getStation("100001"), Collections.emptyList());
             for (int[] size : new int[][]{{110, 233}, {250, 110}, {360, 170}}) {
                 data.updatedAt = 0;
                 assertEquals(metro[1], getText(drawSigned(context, data, size), R.id.arrivals_widget_station_number));
@@ -278,6 +280,49 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * Only the chosen lines, the soonest first, in every size and with every type of the time
+     */
+    @Test
+    public void arrivals_onlyTheChosenLines() {
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Arrays.asList(
+                createVehicle("11", VehicleTypeEnum.BUS), createVehicle("5", VehicleTypeEnum.TRAM)));
+        data.updatedAt = System.currentTimeMillis();
+        data.setArrivals(Arrays.asList(createVehicle("204", VehicleTypeEnum.BUS, getTime(2, "kk:mm")),
+                createVehicle("11", VehicleTypeEnum.BUS, getTime(9, "kk:mm"), getTime(15, "kk:mm")),
+                createVehicle("5", VehicleTypeEnum.TROLLEY, getTime(3, "kk:mm")),
+                createVehicle("5", VehicleTypeEnum.TRAM, getTime(7, "kk:mm"), getTime(12, "kk:mm"))));
+
+        List<String> numbers = new ArrayList<>();
+        for (ArrivalsWidgetData.Arrival arrival : data.arrivals) {
+            numbers.add(arrival.line + " " + arrival.type);
+        }
+        assertEquals(Arrays.asList("5 TRAM", "11 BUS", "5 TRAM", "11 BUS"), numbers);
+        for (String timeType : TIME_TYPES) {
+            setTimeType(timeType);
+            for (int[] size : SIZES) {
+                View widget = drawWidget(data, size);
+                List<String> shown = new ArrayList<>();
+                addTexts(shown, widget, R.id.arrivals_widget_line);
+                assertEquals(timeType + " " + size[0] + "x" + size[1],
+                        Arrays.asList("5", "11").subList(0, shown.size()), shown);
+                assertFalse(shown.isEmpty());
+            }
+        }
+    }
+
+    private static void addTexts(List<String> texts, View view, int viewId) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (view.getId() == viewId) {
+            texts.add(((TextView) view).getText().toString());
+        }
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            addTexts(texts, ((ViewGroup) view).getChildAt(i), viewId);
+        }
+    }
+
+    /**
      * The letter of the saved line can be Latin or Cyrillic, it depends on the version of the stops
      */
     @Test
@@ -378,7 +423,7 @@ public class ArrivalsWidgetTest {
         TimeZone defaultTimeZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Sofia"));
         try {
-            ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+            ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
             data.updatedAt = OffsetDateTime.parse(updatedAt).toInstant().toEpochMilli() + 30000;
             data.setArrivals(Collections.singletonList(createVehicle("N1", VehicleTypeEnum.BUS, time)));
             return (data.arrivals.get(0).time - data.updatedAt + 30000) / 60000;
@@ -393,7 +438,7 @@ public class ArrivalsWidgetTest {
     @Test
     public void load_errorHidesTheArrivalsOnlyIfTheUserWaitsForIt() {
         ArrivalsWidgetData data = new ArrivalsWidgetData(new StationEntity(
-                "1", "ГРЕШКА", "ТЕСТ", "", "", VehicleTypeEnum.METRO1, ""), null);
+                "1", "ГРЕШКА", "ТЕСТ", "", "", VehicleTypeEnum.METRO1, ""), Collections.emptyList());
         data.updatedAt = System.currentTimeMillis() - 5 * 60 * 1000;
         long updatedAt = data.updatedAt;
         data.setArrivals(Collections.singletonList(
@@ -416,7 +461,41 @@ public class ArrivalsWidgetTest {
 
         String json = data.toJson();
         assertEquals(json, ArrivalsWidgetData.fromJson(json).toJson());
-        assertEquals("204", ArrivalsWidgetData.fromJson(json).line);
+        assertEquals("204", ArrivalsWidgetData.fromJson(json).lines.get(0).number);
+    }
+
+    /**
+     * A widget that was saved when only one line could be chosen, and one with all lines from that time
+     */
+    @Test
+    public void data_ofAnOldWidgetKeepsItsLine() {
+        String station = "{\"station\":" + new Gson().toJson(STATION) + ",\"arrivals\":[],\"updatedAt\":5";
+        ArrivalsWidgetData one = ArrivalsWidgetData.fromJson(station + ",\"line\":\"5\",\"lineType\":\"TRAM\"}");
+        ArrivalsWidgetData all = ArrivalsWidgetData.fromJson(station + "}");
+
+        for (ArrivalsWidgetData data : new ArrivalsWidgetData[]{one, ArrivalsWidgetData.fromJson(one.toJson())}) {
+            assertEquals(1, data.lines.size());
+            assertTrue(data.isFor(STATION, TestSupport.toLines(createVehicle("5", VehicleTypeEnum.TRAM))));
+            assertFalse(data.isFor(STATION, TestSupport.toLines(createVehicle("5", VehicleTypeEnum.TROLLEY))));
+            assertFalse(data.isFor(STATION, Collections.emptyList()));
+            assertEquals(5, data.updatedAt);
+        }
+        assertTrue(all.isFor(STATION, Collections.emptyList()));
+        assertTrue(ArrivalsWidgetData.fromJson(all.toJson()).lines.isEmpty());
+    }
+
+    @Test
+    public void data_theChosenLinesAreTheSameInAnyOrder() {
+        VehicleEntity bus = createVehicle("5", VehicleTypeEnum.BUS);
+        VehicleEntity tram = createVehicle("5", VehicleTypeEnum.TRAM);
+        VehicleEntity trolley = createVehicle("5", VehicleTypeEnum.TROLLEY);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Arrays.asList(bus, tram));
+
+        assertTrue(data.isFor(STATION, Arrays.asList(tram, bus)));
+        assertFalse(data.isFor(STATION, Arrays.asList(tram, trolley)));
+        assertFalse(data.isFor(STATION, Collections.singletonList(bus)));
+        assertFalse(data.isFor(STATION, Arrays.asList(bus, tram, trolley)));
+        assertFalse(data.isFor(getStation("0682"), Arrays.asList(bus, tram)));
     }
 
     @Test
@@ -913,7 +992,7 @@ public class ArrivalsWidgetTest {
                         context.getResources().getDisplayMetrics());
                 for (int width : new int[]{100, 104, 110, 120, 149, 150, 180, 200, 250, 300, 360, 400}) {
                     for (int height : new int[]{50, 60, 68, 74, 90, 100, 110, 115, 129, 130, 170, 233, 400}) {
-                        View widget = createRenderer(context, new ArrivalsWidgetData(STATION, null), width, height)
+                        View widget = createRenderer(context, new ArrivalsWidgetData(STATION, Collections.emptyList()), width, height)
                                 .createViews(1).apply(context, new FrameLayout(activity));
                         layout(widget, new int[]{width * 3, height * 3});
 
@@ -1057,7 +1136,7 @@ public class ArrivalsWidgetTest {
     public void sign_isNotShownForTheMetro() {
         StationEntity station = new StationEntity("1", "3309", "СУ СВ. КЛИМЕНТ ОХРИДСКИ", "", "",
                 VehicleTypeEnum.METRO1, "");
-        ArrivalsWidgetData data = new ArrivalsWidgetData(station, null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(station, Collections.emptyList());
         data.updatedAt = System.currentTimeMillis();
         ArrivalsWidgetLive.turnOn(activity, 1);
 
@@ -1084,13 +1163,15 @@ public class ArrivalsWidgetTest {
         for (String[] language : words) {
             Context context = createContext(language[0], false);
             ArrivalsWidgetLive.turnOff(activity, 1);
-            assertNull(getText(drawSigned(context, createData(), new int[]{299, 233}),
+            assertEquals(language[1], getText(drawSigned(context, createData(), new int[]{299, 233}),
                     R.id.arrivals_widget_live_words));
             assertEquals(language[1], getText(drawSigned(context, createData(), new int[]{300, 233}),
                     R.id.arrivals_widget_live_words));
 
             String before = getTime(60, "HH:mm");
             ArrivalsWidgetLive.turnOn(activity, 1);
+            assertEquals(language[1], getText(drawSigned(context, createData(), new int[]{299, 233}),
+                    R.id.arrivals_widget_live_words));
             String shorter = getText(drawSigned(context, createData(), new int[]{300, 233}),
                     R.id.arrivals_widget_live_words);
             String longer = getText(drawSigned(context, createData(), new int[]{360, 233}),
@@ -1104,38 +1185,22 @@ public class ArrivalsWidgetTest {
     }
 
     /**
-     * The message is in the place of the name, and it is never cut. The wide widgets have the words of the sign
+     * Turning the mode on does not change the name of the stop and its number
      */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void sign_theMessageIsWhole() {
-        ArrivalsWidgetLive.turnOn(activity, 1);
+    public void sign_theNameStaysWhenTheModeIsTurnedOn() {
         for (float fontScale : new float[]{1, 1.3f, 2}) {
-            for (String[] texts : new String[][]{{"bg", "(На живо )?до "}, {"en", "(Live )?until "}}) {
-                Configuration configuration = new Configuration(createContext(texts[0], false)
-                        .getResources().getConfiguration());
-                configuration.fontScale = fontScale;
-                Context context = activity.createConfigurationContext(configuration);
-                int messages = 0;
-                for (int width = 180; width <= 760; width += 5) {
-                    int[] size = {width, (int) (233 * fontScale)};
-                    View widget = drawSigned(context, createData(), size);
-                    layout(widget, size);
-                    TextView name = (TextView) find(widget, R.id.arrivals_widget_station);
-                    String message = fontScale + " " + width + ": " + name.getText();
-                    boolean isWide = (int) (width / fontScale) >= 300;
-                    if (findSign(widget) == null || isWide || width < 215 * fontScale
-                            && STATION.getName().contentEquals(name.getText())) {
-                        assertEquals(message, STATION.getName(), name.getText().toString());
-                        continue;
-                    }
-                    messages++;
-                    assertTrue(message, name.getText().toString().matches(texts[1] + "\\d{2}:\\d{2}"));
-                    assertEquals(message, 0, name.getLayout().getEllipsisCount(0));
-                }
-                assertTrue(fontScale + " " + messages, messages > 5);
-                assertTrue(getText(drawSigned(context, createData(), new int[]{(int) (250 * fontScale), 400}),
-                        R.id.arrivals_widget_station).length() > 10);
+            for (int width = 100; width <= 760; width += 5) {
+                int[] size = {width, (int) (233 * fontScale)};
+                ArrivalsWidgetLive.turnOff(activity, 1);
+                View off = drawSigned(createFontContext(fontScale), createData(), size);
+                ArrivalsWidgetLive.turnOn(activity, 1);
+                View on = drawSigned(createFontContext(fontScale), createData(), size);
+                String message = fontScale + " " + width;
+                assertEquals(message, STATION.getName(), getText(on, R.id.arrivals_widget_station));
+                assertEquals(message, getText(off, R.id.arrivals_widget_station_number),
+                        getText(on, R.id.arrivals_widget_station_number));
             }
         }
     }
@@ -1171,14 +1236,20 @@ public class ArrivalsWidgetTest {
         int on = countInk(R.drawable.arrivals_widget_live_on);
         assertTrue(off + " " + on, on >= off * 1.3);
 
-        View widget = drawSigned(activity, createData(), new int[]{250, 110});
-        ImageView sign = (ImageView) find(widget, R.id.arrivals_widget_live_sign);
-        assertEquals(R.drawable.arrivals_widget_live_off,
-                shadowOf(sign.getDrawable()).getCreatedFromResId());
-        ArrivalsWidgetLive.turnOn(activity, 1);
-        sign = (ImageView) find(drawSigned(activity, createData(), new int[]{250, 110}),
-                R.id.arrivals_widget_live_sign);
-        assertEquals(R.drawable.arrivals_widget_live_on, shadowOf(sign.getDrawable()).getCreatedFromResId());
+        int[][] icons = {{220, R.drawable.arrivals_widget_live_off, R.drawable.arrivals_widget_live_on},
+                {290, R.drawable.arrivals_widget_live_words_off, R.drawable.arrivals_widget_live_words_on}};
+        for (int[] icon : icons) {
+            for (int state = 1; state <= 2; state++) {
+                if (state == 1) {
+                    ArrivalsWidgetLive.turnOff(activity, 1);
+                } else {
+                    ArrivalsWidgetLive.turnOn(activity, 1);
+                }
+                ImageView sign = (ImageView) find(drawSigned(activity, createData(), new int[]{icon[0], 110}),
+                        R.id.arrivals_widget_live_sign);
+                assertEquals(icon[state], shadowOf(sign.getDrawable()).getCreatedFromResId());
+            }
+        }
     }
 
     /**
@@ -1249,7 +1320,7 @@ public class ArrivalsWidgetTest {
                     } else {
                         ArrivalsWidgetLive.turnOff(activity, 1);
                     }
-                    for (int width = 300; width <= 760; width += 5) {
+                    for (int width = 200; width <= 760; width += 5) {
                         int[] size = {width, (int) (233 * fontScale)};
                         View widget = drawSigned(context, createData(), size);
                         layout(widget, size);
@@ -1299,6 +1370,103 @@ public class ArrivalsWidgetTest {
                 }
             }
         }
+    }
+
+    /**
+     * The words are there only if the whole name of the stop is next to them. On and off have the same place,
+     * and the field is as high as the picture that the owner chose, or more with a larger font.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_hasWordsOnlyNextToAWholeName() {
+        int[] seen = new int[2];
+        for (String name : new String[]{"НДК", "УЛ. ПИРОТСКА", "ПЛ. ОРЛОВ МОСТ", "МЕТРОСТАНЦИЯ СЕРДИКА",
+                "БУЛ. ПРОФ. ЦВЕТАН ЛАЗАРОВ И УЛ. КАП. ДИМИТЪР СПИСАРЕВСКИ"}) {
+            for (String language : new String[]{"bg", "en"}) {
+                for (float fontScale : new float[]{1, 1.3f, 2}) {
+                    Configuration configuration = new Configuration(createContext(language, false)
+                            .getResources().getConfiguration());
+                    configuration.fontScale = fontScale;
+                    Context context = activity.createConfigurationContext(configuration);
+                    for (int width = 180; width <= 760; width += 4) {
+                        String message = name + " " + language + " " + fontScale + " " + width;
+                        assertWords(context, name, new int[]{width, (int) (100 * fontScale)}, message, seen);
+                    }
+                }
+            }
+        }
+        assertTrue("with words " + seen[0] + ", only a sign " + seen[1], seen[0] > 300 && seen[1] > 300);
+    }
+
+    private void assertWords(Context context, String name, int[] size, String message, int[] seen) {
+        ArrivalsWidgetData data = createData(createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm")));
+        data.station = new StationEntity("1", "1287", name, "", "", VehicleTypeEnum.BTT, "");
+        Rect[] places = new Rect[2];
+        boolean[] hasWords = new boolean[2];
+        for (int state = 0; state < 2; state++) {
+            if (state == 0) {
+                ArrivalsWidgetLive.turnOff(activity, 1);
+            } else {
+                ArrivalsWidgetLive.turnOn(activity, 1);
+            }
+            View widget = drawSigned(context, data, size);
+            layout(widget, size);
+            View sign = findSign(widget);
+            if (sign == null) {
+                return;
+            }
+            places[state] = getRect(widget, sign);
+            hasWords[state] = find(widget, R.id.arrivals_widget_live_words) != null;
+            TextView station = (TextView) find(widget, R.id.arrivals_widget_station);
+            boolean isWhole = station.getLayout().getEllipsisCount(0) == 0;
+            boolean isWide = size[0] / fontScaleOf(context) >= 300;
+            assertTrue(message, isWhole || !hasWords[state] || isWide);
+            // A name is not cut because of the words, if it is whole next to the sign alone
+            if (!isWhole && hasWords[state]) {
+                float missing = station.getPaint().measureText(name) - station.getWidth();
+                assertTrue(message + " " + missing, missing + 50 > places[state].width());
+            }
+
+            Rect field = getRect(widget, find(widget, R.id.arrivals_widget_live_background));
+            assertTrue(message + " " + field, field.height() >= 22 && field.height() <= places[state].height());
+            assertTrue(message + " " + field, fontScaleOf(context) > 1 || field.height() == 22);
+            assertTrue(message + " " + field + places[state], places[state].contains(field));
+            assertTrue(message + " " + field, field.width() >= 30);
+        }
+        assertEquals(message, hasWords[0], hasWords[1]);
+        assertEquals(message, places[0], places[1]);
+        seen[hasWords[0] ? 0 : 1]++;
+    }
+
+    private static float fontScaleOf(Context context) {
+        return context.getResources().getConfiguration().fontScale;
+    }
+
+    @Test
+    public void sign_isReadableOnItsField() {
+        int[][] pairs = {{R.color.arrivals_widget_secondary_text, R.color.arrivals_widget_tile},
+                {R.color.arrivals_widget_metro_3, R.color.arrivals_widget_metro_3_tint}};
+        for (boolean isNight : new boolean[]{false, true}) {
+            Context context = createContext("bg", isNight);
+            for (int[] pair : pairs) {
+                double text = getLuminance(context.getColor(pair[0]));
+                double field = getLuminance(context.getColor(pair[1]));
+                double contrast = (Math.max(text, field) + 0.05) / (Math.min(text, field) + 0.05);
+                System.out.printf(Locale.ENGLISH, "  contrast of the button, dark %s, on %s: %.2f%n",
+                        isNight, pair == pairs[1], contrast);
+                assertTrue(isNight + " " + contrast, contrast >= 4.5);
+            }
+        }
+    }
+
+    private static double getLuminance(int color) {
+        double luminance = 0;
+        double[] shares = {0.2126, 0.7152, 0.0722};
+        for (int i = 0; i < 3; i++) {
+            double part = (color >> (16 - 8 * i) & 0xFF) / 255.0;
+            luminance += shares[i] * (part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4));
+        }
+        return luminance;
     }
 
     @Test
@@ -1506,7 +1674,7 @@ public class ArrivalsWidgetTest {
 
     @Test
     public void widget_vehiclesThatHaveLeftAreNotShown() {
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
         data.updatedAt = System.currentTimeMillis() - 10 * 60 * 1000;
         data.setArrivals(Collections.singletonList(
                 createVehicle("204", VehicleTypeEnum.BUS, getTime(-5, "kk:mm"))));
@@ -1539,7 +1707,7 @@ public class ArrivalsWidgetTest {
     }
 
     private static ArrivalsWidgetData createData(VehicleEntity... vehicles) {
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, null);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, Collections.emptyList());
         data.updatedAt = System.currentTimeMillis();
         data.setArrivals(Arrays.asList(vehicles));
         return data;
@@ -1587,7 +1755,7 @@ public class ArrivalsWidgetTest {
 
     private static ArrivalsWidgetData createData(VehicleEntity line, int hour, int minute,
                                                  VehicleEntity... vehicles) {
-        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, line);
+        ArrivalsWidgetData data = new ArrivalsWidgetData(STATION, TestSupport.toLines(line));
         data.updatedAt = new GregorianCalendar(2026, 11, 28, hour, minute, 30).getTimeInMillis();
         data.setArrivals(Arrays.asList(vehicles));
         return data;

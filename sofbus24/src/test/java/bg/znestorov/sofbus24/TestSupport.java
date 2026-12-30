@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
+import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.main.R;
 
 /**
@@ -148,5 +149,18 @@ public final class TestSupport {
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    /**
+     * The chosen lines of a widget. Without a line (null) all lines are chosen
+     */
+    public static List<VehicleEntity> toLines(VehicleEntity... lines) {
+        List<VehicleEntity> chosen = new ArrayList<>();
+        for (VehicleEntity line : lines) {
+            if (line != null) {
+                chosen.add(line);
+            }
+        }
+        return chosen;
     }
 }

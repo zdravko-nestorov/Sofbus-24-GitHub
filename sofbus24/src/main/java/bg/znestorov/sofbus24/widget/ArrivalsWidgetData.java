@@ -3,6 +3,7 @@ package bg.znestorov.sofbus24.widget;
 import android.content.Context;
 import android.os.SystemClock;
 import android.text.Html;
+import android.text.TextUtils;
 
 import com.google.gson.Gson;
 
@@ -10,7 +11,9 @@ import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -36,13 +39,13 @@ class ArrivalsWidgetData {
     private static final long LOAD_NORMAL_MS = TimeUnit.MINUTES.toMillis(3);
     /**
      * How often a live widget is loaded. The last minutes before the vehicle matter most, and the
-     * site often corrects them. If all lines are shown, there is almost always a close vehicle, so
+     * site often corrects them. If more lines are shown, there is almost always a close vehicle, so
      * the site would be overloaded with the times for one line.
      */
     private static final long SOON_VEHICLE_MS = TimeUnit.MINUTES.toMillis(3);
     private static final long CLOSE_VEHICLE_MS = TimeUnit.MINUTES.toMillis(10);
     private static final long LOAD_SOON_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(30);
-    private static final long LOAD_SOON_ALL_LINES_MS = TimeUnit.SECONDS.toMillis(40);
+    private static final long LOAD_SOON_MORE_LINES_MS = TimeUnit.SECONDS.toMillis(40);
     private static final long LOAD_CLOSE_ONE_LINE_MS = TimeUnit.SECONDS.toMillis(60);
     private static final long LOAD_LATER_MS = TimeUnit.SECONDS.toMillis(90);
     private static final long LOAD_NO_VEHICLES_MS = TimeUnit.MINUTES.toMillis(5);
@@ -68,10 +71,15 @@ class ArrivalsWidgetData {
 
     StationEntity station;
     /**
-     * The chosen line or null for all lines
+     * The chosen lines. It is empty for all lines.
      */
-    final String line;
-    final VehicleTypeEnum lineType;
+    List<Line> lines = new ArrayList<>();
+    /**
+     * The only line of a widget that is saved before several lines could be chosen. It is only read,
+     * see {@link #fromJson}.
+     */
+    private String line;
+    private VehicleTypeEnum lineType;
     /**
      * If vehicles of different types have the same number at the station. Not all of them are
      * always expected.
@@ -106,14 +114,27 @@ class ArrivalsWidgetData {
     String shortMessage;
     List<Arrival> arrivals = new ArrayList<>();
 
-    ArrivalsWidgetData(StationEntity station, VehicleEntity line) {
+    /**
+     * @param lines the chosen lines or an empty list for all lines
+     */
+    ArrivalsWidgetData(StationEntity station, List<VehicleEntity> lines) {
         this.station = station;
-        this.line = line == null ? null : line.getNumber();
-        this.lineType = line == null ? null : line.getType();
+        for (VehicleEntity vehicle : lines) {
+            this.lines.add(new Line(vehicle.getNumber(), vehicle.getType()));
+        }
     }
 
     static ArrivalsWidgetData fromJson(String json) {
-        return new Gson().fromJson(json, ArrivalsWidgetData.class);
+        ArrivalsWidgetData data = new Gson().fromJson(json, ArrivalsWidgetData.class);
+        if (data.lines == null) {
+            data.lines = new ArrayList<>();
+        }
+        if (data.line != null) {
+            data.lines.add(new Line(data.line, data.lineType));
+            data.line = null;
+            data.lineType = null;
+        }
+        return data;
     }
 
     String toJson() {
@@ -123,7 +144,7 @@ class ArrivalsWidgetData {
     /**
      * Choose how long to wait between two loads
      *
-     * @param isOneLine     if only the chosen line is shown
+     * @param isOneLine     if a single chosen line is shown
      * @param nextVehicleMs the time to the next vehicle or null if there are no vehicles
      * @param errors        the number of the errors after the last good answer
      * @param errorRandom   the random part of the time after an error (from 0 to 1)
@@ -142,7 +163,7 @@ class ArrivalsWidgetData {
             return LOAD_NORMAL_MS;
         }
         if (nextVehicleMs <= SOON_VEHICLE_MS) {
-            return isOneLine ? LOAD_SOON_ONE_LINE_MS : LOAD_SOON_ALL_LINES_MS;
+            return isOneLine ? LOAD_SOON_ONE_LINE_MS : LOAD_SOON_MORE_LINES_MS;
         }
 
         return isOneLine && nextVehicleMs <= CLOSE_VEHICLE_MS ? LOAD_CLOSE_ONE_LINE_MS : LOAD_LATER_MS;
@@ -162,18 +183,45 @@ class ArrivalsWidgetData {
         }
 
         return Math.max(0,
-                getLoadInterval(line != null, nextVehicleMs, errors, errorRandom, isLive) - getAge(now));
+                getLoadInterval(lines.size() == 1, nextVehicleMs, errors, errorRandom, isLive) - getAge(now));
     }
 
     /**
-     * Check if these are the arrivals of this station and line
+     * Check if these are the arrivals of this station and lines
      *
-     * @param line the line or null for all lines
+     * @param chosenLines the lines in any order or an empty list for all lines
      */
-    boolean isFor(StationEntity station, VehicleEntity line) {
-        return this.station.getNumber().equals(station.getNumber())
-                && (line == null ? this.line == null
-                : line.getNumber().equals(this.line) && line.getType() == lineType);
+    boolean isFor(StationEntity station, List<VehicleEntity> chosenLines) {
+        if (!this.station.getNumber().equals(station.getNumber()) || chosenLines.size() != lines.size()) {
+            return false;
+        }
+        for (VehicleEntity vehicle : chosenLines) {
+            if (!isChosen(vehicle)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isChosen(VehicleEntity vehicle) {
+        for (Line line : lines) {
+            if (line.type == vehicle.getType() && Utils.getNumberWithLatinX(line.number)
+                    .equals(Utils.getNumberWithLatinX(vehicle.getNumber()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Get the numbers of the chosen lines for the start of a message
+     */
+    private String getPrefix() {
+        Set<String> numbers = new LinkedHashSet<>();
+        for (Line line : lines) {
+            numbers.add(line.number);
+        }
+        return numbers.isEmpty() ? "" : TextUtils.join(", ", numbers) + ": ";
     }
 
     /**
@@ -237,9 +285,10 @@ class ArrivalsWidgetData {
                 message = null;
                 shortMessage = null;
             } else if (dbStation != null) {
-                String prefix = line == null ? "" : line + ": ";
-                message = prefix + context.getString(R.string.arrivals_widget_no_arrivals);
-                shortMessage = prefix + context.getString(R.string.arrivals_widget_no_arrivals_short);
+                message = getPrefix() + context.getString(R.string.arrivals_widget_no_arrivals);
+                // The small sizes have a place for one number only
+                shortMessage = (lines.size() == 1 ? getPrefix() : "")
+                        + context.getString(R.string.arrivals_widget_no_arrivals_short);
             } else {
                 shortMessage = context.getString(R.string.arrivals_widget_number_changed_short);
                 message = Html.fromHtml(context.getString(R.string.app_station_number_changed,
@@ -285,19 +334,33 @@ class ArrivalsWidgetData {
     }
 
     /**
-     * Set the arrivals of the chosen line, starting from the soonest one
+     * Set the arrivals of the chosen lines, starting from the soonest one
      */
     void setArrivals(List<VehicleEntity> vehicles) {
         arrivals.clear();
         for (VehicleEntity vehicle : vehicles) {
-            if (line == null || lineType == vehicle.getType() && Utils.getNumberWithLatinX(line)
-                    .equals(Utils.getNumberWithLatinX(vehicle.getNumber()))) {
+            if (lines.isEmpty() || isChosen(vehicle)) {
                 for (String time : vehicle.getArrivalTimes()) {
                     arrivals.add(new Arrival(vehicle, Utils.getArrivalMillis(time, updatedAt)));
                 }
             }
         }
         Collections.sort(arrivals, (first, second) -> Long.compare(first.time, second.time));
+    }
+
+    /**
+     * A line that is chosen in the settings of the widget
+     */
+    static class Line {
+
+        final String number;
+        final VehicleTypeEnum type;
+
+        private Line(String number, VehicleTypeEnum type) {
+            this.number = number;
+            this.type = type;
+        }
+
     }
 
     /**

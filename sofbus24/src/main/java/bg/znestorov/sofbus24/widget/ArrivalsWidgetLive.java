@@ -22,11 +22,6 @@ class ArrivalsWidgetLive {
      * widget never shows it as on after its end.
      */
     private static final long END_MARGIN_MS = TimeUnit.SECONDS.toMillis(5);
-    /**
-     * The time after the start of the mode when the head of the widget says that it is on. Android 13+
-     * doesn't show a message of an application in the background.
-     */
-    private static final long MESSAGE_MS = TimeUnit.SECONDS.toMillis(8);
 
     private static final String KEY_END = "live_end_";
     private static final String KEY_BOOT = "live_boot_";
@@ -45,8 +40,15 @@ class ArrivalsWidgetLive {
     }
 
     static boolean isMetroOnly(ArrivalsWidgetData data) {
-        return data.station.isMetroStationByType() || data.lineType != null
-                && VehicleTypeEnum.getStationTypeByVehicleType(data.lineType) == VehicleTypeEnum.METRO;
+        if (data.station.isMetroStationByType()) {
+            return true;
+        }
+        for (ArrivalsWidgetData.Line line : data.lines) {
+            if (VehicleTypeEnum.getStationTypeByVehicleType(line.type) != VehicleTypeEnum.METRO) {
+                return false;
+            }
+        }
+        return !data.lines.isEmpty();
     }
 
     /**
@@ -59,13 +61,6 @@ class ArrivalsWidgetLive {
                     .putInt(KEY_BOOT + widgetId, getBootCount(context))
                     .apply();
         }
-    }
-
-    /**
-     * Get the time to the end of the message that the mode is on, or a negative one after it
-     */
-    static long getMessageTimeLeft(long timeLeft) {
-        return timeLeft - (DURATION_MS - MESSAGE_MS);
     }
 
     static void turnOff(Context context, int widgetId) {
