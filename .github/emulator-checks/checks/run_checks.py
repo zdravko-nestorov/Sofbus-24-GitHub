@@ -66,6 +66,7 @@ def main():
 
     options.out.mkdir(parents=True, exist_ok=True)
     device = Device(options.serial, options.out)
+    device.wait_started()
     app = App(device, options.apk)
     device.clear_crashes()
     device.shell("dumpsys battery reset; settings put global low_power 0")  # a stopped run can leave the battery saver on

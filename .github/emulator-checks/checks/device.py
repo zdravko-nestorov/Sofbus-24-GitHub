@@ -49,6 +49,25 @@ class Device:
             raise SystemExit(f"{serial} is not an emulator. The checks delete the app data, so a real phone is refused.")
         self.api = int(self.shell("getprop ro.build.version.sdk"))
 
+    def wait_started(self, limit=90):
+        """Wait until Android has finished its start. After sys.boot_completed it still tells every app about it and changes its theme. Then it can
+        open a screen again, and a tap in that moment is lost. An emulator that runs for a long time is not asked."""
+        up = float(self.shell("cat /proc/uptime").split()[0])
+        if up > 900:
+            return
+        began, last = time.time(), "Finished processing BOOT_COMPLETED for u0"
+        if self.api >= 33:
+            ended = self.wait(lambda: last in self.shell("logcat -d -b system -s ActivityManager:I"), limit)
+        elif self.api >= 29:
+            try:
+                ended = "idle" in self.run("shell", "am wait-for-broadcast-idle", timeout=limit).stdout.decode("utf-8", "replace").lower()
+            except subprocess.TimeoutExpired:
+                ended = False
+        else:
+            return  # Android 7 and 8 do not say it
+        print(f"NOTE  Android {'has finished' if ended else 'did not say that it has finished'} its start, asked for {time.time() - began:.0f} s, "
+              f"it runs for {up + time.time() - began:.0f} s", flush=True)
+
     def run(self, *args, data=None, timeout=60):
         return subprocess.run([self.adb, "-s", self.serial, *args], input=data or b"", capture_output=True, timeout=timeout)
 
