@@ -682,6 +682,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
         saveLoaded(context, widgetId, json, data);
         if (getSettings(context).contains(key)) {
             draw(context, manager, widgetId);
+            // The home screen may keep the old picture after an unlock, so draw the same once more. This is the
+            // only alarm of the widget, so the next drawing, load or unlock replaces it.
+            if (maxAge == UNLOCK_MAX_AGE_MS && isPhoneUsed(context) && !isSavingBattery(context)) {
+                scheduleTick(context, widgetId, MIN_TICK_MS);
+            }
             // The name may be new, for example after a change of the language
             if (!data.station.getName().equals(ArrivalsWidgetData.fromJson(json).station.getName())) {
                 drawSameName(context, widgetId, data.toJson());

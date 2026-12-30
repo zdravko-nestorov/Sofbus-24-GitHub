@@ -2370,6 +2370,79 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * The home screen sometimes keeps the old picture after an unlock. The second drawing is an alarm, so it
+     * comes also if Android stops the process meanwhile.
+     */
+    @Test
+    public void unlock_theWidgetIsDrawnOnceMoreAfterItsLoad() throws Exception {
+        TestSupport.waitForTheMinute(30000);
+        loadAfterAnUnlock();
+        assertEquals(5000, getAlarmDelay(), 500);
+
+        keepTheOldPicture();
+        passTime(6);
+        assertEquals("30", getText(R.id.arrivals_widget_minutes));
+        assertEquals(1, getLoads());
+        // Only once
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 6000);
+    }
+
+    @Test
+    public void unlock_theSecondDrawingIsOnlyWhileThePhoneIsUsed() throws Exception {
+        TestSupport.waitForTheMinute(30000);
+        loadAfterAnUnlock();
+        keepTheOldPicture();
+        setScreenOn(false);
+        passTime(6);
+        assertNull(getText(R.id.arrivals_widget_minutes));
+        assertEquals(1, getLoads());
+    }
+
+    @Test
+    public void unlock_aNewerLoadOrANewUnlockCancelsTheSecondDrawing() throws Exception {
+        TestSupport.waitForTheMinute(40000);
+        loadAfterAnUnlock();
+        passTime(3);
+        tapRefresh();
+        assertEquals(2, getLoads());
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 6000);
+
+        // The five seconds start again after the new unlock
+        shiftData(100);
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        passTime(3);
+        shiftData(100);
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(4, getLoads());
+        assertEquals(5000, getAlarmDelay(), 500);
+        assertEquals(1, getAlarms().getScheduledAlarms().size());
+    }
+
+    private void loadAfterAnUnlock() {
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        shiftData(100);
+        setLocked(false);
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(1, getLoads());
+        assertEquals("30", getText(R.id.arrivals_widget_minutes));
+    }
+
+    /**
+     * Draw something else, as if the home screen has not shown the last drawing
+     */
+    private void keepTheOldPicture() {
+        AppWidgetManager.getInstance(activity).updateAppWidget(widgetId,
+                ArrivalsWidgetRenderer.createChooseViews(activity, widgetId));
+        assertNull(getText(R.id.arrivals_widget_minutes));
+    }
+
+    /**
      * The process was stopped meanwhile, so only the alarm is left. It knows that the phone was not
      * used.
      */
