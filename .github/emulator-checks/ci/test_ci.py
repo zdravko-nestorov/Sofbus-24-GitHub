@@ -458,7 +458,7 @@ class HourThatMoves(unittest.TestCase):
         for old, new in (("23:01", "23:07"), ("23:07", "23:01"), ("20:09", "20:00"), ("20:00", "20:09"), ("23:09", "23:10")):
             for dark in (False, True):
                 was, now = self.draw(old, dark), self.draw(new, dark)
-                for moved in ({"left": 5.4, "top": 17.3}, {"size": 2.8, "top": 8.6}, {"size": 3.2, "left": 3.5}, {"light": 0.7}):
+                for moved in ({"left": 5.4, "top": 17.3}, {"size": 2.9, "top": 8.6}, {"size": 3.2, "left": 3.5}, {"light": 0.7}):
                     with self.subTest(old=old, new=new, dark=dark, **moved):
                         self.assertTrue(widget.reads_new(self.draw(new, dark, **moved), was, now))
                         self.assertFalse(widget.reads_new(self.draw(old, dark, **moved), was, now))
