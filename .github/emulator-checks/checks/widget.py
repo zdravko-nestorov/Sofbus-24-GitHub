@@ -143,6 +143,7 @@ def add(app, stop=STOP, line=None, down=None):
     """Add a widget for this stop and this line (its name in the settings of the widget), or for all lines. Return its number.
 
     Up to Android 14 every next widget goes to the next page of the home screen. With "down", a part of the height, it goes there on the same page.
+    More parts are the places for the next tries.
     """
     old = widgets(app)
     if 31 <= app.device.api <= 33:
@@ -217,11 +218,17 @@ def tap_add(app):
 
 def drag_widget(app, down=None):
     """Android 7 to 14: the user finds the widget in the list and drags it to the home screen. Its settings open."""
-    for number in (1, 2, 3):  # the list can still move when the finger takes the widget
-        drag_once(app, down)
+    old = widgets(app)
+    places = down if isinstance(down, tuple) else (down,) * 3
+    for number, place in enumerate(places, 1):  # the list can still move when the finger takes the widget, or a place can have no space
+        drag_once(app, place)
         if app.device.wait(lambda: app.device.screen() == SETUP, 8):
             return
-        print(f"NOTE  the widget did not come to the home screen, try {number}", flush=True)
+        taken = [one for one in widgets(app) if one not in old]
+        print(f"NOTE  the widget did not come to the home screen, try {number}, place {place or 'the middle'}, "
+              f"its number from Android: {taken or 'none'}", flush=True)
+        if taken:  # it is there and only its settings are slow. One more drag would add a second one
+            break
     app.device.wait_screen(SETUP)
 
 
@@ -280,6 +287,8 @@ def drag_once(app, down=None):
         mouse(x + (width // 2 - x) * step // 10, y + (end - y) * step // 10, 1)
         time.sleep(0.1)
     time.sleep(1)
+    if down:
+        device.screenshot(f"widget-drag-{round(down * 100)}")  # where the finger lets it go
     mouse(width // 2, end, 0)
 
 
@@ -694,7 +703,7 @@ def network_two(app, site):
     add(app)
     expect_minutes(app, SHOWN, "when it is new")
     resize(app, views(app)[0]["box"], first_size(app), (3, 1))  # so the second one has space on the same page
-    add(app, second, down=0.68)
+    add(app, second, down=(0.68, 0.35, 0.5))  # on Android 14 the first place does not take it
 
     def both():
         return [read(app, found) for found in all_views(app)]
