@@ -62,6 +62,10 @@ def tap_without_screen(events, began, ended):
     return away is not None and away <= ended
 
 
+# These only read, and always say something. Now and then adb gives nothing back from Android 7, so they are asked again
+ALWAYS_ANSWERS = re.compile(r"cat /proc/uptime|wm (size|density)|echo \$EPOCHREALTIME|dumpsys \w+|cmd uimode night")
+
+
 class Device:
     def __init__(self, serial, out):
         self.serial = serial
@@ -97,8 +101,12 @@ class Device:
         return subprocess.run([self.adb, "-s", self.serial, *args], input=data or b"", capture_output=True, timeout=timeout)
 
     def shell(self, command, data=None):
-        done = self.run("shell", command, data=data)
-        return (done.stdout + done.stderr).decode("utf-8", "replace").strip()
+        for _ in range(3 if ALWAYS_ANSWERS.fullmatch(command) else 1):
+            done = self.run("shell", command, data=data)
+            said = (done.stdout + done.stderr).decode("utf-8", "replace").strip()
+            if said:
+                break
+        return said
 
     def install(self, apk, older=False):
         """older: this version may be older than the one that is on the phone, and the data stay."""

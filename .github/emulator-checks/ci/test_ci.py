@@ -416,6 +416,22 @@ class HowSlowIsTheMachine(unittest.TestCase):
         self.assertEqual(0, widget.longest_stop("", 1798663500.0))
 
 
+class NothingFromAdb(unittest.TestCase):
+    """adb can give nothing back. A command that only reads is asked again, a command that changes something is not."""
+    def ask(self, command, *answers):
+        phone = Device.__new__(Device)
+        with mock.patch.object(phone, "run", side_effect=[mock.Mock(stdout=said, stderr=b"") for said in answers]) as run:
+            return phone.shell(command), run.call_count
+
+    def test_a_reading_is_asked_again(self):
+        self.assertEqual(("12.5 40.1", 2), self.ask("cat /proc/uptime", b"", b"12.5 40.1\n", b"no"))
+        self.assertEqual(("", 3), self.ask("wm density", b"", b"", b"", b"no"))
+
+    def test_a_change_is_done_once(self):
+        for command in ("input tap 5 5", "wm density 480", "settings put system font_scale 1.0; sleep 2", "dumpsys battery unplug"):
+            self.assertEqual(("", 1), self.ask(command, b"", b"no"))
+
+
 class OtherThings(unittest.TestCase):
     """What a failed try left on the home screen is removed, and nothing else."""
     def removed(self, before, after, **more):
