@@ -1106,9 +1106,13 @@ def lock_screen(device):
 
 
 def unlock_screen(device):
-    if is_locked(device):
+    for number in range(1, 4):
+        if not is_locked(device):
+            return
         device.shell(f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER")
-        device.wait(lambda: not is_locked(device), 10)
+        if device.wait(lambda: not is_locked(device), 10):
+            return
+        print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
 
 
 def pace_locked(app, site):
@@ -1180,11 +1184,17 @@ done
 
 
 def unlock_time(device):
-    """Unlock the phone, and say when the lock screen is gone, by the clock of the phone. The emulator needs about 0.1 seconds for each look."""
-    text = device.shell(unlock_keys(device))
-    if is_locked(device):
-        raise Skip("the emulator does not take the PIN")
-    return float(text)
+    """Unlock the phone, and say when the lock screen is gone, by the clock of the phone. The emulator needs about 0.1 seconds for each look.
+
+    Android 17 can close the page for the PIN while it is typed: it takes the touches that keep the screen on for touches by mistake ("Falsing detected").
+    The phone stays locked then, so the PIN is typed again. The time is always the one of the real unlock.
+    """
+    for number in range(1, 4):
+        text = device.shell(unlock_keys(device))
+        if not is_locked(device):
+            return float(text)
+        print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
+    raise Skip("the emulator does not take the PIN")
 
 
 def held_locks(said, package, uid):
