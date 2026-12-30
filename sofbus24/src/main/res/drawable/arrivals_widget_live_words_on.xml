@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Before the words of the button when the live mode is on. The widget sets the color. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <size
-        android:width="6dp"
-        android:height="6dp" />
-    <solid android:color="#FFFFFF" />
-</shape>
+<!-- Before the words of the button when the live mode is on: a dot. The widget sets the color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="6dp"
+    android:height="6dp"
+    android:viewportWidth="6"
+    android:viewportHeight="6">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3,0a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+</vector>

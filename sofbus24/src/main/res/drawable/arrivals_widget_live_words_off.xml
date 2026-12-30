@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Before the words of the button when the live mode is off. The widget sets the color. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <size
-        android:width="6dp"
-        android:height="6dp" />
-    <stroke
-        android:width="1.5dp"
-        android:color="#FFFFFF" />
-</shape>
+<!-- Before the words of the button when the live mode is off: a ring. It is not a shape, because
+     the color of the widget fills the middle of a shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="6dp"
+    android:height="6dp"
+    android:viewportWidth="6"
+    android:viewportHeight="6">
+    <path
+        android:pathData="M3,0.75a2.25,2.25 0,1 1,0 4.5a2.25,2.25 0,1 1,0 -4.5z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" />
+</vector>

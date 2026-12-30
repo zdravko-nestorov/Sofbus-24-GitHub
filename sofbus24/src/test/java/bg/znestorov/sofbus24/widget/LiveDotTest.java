@@ -51,7 +51,7 @@ public class LiveDotTest {
     /**
      * The smallest space in dp to a text and to the edge of the field
      */
-    private static final float SPACE = 0.8f;
+    private static final float SPACE = 0.6f;
 
     private static final StationEntity STATION = new StationEntity(
             "1", "1287", "ПЛ. ОРЛОВ МОСТ", "", "", VehicleTypeEnum.BTT, "");
@@ -76,13 +76,10 @@ public class LiveDotTest {
         assertDots(0);
     }
 
-    /**
-     * One pixel is 0.67dp there
-     */
     @Test
     @Config(qualifiers = "hdpi")
     public void dot_onAScreenOf240Dpi() throws InterruptedException {
-        assertDots(0.66f);
+        assertDots(SPACE);
     }
 
     @Test

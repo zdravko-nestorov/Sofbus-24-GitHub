@@ -1230,6 +1230,7 @@ public class ArrivalsWidgetTest {
      * On and off differ without the color: the sign is full and has one more pair of arcs
      */
     @Test
+    @Config(qualifiers = "xxhdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void sign_onAndOffHaveDifferentShapes() {
         int off = countInk(R.drawable.arrivals_widget_live_off);
@@ -1248,6 +1249,14 @@ public class ArrivalsWidgetTest {
                 ImageView sign = (ImageView) find(drawSigned(activity, createData(), new int[]{icon[0], 110}),
                         R.id.arrivals_widget_live_sign);
                 assertEquals(icon[state], shadowOf(sign.getDrawable()).getCreatedFromResId());
+                // With its color it is still empty in the middle when it is off
+                sign.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                sign.layout(0, 0, sign.getMeasuredWidth(), sign.getMeasuredHeight());
+                Bitmap picture = Bitmap.createBitmap(sign.getWidth(), sign.getHeight(),
+                        Bitmap.Config.ARGB_8888);
+                sign.draw(new Canvas(picture));
+                int middle = picture.getPixel(sign.getWidth() / 2, sign.getHeight() / 2) >>> 24;
+                assertTrue(icon[0] + " " + state + " " + middle, state == 1 ? middle < 60 : middle > 200);
             }
         }
     }

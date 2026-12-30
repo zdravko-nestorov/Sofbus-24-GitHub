@@ -718,6 +718,8 @@ class ArrivalsWidgetRenderer {
             setColor(views, R.id.arrivals_widget_live_words, "setTextColor", colorId);
             views.setTextViewText(R.id.arrivals_widget_live_space, getLongestLiveWords());
             views.setViewVisibility(R.id.arrivals_widget_live_space, View.INVISIBLE);
+            // The same as in the layout of the words, so both have one middle line
+            setPadding(views, R.id.arrivals_widget_live_sign, 0, 1, 0, 0);
             setPadding(views, R.id.arrivals_widget_live, LIVE_WORDS_SPACE, 0, 0, 0);
         } else {
             views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
@@ -1010,8 +1012,7 @@ class ArrivalsWidgetRenderer {
             return width < 270 ? 20 : width < 330 ? 22 : 25;
         }
 
-        // Their fields are small, and the dot of the live mode needs a free corner
-        return isArrivalTime ? 15 : getMinutes(arrival) > 99 ? 16 : 18;
+        return isArrivalTime ? 15 : getMinutes(arrival) > 99 ? 17 : 20;
     }
 
     /**
@@ -1024,8 +1025,9 @@ class ArrivalsWidgetRenderer {
             return textWidth;
         }
 
-        // The field has a padding around the text and a smallest width
-        return Math.max(toWholePixels(32), textWidth + 2 * toWholePixels(3));
+        // The field has a padding around the text and a smallest width. In the low rows it is wider, so
+        // the dot of the live mode does not touch the digits.
+        return Math.max(toWholePixels(layoutId == R.layout.arrivals_widget_line ? 34 : 32), textWidth + 2 * toWholePixels(3));
     }
 
     /**
