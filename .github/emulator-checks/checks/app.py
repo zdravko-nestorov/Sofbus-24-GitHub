@@ -47,7 +47,11 @@ class App:
     # Files of the app
 
     def read(self, path):
-        return self.device.run("exec-out", "run-as", PACKAGE, "cat", path).stdout
+        for _ in range(3):  # adb can give an empty answer for a moment
+            said = self.device.run("exec-out", "run-as", PACKAGE, "cat", path).stdout
+            if said:
+                break
+        return said
 
     def write(self, path, data):
         self.device.shell(f"run-as {PACKAGE} sh -c 'mkdir -p {path.rsplit('/', 1)[0]} && cat > {path}'", data=data)
@@ -82,6 +86,17 @@ class App:
         except sqlite3.Error as error:
             return 0, f"unreadable: {error}"
         return len(rows[0]), hashlib.sha256(repr(rows).encode()).hexdigest()[:8]
+
+    def full_stations(self):
+        """The stations that a check compares with later. No stations are never such a base: then it could compare nothing with nothing."""
+        found = []
+
+        def are_there():
+            found[:] = self.stations()
+            return found[0]
+        if not self.device.wait(are_there, 20):
+            raise Fail("the stations of the app can be read before the check", f"{found}")
+        return tuple(found)
 
     def favourites(self):
         try:

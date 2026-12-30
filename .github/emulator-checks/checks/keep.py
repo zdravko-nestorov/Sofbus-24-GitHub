@@ -381,7 +381,7 @@ def timetables(app, options):
         app.stop()
         if not app.read(SCHEDULE).startswith(b"SQLite"):
             raise Fail(f"the live version makes {SCHEDULE}", "no such database")
-        before = everything(app), app.read(HISTORY), app.stations()
+        before = everything(app), app.read(HISTORY), app.full_stations()
         device.install(app.apk)
         for _ in range(2):
             app.start()

@@ -75,7 +75,8 @@ class Device:
         self.adb = find_adb()
         if not self.wait(lambda: self.shell("getprop sys.boot_completed") == "1", 30):  # adb can lose the emulator for a moment
             raise SystemExit(f"{serial} is not ready. Look at the list from: adb devices")
-        if "1" not in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")):
+        # adb can give an empty answer for a moment. Only a clear "1" is an emulator, everything else is refused at the end
+        if not self.wait(lambda: "1" in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")), 30):
             raise SystemExit(f"{serial} is not an emulator. The checks delete the app data, so a real phone is refused.")
         self.api = int(self.shell("getprop ro.build.version.sdk"))
 
