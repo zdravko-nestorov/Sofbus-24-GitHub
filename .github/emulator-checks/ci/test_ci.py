@@ -432,6 +432,60 @@ class NothingFromAdb(unittest.TestCase):
             self.assertEqual(("", 1), self.ask(command, b"", b"no"))
 
 
+class HourThatMoves(unittest.TestCase):
+    """While the widget slides into its place the check reads its hour. Only a clear new hour counts: close to both hours, or cut, is not the new one."""
+    FORMS = {"0": "0E 11 13 15 19 11 0E", "1": "04 0C 04 04 04 04 0E", "2": "0E 11 01 02 04 08 1F", "3": "1F 02 04 02 01 11 0E", "7": "1F 01 02 04 08 08 08",
+             "8": "0E 11 11 0E 11 11 0E", "9": "0E 11 11 0F 01 02 0C", "o": "0E 11 10 17 13 11 0E"}  # o is the arrow
+
+    def draw(self, hour, dark=False, left=8.0, top=12.0, size=3.0, light=1.0, height=52):
+        """The hour in dots of this size, on a field of one colour. A pixel at the edge of a dot has a part of its colour."""
+        field, text = (32, 205) if dark else (255, 85)
+        dots = set()
+        for place, sign in enumerate(hour.replace(":", "") + "o"):
+            begin = place * 6 + (2 if place > 1 else 0) + (3 if place > 3 else 0)
+            dots |= {(begin + x, y) for y, line in enumerate(self.FORMS[sign].split()) for x in range(5) if int(line, 16) >> (4 - x) & 1}
+        dots |= {(12, 2), (12, 4)}  # the two dots between the hour and the minutes
+        rows = []
+        for y in range(height):
+            row = b""
+            for x in range(124):
+                part = sum(((x + a - left) // size, (y + b - top) // size) in dots for a in (0.17, 0.5, 0.83) for b in (0.17, 0.5, 0.83)) / 9
+                row += bytes([int((field + (text - field) * part) * light)] * 3 + [255])
+            rows.append(row)
+        return rows
+
+    def test_the_new_hour_is_read_and_the_old_one_is_not(self):
+        for old, new in (("23:01", "23:07"), ("23:07", "23:01"), ("20:09", "20:00"), ("20:00", "20:09"), ("23:09", "23:10")):
+            for dark in (False, True):
+                was, now = self.draw(old, dark), self.draw(new, dark)
+                for moved in ({"left": 5.4, "top": 17.3}, {"size": 2.8, "top": 8.6}, {"size": 3.2, "left": 3.5}, {"light": 0.7}):
+                    with self.subTest(old=old, new=new, dark=dark, **moved):
+                        self.assertTrue(widget.reads_new(self.draw(new, dark, **moved), was, now))
+                        self.assertFalse(widget.reads_new(self.draw(old, dark, **moved), was, now))
+
+    def test_close_to_both_is_not_the_new_hour(self):
+        old, new = self.draw("23:08"), self.draw("23:03")
+        self.assertFalse(widget.reads_new(self.draw("23:08", left=5.4, size=2.7), old, new))
+        # Old to new is 0.3, the picture is near enough to the new hour with 0.2, but to the old one it is only 0.25
+        with mock.patch.object(widget, "far", side_effect=[0.3] * 4 + [0.2] * 4 + [0.2, 0.25] * 4):
+            self.assertFalse(widget.reads_new(self.draw("23:03", left=5.4), old, new))
+
+    def test_another_hour_is_not_the_new_one(self):
+        for other in ("23:02", "20:07"):
+            self.assertFalse(widget.reads_new(self.draw(other, left=5.4), self.draw("23:01"), self.draw("23:07")))
+
+    def test_no_whole_hour(self):
+        old, new = self.draw("23:01"), self.draw("23:07")
+        for rows in (self.draw("23:07", top=36), self.draw("23:07", left=-9), [bytes([255] * 4) * 124] * 52, [bytes([0, 0, 0, 255]) * 124] * 52):
+            self.assertFalse(widget.reads_new(rows, old, new))
+
+    def test_the_rule_with_a_moving_widget(self):
+        old, new, black = self.draw("23:01"), self.draw("23:07"), [bytes([0, 0, 0, 255]) * 124] * 52
+        slides = {hour: self.draw(hour, left=5.4, top=17.3) for hour in ("23:01", "23:07")}
+        self.assertEqual((2.0, 2.0, ""), widget.judge_unlock([(0.6, black), (2.0, slides["23:07"]), (3.0, new), (8.8, new)], old))
+        self.assertIn("until 3.4", widget.judge_unlock([(0.6, black), (2.8, slides["23:01"]), (3.4, new), (8.8, new)], old)[2])
+
+
 class OtherThings(unittest.TestCase):
     """What a failed try left on the home screen is removed, and nothing else."""
     def removed(self, before, after, **more):

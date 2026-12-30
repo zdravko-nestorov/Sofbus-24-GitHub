@@ -1163,13 +1163,24 @@ def start_pictures(device, seconds):
                              "echo $n $began $EPOCHREALTIME; n=$((n + 1)); sleep 0.1; done"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
 
-def end_pictures(device, taking, box, unlocked):
-    """Return for each picture the seconds from the unlock (by the clock of the phone) to its start and to its end, and the pixels of the box."""
+def around(box):
+    """A higher box, for a widget that is not in its place yet."""
+    more = (box[3] - box[1]) // 2
+    return [box[0], max(0, box[1] - more), box[2], box[3] + more]
+
+
+def end_pictures(device, taking, box, unlocked, near=None):
+    """Return for each picture the seconds from the unlock (by the clock of the phone) to its start and to its end, and the pixels of the box.
+
+    The list "near" gets the pixels around the box, one for each picture.
+    """
     said, shots = taking.communicate(timeout=60)[0].decode("utf-8", "replace"), []
     for number, began, ended in re.findall(r"^(\d+) ([0-9.]+) ([0-9.]+)\s*$", said, re.M):
         raw = device.run("exec-out", f"cat {SHOTS}/{number}").stdout
         if is_whole(raw):  # Android can give a part of a picture
             shots.append((float(began) - unlocked, float(ended) - unlocked, cut_out(raw)(box)))
+            if near is not None:
+                near.append(cut_out(raw)(around(box)))
     if len(shots) < 5:
         raise Fail("pictures of the screen after the unlock", f"{len(shots)}: {said[:200]}")
     return shots
@@ -1188,12 +1199,16 @@ def same_picture(one, two, limit=40):
     return all(abs(a - b) <= limit for line, other in zip(one, two) if line != other for a, b in zip(line, other))
 
 
-def new_hour_at(shots, old):
-    """The seconds of the first picture with the new hour, when it stays until the end. None when the old hour is there at the end."""
+def new_hour_at(shots, old, good=None):
+    """The seconds of the first picture with the new hour, when it stays until the end. None when the old hour is there at the end.
+
+    good says for each picture if it has the new hour. Without it: if it looks like the last one.
+    """
     last = shots[-1][1]
     if same_picture(last, old):
         return None
-    return next(at for place, (at, _) in enumerate(shots) if all(same_picture(rows, last) for _, rows in shots[place:]))
+    good = good or [same_picture(rows, last) for _, rows in shots]
+    return next(at for place, (at, _) in enumerate(shots) if all(good[place:]))
 
 
 def field(rows):
@@ -1217,15 +1232,95 @@ def has_hour(rows, old):
     return lines(rows) >= max(1, lines(old) * 0.7)
 
 
+GRID = 16  # a digit is compared as so many rows and columns
+
+
+def digits(rows, contrast=None):
+    """The four digits of the hour, each brought to the same height, and how much the text differs from its field. None when they are not whole.
+
+    While Android opens the home screen the widget slides and grows, so the hour is not in its place yet, and a part of the picture behind it is seen.
+    """
+    colour, _ = field(rows)
+    width, height = len(rows[0]) // 4, len(rows)
+    ink = [[max(abs(row[x * 4 + part] - colour[part]) for part in range(3)) for x in range(width)] for row in rows]
+    limit = (contrast or max(map(max, ink))) * 0.5
+    left, found = {(x, y) for y in range(height) for x in range(width) if ink[y][x] > limit}, []
+    while left:
+        waiting, piece = [left.pop()], []
+        while waiting:
+            x, y = waiting.pop()
+            piece.append((x, y))
+            for near in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if near in left:
+                    left.remove(near)
+                    waiting.append(near)
+        box = [min(x for x, _ in piece), min(y for _, y in piece), max(x for x, _ in piece) + 1, max(y for _, y in piece) + 1]
+        if box[0] > 0 and box[1] > 0 and box[2] < width and box[3] < height:  # what touches the edge is cut, or it is not a text
+            found.append(box)
+
+    def beside(one, two):
+        """Is the second one about as high as the first, and in the same line? The two dots and what is in the lines under the head are not."""
+        tall = one[3] - one[1]
+        return 0.75 <= (two[3] - two[1]) / tall <= 1.45 and abs(one[1] + one[3] - two[1] - two[3]) / 2 <= tall * 0.3
+    lines = [sorted(two for two in found if beside(one, two)) for one in found if one[3] - one[1] >= 8]
+    found = next((line for line in lines if len(line) == 5), [])[:4]  # the four digits and the arrow after them
+    if not found:
+        return None
+    dark = max(ink[y][x] for box in found for y in range(box[1], box[3]) for x in range(box[0], box[2]))
+
+    def ink_at(x, y):
+        """The ink between four pixels, 0 to 1."""
+        x, y = x - 0.5, y - 0.5
+        a, b = int(x), int(y)
+        if not (0 <= x and 0 <= y and a + 1 < width and b + 1 < height):
+            return 0
+        x, y = x - a, y - b
+        return min(1, ((ink[b][a] * (1 - x) + ink[b][a + 1] * x) * (1 - y) + (ink[b + 1][a] * (1 - x) + ink[b + 1][a + 1] * x) * y) / dark)
+
+    def edges(box):
+        """The real edges of the digit, finer than a pixel: a pixel at the edge has only a part of the ink."""
+        lines = [max(ink[y][box[0]:box[2]]) / dark for y in range(box[1] - 1, box[3] + 1)]
+        columns = [max(ink[y][x] for y in range(box[1], box[3])) / dark for x in range(box[0] - 1, box[2] + 1)]
+        def begin(parts):
+            return 1 - min(1, parts[1]) - min(1, parts[0])
+        return [box[0] + begin(columns), box[1] + begin(lines), box[2] - begin(columns[::-1]), box[3] - begin(lines[::-1])]
+
+    def cells(box):
+        """How much ink each part of the digit has. The digit keeps its form: a 1 stays narrow."""
+        left, top, right, bottom = edges(box)
+        step = (bottom - top) / GRID
+        return [ink_at((left + right) / 2 + (column + 0.5 - GRID / 2) * step, top + (row + 0.5) * step) for row in range(GRID) for column in range(GRID)]
+    return [cells(box) for box in found], dark
+
+
+def far(one, two):
+    """How different are two digits, 0 to 1: the part of their ink that is not in the same place."""
+    return sum(abs(a - b) for a, b in zip(one, two)) / max(1, (sum(one) + sum(two)) / 2)
+
+
+def reads_new(rows, old, new):
+    """Is the hour in this picture clearly the new one, also when the widget still moves? When it is close to both, or to none, it is not."""
+    (was, _), (is_now, contrast) = digits(old) or (None, 0), digits(new) or (None, 0)
+    seen = digits(rows, contrast * max(field(rows)[0]) / max(1, *field(new)[0]))
+    if not was or not is_now or not seen:
+        return False
+    other = [far(a, b) > SAME for a, b in zip(was, is_now)]  # the digits that tell the two hours apart
+    return any(other) and all(far(a, b) <= SAME for a, b in zip(seen[0], is_now)) and all(
+        far(a, b) * 2 <= far(a, c) for a, b, c, says in zip(seen[0], is_now, was, other) if says)
+
+
+SAME = 0.22  # the same digit is at most 0.24 from itself in another size, and the nearest other two, 3 and 8, are 0.24 from each other
 LIMIT, LAST_CHANCE = 2.5, 5
 
 
-def judge_unlock(shots, old):
+def judge_unlock(shots, old, near=None, near_old=None):
     """What the user sees after an unlock. Return the seconds of the first picture with the widget, of the new hour, and what is wrong.
 
     The seconds count from the unlock. The new hour can come later than the limit only when Android shows no widget at all until then: from the limit on
-    every picture with the widget must have the new hour. An old hour, an empty and a half drawn widget are wrong.
+    every picture with the widget must have the new hour. An old hour, an empty and a half drawn widget are wrong. While the widget still slides into its
+    place its hour is read, and one that is not clearly the new one is wrong too. For that near has the pixels around the box of each picture.
     """
+    near, near_old = near or [rows for _, rows in shots], near_old or old
     seen = next((at for at, rows in shots if is_on_screen(rows, old)), None)
     last = shots[-1][1]
     if seen is None or seen > LAST_CHANCE:
@@ -1236,8 +1331,9 @@ def judge_unlock(shots, old):
         return seen, None, f"the old hour is there at the end, after {shots[-1][0]:.0f} seconds"
     if not has_hour(last, old):
         return seen, None, "the widget has no hour at the end"
-    came = new_hour_at(shots, old)
-    wrong = [at for at, rows in shots if at >= LIMIT and is_on_screen(rows, old) and not same_picture(rows, last)]
+    good = [same_picture(rows, last) or is_on_screen(rows, old) and reads_new(more, near_old, near[-1]) for (_, rows), more in zip(shots, near)]
+    came = new_hour_at(shots, old, good)
+    wrong = [at for (at, rows), right in zip(shots, good) if at >= LIMIT and is_on_screen(rows, old) and not right]
     before = [rows for at, rows in shots if at < came][-1:]
     if wrong or came > LIMIT and before and is_on_screen(before[0], old):  # it was there without the new hour, and the new hour came after the limit
         return seen, came, f"the widget is there without the new hour until {came:.1f} seconds"
@@ -1282,7 +1378,8 @@ def unlock_quickly(app, site):
         # The seconds on the lock screen, and how long the user looked at the clock on it a minute before that
         for minute, locked, looked in ((9, 1, 0), (8, 1, 5), (7, 12, 0), (5, 12, 3), (4, 13, 0)):
             hour = next(node["box"] for node in views(app) if node["id"] == "refresh")
-            old_hour = picture(device)(hour)
+            cut = picture(device)
+            old_hour, near_old, near = cut(hour), cut(around(hour)), []
             device.shell("input keyevent KEYCODE_SLEEP")
             if looked:
                 device.shell(f"sleep 3; input keyevent KEYCODE_WAKEUP; sleep {looked}; input keyevent KEYCODE_SLEEP")
@@ -1313,7 +1410,7 @@ def unlock_quickly(app, site):
                                 f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
                                 "dumpsys netpolicy | grep -iE 'idle|restrict|saver|uid=' | tail -30")
             (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
-            taken = end_pictures(device, taking, hour, by_phone)  # the hour in the head: what the user sees, and when
+            taken = end_pictures(device, taking, hour, by_phone, near)  # the hour in the head: what the user sees, and when
             shots = [(began, rows) for began, _, rows in taken]
             speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
             (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
@@ -1330,7 +1427,7 @@ def unlock_quickly(app, site):
             for at, rows in shots:
                 if LIMIT - 1 <= at <= LIMIT + 1:  # what is on the screen around the limit
                     (device.out / f"widget-unlock-hour-{done + len(starts)}-{at:.2f}.png").write_bytes(png(rows))
-            seen, came, bad = judge_unlock(shots, old_hour)
+            seen, came, bad = judge_unlock(shots, old_hour, near, near_old)
             if came is None:
                 raise Fail("a new hour in the head of the widget after the unlock", bad)
             shown_at.append(round(seen, 1))
