@@ -15,7 +15,7 @@ import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
 import widget  # noqa: E402
-from device import Device, Fail  # noqa: E402
+from device import Device, Fail, tap_without_screen  # noqa: E402
 
 MEASURED = json.loads((plan.HERE / "seconds.json").read_text())
 ALL = list(plan.checks.ALL)
@@ -148,6 +148,30 @@ class Again(unittest.TestCase):
         part = report.table(rows).split("not at the first try")[1].split("<details>")[0]
         self.assertIn("| `one` | 36 | 1 |", part)
         self.assertNotIn("two", part)
+
+
+class TapWithoutScreen(unittest.TestCase):
+    """The times are from two real runs on Android 14. In both the tap on the search field was lost."""
+    LINES = ("  {}   552   572 I wm_relaunch_resume_activity: [0,84670710,8,bg.znestorov.sofbus24.main/.Sofbus24,{}]\n"
+             "  57.854  4603  4603 I wm_on_resume_called: [84670710,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]\n"
+             "  {}   546   653 I input_focus: [Focus entering b4f7d85 bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.main.Sofbus24 (server),"
+             "reason=Window became focusable. Previous reason: NOT_VISIBLE]\n")
+
+    def test_the_screen_was_away(self):
+        self.assertTrue(tap_without_screen(self.LINES.format("86.387", "80000000", "86.876"), 86.5, 86.64))
+        self.assertTrue(tap_without_screen(self.LINES.format("57.628", "80000000", "58.439"), 57.90, 57.98))
+
+    def test_the_screen_is_not_back_yet(self):
+        self.assertTrue(tap_without_screen(self.LINES.format("86.387", "80000000", "86.876").splitlines()[0], 86.5, 86.64))
+
+    def test_the_tap_was_before_or_after_it(self):
+        lines = self.LINES.format("86.387", "80000000", "86.876")
+        self.assertFalse(tap_without_screen(lines, 85.1, 85.3))
+        self.assertFalse(tap_without_screen(lines, 87.0, 87.2))
+
+    def test_any_other_reason_is_a_fault(self):
+        self.assertFalse(tap_without_screen(self.LINES.format("86.387", "40000000", "86.876"), 86.5, 86.64))
+        self.assertFalse(tap_without_screen("", 86.5, 86.64))
 
 
 class ClosedByGoogle(unittest.TestCase):
