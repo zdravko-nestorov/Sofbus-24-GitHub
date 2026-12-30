@@ -14,9 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
+import start  # noqa: E402
 import widget  # noqa: E402
 from app import App  # noqa: E402
-from device import Device, Fail, tap_without_screen  # noqa: E402
+from device import Device, Fail, Skip, tap_without_screen  # noqa: E402
 
 MEASURED = json.loads((plan.HERE / "seconds.json").read_text())
 ALL = list(plan.checks.ALL)
@@ -264,6 +265,33 @@ class Refused(unittest.TestCase):
     def test_all_else_stays_a_fault(self):
         for log in ("", self.HELPER, self.HELPER + self.SETTINGS, self.HELPER * 2 + self.SETTINGS):
             self.assertFalse(widget.refused(log))
+
+
+class DeveloperOption(unittest.TestCase):
+    """The option is tapped only where a finger can reach it, and the settings are always closed."""
+    LOW, GOOD = [170, 2150, 1000, 2210], [170, 1350, 1000, 1410]
+
+    def device(self, *boxes):
+        device = mock.Mock()
+        device.shell.return_value = "Physical size: 1080x2280"
+        device.find.side_effect = boxes
+        return device
+
+    def test_an_option_under_the_buttons_is_scrolled_up(self):
+        device = self.device(None, self.LOW, self.GOOD)
+        self.assertEqual(self.GOOD, start.find_option(device, "one"))
+        self.assertEqual(2, sum("swipe" in str(call) for call in device.shell.call_args_list))
+
+    def test_the_settings_are_closed_when_nothing_changes(self):
+        for answers, error in (((False,), Skip), ((True, False), Fail)):
+            device = self.device()
+            device.api = 30
+            device.kept.return_value = contextlib.nullcontext()
+            device.wait.side_effect = answers
+            with mock.patch.object(start, "find_option", return_value=self.GOOD), self.assertRaises(error):
+                with start.no_kept_activities(device):
+                    pass
+            self.assertEqual("am force-stop com.android.settings", device.shell.call_args_list[-1].args[0])
 
 
 class Stopped(unittest.TestCase):
