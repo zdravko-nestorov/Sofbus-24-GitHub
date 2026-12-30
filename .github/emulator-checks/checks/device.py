@@ -3,6 +3,7 @@ import contextlib
 import os
 import re
 import shutil
+import shlex
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -186,7 +187,7 @@ class Device:
         return [{"text": node.get("text", ""), "id": node.get("resource-id", ""), "description": node.get("content-desc", ""),
                  "box": [int(number) for number in re.findall(r"\d+", node.get("bounds"))],
                  "enabled": node.get("enabled") == "true", "clickable": node.get("clickable") == "true",
-                 "checked": node.get("checked") == "true"} for node in nodes]
+                 "checked": node.get("checked") == "true", "in use": node.get("focused") == "true"} for node in nodes]
 
     def find(self, text=None, id=None, description=None, limit=20):
         """Find the first view with this text, id and description (only the given ones, a | is between two descriptions). Return its box."""
@@ -263,10 +264,28 @@ class Device:
             self.shell(tap)
             time.sleep(1.2)
 
-    def type(self, text):
-        """Write in the field that is in use, in the place of its old text. Only ASCII: adb cannot type Cyrillic."""
+    def type_once(self, text):
+        """Write in the field that is in use, in the place of its old text. Only for a check of the field while the user types: nobody looks if all of it came."""
         self.shell("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * 40)
         self.shell(f"input text {text}")
+
+    def type(self, text):
+        """Write in the field that is in use, in the place of its old text. Only ASCII: adb cannot type Cyrillic.
+
+        Android can stop its keyboard meanwhile, when the memory is full: then only "12" of "1287" comes. So it is written again when the field has another
+        text, and each time is named. It never fails here: when the whole text is there and the result is wrong, the check itself says it.
+        """
+        wanted = "".join(shlex.split(str(text))).replace("%s", " ")  # what the shell and "input text" make of it
+        for number in range(1, 4):
+            self.type_once(text)
+            seen = []
+
+            def is_whole():
+                seen[:] = [view["text"] for view in self.views() if view["in use"]] or seen
+                return wanted in seen
+            if self.wait(is_whole, 8):
+                return
+            print(f"NOTE  the field has {seen} and not '{wanted}' after it was written, try {number}", flush=True)
 
     def back(self, screen):
         """Press 'back' and wait for the screen that was there before."""
