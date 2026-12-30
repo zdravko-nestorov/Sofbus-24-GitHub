@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.location.Location;
 import android.preference.PreferenceManager;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.content.Intent;
@@ -29,6 +30,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
@@ -385,6 +387,22 @@ public class StationMapTest {
         }
         openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS).onMapReady(FakeGoogleMap.create());
         assertWholeWindow();
+    }
+
+    /**
+     * A small phone in landscape: over the marker, which is in the middle, there are about 86 dp, and the
+     * frame of Google takes 15 of them
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 2f)
+    public void largestFontOnALowScreen_theWindowIsNotHigherThanTheMap() {
+        openStation(createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)[0]).onMapReady(FakeGoogleMap.create());
+
+        View window = FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
+        window.measure(0, 0);
+        assertTrue("" + window.getMeasuredHeight(), window.getMeasuredHeight() <= 71 * 2);
+        assertTrue(((TextView) ((ViewGroup) window).getChildAt(0)).getTextSize() >= 14 * 2);
     }
 
     @Test

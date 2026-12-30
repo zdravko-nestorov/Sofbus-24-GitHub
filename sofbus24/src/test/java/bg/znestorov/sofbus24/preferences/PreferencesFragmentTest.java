@@ -86,9 +86,12 @@ public class PreferencesFragmentTest {
     @Config(sdk = 28)
     public void themeOnAPhoneWithoutADarkMode_hasNoSuchChoice() {
         saved.edit().putString(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemePhone").commit();
-        ListPreference theme = (ListPreference) openSettings(Preferences.class)
-                .findPreference(Constants.PREFERENCE_KEY_APP_THEME);
+        PreferencesFragment settings = openSettings(Preferences.class);
+        ListPreference theme = (ListPreference) settings.findPreference(Constants.PREFERENCE_KEY_APP_THEME);
+        shadowOf(Looper.getMainLooper()).idle();
 
+        // The opening of the settings alone asks for no restart
+        assertFalse(ActivityUtils.getGlobalContext(settings.getActivity()).isHasToRestart());
         assertEquals(Arrays.asList("Светла", "Тъмна (сива)", "AMOLED (черна)"), Arrays.asList(theme.getEntries()));
         assertEquals(3, theme.getEntryValues().length);
         assertEquals("Светла", theme.getEntry());
