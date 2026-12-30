@@ -15,6 +15,7 @@
         <item name="appThemeText">@android:color/black</item>
         <item name="appThemeEmptyText">#080808</item>
         <item name="appThemeWheelText">#101010</item>
+        <item name="appThemeDirectionArrow">#1287B5</item>
         <item name="appThemeIconTint">@null</item>
         <item name="appThemeMoreIcon">@drawable/ic_menu_more</item>
         <item name="appThemeDroidTransIcon">@drawable/ic_menu_droidtrans</item>
@@ -65,6 +66,7 @@
         <item name="android:windowBackground">@color/app_dark_theme_background</item>
         <item name="appThemeDrawerBackground">@color/app_dark_theme_background</item>
         <item name="appThemeDrawerSubtagBackground">#70BBBBBB</item>
+        <item name="appThemeDirectionArrow">#0E7099</item>
         <item name="appThemeMainTabBackground">@color/app_dark_theme_tab_background</item>
         <item name="appThemeDroidTransButton">@drawable/btn_droidtrans_dark</item>
         <item name="appThemeMapLegend">#EBEBEB</item>
@@ -103,6 +105,7 @@
         <item name="appThemeText">@color/app_amoled_theme_text</item>
         <item name="appThemeEmptyText">@color/app_amoled_theme_text</item>
         <item name="appThemeWheelText">@color/app_amoled_theme_text</item>
+        <item name="appThemeDirectionArrow">#33B5E5</item>
         <item name="appThemeIconTint">@color/app_amoled_theme_text</item>
         <item name="appThemeMoreIcon">@drawable/ic_menu_more_amoled</item>
         <item name="appThemeDroidTransIcon">@drawable/ic_menu_droidtrans_amoled</item>

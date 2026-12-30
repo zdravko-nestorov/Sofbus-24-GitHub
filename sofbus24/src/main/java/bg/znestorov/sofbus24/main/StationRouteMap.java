@@ -52,6 +52,7 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
@@ -220,12 +221,12 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
             VehicleEntity vehicle = directionsEntity.getVehicle();
             final VehicleTypeEnum stationType = vehicle.getType();
             int ptActiveDirection = directionsEntity.getActiveDirection();
-            String directionName = directionsEntity.getDirectionsNames().get(
+            String directionName = Direction.getNames(directionsEntity.getDirectionsNames()).get(
                     ptActiveDirection);
 
             // Set ActionBar title and subtitle
             actionBar.setTitle(getLineName(vehicle));
-            actionBar.setSubtitle(directionName);
+            actionBar.setSubtitle(Direction.getTitle(this, directionName));
 
             // Set a click listener over the map (when the map is clicked the
             // snippet became hidden)

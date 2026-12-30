@@ -22,6 +22,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.TextViewWithImages;
@@ -176,16 +177,16 @@ class VirtualBoardsTimeAdapter extends ArrayAdapter<VehicleEntity>
      * @param stationVehicle the station vehicle
      * @return vehicles direction
      */
-    private static Spanned getDirection(VehicleEntity stationVehicle) {
+    private static String getDirection(VehicleEntity stationVehicle) {
         String direction = stationVehicle.getDirection();
 
-        // Leave only the last stop of the route name. After the arrow there is already only one
-        // stop, and its own name can contain the separator
-        if (!direction.startsWith("⮕")) {
-            direction = direction.replaceAll(".* -", "⮕");
+        // Leave only the last stop of the route name
+        String lastStation = Direction.getLastStation(direction);
+        if (!lastStation.equals(direction.trim())) {
+            direction = Direction.ARROW + lastStation;
         }
 
-        return Html.fromHtml(direction);
+        return Html.fromHtml(direction).toString();
     }
 
     /**

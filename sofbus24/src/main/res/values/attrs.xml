@@ -7,6 +7,8 @@
     <attr name="appThemeText" format="color" />
     <attr name="appThemeEmptyText" format="color" />
     <attr name="appThemeWheelText" format="color" />
+    <!-- The arrow before a direction, at least 3:1 to the background -->
+    <attr name="appThemeDirectionArrow" format="color" />
 
     <!-- Icons that are dark images (without a tint they keep their own colors) -->
     <attr name="appThemeIconTint" format="color" />

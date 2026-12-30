@@ -645,7 +645,7 @@ def directions_landscape(app, options):
         device.screenshot(f"look-directions-{step}")
         found = nodes(device)
         search = next((node["box"][1] for node in found if node["id"] == "pt_search"), 0)
-        names = [node for node in found if " - " in node["text"] and node["box"][3] <= search]
+        names = [node for node in found if node["text"].startswith("\u2b95 ") and node["box"][3] <= search]
         shown.append(f"{step}: {' and '.join(node['text'] for node in names) or 'no name'}")
         return names[0]["box"] if names else None
 

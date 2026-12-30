@@ -45,9 +45,9 @@ public class PublicTransportTest {
 
     @Test
     public void tabs_oneForEachRoute() {
-        assertTabs(0, "A - B");
-        assertTabs(1, "A - B", "B - A");
-        assertTabs(3, "A - B", "B - A", "A - C", "C - A");
+        assertTabs(0, Arrays.asList("⮕ B"), "A - B");
+        assertTabs(1, Arrays.asList("⮕ B", "⮕ A"), "A - B", "B - A");
+        assertTabs(3, Arrays.asList("⮕ B", "B ⮕ A", "⮕ C", "C ⮕ A"), "A - B", "B - A", "A - C", "C - A");
     }
 
     /**
@@ -72,16 +72,16 @@ public class PublicTransportTest {
         TextView shortTab = (TextView) activity.getActionBar().getTabAt(1).getCustomView();
         assertIsWhole(longTab);
         assertIsWhole(shortTab);
-        assertTrue(longTab.getText().toString(), longTab.getText().toString().startsWith("МЕТРОСТАНЦИЯ БИЗ")
+        assertTrue(longTab.getText().toString(), longTab.getText().toString().startsWith("⮕ МЕТРОСТАНЦИЯ БИЗ")
                 && longTab.getText().toString().endsWith("БИЗНЕС ПАРК"));
-        assertEquals("ХИЖА АЛЕКО - ЗООПАРКА", shortTab.getText().toString());
+        assertEquals("⮕ ЗООПАРКА", shortTab.getText().toString());
 
         // They are as large as there is a place for the longest one
         assertEquals(longTab.getTextSize(), shortTab.getTextSize(), 0);
-        assertEquals(24, shortTab.getTextSize(), 4);
+        assertTrue("" + shortTab.getTextSize(), shortTab.getTextSize() >= 24 && shortTab.getTextSize() < 26 * 1.3f);
         TextView onlyShort = (TextView) open(0, "ХИЖА АЛЕКО - ЗООПАРКА", "ЗООПАРКА - ХИЖА АЛЕКО")
                 .getActionBar().getTabAt(0).getCustomView();
-        assertEquals(24 * 1.3f, onlyShort.getTextSize(), 0.5f);
+        assertEquals(26 * 1.3f, onlyShort.getTextSize(), 0.5f);
 
         // A short name is in the middle of its tab
         int below = ((View) shortTab.getParent()).getHeight() - shortTab.getBottom();
@@ -99,13 +99,13 @@ public class PublicTransportTest {
         }
     }
 
-    private static void assertTabs(int chosen, String... names) {
+    private static void assertTabs(int chosen, List<String> shown, String... names) {
         ActionBar actionBar = open(chosen, names).getActionBar();
         List<String> tabs = new ArrayList<>();
         for (int i = 0; i < actionBar.getTabCount(); i++) {
             tabs.add(((TextView) actionBar.getTabAt(i).getCustomView()).getText().toString());
         }
-        assertEquals(Arrays.asList(names), tabs);
+        assertEquals(shown, tabs);
         assertEquals(chosen, actionBar.getSelectedNavigationIndex());
     }
 

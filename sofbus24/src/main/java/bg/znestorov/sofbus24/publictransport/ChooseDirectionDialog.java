@@ -17,6 +17,7 @@ import bg.znestorov.sofbus24.main.PublicTransportDialog;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import bg.znestorov.sofbus24.utils.Direction;
 
 /**
  * Dialog informing the user about the public transport directions
@@ -51,7 +52,7 @@ public class ChooseDirectionDialog extends DialogFragment {
 
         ArrayAdapter<String> ptDirectionsAdapter = new ArrayAdapter<String>(
                 context, R.layout.activity_public_transport_directions_item,
-                ptDirectionsEntity.getDirectionsNames());
+                Direction.getNames(ptDirectionsEntity.getDirectionsNames()));
 
         DialogInterface.OnClickListener onListItemClickListener = new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialoginterface, int i) {

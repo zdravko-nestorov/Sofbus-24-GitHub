@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<bg.znestorov.sofbus24.utils.activity.NameTextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/text1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="5dip"
     android:gravity="center_vertical"
     android:lineSpacingExtra="0dip"
+    android:maxLines="3"
     android:padding="10dip"
     android:textColor="?attr/appThemeText"
     android:textSize="14sp"

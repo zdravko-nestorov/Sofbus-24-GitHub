@@ -28,6 +28,7 @@ import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.utils.activity.DrawableClickListener;
 import bg.znestorov.sofbus24.utils.activity.SearchEditText;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 
 /**
@@ -93,8 +94,8 @@ public class PublicTransportFragment extends ListFragment {
 
         // Create the ListAdapter
         int activeDirection = ptDirectionsEntity.getActiveDirection();
-        String directionName = ptDirectionsEntity.getDirectionsNames().get(
-                activeDirection);
+        String directionName = Direction.getNames(ptDirectionsEntity.getDirectionsNames()).get(
+                activeDirection).replaceFirst("^" + Direction.ARROW, "").replace(" " + Direction.ARROW, " - ");
         ArrayList<StationEntity> directionList = ptDirectionsEntity
                 .getDirectionsList().get(activeDirection);
         ptAdapter = new PublicTransportAdapter(context, emptyList,

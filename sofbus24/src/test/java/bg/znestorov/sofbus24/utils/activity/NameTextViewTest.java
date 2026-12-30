@@ -77,7 +77,7 @@ public class NameTextViewTest {
         TextView tab = (TextView) TestSupport.createActivity().getLayoutInflater()
                 .inflate(R.layout.activity_public_transport_tab, null);
 
-        assertEquals(3, tab.getMaxLines());
+        assertEquals(2, tab.getMaxLines());
     }
 
     @Test

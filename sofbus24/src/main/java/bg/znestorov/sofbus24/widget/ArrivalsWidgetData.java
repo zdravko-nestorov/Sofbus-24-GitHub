@@ -19,6 +19,7 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
@@ -312,7 +313,7 @@ class ArrivalsWidgetData {
         private Arrival(VehicleEntity vehicle, long time) {
             this.line = vehicle.getNumber();
             this.type = vehicle.getType();
-            this.direction = ArrivalsWidgetStation.getLastStation(vehicle);
+            this.direction = Direction.getLastStation(vehicle.getDirection());
             this.time = time;
         }
 

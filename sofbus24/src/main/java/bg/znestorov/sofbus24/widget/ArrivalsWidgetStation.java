@@ -18,6 +18,7 @@ import bg.znestorov.sofbus24.entity.SortTypeEnum;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.Utils;
 
 /**
@@ -148,22 +149,12 @@ class ArrivalsWidgetStation {
     }
 
     /**
-     * Get the last station of a vehicle. Its direction is "first station - last station" in the
-     * database and "⮕ last station" in the arrivals. Some names have a second part, for example
-     * "Ж.К. ЛЮЛИН-3 - УХО".
-     */
-    static String getLastStation(VehicleEntity vehicle) {
-        return vehicle.getDirection().replaceFirst(
-                "^(⮕ |.* - (?!(УХО|ВРЕМЕННА|ЗАПАД|UHO|VREMENNA|ZAPAD)$))", "").trim();
-    }
-
-    /**
      * Get the two most common last stations, separated by a comma
      */
     private String getDirection(List<VehicleEntity> vehicles) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (VehicleEntity vehicle : vehicles) {
-            String lastStation = getLastStation(vehicle);
+            String lastStation = Direction.getLastStation(vehicle.getDirection());
             for (String name : counts.keySet()) {
                 if (name.equalsIgnoreCase(lastStation)) {
                     lastStation = name;

@@ -333,6 +333,8 @@
     <string name="pt_item_current_station">current stop</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Stop %s</string>
     <string name="pt_item_virtual_boards">Arrivals</string>
+    <string name="direction_to">Direction: %1$s</string>
+    <string name="direction_from_to">Direction: from %1$s to %2$s</string>
     <string name="pt_empty_list" formatted="false"><![CDATA[No stops are found for <b>%s</b> in direction <b>%s</b>. Please try again with another name or number.]]></string>
     <plurals name="pt_direction_stations">
         <item quantity="one">%d stop</item>

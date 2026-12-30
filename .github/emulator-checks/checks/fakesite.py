@@ -176,9 +176,9 @@ def cancel(app, site):
 
 
 def lines(app, site):
-    """Every line has its own number and the real last stop. One bad line does not hide the other ones."""
+    """Every line has its own number and the real last stop (the arrow is read in words). One bad line does not hide the other ones."""
     last = stop_names(app)[682]
-    good = [["Автобус 9", "Автобус 73"], ["⮕ Ж.К. ЛЮЛИН-3 - УХО", f"⮕ {last}"]]
+    good = [["Автобус 9", "Автобус 73"], ["Посока: Ж.К. ЛЮЛИН-3 - УХО", f"Посока: {last}"]]
     seen = []
     for rows in (ROWS, ROWS | BAD_ROW):
         site.write("good.json", json.dumps(rows))

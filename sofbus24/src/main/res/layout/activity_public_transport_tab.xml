@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The height of the tabs is fixed (48dp), so the size of the text is in dp: all three lines are visible -->
+<!-- The height of the tabs is fixed (48dp), so the size of the text is in dp: both lines are visible -->
 <bg.znestorov.sofbus24.utils.activity.NameTextView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/pt_tab_direction"
@@ -7,8 +7,7 @@
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
     android:includeFontPadding="false"
-    android:maxLines="3"
-    android:textAllCaps="true"
+    android:maxLines="2"
     android:textAppearance="?android:attr/textAppearanceSmall"
     android:textColor="?android:attr/textColorPrimary"
     android:textSize="12dp"

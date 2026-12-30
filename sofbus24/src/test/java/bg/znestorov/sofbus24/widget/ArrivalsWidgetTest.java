@@ -64,6 +64,7 @@ import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 
 /**
  * The arrivals widget: the choice of a station, the order of the arrivals and what is drawn
@@ -252,14 +253,10 @@ public class ArrivalsWidgetTest {
 
     @Test
     public void lastStation() {
-        assertEquals("Ж.К. ДРУЖБА-2", ArrivalsWidgetStation.getLastStation(
-                new VehicleEntity("204", VehicleTypeEnum.BUS, "Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2")));
-        assertEquals("Ж.К. ЛЮЛИН-3 - УХО", ArrivalsWidgetStation.getLastStation(
-                new VehicleEntity("6", VehicleTypeEnum.TROLLEY, "Ж.К. ЛОЗЕНЕЦ - Ж.К. ЛЮЛИН-3 - УХО")));
-        assertEquals("Ж.К. ЛОЗЕНЕЦ", ArrivalsWidgetStation.getLastStation(
-                new VehicleEntity("6", VehicleTypeEnum.TROLLEY, "Ж.К. ЛЮЛИН-3 - УХО - Ж.К. ЛОЗЕНЕЦ")));
-        assertEquals("А - Б", ArrivalsWidgetStation.getLastStation(
-                new VehicleEntity("204", VehicleTypeEnum.BUS, "⮕ А - Б")));
+        assertEquals("Ж.К. ДРУЖБА-2", Direction.getLastStation("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2"));
+        assertEquals("Ж.К. ЛЮЛИН-3 - УХО", Direction.getLastStation("Ж.К. ЛОЗЕНЕЦ - Ж.К. ЛЮЛИН-3 - УХО"));
+        assertEquals("Ж.К. ЛОЗЕНЕЦ", Direction.getLastStation("Ж.К. ЛЮЛИН-3 - УХО - Ж.К. ЛОЗЕНЕЦ"));
+        assertEquals("А - Б", Direction.getLastStation("⮕ А - Б"));
     }
 
     @Test

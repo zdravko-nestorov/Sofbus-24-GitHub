@@ -32,6 +32,7 @@ import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.publictransport.PublicTransportFragment;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.ThemeChange;
@@ -52,7 +53,8 @@ public class PublicTransport extends FragmentActivity implements
     // The icon, the two buttons and the spaces between them
     private static final int BAR_WITHOUT_TABS = 176;
     // The same as in the layout and in the style
-    private static final float TAB_TEXT_SIZE = 12;
+    private static final float TAB_TEXT_SIZE = 13;
+    private static final float TAB_SMALLEST_TEXT_SIZE = 8;
 
     private final ArrayList<Fragment> fragmentsList = new ArrayList<Fragment>();
     private Activity context;
@@ -202,7 +204,8 @@ public class PublicTransport extends FragmentActivity implements
                 name.setSpan(new AbsoluteSizeSpan((int) direction.getTextSize()), 0, name.length(),
                         Spanned.SPAN_INCLUSIVE_INCLUSIVE);
                 // TalkBack reads the whole name
-                name.setSpan(new TtsSpan.TextBuilder(direction.getText().toString()).build(), 0, name.length(),
+                name.setSpan(new TtsSpan.TextBuilder(
+                        Direction.getSpokenName(this, direction.getText().toString())).build(), 0, name.length(),
                         Spanned.SPAN_INCLUSIVE_INCLUSIVE);
                 tab.setText(name);
             } else {
@@ -222,13 +225,13 @@ public class PublicTransport extends FragmentActivity implements
     }
 
     /**
-     * Make the directions larger for a large font, as much as there is a place for all of them. The
+     * Make the directions as large as there is a place for all of them, up to the size of the font. The
      * tabs have a fixed height and the same width
      */
     private void enlargeDirections(List<NameTextView> directions, int width, int tabHeight) {
         float maxScale = Math.min(getResources().getConfiguration().fontScale, ActionBarTitle.MAX_SCALE);
         int height = ActivityUtils.dpToPx(this, tabHeight);
-        for (float textSize = TAB_TEXT_SIZE * maxScale; textSize > TAB_TEXT_SIZE; textSize -= 0.5f) {
+        for (float textSize = TAB_TEXT_SIZE * maxScale; textSize >= TAB_SMALLEST_TEXT_SIZE; textSize -= 0.5f) {
             boolean areWhole = true;
             for (NameTextView direction : directions) {
                 direction.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSize);
@@ -237,9 +240,6 @@ public class PublicTransport extends FragmentActivity implements
             if (areWhole) {
                 return;
             }
-        }
-        for (NameTextView direction : directions) {
-            direction.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_TEXT_SIZE);
         }
     }
 
@@ -283,7 +283,7 @@ public class PublicTransport extends FragmentActivity implements
         }
 
         public String getTabName(int i) {
-            return ptDirectionsEntity.getDirectionsNames().get(i);
+            return Direction.getNames(ptDirectionsEntity.getDirectionsNames()).get(i);
         }
     }
 

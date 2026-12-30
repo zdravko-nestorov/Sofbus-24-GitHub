@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.text.Layout;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.StaticLayout;
@@ -17,6 +18,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.utils.Direction;
 
 /**
  * Shows the whole name of a stop or a direction on up to "maxLines" lines. When they are not enough,
@@ -64,8 +66,12 @@ public class NameTextView extends TextView {
     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
 
-        // TalkBack reads the whole name
-        info.setText(name);
+        // TalkBack reads the whole name, and the arrow of a direction in words
+        info.setText(name == null ? null : getSpokenName());
+    }
+
+    private CharSequence getSpokenName() {
+        return name.toString().contains(Direction.ARROW) ? Direction.getSpokenName(getContext(), name.toString()) : name;
     }
 
     private void showName(int width) {
@@ -74,15 +80,17 @@ public class NameTextView extends TextView {
         if (getMaxLines() == 1) {
             float smallest = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, SMALLEST_SIZE_SP,
                     getResources().getDisplayMetrics());
-            while (paint.getTextSize() > smallest && paint.measureText(name, 0, name.length()) > width) {
+            while (paint.getTextSize() > smallest && getWidth(name, paint) > width) {
                 size = Math.max(smallest, paint.getTextSize() - 1);
                 paint.setTextSize(size);
             }
         }
 
         CharSequence shown = getShownName(width, paint);
-        if (size != smallSize || !TextUtils.equals(shown, getText())) {
+        boolean isArrowDrawn = !(getText() instanceof String) || !shown.toString().contains(Direction.ARROW);
+        if (size != smallSize || !TextUtils.equals(shown, getText()) || !isArrowDrawn) {
             smallSize = size;
+            shown = Direction.draw(getContext(), shown, getPaint());
             super.setText(size == 0 ? shown : shrink(shown, size), BufferType.NORMAL);
         }
     }
@@ -137,11 +145,16 @@ public class NameTextView extends TextView {
     }
 
     private boolean isFitting(CharSequence text, int width, TextPaint paint) {
-        return paint.measureText(text, 0, text.length()) <= width
+        return getWidth(text, paint) <= width
                 || createLayout(text, width, paint).getLineCount() <= getMaxLines();
     }
 
-    private StaticLayout createLayout(CharSequence text, int width, TextPaint paint) {
+    private float getWidth(CharSequence text, TextPaint paint) {
+        return Layout.getDesiredWidth(Direction.draw(getContext(), text, paint), paint);
+    }
+
+    private StaticLayout createLayout(CharSequence name, int width, TextPaint paint) {
+        CharSequence text = Direction.draw(getContext(), name, paint);
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
                 .setBreakStrategy(getBreakStrategy())
                 .setHyphenationFrequency(getHyphenationFrequency())
@@ -153,7 +166,7 @@ public class NameTextView extends TextView {
      * Get the name as it is shown on a place with this width
      */
     public CharSequence getShownName(int width) {
-        return getShownName(width, getPaint());
+        return Direction.draw(getContext(), getShownName(width, getPaint()), getPaint());
     }
 
     /**

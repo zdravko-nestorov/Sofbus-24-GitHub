@@ -340,6 +340,8 @@
     <string name="pt_item_current_station">текуща спирка</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Спирка %s</string>
     <string name="pt_item_virtual_boards">Пристигания</string>
+    <string name="direction_to">Посока: %1$s</string>
+    <string name="direction_from_to">Посока: от %1$s до %2$s</string>
     <string name="pt_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени спирки за <b>%s</b> в посока <b>%s</b>. Моля, опитайте с други критерии за търсене.]]></string>
     <plurals name="pt_direction_stations">
         <item quantity="one">%d спирка</item>

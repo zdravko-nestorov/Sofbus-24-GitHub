@@ -40,6 +40,7 @@ import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 
 /**
  * The directions of a line in the bar. In landscape Android puts them in the bar itself. When they have
@@ -95,6 +96,7 @@ public class PublicTransportDirectionsTest {
     public void openTheListOfDirections_theNameOfTheChosenOneIsVisible() {
         List<String> names = getDirections(VehicleTypeEnum.TRAM, "22");
         PublicTransport screen = open(VehicleTypeEnum.TRAM, "22", names);
+        names = Direction.getNames(names);
         assertChosenIsVisible(screen, names, "after the start");
 
         Spinner list = findSpinner(getBar(screen));
@@ -158,13 +160,12 @@ public class PublicTransportDirectionsTest {
     @Test
     @Config(sdk = 24, qualifiers = LANDSCAPE, fontScale = 1.3f)
     public void androidSeven_theLettersAreLargerAndTalkBackGetsTheWholeName() {
-        String name = "ХИЖА АЛЕКО - ЗООПАРКА";
         TextView direction = findDirection(getBar(open(VehicleTypeEnum.BUS, "1",
-                Arrays.asList(name, "ЗООПАРКА - ХИЖА АЛЕКО"))), name);
+                Arrays.asList("ХИЖА АЛЕКО - ЗООПАРКА", "ЗООПАРКА - ХИЖА АЛЕКО"))), "⮕ ЗООПАРКА");
         Spanned drawn = (Spanned) direction.getLayout().getText();
-        assertEquals(31, drawn.getSpans(0, drawn.length(), AbsoluteSizeSpan.class)[0].getSize());
+        assertEquals(33, drawn.getSpans(0, drawn.length(), AbsoluteSizeSpan.class)[0].getSize());
         Spanned read = (Spanned) direction.createAccessibilityNodeInfo().getText();
-        assertEquals(name, read.getSpans(0, read.length(), TtsSpan.class)[0].getArgs().getString(TtsSpan.ARG_TEXT));
+        assertEquals("Посока: ЗООПАРКА", read.getSpans(0, read.length(), TtsSpan.class)[0].getArgs().getString(TtsSpan.ARG_TEXT));
     }
 
     /**
@@ -173,14 +174,14 @@ public class PublicTransportDirectionsTest {
     @Test
     @Config(qualifiers = LANDSCAPE)
     public void longDirectionInLandscape_theMiddleIsLeftOut() {
-        String name = "МЕТРОСТАНЦИЯ БИЗНЕС ПАРК (4) (В) - МЕТРОСТАНЦИЯ СТАДИОН ГЕОРГИ АСПАРУХОВ (2) (С)";
-        PublicTransport screen = open(VehicleTypeEnum.BUS, "1", Arrays.asList(name, "ХИЖА АЛЕКО - ЗООПАРКА"));
-        TextView direction = findDirection(getBar(screen), name);
+        String lastStop = "МЕТРОСТАНЦИЯ БИЗНЕС ПАРК (4) (В) И МЕТРОСТАНЦИЯ СТАДИОН ГЕОРГИ АСПАРУХОВ ДО ВХОДА НА СТАДИОНА (2) (С)";
+        PublicTransport screen = open(VehicleTypeEnum.BUS, "1", Arrays.asList("ЗООПАРКА - " + lastStop, "ХИЖА АЛЕКО - ЗООПАРКА"));
+        TextView direction = findDirection(getBar(screen), "⮕ " + lastStop);
         assertNotNull(getTexts(getBar(screen)).toString(), direction);
         assertTrue(direction.getText().toString(), direction.getText().toString().contains("\u2026"));
         assertEquals(0, direction.getLayout().getEllipsisCount(direction.getLineCount() - 1));
         Spanned read = (Spanned) direction.createAccessibilityNodeInfo().getText();
-        assertEquals(name, read.getSpans(0, read.length(), TtsSpan.class)[0].getArgs().getString(TtsSpan.ARG_TEXT));
+        assertEquals("Посока: " + lastStop, read.getSpans(0, read.length(), TtsSpan.class)[0].getArgs().getString(TtsSpan.ARG_TEXT));
     }
 
     /**
@@ -189,19 +190,19 @@ public class PublicTransportDirectionsTest {
     @Test
     @Config(qualifiers = LANDSCAPE, fontScale = 1.3f)
     public void largeFontInLandscape_shortDirectionsAreLarger() {
-        String name = "ХИЖА АЛЕКО - ЗООПАРКА";
         TextView direction = findDirection(getBar(open(VehicleTypeEnum.BUS, "1",
-                Arrays.asList(name, "ЗООПАРКА - ХИЖА АЛЕКО"))), name);
-        assertEquals(2, direction.getLineCount());
-        assertEquals(name, direction.getText().toString());
-        // 2 lines with 12dp are 28dp high, with 15.6dp they are 36dp
-        assertEquals(36 * 2, direction.getLayout().getHeight(), 5);
+                Arrays.asList("ХИЖА АЛЕКО - ЗООПАРКА", "ЗООПАРКА - ХИЖА АЛЕКО"))), "⮕ ЗООПАРКА");
+        assertEquals(1, direction.getLineCount());
+        assertEquals("⮕ ЗООПАРКА", direction.getText().toString());
+        // A line with 13dp is 15dp high, with 16.9dp it is 20dp
+        assertEquals(20 * 2, direction.getLayout().getHeight(), 3);
         assertTrue(direction.getLayout().getHeight() <= direction.getHeight());
     }
 
     private void assertVisibleAfterSwipes(VehicleTypeEnum type, String number) {
         List<String> names = getDirections(type, number);
         PublicTransport screen = open(type, number, names);
+        names = Direction.getNames(names);
         assertChosenIsVisible(screen, names, "after the start");
 
         for (int i = 1; i <= names.size(); i++) {
@@ -216,6 +217,7 @@ public class PublicTransportDirectionsTest {
         List<String> names = getDirections(type, number);
         assertEquals(names.toString(), 2, names.size());
         PublicTransport screen = open(type, number, names);
+        names = Direction.getNames(names);
         for (String name : names) {
             TextView direction = findDirection(getBar(screen), name);
             assertNotNull(name + " is not visible", direction);
@@ -228,6 +230,7 @@ public class PublicTransportDirectionsTest {
     private void assertNothingIsLeftOut() {
         List<String> names = getDirections(VehicleTypeEnum.TRAM, "22");
         PublicTransport screen = open(VehicleTypeEnum.TRAM, "22", names);
+        names = Direction.getNames(names);
         for (String name : names) {
             TextView direction = findDirection(getBar(screen), name);
             assertNotNull(name + " is not visible", direction);

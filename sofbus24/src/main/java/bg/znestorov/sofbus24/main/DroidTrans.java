@@ -48,6 +48,7 @@ import bg.znestorov.sofbus24.navigation.NavDrawerHelper;
 import bg.znestorov.sofbus24.permissions.AppPermissions;
 import bg.znestorov.sofbus24.permissions.PermissionsUtils;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.Direction;
 import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
@@ -720,10 +721,11 @@ public class DroidTrans extends FragmentActivity {
         String vehicleNumber = getCurrentVehicleNumber();
         getVehicleDirections(vehicleType, vehicleNumber);
 
-        String[] vehicleDirectionsArray = new String[vehicleDirections.size()];
-        vehicleDirectionsArray = vehicleDirections
-                .toArray(vehicleDirectionsArray);
-        ArrayWheelAdapter<String> adapter = new ArrayWheelAdapter<String>(this,
+        CharSequence[] vehicleDirectionsArray = new CharSequence[vehicleDirections.size()];
+        for (int i = 0; i < vehicleDirectionsArray.length; i++) {
+            vehicleDirectionsArray[i] = Direction.getTitle(this, Direction.getNames(vehicleDirections).get(i));
+        }
+        ArrayWheelAdapter<CharSequence> adapter = new ArrayWheelAdapter<CharSequence>(this,
                 vehicleDirectionsArray);
         adapter.setTextSize(12);
         adapter.setTextColor(ThemeChange.getColor(context, R.attr.appThemeWheelText));
