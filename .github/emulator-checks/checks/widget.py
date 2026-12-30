@@ -1337,9 +1337,10 @@ def judge_unlock(shots, old, near=None, near_old=None):
     good = [same_picture(rows, last) or is_on_screen(rows, old) and reads_new(more, near_old, near[-1]) for (_, rows), more in zip(shots, near)]
     came = new_hour_at(shots, old, good)
     wrong = [at for (at, rows), right in zip(shots, good) if at >= LIMIT and is_on_screen(rows, old) and not right]
-    before = [rows for at, rows in shots if at < came][-1:]
-    if wrong or came > LIMIT and before and is_on_screen(before[0], old):  # it was there without the new hour, and the new hour came after the limit
-        return seen, came, f"the widget is there without the new hour until {came:.1f} seconds"
+    before = [(at, rows) for at, rows in shots if at < came][-1:]
+    if wrong or came > LIMIT and before and is_on_screen(before[0][1], old):  # it was there without the new hour, and the new hour came after the limit
+        gap = "" if wrong else f" (no picture was started between {before[0][0]:.2f} and {came:.2f}, so it can also have come before the limit)"
+        return seen, came, f"the widget is there without the new hour until {came:.1f} seconds{gap}"
     return seen, came, ""
 
 

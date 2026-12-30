@@ -371,6 +371,10 @@ class WhatTheUserSees(unittest.TestCase):
 
         self.assertIn("until 3.4", self.judge((3.0, self.OLD), (3.2, self.BLACK), (3.4, self.NEW), (8.8, self.NEW))[2])  # it was there after the limit
 
+    def test_a_late_hour_that_can_be_in_time_is_a_fail_with_this_reason(self):
+        self.assertIn("between 1.94 and 2.65", self.judge((1.94, self.OLD), (2.65, self.NEW), (8.8, self.NEW))[2])
+        self.assertNotIn("between", self.judge((2.6, self.OLD), (2.9, self.NEW), (8.8, self.NEW))[2])
+
     def test_the_old_hour_stays(self):
         self.assertIn("old hour", self.judge((0.6, self.BLACK), (2.0, self.OLD), (8.8, self.OLD))[2])
 
