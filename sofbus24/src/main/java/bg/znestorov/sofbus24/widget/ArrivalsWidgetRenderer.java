@@ -115,6 +115,11 @@ class ArrivalsWidgetRenderer {
     private static final int LIVE_WORDS_SPACE = 8;
 
     /**
+     * The field does not follow such a small difference between the words for on and off
+     */
+    private static final int LIVE_WORDS_SIMILAR = 4;
+
+    /**
      * The space on both sides of the button when it has only the sign, up to the area of a tap
      */
     private static final int LIVE_SIGN_SPACE = 9;
@@ -721,9 +726,13 @@ class ArrivalsWidgetRenderer {
             views.setViewVisibility(R.id.arrivals_widget_live_words, View.VISIBLE);
             setColor(views, R.id.arrivals_widget_live_words, "setTextColor", colorId);
             // Both are there on two rows, so the view itself finds the longer one
-            views.setTextViewText(R.id.arrivals_widget_live_space,
-                    context.getString(R.string.arrivals_widget_live) + "\n" + getLiveWords("00:00"));
+            String bothWords = context.getString(R.string.arrivals_widget_live) + "\n" + getLiveWords("00:00");
+            views.setTextViewText(R.id.arrivals_widget_live_space, bothWords);
             views.setViewVisibility(R.id.arrivals_widget_live_space, View.INVISIBLE);
+            if (areLiveWordsSimilar()) {
+                views.setTextViewText(R.id.arrivals_widget_live_words_space, bothWords);
+                views.setViewVisibility(R.id.arrivals_widget_live_words_space, View.INVISIBLE);
+            }
             // The same as in the layout of the words, so both have one middle line
             setPadding(views, R.id.arrivals_widget_live_sign, 0, 1, 0, 0);
             setPadding(views, R.id.arrivals_widget_live, LIVE_WORDS_SPACE, 0, 0, 0);
@@ -758,6 +767,14 @@ class ArrivalsWidgetRenderer {
         String words = context.getString(R.string.arrivals_widget_live_until, until);
         return width < LIVE_LONG_WIDTH ? words
                 : context.getString(R.string.arrivals_widget_live) + " " + words;
+    }
+
+    /**
+     * Then the field has the same width for both, because a change of a pixel or two looks like a mistake
+     */
+    private boolean areLiveWordsSimilar() {
+        return Math.abs(measureStrongText(context.getString(R.string.arrivals_widget_live), 12)
+                - measureStrongText(getLiveWords("00:00"), 12)) <= toPixels(LIVE_WORDS_SIMILAR);
     }
 
     private String getLongestLiveWords() {

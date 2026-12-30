@@ -51,15 +51,32 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no" />
 
-            <TextView
-                android:id="@+id/arrivals_widget_live_words"
-                style="@style/ArrivalsWidgetText.Strong"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="1dp"
-                android:importantForAccessibility="no"
-                android:paddingTop="1dp"
-                android:textSize="12sp"
-                android:visibility="gone" />
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/arrivals_widget_live_words"
+                    style="@style/ArrivalsWidgetText.Strong"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="1dp"
+                    android:importantForAccessibility="no"
+                    android:paddingTop="1dp"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <!-- It keeps the width of the field, when the words for on and off are almost equally long -->
+                <TextView
+                    android:id="@+id/arrivals_widget_live_words_space"
+                    style="@style/ArrivalsWidgetText.Strong"
+                    android:layout_height="0dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="1dp"
+                    android:importantForAccessibility="no"
+                    android:maxLines="2"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

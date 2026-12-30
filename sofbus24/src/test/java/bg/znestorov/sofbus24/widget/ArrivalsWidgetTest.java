@@ -1418,6 +1418,46 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * "На живо" and "до 19:37" are almost equally long, so the round field should not get a pixel or two
+     * wider or narrower. In English the words are very different and the field follows them.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sign_theFieldStaysTheSameWithSimilarWords() {
+        for (int density : new int[]{160, 240, 320, 420, 480, 560, 640}) {
+            for (float fontScale : new float[]{1, 1.15f, 1.3f, 2}) {
+                Configuration configuration = new Configuration(createContext("bg", false)
+                        .getResources().getConfiguration());
+                configuration.fontScale = fontScale;
+                configuration.densityDpi = density;
+                Context context = activity.createConfigurationContext(configuration);
+                int[] size = {(int) (310 * fontScale), (int) (233 * fontScale)};
+                String[] fields = new String[2];
+                for (int i = 0; i < 2; i++) {
+                    if (i == 0) {
+                        ArrivalsWidgetLive.turnOff(activity, 1);
+                    } else {
+                        ArrivalsWidgetLive.turnOn(activity, 1);
+                    }
+                    View widget = drawSigned(context, createData(), size);
+                    float scale = density / 160f;
+                    widget.measure(View.MeasureSpec.makeMeasureSpec((int) (size[0] * scale), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec((int) (size[1] * scale), View.MeasureSpec.EXACTLY));
+                    widget.layout(0, 0, widget.getMeasuredWidth(), widget.getMeasuredHeight());
+                    assertEquals(i == 1, getText(widget, R.id.arrivals_widget_live_words).startsWith("до "));
+                    fields[i] = getRect(widget, find(widget, R.id.arrivals_widget_live_background)) + " "
+                            + getRect(widget, find(widget, R.id.arrivals_widget_live_sign));
+                }
+                assertEquals(density + " " + fontScale, fields[0], fields[1]);
+            }
+        }
+
+        // The field of "Live" does not get the place of "until 19:37"
+        View english = drawSigned(createContext("en", false), createData(), new int[]{310, 233});
+        assertEquals(View.GONE, english.findViewById(R.id.arrivals_widget_live_words_space).getVisibility());
+    }
+
+    /**
      * The words are there only if the whole name of the stop is next to them. On and off have the same place,
      * and the field is as high as the picture that the owner chose, or more with a larger font.
      */
