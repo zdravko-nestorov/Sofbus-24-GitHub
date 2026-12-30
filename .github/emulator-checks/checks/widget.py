@@ -1624,6 +1624,14 @@ TIMES = {"timeRemaining": SIZES, "timeBoth": ("smallest", "largest"), "timeArriv
 ORDER = [name for name, *_ in MANY]
 
 
+def gets_wider_to_the_left(box, wanted, screen, step):
+    """Has the widget no place on its right side for this width, and more place on its left side?
+
+    The step is rounded, so a widget that just fits can seem some pixels too wide. The left side of a widget at the left end can not go anywhere.
+    """
+    return box[0] + wanted > screen + step // 2 and box[0] > screen - box[2]
+
+
 def resize(app, box, now, new):
     """Press long on the widget with this box and pull its frame. The sizes are in columns and rows. The home screen takes the nearest size.
 
@@ -1640,9 +1648,8 @@ def resize(app, box, now, new):
         length = box[side + 2] - box[side]
         step = (length + 40) // now[side]
         wanted = length + (new[side] - now[side]) * step
-        # On Android 7 the widget is at the right end of the screen, so it gets wider to the left
-        # The step is rounded, so a widget that just fits can seem some pixels too wide
-        backwards = side == 0 and box[0] + wanted > max(node["box"][2] for node in nodes(device)) + step // 2
+        # On Android 7 the widget is at the right end of the screen
+        backwards = side == 0 and gets_wider_to_the_left(box, wanted, max(node["box"][2] for node in nodes(device)), step)
         for _ in range(3):  # the home screen can miss a long press while it is busy
             middle = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
             device.shell("input swipe {0} {1} {0} {1} 900; sleep 0.8".format(*middle))

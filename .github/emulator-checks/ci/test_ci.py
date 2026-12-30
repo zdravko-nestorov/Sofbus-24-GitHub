@@ -343,6 +343,15 @@ class NewHourAfterTheUnlock(unittest.TestCase):
         self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
 
 
+class SideOfThePull(unittest.TestCase):
+    """The side of the frame with free place next to it is pulled."""
+    def test_a_widget_at_the_left_end_is_pulled_to_the_right(self):
+        self.assertFalse(widget.gets_wider_to_the_left([45, 813, 622, 1115], 1193, 1080, 308))  # Android 8
+
+    def test_a_widget_at_the_right_end_is_pulled_to_the_left(self):
+        self.assertTrue(widget.gets_wider_to_the_left([252, 813, 1036, 1461], 1058, 1080, 274))
+
+
 class StillList(unittest.TestCase):
     """The widget is taken from the list only when the list stands still."""
     def looks(self, *places):
