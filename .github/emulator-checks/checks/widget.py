@@ -215,19 +215,37 @@ def search_list(device):
         print(f"NOTE  the list of the widgets lost the text of the search, try {number}", flush=True)
 
 
+def open_found(app):
+    """Android 17: open the list of the widgets, search for the application and return its row.
+
+    Soon after the start of the phone the list can say "No widgets or shortcuts found" for the right text, and it stays so. Then the list is opened
+    again. It is a fail when the application is not there three times, so a widget that is really missing is found.
+    """
+    device = app.device
+    for number in range(1, 4):
+        launcher_menu(app, "Widgets")
+        search_list(device)
+        row = device.find(text=".* 24", limit=20)
+        if row:
+            return row
+        device.screenshot(f"widget-list-empty-{number}")
+        print(f"NOTE  the application is not in the list of the widgets, try {number}, the screen has {[view['text'] for view in device.views() if view['text']][:6]}", flush=True)
+        to_home(app)
+    raise Fail("the application is in the list of the widgets", "it was not there three times")
+
+
 def tap_add(app):
     """Find the widget in the list of the home screen and tap its button "Add"."""
     device = app.device
-    launcher_menu(app, "Widgets")
     if device.api < 37:
+        launcher_menu(app, "Widgets")
         device.tap(id="widgets_search_bar_edit_text")
         device.type(SEARCH)
         device.tap(id="app_title", text=".* 24")
         device.tap(id="widget_preview_container")
         device.tap(id="widget_add_button")
     else:  # a new list: the names of the views are other ones, and the button "Add" has none
-        search_list(device)
-        device.tap(text=".* 24")
+        device.tap_box(open_found(app))
         device.tap(id="widget_preview")
         device.tap(id="widget_details")  # the button is in the middle of it
 
