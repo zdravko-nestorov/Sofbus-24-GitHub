@@ -311,6 +311,52 @@ class Stopped(unittest.TestCase):
             self.assertFalse(self.stopped(*answers))
 
 
+class StillList(unittest.TestCase):
+    """The widget is taken from the list only when the list stands still."""
+    def looks(self, *places):
+        preview, left = [places[0]], list(places[1:])
+
+        def is_found():
+            preview[:] = [left.pop(0)] if left else []
+            return preview
+
+        def wait(condition, limit):
+            while left:
+                if condition():
+                    return True
+            return False
+        device = mock.Mock()
+        device.wait = wait
+        widget.wait_still(device, is_found, preview)
+        return preview[0], len(left)
+
+    def test_it_waits_for_the_same_place_two_times(self):
+        self.assertEqual((500, 1), self.looks(900, 700, 500, 500, 1))
+
+    def test_a_list_that_never_stands_still_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.looks(900, 700, 500, 300)
+
+
+class RemoveTheWidget(unittest.TestCase):
+    """The word "Remove" can stay away once. After three tries it is a fail."""
+    def removed(self, *found):
+        app = mock.Mock()
+        app.device.api, app.device.find.side_effect = 34, found
+        with mock.patch.object(widget, "to_home"), mock.patch("time.sleep"), contextlib.redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(widget, "views", return_value=[{"box": [0, 600, 1000, 1200]}]):
+            widget.remove(app)
+        return said.getvalue().count("NOTE")
+
+    def test_a_second_try_is_named(self):
+        self.assertEqual(0, self.removed([400, 100, 600, 160]))
+        self.assertEqual(1, self.removed(None, [400, 100, 600, 160]))
+
+    def test_three_misses_are_a_fail(self):
+        with self.assertRaises(Fail):
+            self.removed(None, None, None)
+
+
 class SearchInTheList(unittest.TestCase):
     """Android 17 can lose the text that is written in the list of the widgets."""
     def written(self, *seen):

@@ -244,6 +244,15 @@ def drag_widget(app, down=None):
     app.device.wait_screen(SETUP)
 
 
+def wait_still(device, is_found, preview):
+    """The list can still move after a swipe. Then the finger takes another widget and leaves it on the home screen. So look until the place is the same."""
+    def is_still():
+        before = list(preview)
+        return is_found() and before == preview
+    if not device.wait(is_still, 20):
+        raise Fail("the list of the widgets stands still", f"the widget is at {preview}")
+
+
 def drag_once(app, down=None, number=1):
     device, others = app.device, len(widgets(app))
     if device.api < 26:
@@ -288,6 +297,7 @@ def drag_once(app, down=None, number=1):
         return preview
     if not device.wait(is_found, 120):
         raise Fail("the widget is in the list of Android", "it is not there")
+    wait_still(device, is_found, preview)
     (x, y), (width, height) = (preview[0][0] + 100, preview[0][1] + 60), last
 
     def mouse(right, down, pressed):
@@ -1940,12 +1950,19 @@ def remove(app):
         else:
             device.shell(f"input motionevent {what} {right} {down}")
         time.sleep(pause)
-    for what, down, pause in (("DOWN", y, 1.2), ("MOVE", y - 60, 0.3), ("MOVE", y - 200, 0.5)):
-        finger(what, x, down, pause)
-    target = device.find(id="delete_target_text", limit=5)
-    if not target:
-        finger("UP", x, y - 200, 0)
-        raise Fail("the launcher shows Remove", "it does not")
+    for number in range(1, 4):  # the home screen can miss a long press, or give no look at the screen while the finger is down
+        for what, down, pause in (("DOWN", y, 1.2), ("MOVE", y - 60, 0.3), ("MOVE", y - 200, 0.5)):
+            finger(what, x, down, pause)
+        target = device.find(id="delete_target_text", limit=5)
+        if target:
+            break
+        finger("UP", x, y - 200, 1)
+        if number == 3:
+            raise Fail("the launcher shows Remove", "it does not")
+        print(f"NOTE  the home screen did not show Remove, try {number}", flush=True)
+        to_home(app)
+        box = views(app)[0]["box"]  # the finger can have moved it
+        x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
     end = (target[0] + target[2]) // 2, (target[1] + target[3]) // 2
     for part in (0.3, 0.6, 0.9, 1):
         finger("MOVE", round(x + (end[0] - x) * part), round(y - 200 + (end[1] - y + 200) * part), 0.2)
