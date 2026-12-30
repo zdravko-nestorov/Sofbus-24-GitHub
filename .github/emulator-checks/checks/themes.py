@@ -6,17 +6,18 @@ import tempfile
 import time
 from pathlib import Path
 
-from app import ICON, PACKAGE, SETTINGS, preferences
+from app import ICON, PACKAGE, SETTINGS, TAB_FAVOURITES, preferences
+from daily import RENAME
 from device import SCREEN_FILE, Fail, Skip
 from look import nodes
 
-THEMES = {"light": "sofbusThemeLight", "dark": "sofbusThemeDark", "amoled": "sofbusThemeAmoled"}
+THEMES = {"light": "sofbusThemeLight", "dark": "sofbusThemeDark", "amoled": "sofbusThemeAmoled", "phone": "sofbusThemePhone"}
 ROWS = [("1287", "ПЛ. ОРЛОВ МОСТ")]
 
 
-def choose(app, theme):
+def choose(app, theme, language="bg"):
     app.stop()
-    app.write(SETTINGS, preferences('<boolean name="automaticUpdate" value="false" /><string name="appLanguage">bg</string>'
+    app.write(SETTINGS, preferences(f'<boolean name="automaticUpdate" value="false" /><string name="appLanguage">{language}</string>'
                                     f'<string name="sofbusTheme">{THEMES[theme]}</string>'))
 
 
@@ -54,6 +55,95 @@ def update(app, options):
             app.stop()
             app.device.install(apk, older=True)
         seen["amoled", version], expected["amoled", version] = look(app), (name, THEMES["amoled"], 1)
+    return seen == expected, expected, seen
+
+
+def shade(app, id):
+    """Is the background of this view light, grey or black? The background is the colour of most pixels."""
+    pixels = [row[i] for row in app.device.pixels(app.device.find(id=id), 0)[::4] for i in range(0, len(row), 16)]
+    light = max(set(pixels), key=pixels.count)
+    return "light" if light > 225 else "black" if light < 8 else "grey"
+
+
+def phone(app, options):
+    """The theme "Same as the phone": light on a light phone, grey on a dark one. The mode changes before a start, on an open screen, in the
+    background, and three times very fast. The open arrivals stay open. Below Android 10 the phone has no such mode, so the theme is light.
+    The other themes do not change with the phone, and the old version opens with this choice."""
+    device, seen, expected = app.device, {}, {}
+    app.fresh(auto_update=False)
+    app.start()
+    app.set_favourites(ROWS)
+
+    def step(name, wanted, value):
+        seen[name], expected[name] = value, wanted
+    if device.api < 29:
+        choose(app, "phone")
+        step("no dark mode", ("light", THEMES["phone"], 1), look(app))
+        app.menu("Настройки|Settings")
+        device.tap(text="Тема|Theme", id="android:id/title")
+        step("the choice in the settings", 3, len(device.texts("android:id/text1")))
+        return seen == expected, expected, seen
+
+    def mode(night, wait=4):
+        device.shell(f"cmd uimode night {night}; sleep {wait}")
+    before = device.night()
+    try:
+        for theme, night, name in (("phone", "no", "light"), ("phone", "yes", "grey"), ("light", "yes", "light"), ("amoled", "no", "black"),
+                                   ("dark", "no", "grey")):
+            mode(night)
+            choose(app, theme)
+            step(f"{theme}, night {night}", (name, THEMES[theme], 1), look(app))
+        mode("no")
+        choose(app, "phone")
+        device.shell(ICON)  # as a person does it, then the next tap on the icon brings the open screen back
+        device.wait_screen("Sofbus24")
+        crashes = len(device.crashes(PACKAGE))
+        app.open_tab(TAB_FAVOURITES)
+        app.open_stop(ROWS[0][0], id="favourites_item_bar")
+
+        def arrivals(name, wanted):
+            stays = device.wait(lambda: device.screen() == "VirtualBoardsTime", 10) and bool(device.find(id="vb_time_station_caption"))
+            step(name, (True, wanted), (stays, shade(app, "vb_time_fragment") if stays else device.screen()))
+            device.screenshot(f"themes-phone-{len(seen)}")
+        arrivals("the arrivals", "light")
+        mode("yes")
+        arrivals("the arrivals, the phone gets dark", "grey")
+        device.shell("input keyevent KEYCODE_HOME; sleep 2")
+        mode("no")
+        device.shell(ICON)
+        arrivals("back from the background, the phone is light", "light")
+        device.shell("for i in yes no yes; do cmd uimode night $i; sleep 0.2; done; sleep 5")
+        arrivals("three fast changes", "grey")
+
+        # An open dialog with a typed name. And the language of the app is not the one of the phone: it is set again on every screen
+        for language, wanted in (("en", "Favourites"), ("bg", "Любими")):
+            mode("no")
+            choose(app, "phone", language)
+            app.start()
+            device.tap(id="favourites_item_settings")
+            device.tap(text=RENAME)
+
+            def is_typed():
+                return any(view["text"] == "Work" for view in device.views())
+            for _ in range(3):  # a keyboard that opens just now can miss the text of adb
+                device.type("Work")
+                if device.wait(is_typed, 5):
+                    break
+            else:
+                raise Skip("adb can not type in the dialog")
+            mode("yes")
+            step(f"{language}: the typed name", True, is_typed())
+            device.tap(id="android:id/button1")
+            step(f"{language}: the name is saved", "Work", app.favourite_stops()[0][1])
+            step(f"{language}: the theme and the title", ("grey", wanted), (shade(app, "sofbus24_pager"), "".join(device.texts("action_bar_subtitle"))))
+            app.set_favourites(ROWS)
+        step("crashes", 0, len(device.crashes(PACKAGE)) - crashes)
+        if options.old_apk:
+            app.stop()
+            device.install(options.old_apk, older=True)
+            step("the old version", ("grey", THEMES["phone"], 1), look(app))
+    finally:
+        device.shell(f"cmd uimode night {before}")
     return seen == expected, expected, seen
 
 
@@ -288,4 +378,4 @@ def icon_dock(app, options):
     return bool(after) and min(place[1] for place in after) > height * 0.7, "our icon is only in the bottom row", f"it is at {after}"
 
 
-ALL = {"themes-update": update, "themes-window": window, "icon-plain": icon_plain, "icon-themed": icon_themed, "icon-dock": icon_dock}
+ALL = {"themes-update": update, "themes-phone": phone, "themes-window": window, "icon-plain": icon_plain, "icon-themed": icon_themed, "icon-dock": icon_dock}
