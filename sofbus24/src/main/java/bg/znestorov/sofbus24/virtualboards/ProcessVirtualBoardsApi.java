@@ -185,6 +185,7 @@ class ProcessVirtualBoardsApi {
 
         vehicle.setDirection(direction);
         vehicle.setOriginalDirection(originalDirection);
+        vehicle.setLastStation(dbStation != null ? dbStation.getNumber() : null);
         return vehicle;
     }
 

@@ -26,6 +26,8 @@ import java.util.List;
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.StationEntity;
+import bg.znestorov.sofbus24.databases.DroidTransDataSource;
+import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
@@ -261,6 +263,42 @@ public class ProcessVirtualBoardsApiTest {
         VehicleEntity vehicle = getVehicle(processResource("short-run.json", 10, 0), "73");
 
         assertEquals("⮕ Ж.К. ОВЧА КУПЕЛ-2", vehicle.getDirection());
+    }
+
+    /**
+     * A tap on a line opens the direction of the vehicle. The names are Latin in the English application, so
+     * only the numbers of the stops are compared
+     */
+    @Test
+    public void realAnswer_eachLineHasOneDirection() throws Exception {
+        for (String language : new String[]{"bg", "en"}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+            VirtualBoardsStationEntity result = processResource("station-1287.json", 10, 0);
+            DroidTransDataSource droidTrans = new DroidTransDataSource(activity);
+            droidTrans.open();
+            for (VehicleEntity vehicle : result.getVehiclesList()) {
+                String line = language + " " + vehicle.getType() + " " + vehicle.getNumber();
+                assertTrue(line, vehicle.getLastStation().matches("\\d{4}"));
+
+                ArrayList<ArrayList<StationEntity>> directions = new ArrayList<>();
+                for (Integer route : droidTrans.getVehicleRoutes(vehicle.getType(), vehicle.getNumber())) {
+                    directions.add(droidTrans.getVehicleStations(vehicle.getType(), vehicle.getNumber(), route));
+                }
+                int direction = new DirectionsEntity(vehicle, 0, new ArrayList<>(), directions)
+                        .findDirection(result.getNumber(), vehicle.getLastStation());
+                assertTrue(line, direction != -1);
+                List<String> stops = new ArrayList<>();
+                for (StationEntity station : directions.get(direction)) {
+                    stops.add(station.getNumber());
+                }
+                assertTrue(line, stops.contains("1287"));
+                assertTrue(line, stops.contains(vehicle.getLastStation()));
+            }
+            droidTrans.close();
+        }
+
+        assertNull(getVehicle(processResource("unknown-last-stop.json", 10, 0), "183").getLastStation());
     }
 
     private VirtualBoardsStationEntity processResource(String name, int hour, int minute) throws Exception {

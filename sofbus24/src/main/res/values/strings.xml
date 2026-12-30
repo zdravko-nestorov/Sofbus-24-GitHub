@@ -336,6 +336,7 @@
     <string name="pt_item_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на спирките на <b><i>%s</b></i>…]]></string>
     <string name="pt_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="pt_item_metro_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
+    <string name="pt_item_current_station">текуща спирка</string>
     <string name="pt_item_station_number_text_sign" formatted="false">Спирка %s</string>
     <string name="pt_item_virtual_boards">Пристигания</string>
     <string name="pt_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени спирки за <b>%s</b> в посока <b>%s</b>. Моля, опитайте с други критерии за търсене.]]></string>

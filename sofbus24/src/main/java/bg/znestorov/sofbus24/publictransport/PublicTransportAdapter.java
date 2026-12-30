@@ -44,6 +44,7 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
     private final TextView emptyList;
     private final VehicleEntity vehicle;
     private final String directionName;
+    private final String currentStation;
 
     private final List<StationEntity> originalStations;
     private final String language;
@@ -51,7 +52,8 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
     private Filter stationsFilter;
 
     public PublicTransportAdapter(Activity context, TextView emptyList, VehicleEntity vehicle,
-                                  String directionName, List<StationEntity> stations) {
+                                  String directionName, String currentStation,
+                                  List<StationEntity> stations) {
         super(context, R.layout.activity_public_transport_list_item, stations);
 
         this.context = context;
@@ -61,6 +63,7 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
         this.emptyList = emptyList;
         this.vehicle = vehicle;
         this.directionName = directionName;
+        this.currentStation = currentStation;
 
         this.originalStations = stations;
         this.filteredStations = stations;
@@ -108,8 +111,11 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
         int stationNumberStringResource = station.isMetroStationByType()
                 ? R.string.pt_item_metro_number_text
                 : R.string.pt_item_station_number_text;
+        boolean isCurrent = station.getNumber().equals(currentStation);
+        rowView.setActivated(isCurrent);
         viewHolder.stationNumber.setText(StopName.getSmallLine(context, station.getOriginalName(),
-                String.format(context.getString(stationNumberStringResource), station.getNumber())));
+                String.format(context.getString(stationNumberStringResource), station.getNumber()),
+                isCurrent ? context.getString(R.string.pt_item_current_station) : ""));
 
         // Set the actions over the ImageView
         actionsOverFavouritesImageViews(viewHolder, station);

@@ -10,6 +10,7 @@ import android.app.ProgressDialog;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 
 import androidx.fragment.app.FragmentActivity;
 
@@ -31,11 +32,13 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import bg.znestorov.sofbus24.TestSupport;
+import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.DirectionsEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.schedule.ScheduleVehicleFragment;
+import bg.znestorov.sofbus24.utils.Constants;
 
 /**
  * Tests with the choice of a direction, after a tap on a line
@@ -169,6 +172,35 @@ public class RetrievePublicTransportDirectionApiTest {
     public void normalLine_hasTheTwoDirections() {
         assertEquals(Arrays.asList("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", "Ж.К. ДРУЖБА-2 - Ж.К. ГОЦЕ ДЕЛЧЕВ"),
                 getDirections(VehicleTypeEnum.BUS, "204").getDirectionsNames());
+    }
+
+    /**
+     * From the arrivals the line has only its last stop as a direction, so the whole line is taken from the
+     * database, also when its number has letters
+     */
+    @Test
+    public void allLinesFromTheArrivals_haveTheirOwnDirection() {
+        for (String language : new String[]{"bg", "en"}) {
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
+            VehiclesDataSource vehicles = new VehiclesDataSource(activity);
+            vehicles.open();
+            List<VehicleEntity> lines = vehicles.getAllVehicles();
+            vehicles.close();
+            assertEquals(TestSupport.count(activity, "SOF_VEHI"), lines.size());
+
+            for (VehicleEntity line : lines) {
+                VehicleEntity arrival = new VehicleEntity(line.getNumber(), line.getType(), "⮕ ТЕСТ");
+                DirectionsEntity directions = new RetrievePublicTransportDirectionApi(activity, fragment, null,
+                        arrival, "1287").doInBackground();
+
+                String name = language + " " + line.getType() + " " + line.getNumber();
+                assertEquals(name, line.getDirection(), directions.getVehicle().getDirection());
+                assertEquals(name, line.getOriginalDirection(), directions.getVehicle().getOriginalDirection());
+                assertEquals(name, line.getSkgtExtId(), directions.getVehicle().getSkgtExtId());
+                assertEquals(name, "1287", directions.getCurrentStation());
+            }
+        }
     }
 
     private DirectionsEntity getDirections(VehicleTypeEnum type, String line) {

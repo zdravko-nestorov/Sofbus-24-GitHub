@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.virtualboards;
 
 import android.app.Activity;
+import android.app.ProgressDialog;
 import android.os.Bundle;
 import android.text.Html;
 import android.view.LayoutInflater;
@@ -17,8 +18,10 @@ import bg.znestorov.sofbus24.entity.RefreshableListFragment;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.R;
+import bg.znestorov.sofbus24.publictransport.RetrievePublicTransportDirectionApi;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.Utils;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Virtual Boards Time Fragment containing information about the vehicles in
@@ -31,12 +34,15 @@ public class VirtualBoardsTimeFragment extends ListFragment implements
         RefreshableListFragment {
 
     private static final String BUNDLE_VB_TIME_EMPTY_TEXT = "BUNDLE VB TIME EMPTY TEXT";
+    // The time in ms, in which a second tap on a line is a part of the first one
+    private static final int TAP_PAUSE = 500;
     private Activity context;
     private SwipeRefreshLayout vbListSwipeRefresh;
     private VirtualBoardsStationEntity vbTimeStation;
     private VehicleEntity vbTimeVehicle;
     private String vbTimeEmptyText;
     private TextView vbListEmptyTextView;
+    private boolean isLineOpened;
 
     public static VirtualBoardsTimeFragment newInstance(
             VirtualBoardsStationEntity vbTimeStation, VehicleEntity vbTimeVehicle,
@@ -111,15 +117,21 @@ public class VirtualBoardsTimeFragment extends ListFragment implements
 
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
+        // A second tap comes before the new screen is shown
+        if (isLineOpened) {
+            return;
+        }
+        isLineOpened = true;
 
-        /**
-         * Code changes because of the SKGT API (the schedule is now deprecated)
-         *
-         * The row is added to the ListView of all XML layouts (activity_virtual_boards_time_fragment):
-         * android:listSelector="@android:color/transparent"
-         * This changes the on-clicked color to same as when it is not clicked and it appears as
-         * if it is plain text
-         */
+        VehicleEntity vehicle = (VehicleEntity) getListAdapter().getItem(position);
+        ProgressDialog progressDialog = new ProgressDialog(context);
+        progressDialog.setMessage(Html.fromHtml(String.format(
+                getString(R.string.pt_item_loading_schedule),
+                ActivityUtils.getVehicleTitle(context, vehicle))));
+        // The loading always ends with closing its dialog, also when there is no new screen after it
+        progressDialog.setOnDismissListener(dialog -> l.postDelayed(() -> isLineOpened = false, TAP_PAUSE));
+        new RetrievePublicTransportDirectionApi(context, this, progressDialog, vehicle,
+                vbTimeStation.getNumber()).execute();
     }
 
     @Override

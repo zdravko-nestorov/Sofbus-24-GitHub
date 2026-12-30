@@ -21,6 +21,8 @@ public class VehicleEntity implements Comparable<VehicleEntity>, Serializable {
     private String direction;
     // The direction before the data source turned it into Latin letters, null if it is not turned
     private String originalDirection;
+    // The number of the last stop of an arrival, null if it is not known
+    private String lastStation;
     private String skgtLineId;
     private String skgtName;
     private String skgtExtId;
@@ -142,6 +144,14 @@ public class VehicleEntity implements Comparable<VehicleEntity>, Serializable {
      */
     public String getOriginalDirection() {
         return Utils.isEmpty(originalDirection) ? direction : originalDirection;
+    }
+
+    public String getLastStation() {
+        return lastStation;
+    }
+
+    public void setLastStation(String lastStation) {
+        this.lastStation = lastStation;
     }
 
     /**

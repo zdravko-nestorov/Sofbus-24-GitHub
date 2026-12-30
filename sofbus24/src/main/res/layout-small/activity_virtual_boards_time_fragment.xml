@@ -17,8 +17,7 @@
             android:divider="@drawable/list_divider"
             android:dividerHeight="1sp"
             android:fastScrollEnabled="@bool/fast_scroll"
-            android:focusable="true"
-            android:listSelector="@android:color/transparent" />
+            android:focusable="true" />
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 

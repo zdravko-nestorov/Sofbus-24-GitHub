@@ -28,7 +28,6 @@ public class ChooseDirectionDialog extends DialogFragment {
 
     private static final String BUNDLE_PT_DIRECTION_ENTITY = "PT DIRECTION ENTITY";
     private Activity context;
-    private GlobalEntity globalContext;
     private DirectionsEntity ptDirectionsEntity;
 
     public static ChooseDirectionDialog newInstance(
@@ -45,7 +44,6 @@ public class ChooseDirectionDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         context = getActivity();
-        globalContext = ActivityUtils.getGlobalContext(context);
 
         String title = getString(R.string.sch_item_direction_choice);
         ptDirectionsEntity = (DirectionsEntity) getArguments().getSerializable(
@@ -57,18 +55,7 @@ public class ChooseDirectionDialog extends DialogFragment {
 
         DialogInterface.OnClickListener onListItemClickListener = new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialoginterface, int i) {
-                ptDirectionsEntity.setActiveDirection(i);
-                Intent publicTransport;
-                if (globalContext.isPhoneDevice()) {
-                    publicTransport = new Intent(context, PublicTransport.class);
-                } else {
-                    publicTransport = new Intent(context,
-                            PublicTransportDialog.class);
-                }
-                publicTransport.putExtra(
-                        Constants.BUNDLE_PUBLIC_TRANSPORT_SCHEDULE,
-                        ptDirectionsEntity);
-                context.startActivity(publicTransport);
+                openDirection(context, ptDirectionsEntity, i);
             }
         };
 
@@ -77,5 +64,22 @@ public class ChooseDirectionDialog extends DialogFragment {
                 onListItemClickListener);
 
         return builder.create();
+    }
+
+    /**
+     * Open the screen with the stops of a line
+     *
+     * @param context            the current activity
+     * @param ptDirectionsEntity the directions of the line
+     * @param direction          the position of the direction that is shown first
+     */
+    static void openDirection(Activity context, DirectionsEntity ptDirectionsEntity, int direction) {
+        GlobalEntity globalContext = ActivityUtils.getGlobalContext(context);
+
+        ptDirectionsEntity.setActiveDirection(direction);
+        Intent publicTransport = new Intent(context,
+                globalContext.isPhoneDevice() ? PublicTransport.class : PublicTransportDialog.class);
+        publicTransport.putExtra(Constants.BUNDLE_PUBLIC_TRANSPORT_SCHEDULE, ptDirectionsEntity);
+        context.startActivity(publicTransport);
     }
 }

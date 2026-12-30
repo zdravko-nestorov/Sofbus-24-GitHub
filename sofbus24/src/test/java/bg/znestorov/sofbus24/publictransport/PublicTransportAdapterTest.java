@@ -42,7 +42,7 @@ public class PublicTransportAdapterTest {
             }
             stations.close();
             PublicTransportAdapter adapter = new PublicTransportAdapter(activity, new TextView(activity),
-                    new VehicleEntity("1", VehicleTypeEnum.BUS, ""), "", rows);
+                    new VehicleEntity("1", VehicleTypeEnum.BUS, ""), "", null, rows);
 
             for (String text : new String[]{"Krastyo", "krystjo", "кръстьо", "2698"}) {
                 TestSupport.filter(adapter.getFilter(), text);

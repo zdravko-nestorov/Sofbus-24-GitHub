@@ -2,6 +2,8 @@ package bg.znestorov.sofbus24.entity;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Used for transferring information from ScheduleFragment (HomeScreen) to the
@@ -16,7 +18,9 @@ public class DirectionsEntity implements Serializable {
 
     private VehicleEntity vehicle;
     private int activeDirection;
-    private int activeStation;
+    // The number of the stop, from which the line is opened, null if it is opened from another place.
+    // The old versions saved a number in "activeStation", so this one has another name
+    private String currentStation;
 
     private ArrayList<String> vt;
     private ArrayList<String> lid;
@@ -65,7 +69,7 @@ public class DirectionsEntity implements Serializable {
 
         this.vehicle = directionsEntity.getVehicle();
         this.activeDirection = activeDirection;
-        this.activeStation = directionsEntity.getActiveStation();
+        this.currentStation = directionsEntity.getCurrentStation();
 
         this.vt = directionsEntity.getVt();
         this.lid = directionsEntity.getLid();
@@ -87,13 +91,13 @@ public class DirectionsEntity implements Serializable {
     }
 
     public DirectionsEntity(VehicleEntity vehicle, int activeDirection,
-                            int activeStation, ArrayList<String> vt, ArrayList<String> lid,
+                            String currentStation, ArrayList<String> vt, ArrayList<String> lid,
                             ArrayList<String> rid, ArrayList<String> directionsNames,
                             ArrayList<ArrayList<StationEntity>> directionsList) {
 
         this.vehicle = vehicle;
         this.activeDirection = activeDirection;
-        this.activeStation = activeStation;
+        this.currentStation = currentStation;
 
         this.vt = vt;
         this.lid = lid;
@@ -119,12 +123,12 @@ public class DirectionsEntity implements Serializable {
         this.activeDirection = activeDirection;
     }
 
-    private int getActiveStation() {
-        return activeStation;
+    public String getCurrentStation() {
+        return currentStation;
     }
 
-    public void setActiveStation(int activeStation) {
-        this.activeStation = activeStation;
+    public void setCurrentStation(String currentStation) {
+        this.currentStation = currentStation;
     }
 
     public ArrayList<String> getDirectionsNames() {
@@ -169,6 +173,46 @@ public class DirectionsEntity implements Serializable {
     }
 
     /**
+     * Find the direction of a vehicle that comes to a stop. A line can have more than two directions,
+     * and some stops are in more than one of them
+     *
+     * @param station     the number of the stop
+     * @param lastStation the number of the last stop of the vehicle, null if it is not known
+     * @return the position of the direction, or -1 when it is not sure
+     */
+    public int findDirection(String station, String lastStation) {
+        List<Integer> withStation = new ArrayList<>();
+        List<Integer> withLastStation = new ArrayList<>();
+        List<Integer> withLastStationAfter = new ArrayList<>();
+        for (int i = 0; i < directionsList.size(); i++) {
+            List<String> numbers = new ArrayList<>();
+            for (StationEntity directionStation : directionsList.get(i)) {
+                numbers.add(directionStation.getNumber());
+            }
+
+            int position = numbers.indexOf(station);
+            if (position == -1) {
+                continue;
+            }
+            withStation.add(i);
+            if (numbers.get(numbers.size() - 1).equals(lastStation)) {
+                withLastStation.add(i);
+            }
+            // A short run ends before the end of the direction
+            if (numbers.lastIndexOf(lastStation) > position) {
+                withLastStationAfter.add(i);
+            }
+        }
+
+        for (List<Integer> found : Arrays.asList(withStation, withLastStation, withLastStationAfter)) {
+            if (found.size() == 1) {
+                return found.get(0);
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Check if the direction entity is set correctly
      *
      * @return if the directions' names and stations are set
@@ -183,7 +227,7 @@ public class DirectionsEntity implements Serializable {
     public String toString() {
         return getClass().getName() + " {\n\tvehicle: " + vehicle
                 + "\n\tactiveDirection: " + activeDirection
-                + "\n\tactiveStation: " + activeStation + "\n\tvt: " + vt
+                + "\n\tcurrentStation: " + currentStation + "\n\tvt: " + vt
                 + "\n\tlid: " + lid + "\n\trid: " + rid
                 + "\n\tdirectionsNames: " + directionsNames
                 + "\n\tdirectionsList: " + directionsList

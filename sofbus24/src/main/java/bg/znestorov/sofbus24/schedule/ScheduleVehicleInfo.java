@@ -179,7 +179,7 @@ public class ScheduleVehicleInfo {
                 "0646", "Ж.к. Левски Г", "27987"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -252,7 +252,7 @@ public class ScheduleVehicleInfo {
                 "0062", "Автостанция Орландовци", "25880"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -307,7 +307,7 @@ public class ScheduleVehicleInfo {
                 "6230", "Бул. П. Славейков", "26128"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -360,7 +360,7 @@ public class ScheduleVehicleInfo {
                 "1344", "ПК Спартак", "21011"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -458,7 +458,7 @@ public class ScheduleVehicleInfo {
                 "0680", "Ж.к.Обеля 2", "4403"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -531,7 +531,7 @@ public class ScheduleVehicleInfo {
                 "0749", "Зоопарка", "16359"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -663,7 +663,7 @@ public class ScheduleVehicleInfo {
                 "1313", "пл. Сточна Гара", "1039"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -750,7 +750,7 @@ public class ScheduleVehicleInfo {
                 "1328", "Площад Централна гара", "15026"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -827,7 +827,7 @@ public class ScheduleVehicleInfo {
                 "0847", "Кв.Илиянци", "4150"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 
@@ -934,7 +934,7 @@ public class ScheduleVehicleInfo {
                 "0051", "Автостанция Банкя", "22109"));
         directionsList.add(stationsList);
 
-        return new DirectionsEntity(vehicle, 0, 0, vt, lid, rid,
+        return new DirectionsEntity(vehicle, 0, null, vt, lid, rid,
                 directionsNames, directionsList);
     }
 

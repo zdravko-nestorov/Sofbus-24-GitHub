@@ -330,6 +330,7 @@ public class ListsOfStopsTest {
                         ClassParameter.from(TextView.class, new TextView(activity)),
                         ClassParameter.from(VehicleEntity.class, new VehicleEntity("1", VehicleTypeEnum.BUS, "")),
                         ClassParameter.from(String.class, ""),
+                        ClassParameter.from(String.class, null),
                         ClassParameter.from(List.class, new ArrayList<>(stations))),
                 R.id.pt_item_station_name, R.id.pt_item_station_number));
         lists.add(new ListOfStops("nearest", screen, stations,

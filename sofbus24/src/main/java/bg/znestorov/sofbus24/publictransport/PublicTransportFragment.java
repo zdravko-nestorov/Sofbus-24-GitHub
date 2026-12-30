@@ -39,6 +39,8 @@ import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
 public class PublicTransportFragment extends ListFragment {
 
     private static final String BUNDLE_STATION_SEARCH_TEXT = "STATION SEARCH TEXT";
+    // The stops that are seen before the one, from which the line is opened
+    private static final int STATIONS_BEFORE = 2;
     private Activity context;
     private DirectionsEntity ptDirectionsEntity;
     private PublicTransportAdapter ptAdapter;
@@ -96,12 +98,29 @@ public class PublicTransportFragment extends ListFragment {
         ArrayList<StationEntity> directionList = ptDirectionsEntity
                 .getDirectionsList().get(activeDirection);
         ptAdapter = new PublicTransportAdapter(context, emptyList,
-                ptDirectionsEntity.getVehicle(), directionName, directionList);
+                ptDirectionsEntity.getVehicle(), directionName,
+                ptDirectionsEntity.getCurrentStation(), directionList);
 
         // Set the ListAdapter
         setListAdapter(ptAdapter);
 
         return myFragmentView;
+    }
+
+    @Override
+    public void onViewCreated(View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // Show the stop, from which the line is opened, with some of the stops before it. After a
+        // rotation the list keeps its place
+        if (savedInstanceState == null) {
+            for (int i = 0; i < ptAdapter.getCount(); i++) {
+                if (ptAdapter.getItem(i).getNumber().equals(ptDirectionsEntity.getCurrentStation())) {
+                    getListView().setSelectionFromTop(Math.max(0, i - STATIONS_BEFORE), 0);
+                    break;
+                }
+            }
+        }
     }
 
     @Override
