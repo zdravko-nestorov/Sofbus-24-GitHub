@@ -38,6 +38,7 @@ import android.preference.CheckBoxPreference;
 import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
@@ -65,6 +66,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
 import org.robolectric.shadows.ShadowBroadcastPendingResult;
+import org.robolectric.shadows.ShadowDisplayManager;
 import org.robolectric.shadows.ShadowKeyguardManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
@@ -141,6 +143,7 @@ public class ArrivalsWidgetUpdateTest {
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isScreensaverOn", false);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "lastCheckAt", 0L);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockedAt", 0L);
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isWaitingForScreen", false);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
@@ -740,7 +743,8 @@ public class ArrivalsWidgetUpdateTest {
         setScreenOn(true);
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(getAlarmDelay()));
         assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() <= 5000);
-        passTime(60);
+        // The checks are quick in the first minute after the turning on, and 5 seconds of it are gone
+        passTime(50);
         assertEquals(0, getLoads());
 
         setLocked(false);
@@ -2315,8 +2319,9 @@ public class ArrivalsWidgetUpdateTest {
         setScreenOn(false);
         assertNothingIsLoadedForAnHour();
 
-        setScreenOn(true);
+        // The phone is locked while its screen is off. Otherwise the turning on is also an unlock.
         setLocked(true);
+        setScreenOn(true);
         assertNothingIsLoadedForAnHour();
 
         setLocked(false);
@@ -2565,14 +2570,14 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
-     * The alarm comes at any moment after the turning on of the screen, before or after the unlock.
+     * The alarm comes at any moment around the turning on of the screen and the unlock.
      * Android 14+ may hold the message for the unlock back.
      */
     @Test
     public void unlock_isNoticedInASecondWheneverTheAlarmComes() {
         StringBuilder late = new StringBuilder();
         for (boolean isMessageOnTime : new boolean[]{true, false}) {
-            for (int alarm = 0; alarm < 4000; alarm += 250) {
+            for (int alarm = -3000; alarm < 4000; alarm += 250) {
                 if (!isLoadedInASecond(alarm, isMessageOnTime)) {
                     late.append("\nThe alarm is ").append(alarm).append(" ms after the turning on, the message is ")
                             .append(isMessageOnTime ? "on time" : "held back");
@@ -2615,6 +2620,114 @@ public class ArrivalsWidgetUpdateTest {
         }
         ShadowAlarmManager.setAutoSchedule(true);
         return getLoads() > 0;
+    }
+
+    /**
+     * After an alarm with the screen off there is a message until the next alarm. Android holds this alarm until the
+     * screen is turned on, so no moment between the two is lost.
+     */
+    @Test
+    public void screenIsTurnedOnAtAnyMomentAfterAnAlarm_theUnlockIsNoticedInASecond() {
+        StringBuilder late = new StringBuilder();
+        for (int screenOn = 0; screenOn <= 12000; screenOn += 250) {
+            FakeTransportSite.reset();
+            FakeTransportSite.answer(200, createAnswer(30));
+            save(createData(LINE, 30));
+            setLocked(true);
+            setScreenOn(false);
+            ShadowAlarmManager.setAutoSchedule(false);
+            update();
+            shiftData(100);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(screenOn));
+            waitForLoads();
+
+            setScreenOn(true);
+            if (getAlarmDelay() <= 0) {
+                getAlarms().fireAlarm(getAlarms().peekNextScheduledAlarm());
+            }
+            ShadowAlarmManager.setAutoSchedule(true);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            waitForLoads();
+            assertEquals(0, getLoads());
+            setLocked(false);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            waitForLoads();
+            if (getLoads() == 0) {
+                late.append("\nThe screen is on ").append(screenOn).append(" ms after the alarm");
+            }
+        }
+        assertEquals("", late.toString());
+    }
+
+    @Test
+    public void screenIsOff_oneMessageWaitsForAllWidgets() {
+        int otherId = widgets.createWidget(ArrivalsWidget.class, R.layout.arrivals_widget);
+        save(createData(LINE, 5));
+        ArrivalsWidget.getSettings(activity).edit().putString(String.valueOf(otherId), getJson()).commit();
+        setLocked(true);
+        setScreenOn(false);
+        ShadowAlarmManager.setAutoSchedule(false);
+        int before = countScreenMessages();
+        update();
+        activity.sendBroadcast(ArrivalsWidget.createUpdateIntent(activity, otherId));
+        waitForLoads();
+        assertEquals(1, countScreenMessages() - before);
+        assertTrue(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+
+        // It ends by itself after the time of the next alarm, and only that one starts it again
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9));
+        assertTrue(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertFalse(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5));
+        assertEquals(1, countScreenMessages() - before);
+
+        // It ends at once when the screen is turned on
+        update();
+        assertEquals(2, countScreenMessages() - before);
+        setScreenOn(true);
+        waitForLoads();
+        assertFalse(ReflectionHelpers.<Boolean>getStaticField(ArrivalsWidget.class, "isWaitingForScreen"));
+        assertEquals(2, countScreenMessages() - before);
+        assertEquals(0, getLoads());
+    }
+
+    /**
+     * The older versions give the message for the unlock, and in the battery saver nothing is loaded
+     */
+    @Test
+    public void screenIsOff_nothingWaitsForItOnAndroid13() {
+        save(createData(LINE, 5));
+        setLocked(true);
+        setScreenOn(false);
+        int before = countScreenMessages();
+        int sdk = Build.VERSION.SDK_INT;
+        ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", Build.VERSION_CODES.TIRAMISU);
+        try {
+            update();
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", sdk);
+        }
+        assertEquals(before, countScreenMessages());
+
+        update();
+        assertEquals(before + 1, countScreenMessages());
+    }
+
+    @Test
+    public void screenIsOffInTheBatterySaver_nothingWaitsForIt() {
+        save(createData(LINE, 5));
+        setSavingBattery(true);
+        setLocked(true);
+        setScreenOn(false);
+        int before = countScreenMessages();
+        update();
+        assertEquals(before, countScreenMessages());
+    }
+
+    private int countScreenMessages() {
+        return (int) shadowOf(activity.getApplication()).getBroadcastIntents().stream()
+                .filter(intent -> "bg.znestorov.sofbus24.widget.SCREEN_OFF".equals(intent.getAction())).count();
     }
 
     /**
@@ -3031,6 +3144,8 @@ public class ArrivalsWidgetUpdateTest {
 
     private void setScreenOn(boolean isOn) {
         shadowOf((PowerManager) activity.getSystemService(Context.POWER_SERVICE)).turnScreenOn(isOn);
+        // Android says that the display is changed
+        ShadowDisplayManager.changeDisplay(Display.DEFAULT_DISPLAY, isOn ? "+notnight" : "+night");
     }
 
     private ShadowAlarmManager getAlarms() {

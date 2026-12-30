@@ -13,12 +13,14 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.Display;
 import android.widget.RemoteViews;
 
 import java.util.ArrayList;
@@ -48,6 +50,8 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final String ACTION_TICK = "bg.znestorov.sofbus24.widget.TICK";
     private static final String ACTION_LOAD = "bg.znestorov.sofbus24.widget.LOAD";
     private static final String ACTION_WAIT = "bg.znestorov.sofbus24.widget.WAIT";
+    private static final String ACTION_SCREEN_OFF = "bg.znestorov.sofbus24.widget.SCREEN_OFF";
+    private static final String ACTION_SCREEN_ON = "bg.znestorov.sofbus24.widget.SCREEN_ON";
     private static final String ACTION_REFRESH = "bg.znestorov.sofbus24.widget.REFRESH";
     private static final String ACTION_LIVE_ON = "bg.znestorov.sofbus24.widget.LIVE_ON";
     private static final String ACTION_LIVE_OFF = "bg.znestorov.sofbus24.widget.LIVE_OFF";
@@ -102,6 +106,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static final long SCREEN_OFF_TICK_MS = TimeUnit.SECONDS.toMillis(9);
     /**
+     * How long a message waits for the screen. It ends after the time of the next check. Android holds that one
+     * until the screen is turned on, so there is always one of the two.
+     */
+    private static final long SCREEN_LIMIT_MS = SCREEN_OFF_TICK_MS + 500;
+    /**
      * How long a check waits for the unlock. It ends before the next check.
      */
     private static final long UNLOCK_LIMIT_MS = 4500;
@@ -145,6 +154,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static volatile long checksStartedAt;
     private static volatile long lastCheckAt;
+    /**
+     * If there is already a message that waits for the screen. It is one for all widgets.
+     */
+    private static volatile boolean isWaitingForScreen;
     /**
      * When Android has last said that the phone is unlocked, or 0 if the screen was off after that
      */
@@ -348,6 +361,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
             loadInBackground(context, manager, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
                     intent.getBooleanExtra(EXTRA_IS_USER_REFRESH, false),
                     intent.getLongExtra(EXTRA_MAX_AGE, ANY_AGE));
+        } else if (ACTION_SCREEN_OFF.equals(action)) {
+            waitForScreen(context);
+        } else if (ACTION_SCREEN_ON.equals(action)) {
+            drawAll(context, UNLOCK_MAX_AGE_MS);
+            waitForUnlock(context);
         } else if (ACTION_WAIT.equals(action)) {
             waitForLoad(context, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0));
         } else {
@@ -381,6 +399,58 @@ public class ArrivalsWidget extends AppWidgetProvider {
             filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             context.getApplicationContext().registerReceiver(unlockReceiver, filter);
         }
+    }
+
+    /**
+     * A check that finds the screen off a moment before it is turned on would miss the unlock, because the next
+     * one is seconds later. Android 14+ doesn't tell a process that does nothing that the screen is on, so there is
+     * a message until the next check. It only listens, and it doesn't keep the device awake as the one of
+     * the alarm does. The messages of the screen wait for the end of this one, but the changes of the display don't.
+     */
+    private void waitForScreen(Context context) {
+        PendingResult pendingResult = goAsync();
+        Handler handler = new Handler(Looper.getMainLooper());
+        DisplayManager manager = (DisplayManager) context.getApplicationContext()
+                .getSystemService(Context.DISPLAY_SERVICE);
+
+        class ScreenListener implements DisplayManager.DisplayListener, Runnable {
+
+            private boolean isEnded;
+
+            @Override
+            public void onDisplayAdded(int displayId) {
+            }
+
+            @Override
+            public void onDisplayRemoved(int displayId) {
+            }
+
+            @Override
+            public void onDisplayChanged(int displayId) {
+                if (!isEnded && isScreenOn(context)) {
+                    context.sendBroadcast(new Intent(context, ArrivalsWidget.class).setAction(ACTION_SCREEN_ON));
+                    run();
+                }
+            }
+
+            /**
+             * End the message, after the screen is turned on or because the next check comes
+             */
+            @Override
+            public void run() {
+                isEnded = true;
+                isWaitingForScreen = false;
+                handler.removeCallbacks(this);
+                manager.unregisterDisplayListener(this);
+                pendingResult.finish();
+            }
+        }
+
+        ScreenListener listener = new ScreenListener();
+        manager.registerDisplayListener(listener, handler);
+        handler.postDelayed(listener, SCREEN_LIMIT_MS);
+        // The screen may be turned on before the listener is ready
+        listener.onDisplayChanged(Display.DEFAULT_DISPLAY);
     }
 
     /**
@@ -507,6 +577,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
             lastCheckAt = 0;
         }
         scheduleTick(context, widgetId, delay, true);
+        if (delay == SCREEN_OFF_TICK_MS && !isWaitingForScreen && !isSavingBattery(context)
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            isWaitingForScreen = true;
+            context.sendBroadcast(new Intent(context, ArrivalsWidget.class).setAction(ACTION_SCREEN_OFF));
+        }
     }
 
     private static PendingIntent createTick(Context context, int widgetId, boolean wasNotUsed) {
