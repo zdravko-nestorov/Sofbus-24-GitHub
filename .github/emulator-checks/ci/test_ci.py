@@ -574,6 +574,60 @@ class RemoveTheWidget(unittest.TestCase):
             self.removed(None, None, None)
 
 
+class OnlyAnEmulator(unittest.TestCase):
+    """The checks delete the data of the app, so a real phone is refused. One empty answer of adb is not a real phone."""
+    def made(self, *answers):
+        """answers: what adb says each time it is asked for the mark of an emulator. The last one stays."""
+        left = list(answers)
+
+        def shell(device, command):
+            if "qemu" in command:
+                return left.pop(0) if len(left) > 1 else left[0]
+            return "1" if "boot_completed" in command else "24"
+        clock = iter(range(0, 10000, 2))
+        with mock.patch.object(Device, "shell", shell), mock.patch("device.find_adb"), mock.patch("time.sleep"), mock.patch("time.time", lambda: next(clock)):
+            return Device("emulator-5570", None).api
+
+    def test_an_empty_answer_is_asked_again(self):
+        self.assertEqual(24, self.made("1"))
+        self.assertEqual(24, self.made("", "", "", "1"))
+
+    def test_a_real_phone_is_refused(self):
+        for said in ("", "0", "error: 1"):
+            with self.assertRaises(SystemExit) as refused:
+                self.made(said)
+            self.assertIn("is not an emulator", str(refused.exception))
+
+
+class FileOfTheApp(unittest.TestCase):
+    """adb can give nothing for a file of the app that is there."""
+    def app(self):
+        app = object.__new__(App)
+        app.device = mock.Mock()
+        app.device.wait = lambda condition, limit: any(condition() for _ in range(3))
+        return app
+
+    def test_an_empty_answer_is_asked_again(self):
+        app = self.app()
+        app.device.run.side_effect = [mock.Mock(stdout=one) for one in (b"", b"", b"data")]
+        self.assertEqual(b"data", app.read("a.db"))
+
+    def test_an_empty_file_stays_empty(self):
+        app = self.app()
+        app.device.run.return_value = mock.Mock(stdout=b"")
+        self.assertEqual(b"", app.read("a.db"))
+        self.assertEqual(3, app.device.run.call_count)
+
+    def test_no_stations_are_never_a_base(self):
+        app = self.app()
+        app.stations = mock.Mock(side_effect=[(0, "unreadable"), (2808, "a")])
+        self.assertEqual((2808, "a"), app.full_stations())
+        app.stations = mock.Mock(return_value=(0, "unreadable"))
+        with self.assertRaises(Fail) as said:
+            app.full_stations()
+        self.assertIn("unreadable", str(said.exception))
+
+
 class EmptyList(unittest.TestCase):
     """The list of the widgets on Android 17 can be empty soon after the start of the phone."""
     NAME = "ProviderId{uid:10229, app:10229, cmp:ComponentInfo{bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidget}, profile:UserHandle{0}}"

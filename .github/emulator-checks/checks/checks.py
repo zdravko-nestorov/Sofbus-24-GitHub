@@ -129,7 +129,7 @@ def prepare_backup(app):
     time.sleep(SETTLE)
     rows = [("1287", f"TEST {time.strftime('%H%M%S')}")]
     app.set_favourites(rows)
-    return rows, app.stations()
+    return rows, app.full_stations()
 
 
 def restored(app, name, rows, before):
