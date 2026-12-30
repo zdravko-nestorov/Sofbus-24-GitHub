@@ -15,6 +15,7 @@ import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
 import widget  # noqa: E402
+from app import App  # noqa: E402
 from device import Device, Fail, tap_without_screen  # noqa: E402
 
 MEASURED = json.loads((plan.HERE / "seconds.json").read_text())
@@ -263,6 +264,23 @@ class Refused(unittest.TestCase):
     def test_all_else_stays_a_fault(self):
         for log in ("", self.HELPER, self.HELPER + self.SETTINGS, self.HELPER * 2 + self.SETTINGS):
             self.assertFalse(widget.refused(log))
+
+
+class Stopped(unittest.TestCase):
+    """The app is stopped only when Android says it two times."""
+    def stopped(self, *answers):
+        one = object.__new__(App)
+        one.device = mock.Mock()
+        one.device.shell.side_effect = answers
+        with mock.patch("time.sleep"):
+            return one.is_stopped()
+
+    def test_two_empty_answers(self):
+        self.assertTrue(self.stopped("end", "end"))
+
+    def test_one_empty_answer_or_none_is_not_enough(self):
+        for answers in (("end", "5522\nend"), ("5522\nend",), ("",), ("end", "")):
+            self.assertFalse(self.stopped(*answers))
 
 
 class SearchInTheList(unittest.TestCase):
