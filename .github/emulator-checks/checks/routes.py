@@ -78,6 +78,7 @@ def walk(app, language="bg", screen="RouteChanges"):
     noticed = to_the_end(app)
     device.screenshot(f"{name}-end")
     device.back(screen)
+    device.find(id="route_changes_item_title")  # Android 7 drops the next "back" when the list is named already, but has no focus yet
     device.back("Sofbus24")
     app.menu(MENU_INFO)
     device.find(id="about_information")
