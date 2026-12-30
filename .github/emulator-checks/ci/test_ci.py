@@ -574,6 +574,26 @@ class RemoveTheWidget(unittest.TestCase):
             self.removed(None, None, None)
 
 
+class EmptyList(unittest.TestCase):
+    """The list of the widgets on Android 17 can be empty soon after the start of the phone."""
+    def opened(self, *rows):
+        """rows: the row of the application each time the list is open. Return the row, how often the list was opened, and how often this was named."""
+        app = mock.Mock()
+        app.device.find.side_effect, app.device.views.return_value = rows, [{"text": "No widgets or shortcuts found"}]
+        with mock.patch.object(widget, "launcher_menu") as menu, mock.patch.object(widget, "search_list"), mock.patch.object(widget, "to_home"), \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            row = widget.open_found(app)
+        return row, menu.call_count, said.getvalue().count("NOTE")
+
+    def test_the_list_is_opened_again_and_named(self):
+        self.assertEqual(([1, 2, 3, 4], 1, 0), self.opened([1, 2, 3, 4], None))
+        self.assertEqual(([1, 2, 3, 4], 2, 1), self.opened(None, [1, 2, 3, 4]))
+
+    def test_a_missing_widget_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.opened(None, None, None, [1, 2, 3, 4])
+
+
 class SearchInTheList(unittest.TestCase):
     """Android 17 can lose the text that is written in the list of the widgets."""
     def written(self, *arrives):
