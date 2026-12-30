@@ -762,6 +762,9 @@ public class ArrivalsWidget extends AppWidgetProvider {
         long timeToLoad = data.getTimeToLoad(now, liveLeft > 0);
         if (maxAge != NO_LOAD && (timeToLoad == 0 || data.getAge(now) > maxAge)) {
             sendLoad(context, widgetId, false, maxAge);
+        } else if (maxAge == UNLOCK_MAX_AGE_MS) {
+            // The second drawing after an unlock, see the end of the load. Without a load the minutes may be new.
+            delay = MIN_TICK_MS;
         } else {
             delay = Math.min(delay, getAlarmDelay(timeToLoad));
         }

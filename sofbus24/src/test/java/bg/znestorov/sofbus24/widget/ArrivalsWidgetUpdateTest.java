@@ -2420,6 +2420,46 @@ public class ArrivalsWidgetUpdateTest {
         assertEquals(1, getAlarms().getScheduledAlarms().size());
     }
 
+    /**
+     * The check may see the unlock before the message of Android for it. Then this message comes after the load.
+     */
+    @Test
+    public void unlock_aLateMessageForItKeepsTheSecondDrawing() throws Exception {
+        TestSupport.waitForTheMinute(30000);
+        loadAfterAnUnlock();
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(1, getLoads());
+        assertEquals(5000, getAlarmDelay(), 500);
+
+        keepTheOldPicture();
+        passTime(6);
+        assertEquals("30", getText(R.id.arrivals_widget_minutes));
+        assertEquals(1, getLoads());
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 6000);
+    }
+
+    /**
+     * The home screen may keep the old minutes also when the arrivals are too new for a load
+     */
+    @Test
+    public void unlockWithoutALoad_theWidgetIsDrawnOnceMore() throws Exception {
+        TestSupport.waitForTheMinute(30000);
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        update();
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 6000);
+        activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+        waitForLoads();
+        assertEquals(5000, getAlarmDelay(), 500);
+
+        keepTheOldPicture();
+        passTime(6);
+        assertEquals("30", getText(R.id.arrivals_widget_minutes));
+        assertEquals(0, getLoads());
+        assertTrue("Delay: " + getAlarmDelay(), getAlarmDelay() > 6000);
+    }
+
     private void loadAfterAnUnlock() {
         FakeTransportSite.answer(200, createAnswer(30));
         save(createData(LINE, 30));
