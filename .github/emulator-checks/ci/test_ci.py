@@ -319,6 +319,20 @@ class NewHourAfterTheUnlock(unittest.TestCase):
         dark, lighter = [bytes([80, 80, 30, 80])], [bytes([251, 251, 98, 251])]
         self.assertEqual(1.4, widget.new_hour_at([(0.6, dark), (1.4, lighter), (2.0, self.NEW), (7.4, lighter), (8.4, self.NEW)], self.OLD))
 
+    def test_the_pictures_have_the_time_of_the_phone(self):
+        size = (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + bytes(8)
+        device, taking = mock.Mock(), mock.Mock()
+        taking.communicate.return_value = ("\r\n".join(f"{n} 10{n}.5 10{n}.9" for n in range(6)).encode(), None)
+        device.run.side_effect = [mock.Mock(stdout=size + bytes(range(8))) for _ in range(5)] + [mock.Mock(stdout=size + b"12")]  # the last one is not whole
+        shots = widget.end_pictures(device, taking, [1, 0, 2, 1], 100.0)
+        self.assertEqual([(n + 0.5, round(n + 0.9, 1), [bytes([4, 5, 6, 7])]) for n in range(5)], [(began, round(ended, 1), rows) for began, ended, rows in shots])
+
+    def test_no_pictures_are_a_fail(self):
+        taking = mock.Mock()
+        taking.communicate.return_value = (b"screencap: not found", None)
+        with self.assertRaises(Fail):
+            widget.end_pictures(mock.Mock(), taking, [1, 0, 2, 1], 100.0)
+
     def test_a_late_hour_is_late(self):
         self.assertEqual(6.2, widget.new_hour_at([(1.0, self.OLD), (5.9, self.OLD), (6.2, self.NEW), (8.8, self.NEW)], self.OLD))
 

@@ -554,6 +554,8 @@ def live_dot(app, site):
         for later in (6, 15, 115):
             for name in ("largest", "wide", "smallest"):
                 device.shell("settings put system font_scale 1.0; sleep 2")
+                if not device.wait(lambda: views(app), 20):  # Android 8 starts the home screen again for another font
+                    raise Fail("the widget is there after the change of the font", device.screen())
                 resize(app, views(app)[0]["box"], now, SIZES[name])
                 now = SIZES[name]
                 if name == "largest":  # the smallest widget has no arrow for new arrivals
@@ -1108,6 +1110,31 @@ class Quiet(http.server.BaseHTTPRequestHandler):
         pass
 
 
+SHOTS = "/data/local/tmp/shots"
+
+
+def start_pictures(device, seconds):
+    """The phone takes pictures of its screen and keeps them, with the time of each one. To send one to the computer can take 2 seconds after an unlock.
+
+    The next pictures have the same names, so they take the place of the ones before them.
+    """
+    return subprocess.Popen([device.adb, "-s", device.serial, "shell", f"mkdir -p {SHOTS}; end=$(($(date +%s) + {seconds})); n=0; "
+                             f"while [ $(date +%s) -lt $end ] && [ $n -lt 40 ]; do began=$EPOCHREALTIME; screencap > {SHOTS}/$n; "
+                             "echo $n $began $EPOCHREALTIME; n=$((n + 1)); sleep 0.1; done"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def end_pictures(device, taking, box, unlocked):
+    """Return for each picture the seconds from the unlock (by the clock of the phone) to its start and to its end, and the pixels of the box."""
+    said, shots = taking.communicate(timeout=60)[0].decode("utf-8", "replace"), []
+    for number, began, ended in re.findall(r"^(\d+) ([0-9.]+) ([0-9.]+)\s*$", said, re.M):
+        raw = device.run("exec-out", f"cat {SHOTS}/{number}").stdout
+        if len(raw) > 8 and len(raw) >= int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little") * 4 + 12:  # Android can give a part of a picture
+            shots.append((float(began) - unlocked, float(ended) - unlocked, cut_out(raw)(box)))
+    if len(shots) < 5:
+        raise Fail("pictures of the screen after the unlock", f"{len(shots)}: {said[:200]}")
+    return shots
+
+
 def same_picture(one, two, limit=40):
     """Do both show the same? After an unlock Android makes the screen a bit lighter for some seconds: up to 16 of 255. Another digit changes about 150."""
     return all(abs(a - b) <= limit for line, other in zip(one, two) if line != other for a, b in zip(line, other))
@@ -1172,21 +1199,23 @@ def unlock_quickly(app, site):
             other = subprocess.Popen([device.adb, "-s", device.serial, "shell", "for i in $(seq 25); do began=$EPOCHREALTIME; "
                                       f"said=$(printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 9 10.0.2.2 {plain.server_port} | head -c 12); "
                                       "echo $(date +%T) $began $EPOCHREALTIME $said; sleep 0.3; done"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            unlocked = unlock_time(device) - ahead
+            by_phone = unlock_time(device)
+            unlocked, taking = by_phone - ahead, start_pictures(device, 9)
             if not device.wait(lambda: len(loads(site)) > known, 90):
                 raise Fail("a load after the unlock", f"no load in 90 seconds, after {starts}")
             day = clock(time.strftime("%H:%M:%S", time.localtime(unlocked))) + unlocked % 1
             starts.append(round(loads(site)[-1] - day, 1))
-            shots, busy = [], ""  # pictures of the hour in the head: what the user sees, and when
-            while time.time() < unlocked + 9:
-                at = time.time()
-                shots.append((at - unlocked, picture(device)(hour)))
-                if not busy and at > unlocked + 2:  # what the threads of the app wait for
-                    # Only an emulator without Google Play has "su". There it also says in which line of the code every thread waits
-                    busy = device.shell("cat /proc/loadavg; date +%T; ps -A -T -o PID,TID,S,WCHAN,CMD,NAME | grep -i sofbus; "
-                                        f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
-                                        "dumpsys netpolicy | grep -iE 'idle|restrict|saver|uid=' | tail -30")
-                    (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
+            time.sleep(max(0, unlocked + 2 - time.time()))
+            # What the threads of the app wait for. Only an emulator without Google Play has "su". There it also says in which line of the code every thread waits
+            busy = device.shell("cat /proc/loadavg; date +%T; ps -A -T -o PID,TID,S,WCHAN,CMD,NAME | grep -i sofbus; "
+                                f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
+                                "dumpsys netpolicy | grep -iE 'idle|restrict|saver|uid=' | tail -30")
+            (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
+            taken = end_pictures(device, taking, hour, by_phone)  # the hour in the head: what the user sees, and when
+            shots = [(began, rows) for began, _, rows in taken]
+            (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
+                f"{began:.2f} to {ended:.2f} " + ("the last hour" if same_picture(rows, shots[-1][1]) else "the old hour" if same_picture(rows, old_hour) else "other")
+                for began, ended, rows in taken))
             answers = other.communicate(timeout=60)[0].decode("utf-8", "replace")
             (device.out / f"widget-unlock-other-{done + len(starts)}.txt").write_text(answers)
             answered = re.findall(r"^\S+ ([0-9.]+) ([0-9.]+) HTTP/1.0 200", answers, re.M)
@@ -1411,7 +1440,11 @@ def rotate(app, site):
 
 def picture(device):
     """Take a picture of the screen. Return a function that cuts out the pixels of a box, in rows, 4 bytes for a pixel."""
-    raw = device.run("exec-out", "screencap").stdout
+    return cut_out(device.run("exec-out", "screencap").stdout)
+
+
+def cut_out(raw):
+    """The bytes of "screencap". Return a function that cuts out the pixels of a box."""
     width, height = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
     pixels = raw[len(raw) - width * height * 4:]
     return lambda box: [pixels[(y * width + box[0]) * 4:(y * width + box[2]) * 4] for y in range(box[1], box[3])]
