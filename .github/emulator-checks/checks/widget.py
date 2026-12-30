@@ -248,18 +248,29 @@ def drag_widget(app, down=None):
 
 
 def things(app):
-    """The boxes of what is on the first page of the home screen, without the insides of our own widgets."""
+    """The names and the boxes of what is on the first page of the home screen, without everything that touches one of our own widgets."""
     to_home(app)
     found = nodes(app.device)
     width, height = max((node["box"][2:] for node in found), default=(0, 0))
     ours = [one[0]["box"] for one in all_views(app)]
-    return [node["box"] for node in found if (node["text"] or node["name"] or node["clickable"]) and not any(inside(node["box"], one) for one in ours)
+
+    def touches(box, one):
+        return box[0] < one[2] and one[0] < box[2] and box[1] < one[3] and one[1] < box[3]
+    return [(node["text"] or node["name"] or node["class"], node["box"]) for node in found if (node["text"] or node["name"] or node["clickable"])
+            and not any(touches(node["box"], one) for one in ours)
             and node["box"][2] - node["box"][0] > 60 and (node["box"][2] - node["box"][0]) * (node["box"][3] - node["box"][1]) < width * height * 0.4]
 
 
 def take_away_others(app, before):
-    """The finger took another thing from the list and left it on the home screen. Remove it, so its place is free again."""
-    new = [box for box in things(app) if box not in before]
+    """The finger took another thing from the list and left it on the home screen. Remove it, so its place is free again.
+
+    The home screen moves other things to make place. So a thing is new only when there are more things with its name than before.
+    """
+    now, new = things(app), []
+    for name in {name for name, _ in now}:
+        moved = [box for other, box in now if other == name and (name, box) not in before]
+        more = sum(other == name for other, _ in now) - sum(other == name for other, _ in before)
+        new += moved if more >= len(moved) else []  # some of them were there before, and nobody knows which
     for box in [one for one in new if not any(one != other and inside(one, other) for other in new)]:
         try:
             pull_away(app, lambda place=box: place)

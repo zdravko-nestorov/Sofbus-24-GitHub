@@ -396,12 +396,23 @@ class OtherThings(unittest.TestCase):
         return [one.args[1]() for one in pull.call_args_list], said.getvalue()
 
     def test_only_the_new_thing_is_removed(self):
-        chrome, weather, text = [600, 1800, 700, 1900], [50, 1500, 1000, 1700], [300, 1550, 700, 1600]
-        self.assertEqual([weather], self.removed([chrome], [chrome, weather, text])[0])
+        chrome, weather, text = ("Chrome", [600, 1800, 700, 1900]), ("Weather", [50, 1500, 1000, 1700]), ("12 °C", [300, 1550, 700, 1600])
+        self.assertEqual([weather[1]], self.removed([chrome], [chrome, weather, text])[0])
         self.assertEqual([], self.removed([chrome], [chrome])[0])
 
+    def test_a_thing_that_android_moved_stays(self):
+        self.assertEqual([], self.removed([("Chrome", [600, 1800, 700, 1900])], [("Chrome", [600, 900, 700, 1000])])[0])
+
+    def test_our_own_widget_is_not_another_thing(self):
+        def node(name, *box):
+            return {"id": "", "text": name, "name": "", "class": "View", "clickable": True, "box": list(box)}
+        screen = [node("Sofbus 24", 239, 1030, 1042, 1344), node("4", 300, 1100, 400, 1200), node("Weather", 239, 1400, 1042, 1600), node("", 0, 0, 1080, 2280)]
+        with mock.patch.object(widget, "to_home"), mock.patch.object(widget, "nodes", return_value=screen), \
+                mock.patch.object(widget, "all_views", return_value=[[{"box": [250, 1040, 1030, 1334]}]]):
+            self.assertEqual([("Weather", [239, 1400, 1042, 1600])], widget.things(mock.Mock()))
+
     def test_a_thing_that_stays_is_named(self):
-        self.assertIn("stays on the home screen", self.removed([], [[1, 2, 300, 400]], side_effect=Fail("Remove", "no"))[1])
+        self.assertIn("stays on the home screen", self.removed([], [("Music", [1, 2, 300, 400])], side_effect=Fail("Remove", "no"))[1])
 
 
 class SideOfThePull(unittest.TestCase):
