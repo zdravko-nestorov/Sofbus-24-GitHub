@@ -638,10 +638,19 @@ class FileOfTheApp(unittest.TestCase):
         self.assertEqual((b"newer", 2), (data, asked))
         self.assertIn("3 and", said)
 
-    def test_three_bad_answers_are_a_fail(self):
+    def test_lost_bytes_are_read_up_to_five_times(self):
+        lost, whole = self.answer(b"data", b"da"), self.answer(b"data")
+        self.assertEqual((b"data", 5), self.read(*[lost] * 4, whole)[:2])
         with self.assertRaises(Fail) as said:
-            self.read(b"", b"", self.answer(b"data", b"da"))
+            self.read(*[lost] * 5, whole)
         self.assertIn("2 bytes came", str(said.exception))
+
+    def test_every_other_bad_answer_is_a_fail_after_three(self):
+        """The application writes the file all the time, or the phone does not say its sum."""
+        for bad in (self.answer(b"old", b"old", b"newer"), b"", self.answer(b"data")[:-9], b" \nsome data \n"):
+            self.assertEqual(3, self.read(bad, bad, self.answer(b"data"))[1])
+            with self.assertRaises(Fail):
+                self.read(bad, bad, bad, self.answer(b"data"))
 
     def test_a_wrong_database_after_the_restore_is_seen(self):
         """Also when it has the same number of stations: the hash is in the text."""
