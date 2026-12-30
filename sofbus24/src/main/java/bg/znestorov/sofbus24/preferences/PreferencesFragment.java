@@ -13,11 +13,14 @@ import android.preference.PreferenceFragment;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 
+import java.util.Arrays;
+
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.navigation.NavDrawerHomeScreenPreferences;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.widget.ArrivalsWidget;
@@ -51,6 +54,7 @@ public class PreferencesFragment extends PreferenceFragment implements
         globalContext = ActivityUtils.getGlobalContext(context);
         preferencesScreen = getPreferenceScreen();
 
+        removeThemeOfThePhone();
         initTabletVersionPreferences();
         actionsOnBlindViewPreferences(true);
 
@@ -130,6 +134,24 @@ public class PreferencesFragment extends PreferenceFragment implements
             editor.remove(Constants.PREFERENCE_KEY_TABS_TYPE);
         }
         editor.commit();
+    }
+
+    /**
+     * Remove the choice "same as the phone" where the phone has no dark mode. When it comes from a backup,
+     * the theme is the light one
+     */
+    private void removeThemeOfThePhone() {
+        if (ThemeChange.hasPhoneDarkMode()) {
+            return;
+        }
+
+        ListPreference themePreference = (ListPreference) findPreference(Constants.PREFERENCE_KEY_APP_THEME);
+        int last = themePreference.findIndexOfValue(Constants.PREFERENCE_PHONE_VALUE_APP_THEME);
+        if (Constants.PREFERENCE_PHONE_VALUE_APP_THEME.equals(themePreference.getValue())) {
+            themePreference.setValue(Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME);
+        }
+        themePreference.setEntries(Arrays.copyOf(themePreference.getEntries(), last));
+        themePreference.setEntryValues(Arrays.copyOf(themePreference.getEntryValues(), last));
     }
 
     /**

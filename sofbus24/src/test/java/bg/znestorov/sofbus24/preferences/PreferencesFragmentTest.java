@@ -27,6 +27,8 @@ import org.robolectric.annotation.Config;
 import java.util.ArrayList;
 import java.util.Date;
 
+import java.util.Arrays;
+
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
@@ -62,6 +64,34 @@ public class PreferencesFragmentTest {
 
         blindView.setChecked(false);
         assertFalse(saved.getBoolean(Constants.PREFERENCE_KEY_BLIND_VIEW, true));
+    }
+
+    @Test
+    public void theme_canBeTheSameAsThePhone() {
+        ListPreference theme = (ListPreference) openSettings(Preferences.class)
+                .findPreference(Constants.PREFERENCE_KEY_APP_THEME);
+
+        assertEquals(Arrays.asList("Светла", "Тъмна (сива)", "AMOLED (черна)", "Според телефона"),
+                Arrays.asList(theme.getEntries()));
+        assertEquals(theme.getEntries().length, theme.getEntryValues().length);
+        assertEquals("sofbusThemeLight", theme.getValue());
+        theme.setValueIndex(3);
+        assertEquals("sofbusThemePhone", saved.getString(Constants.PREFERENCE_KEY_APP_THEME, null));
+    }
+
+    /**
+     * There is no dark mode there. The value can come from a backup, and it means the light theme
+     */
+    @Test
+    @Config(sdk = 28)
+    public void themeOnAPhoneWithoutADarkMode_hasNoSuchChoice() {
+        saved.edit().putString(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemePhone").commit();
+        ListPreference theme = (ListPreference) openSettings(Preferences.class)
+                .findPreference(Constants.PREFERENCE_KEY_APP_THEME);
+
+        assertEquals(Arrays.asList("Светла", "Тъмна (сива)", "AMOLED (черна)"), Arrays.asList(theme.getEntries()));
+        assertEquals(3, theme.getEntryValues().length);
+        assertEquals("Светла", theme.getEntry());
     }
 
     @Test

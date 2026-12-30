@@ -5,6 +5,7 @@
         <item name="sofbusThemeLight">Light</item>
         <item name="sofbusThemeDark">Dark (grey)</item>
         <item name="sofbusThemeAmoled">AMOLED (black)</item>
+        <item name="sofbusThemePhone">Same as the phone</item>
     </string-array>
 
     <!-- Home Screen Tabs -->

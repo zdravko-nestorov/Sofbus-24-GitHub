@@ -5,11 +5,13 @@
         <item name="sofbusThemeLight">Светла</item>
         <item name="sofbusThemeDark">Тъмна (сива)</item>
         <item name="sofbusThemeAmoled">AMOLED (черна)</item>
+        <item name="sofbusThemePhone">Според телефона</item>
     </string-array>
     <string-array name="sofbusThemeValues" translatable="false">
         <item name="sofbusThemeLight">sofbusThemeLight</item>
         <item name="sofbusThemeDark">sofbusThemeDark</item>
         <item name="sofbusThemeAmoled">sofbusThemeAmoled</item>
+        <item name="sofbusThemePhone">sofbusThemePhone</item>
     </string-array>
 
     <!-- Language -->

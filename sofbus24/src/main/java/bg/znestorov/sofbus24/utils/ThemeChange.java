@@ -3,7 +3,9 @@ package bg.znestorov.sofbus24.utils;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.TypedArray;
+import android.os.Build;
 import android.preference.PreferenceManager;
 import android.util.TypedValue;
 
@@ -40,9 +42,24 @@ public class ThemeChange {
             return AppThemeEnum.LIGHT;
         } else if (Constants.PREFERENCE_AMOLED_VALUE_APP_THEME.equals(chosenTheme)) {
             return AppThemeEnum.AMOLED;
+        } else if (Constants.PREFERENCE_PHONE_VALUE_APP_THEME.equals(chosenTheme) && !isPhoneDark(context)) {
+            return AppThemeEnum.LIGHT;
         } else {
             return AppThemeEnum.DARK;
         }
+    }
+
+    /**
+     * Android has a switch for the dark mode from version 10 on. Before that the theme of the phone is
+     * always the light one
+     */
+    public static boolean hasPhoneDarkMode() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+    }
+
+    private static boolean isPhoneDark(Context context) {
+        int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return hasPhoneDarkMode() && mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
     /**
