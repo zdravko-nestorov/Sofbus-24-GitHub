@@ -1161,6 +1161,14 @@ def unlock_time(device):
     return float(text)
 
 
+def held_locks(said, package, uid):
+    """The wake locks in "dumpsys power" that belong to the application, also when Android holds one for it."""
+    part = re.search(r"^Wake Locks: size=\d+\n(.*?)(?:\n\s*\n|\Z)", said, re.MULTILINE | re.DOTALL)
+    if not part:
+        raise Fail("the list of the wake locks in dumpsys power", said[:200] or "nothing")
+    return [line.strip() for line in part[1].splitlines() if package.removesuffix(".main") in line or re.search(rf"\b(uid=|WorkSource\{{){uid}\b", line)]
+
+
 def early_alarm(app, site):
     """The alarm of the widget comes just before the screen is turned on, and the user unlocks the phone at once. The widget has to load at the unlock.
 
@@ -1175,8 +1183,18 @@ def early_alarm(app, site):
     add(app, STOP, "Тролейбус 4")
     expect_minutes(app, [("4", 6)], "when it is new")
     ahead = float(device.shell("echo $EPOCHREALTIME")) - time.time()  # the clock of the phone
-    requests, orders, minutes = [], [], []
+    requests, orders, minutes, locks = [], [], [], set()
+
+    def power(name):
+        """Keep what Android says about the battery, and the wake locks that the application holds in this moment."""
+        said = device.shell("dumpsys power")
+        (device.out / f"widget-early-alarm-{name}-power.txt").write_text(said)
+        (device.out / f"widget-early-alarm-{name}-battery.txt").write_text(device.shell(f"dumpsys batterystats {PACKAGE}"))
+        locks.update(held_locks(said, PACKAGE, uid))
+
+    uid = device.shell(f"run-as {PACKAGE} id -u").strip()
     with on_battery(device), lock_screen(device):
+        device.shell("dumpsys batterystats --reset")
         for minute in (9, 8, 7, 5, 4, 3):
             if len(requests) == 3:
                 break
@@ -1186,12 +1204,14 @@ def early_alarm(app, site):
             time.sleep(63)  # the arrivals get old
             if len(loads(site)) > known:
                 raise Fail("no load while the screen is off", f"{len(loads(site)) - known} loads")
+            power(f"{minute}-dark")
             said = device.run("shell", AFTER_ALARM + unlock_keys(device), timeout=240).stdout.decode("utf-8", "replace").split()
             if len(said) != 3 or is_locked(device):
                 raise Skip(f"the alarm of the widget did not come, or the emulator does not take the PIN: {said}")
             alarm, screen_on, unlocked = map(float, said)  # the first two are seconds since the start of the phone
             loaded = device.wait(lambda: len(loads(site)) > known, 40)
             good, now = wait_minutes(app, [("4", minute)], 15)
+            power(f"{minute}-after")
             orders.append(round(screen_on - alarm, 1))
             if not 0.5 <= orders[-1] <= 2:  # the phone was too slow, so this unlock shows nothing
                 continue
@@ -1200,8 +1220,9 @@ def early_alarm(app, site):
             minutes.append("new" if good else now)
     if len(requests) < 3:
         raise Skip(f"the screen was not turned on right after the alarm, only {len(requests)} times of 3: {orders} seconds after it")
-    return (max(requests) <= 2 and set(minutes) == {"new"}, "up to 2 seconds from the unlock to the request, 3 times, and new minutes",
-            f"{requests}, the minutes {minutes}, the screen was turned on {orders} seconds after the alarm")
+    return (max(requests) <= 2 and set(minutes) == {"new"} and not locks,
+            "up to 2 seconds from the unlock to the request, 3 times, new minutes, and no wake lock of the application",
+            f"{requests}, the minutes {minutes}, the screen was turned on {orders} seconds after the alarm, wake locks {sorted(locks)}")
 
 
 class Quiet(http.server.BaseHTTPRequestHandler):

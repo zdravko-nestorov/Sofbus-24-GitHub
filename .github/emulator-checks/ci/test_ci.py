@@ -344,6 +344,23 @@ class NewHourAfterTheUnlock(unittest.TestCase):
         self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
 
 
+class WakeLocks(unittest.TestCase):
+    HEAD, END = "mWakeLockSummary=0x1\n\nWake Locks: size=2\n", "\n\nSuspend Blockers: size=4\n  bg.znestorov.sofbus24.main\n"
+    OTHER = "  PARTIAL_WAKE_LOCK 'other' ACQ=-1s (uid=10009 pid=5)"
+
+    def held(self, *lines):
+        return len(widget.held_locks(self.HEAD + "\n".join(lines) + self.END, "bg.znestorov.sofbus24.main", "10230"))
+
+    def test_locks(self):
+        self.assertEqual(self.held(self.OTHER), 0)
+        self.assertEqual(self.held(self.OTHER, "  PARTIAL_WAKE_LOCK 'x' ACQ=-1s (uid=10230 pid=7)"), 1)
+        self.assertEqual(self.held("  PARTIAL_WAKE_LOCK '*alarm*' ACQ=-1s (uid=1000 pid=7 ws=WorkSource{10230 bg.other})"), 1)
+        self.assertEqual(self.held("  PARTIAL_WAKE_LOCK 'x' ACQ=-1s (uid=102301 pid=7)"), 0)
+        self.assertEqual(widget.held_locks("Wake Locks: size=0\n\nSuspend", "bg.a", "1"), [])
+        with self.assertRaises(widget.Fail):
+            widget.held_locks("", "bg.a", "1")
+
+
 class WhatTheUserSees(unittest.TestCase):
     """The rule of the unlock: at the limit the widget has the new hour, or Android does not show it yet. It has to come back in 5 seconds."""
     @staticmethod
