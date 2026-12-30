@@ -122,6 +122,67 @@ public class ArrivalsWidgetTest {
     }
 
     /**
+     * The row of a home screen can be lower than the widget needs with its whole space above and below. The
+     * space gets smaller then, before a letter or a round field is cut. From 44dp on it is the same as before.
+     */
+    @Test
+    @Config(qualifiers = "420dpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void lowRow_nothingIsCut() {
+        int[][] spaces = {{32, 0, 0}, {36, 2, 2}, {40, 4, 4}, {44, 6, 6}, {56, 11, 6}};
+        float density = activity.getResources().getDisplayMetrics().density;
+        for (int[] space : spaces) {
+            for (int width : new int[]{100, 149, 150, 250, 330, 640}) {
+                String message = width + "x" + space[0];
+                int[] size = {width, space[0]};
+                ArrivalsWidgetData data = createData(
+                        createVehicle("204", VehicleTypeEnum.BUS, getTime(9, "kk:mm"), getTime(21, "kk:mm")),
+                        createVehicle("11", VehicleTypeEnum.TROLLEY, getTime(12, "kk:mm"), getTime(25, "kk:mm")));
+                ViewGroup widget = (ViewGroup) drawSigned(activity, data, size);
+                widget.measure(View.MeasureSpec.makeMeasureSpec(Math.round(width * density), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(Math.round(space[0] * density), View.MeasureSpec.EXACTLY));
+                widget.layout(0, 0, widget.getMeasuredWidth(), widget.getMeasuredHeight());
+
+                int expected = Math.round(space[width < 150 ? 1 : 2] * density);
+                assertEquals(message, expected, widget.findViewById(android.R.id.background).getPaddingTop(), 1);
+                int count = countWholeViews(widget, widget, message);
+                assertTrue(message + ": " + count, count >= 3);
+            }
+        }
+    }
+
+    /**
+     * Check that the letters and the round fields are inside of all their parents
+     */
+    private static int countWholeViews(ViewGroup widget, View view, String message) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return 0;
+        }
+        int count = 0;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            count += countWholeViews(widget, ((ViewGroup) view).getChildAt(i), message);
+        }
+        boolean isText = view instanceof TextView && ((TextView) view).length() > 0;
+        if (!isText && view.getId() != R.id.arrivals_widget_background) {
+            return count;
+        }
+
+        Rect rect = new Rect(0, 0, view.getWidth(), view.getHeight());
+        if (isText) {
+            String text = ((TextView) view).getText().toString();
+            ((TextView) view).getPaint().getTextBounds(text, 0, text.length(), rect);
+            rect.offset(0, view.getBaseline());
+            message += " " + text;
+        }
+        for (View child = view; child != widget; child = (View) child.getParent()) {
+            assertTrue(message + " " + rect, rect.top >= 0 && rect.bottom <= child.getHeight());
+            rect.offset(0, child.getTop());
+        }
+        assertTrue(message + " " + rect, rect.top >= 0 && rect.bottom <= widget.getHeight());
+        return count + 1;
+    }
+
+    /**
      * The list of widgets of Android shows this picture. Without it there is only the icon of the application.
      */
     @Test

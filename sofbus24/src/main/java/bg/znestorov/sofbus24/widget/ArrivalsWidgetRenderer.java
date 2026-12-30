@@ -353,6 +353,8 @@ class ArrivalsWidgetRenderer {
         } else {
             int vertical = isNarrow && !isEmpty()
                     ? Math.max(6, Math.min(11, (height - rows * 32) / 2)) : isSmall ? 6 : 5;
+            // In a very low row the space gets smaller before anything is cut
+            vertical = Math.max(0, Math.min(vertical, (heightDp - 32) / 2));
             setPadding(views, android.R.id.background, start, vertical, end, vertical);
             setPadding(views, R.id.arrivals_widget_rows, 0, 0, 0, 0);
             setPadding(views, R.id.arrivals_widget_text, 0, 0, 0, 0);
