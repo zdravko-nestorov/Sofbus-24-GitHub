@@ -56,6 +56,8 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Set;
 import java.util.Locale;
+import java.util.TreeMap;
+import java.util.Map;
 import java.util.TimeZone;
 import java.util.TreeSet;
 
@@ -96,6 +98,27 @@ public class ArrivalsWidgetTest {
     public void setUp() throws Exception {
         TestSupport.waitForTheMinute(10000);
         activity = TestSupport.createActivityWithStationsDb();
+    }
+
+    /**
+     * With 50dp the home screen of Android 13 does not let the widget get one row high. The size of a new
+     * widget is the same as before.
+     */
+    @Test
+    public void widget_canBeOneRowHigh() throws Exception {
+        Map<String, String> sizes = new TreeMap<>();
+        try (android.content.res.XmlResourceParser parser =
+                     activity.getResources().getXml(R.xml.arrivals_widget_info)) {
+            while (sizes.isEmpty() && parser.next() != android.content.res.XmlResourceParser.END_DOCUMENT) {
+                for (String name : new String[]{"minWidth", "minHeight", "minResizeWidth", "minResizeHeight"}) {
+                    if (parser.getEventType() == android.content.res.XmlResourceParser.START_TAG) {
+                        sizes.put(name, parser.getAttributeValue("http://schemas.android.com/apk/res/android", name));
+                    }
+                }
+            }
+        }
+        assertEquals("{minHeight=110.0dip, minResizeHeight=30.0dip, minResizeWidth=100.0dip, minWidth=250.0dip}",
+                sizes.toString());
     }
 
     /**

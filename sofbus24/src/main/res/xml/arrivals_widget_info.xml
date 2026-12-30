@@ -6,7 +6,7 @@
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="100dp"
-    android:minResizeHeight="50dp"
+    android:minResizeHeight="30dp"
     android:previewImage="@drawable/arrivals_widget_preview"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
