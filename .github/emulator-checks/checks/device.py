@@ -82,7 +82,7 @@ class Device:
             return
         began, last = time.time(), "Finished processing BOOT_COMPLETED for u0"
         if self.api >= 33:
-            ended = self.wait(lambda: last in self.shell("logcat -d -b system -s ActivityManager:I"), limit)
+            ended = self.wait(lambda: last in self.shell("logcat -d -b system -s ActivityManager:I UserController:I"), limit)
         elif self.api >= 29:
             try:
                 ended = "idle" in self.run("shell", "am wait-for-broadcast-idle", timeout=limit).stdout.decode("utf-8", "replace").lower()
