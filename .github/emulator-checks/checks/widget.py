@@ -1167,7 +1167,7 @@ def end_pictures(device, taking, box, unlocked):
     said, shots = taking.communicate(timeout=60)[0].decode("utf-8", "replace"), []
     for number, began, ended in re.findall(r"^(\d+) ([0-9.]+) ([0-9.]+)\s*$", said, re.M):
         raw = device.run("exec-out", f"cat {SHOTS}/{number}").stdout
-        if len(raw) > 8 and len(raw) >= int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little") * 4 + 12:  # Android can give a part of a picture
+        if is_whole(raw):  # Android can give a part of a picture
             shots.append((float(began) - unlocked, float(ended) - unlocked, cut_out(raw)(box)))
     if len(shots) < 5:
         raise Fail("pictures of the screen after the unlock", f"{len(shots)}: {said[:200]}")
@@ -1479,7 +1479,18 @@ def rotate(app, site):
 
 def picture(device):
     """Take a picture of the screen. Return a function that cuts out the pixels of a box, in rows, 4 bytes for a pixel."""
-    return cut_out(device.run("exec-out", "screencap").stdout)
+    for _ in range(3):  # now and then Android gives nothing, or only a part of the picture
+        raw = device.run("exec-out", "screencap").stdout
+        if is_whole(raw):
+            return cut_out(raw)
+        print(f"NOTE  Android gave no whole picture of the screen, only {len(raw)} bytes", flush=True)
+    raise Fail("a picture of the screen", f"{len(raw)} bytes")
+
+
+def is_whole(raw):
+    """Do the bytes of "screencap" have all pixels that their head promises?"""
+    pixels = int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little")
+    return pixels > 0 and len(raw) >= pixels * 4 + 12
 
 
 def cut_out(raw):
