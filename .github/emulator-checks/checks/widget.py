@@ -215,6 +215,12 @@ def search_list(device):
         print(f"NOTE  the list of the widgets lost the text of the search, try {number}", flush=True)
 
 
+def knows_widget(said):
+    """Does Android have the widget in its own list, by "dumpsys appwidget"? The widgets on the home screen are in another part of it."""
+    providers = said.split("Providers:", 1)[-1].split("\nWidgets:", 1)[0]
+    return re.search(rf"provider ProviderId\{{.*{re.escape(PACKAGE)}/\S*\.ArrivalsWidget\b", providers) is not None
+
+
 def open_found(app):
     """Android 17: open the list of the widgets, search for the application and return its row.
 
@@ -228,8 +234,10 @@ def open_found(app):
         row = device.find(text=".* 24", limit=20)
         if row:
             return row
+        said = device.shell("dumpsys appwidget")
         device.screenshot(f"widget-list-empty-{number}")
-        print(f"NOTE  the application is not in the list of the widgets, try {number}, the screen has {[view['text'] for view in device.views() if view['text']][:6]}", flush=True)
+        (device.out / f"widget-list-empty-{number}.txt").write_text(said)
+        print(f"NOTE  the application is not in the list of the widgets, try {number}, Android itself {'knows' if knows_widget(said) else 'does NOT know'} the widget, the screen has {[view['text'] for view in device.views() if view['text']][:6]}", flush=True)
         to_home(app)
     raise Fail("the application is in the list of the widgets", "it was not there three times")
 
