@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the tools of the workflow, without an emulator: python3 -B test_ci.py"""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
+import checks  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 from app import App  # noqa: E402
@@ -624,16 +626,49 @@ class FileOfTheApp(unittest.TestCase):
         app.device.wait = lambda condition, limit: any(condition() for _ in range(3))
         return app
 
-    def test_an_empty_answer_is_asked_again(self):
-        app = self.app()
-        app.device.run.side_effect = [mock.Mock(stdout=one) for one in (b"", b"", b"data")]
-        self.assertEqual(b"data", app.read("a.db"))
+    def read(self, *answers):
+        """Return the bytes, how often the phone was asked, and what was named."""
+        device = object.__new__(Device)
+        device.run = mock.Mock(side_effect=[mock.Mock(stdout=one) for one in answers])
+        with mock.patch("time.sleep"), contextlib.redirect_stdout(io.StringIO()) as said:
+            data = device.file("a.db")
+        return data, device.run.call_count, said.getvalue()
 
-    def test_an_empty_file_stays_empty(self):
-        app = self.app()
-        app.device.run.return_value = mock.Mock(stdout=b"")
-        self.assertEqual(b"", app.read("a.db"))
-        self.assertEqual(3, app.device.run.call_count)
+    def answer(self, data, came=None, after=None):
+        """data: the file on the phone. came: the part that adb gives. after: the file after the reading."""
+        first, last = (f"{hashlib.md5(one).hexdigest()} {len(one)}\n".encode() for one in (data, data if after is None else after))
+        return first + (data if came is None else came) + last
+
+    def test_a_whole_file_is_read_once(self):
+        for data in (b"data", b"", b"\n", b"a line\n", bytes(range(256)) * 9):
+            self.assertEqual((data, 1, ""), self.read(self.answer(data)))
+        self.assertEqual((b"", 1, ""), self.read(b" \n \n"))  # no such file
+
+    def test_a_cut_answer_is_asked_again_and_named(self):
+        whole = self.answer(b"data" * 9)
+        for bad in (b"", whole[:20], whole[:50], whole[:-1], whole[:-30], self.answer(b"data" * 9, b"data"), self.answer(b"data" * 9, b"data" * 8 + b"dada")):
+            data, asked, said = self.read(bad, whole)
+            self.assertEqual((b"data" * 9, 2, 1), (data, asked, said.count("NOTE")))
+
+    def test_a_file_that_changes_is_read_again(self):
+        data, asked, said = self.read(self.answer(b"old", b"old", b"newer"), self.answer(b"newer"))
+        self.assertEqual((b"newer", 2), (data, asked))
+        self.assertIn("3 and", said)
+
+    def test_three_bad_answers_are_a_fail(self):
+        with self.assertRaises(Fail) as said:
+            self.read(b"", b"", self.answer(b"data", b"da"))
+        self.assertIn("2 bytes came", str(said.exception))
+
+    def test_a_wrong_database_after_the_restore_is_seen(self):
+        """Also when it has the same number of stations: the hash is in the text."""
+        app = mock.Mock()
+        app.favourites.return_value, app.device.screen.return_value = ["a"], "Sofbus24"
+        with mock.patch("time.sleep"):
+            for now, good in (((2808, "a1"), True), ((2808, "b2"), False), ((0, "unreadable"), False)):
+                app.stations.side_effect = [now]  # it is read only once
+                same, expected, actual = checks.restored(app, "file", ["a"], (2808, "a1"))
+                self.assertEqual((good, good), (same, expected == actual))
 
     def test_no_stations_are_never_a_base(self):
         app = self.app()
