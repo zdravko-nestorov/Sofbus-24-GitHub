@@ -363,11 +363,23 @@ def drag_once(app, down=None, number=1):
     mouse(width // 2, end, 0)
 
 
+def write_stop(device, stop):
+    """Write the number of the stop in the settings of the widget. Android can stop its keyboard meanwhile, when the memory is full: then only "12" of "1287" comes.
+
+    It is written again only when the field has another text. When the whole number is there and the stop is not in the list, the next tap is a fail.
+    """
+    for number in range(1, 4):
+        device.type(stop)  # it makes the field empty first
+        if device.find(text=str(stop), id="arrivals_widget_setup_query", limit=8) or number == 3:
+            return
+        print(f"NOTE  the field for the stop lost a part of the number, try {number}", flush=True)
+
+
 def choose(app, stop=STOP, line=None):
     """Choose a stop and a line in the settings of the widget. "line" can be a list of lines too."""
     device = app.device
     device.tap(id="arrivals_widget_setup_query")
-    device.type(int(stop))
+    write_stop(device, int(stop))
     device.tap(id="arrivals_widget_setup_number", text=f"0*{int(stop)}")
     for name in [line] if isinstance(line, str) else line or []:
         device.tap(description=name)
