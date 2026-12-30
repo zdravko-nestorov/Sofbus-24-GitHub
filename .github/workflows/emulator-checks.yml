@@ -1,0 +1,212 @@
+name: Emulator checks
+
+# Started by hand only: Actions, "Emulator checks", "Run workflow". There is no fixed hour, and no push and no pull request starts it.
+#
+# How long: one version of Android with all checks takes about half an hour or more, all versions together more than two hours.
+# When: between 00:00 and 05:00 in Sofia the transport site has no vehicles, so the checks that need one can be a SKIP. Start them by day.
+# Only when named in "checks", because they are long: live-hour, start-speed-standard, start-speed-map, start-speed-vehicles.
+# Only when named in "apis": 33 (Android 13), it is not in "all".
+# Not possible here: line-map needs the key of the map, which is not on GitHub, so it is a SKIP.
+on:
+  workflow_dispatch:
+    inputs:
+      apis:
+        description: 'Android versions (API), with commas, or: all. The widget only: 26,29,31,34'
+        default: '36'
+      checks:
+        description: 'Checks or groups, with commas. Empty: all'
+        default: ''
+      first_part:
+        description: 'Only the first part'
+        type: boolean
+        default: false
+      commit:
+        description: 'Check the app of this older commit (all 40 characters), to see that a check fails on a known fault'
+        type: string
+        default: ''
+      apk:
+        description: 'The version to check: new, or live (4.4.2) to see if a fault is old'
+        type: choice
+        options: [new, live]
+        default: new
+      trial:
+        description: 'A trial: failed checks are in the table, but the run stays green and GitHub sends no mail'
+        type: boolean
+        default: false
+      repeat:
+        description: 'How many times each check runs, to find one that fails only sometimes'
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  # Every run has its own group, so runs do not stop each other
+  group: ${{ github.workflow }}-${{ github.run_id }}
+
+env:
+  TOOLS: .github/emulator-checks
+  LIVE_VERSION: ef437f8d27956fc86d330fd17b722f6f024ead58   # 4.4.2, for the checks of an update
+  TZ: Europe/Sofia
+  TRIAL: ${{ inputs.trial && 'true' || 'false' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      live: ${{ steps.plan.outputs.live }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the tools of this workflow
+        run: python3 -B "$TOOLS/ci/test_ci.py"
+      - name: Split the checks
+        id: plan
+        env:
+          APIS: ${{ inputs.apis || '36' }}
+          CHECKS: ${{ inputs.checks }}
+          REPEAT: ${{ inputs.repeat || '1' }}
+          FIRST: ${{ inputs.first_part && 'yes' || '' }}
+        run: python3 "$TOOLS/ci/plan.py" --apis "$APIS" --checks "$CHECKS" --repeat "$REPEAT" ${FIRST:+--first-part} >> "$GITHUB_OUTPUT"
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      new: ${{ steps.apk.outputs.new }}
+      live: ${{ steps.apk.outputs.live }}
+      other: ${{ steps.apk.outputs.other }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 100   # to find the last commit that changed the app
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      # All on one computer: Android takes an update only from an APK with the same debug signature
+      - name: Build the new version, the live version, and both for the fake site
+        id: apk
+        env:
+          OTHER: ${{ inputs.commit }}
+        run: |
+          git fetch --quiet --depth 1 origin "$LIVE_VERSION"
+          mkdir -p "$RUNNER_TEMP/work" apk
+          build() { python3 "$TOOLS/test-build/test-build.py" . "$1" "$RUNNER_TEMP/work" "${@:3}" | tail -1 | xargs -I{} cp {} "apk/$2.apk"; test -f "apk/$2.apk"; }
+          if [ -n "$OTHER" ]; then
+            [[ $OTHER =~ ^[0-9a-f]{40}$ ]] || { echo "the commit needs all 40 characters" >&2; exit 1; }
+            git fetch --quiet --depth 1 origin "$OTHER"
+          fi
+          build HEAD new
+          build "${OTHER:-HEAD}" fake --fake-site 8300   # the checks with the fake site look at the older commit too
+          build "$LIVE_VERSION" live
+          build "$LIVE_VERSION" live-fake --fake-site 8300
+          if [ -n "$OTHER" ]; then build "$OTHER" other; fi
+          ls -l apk
+          # The version is read from the APK itself, for the top of the table
+          version() { "$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)" dump badging "apk/$1.apk" | sed -nE "s/^package:.*versionCode='([^']*)' versionName='([^']*)'.*/\2 (\1)/p"; }
+          echo "new=$(version new), commit $(git log -1 --format=%h --abbrev=8 -- . ':!.github')" | tee -a "$GITHUB_OUTPUT"
+          echo "live=$(version live), commit ${LIVE_VERSION:0:8}" | tee -a "$GITHUB_OUTPUT"
+          if [ -n "$OTHER" ]; then echo "other=$(version other), commit ${OTHER:0:8}" | tee -a "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: apk
+          retention-days: 1
+
+  checks:
+    needs: [plan, build]
+    if: needs.plan.outputs.parts != '[]'
+    name: API ${{ matrix.api }}, part ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 14   # with the live part 15, the free plan has 20
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps: &steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: apk
+      - name: Start the emulator
+        id: emulator
+        timeout-minutes: 12
+        continue-on-error: ${{ inputs.trial == true }}   # the table then says that the emulator did not start
+        run: bash "$TOOLS/ci/emulator.sh" "${{ matrix.api }}" out
+      - name: Write that the emulator did not start
+        if: ${{ !cancelled() && steps.emulator.outcome == 'failure' }}
+        run: mkdir -p out && echo "${{ matrix.api }} ${{ matrix.part }}" > out/no-emulator.txt
+      # The app asks the transport site for cookies at every start. Many emulators at once must not do that
+      - name: Block the real transport site
+        if: steps.emulator.outcome == 'success' && matrix.part != 'live'
+        run: |
+          for address in $(getent ahostsv4 www.sofiatraffic.bg | awk '{print $1}' | sort -u); do sudo iptables -I OUTPUT -d "$address" -j REJECT --reject-with tcp-reset -p tcp; done
+          ! curl -s -m 10 -o /dev/null https://www.sofiatraffic.bg/bg
+      - name: Get ffmpeg, for the film of the start
+        if: steps.emulator.outcome == 'success' && contains(matrix.checks, 'start-picture')
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null; ffmpeg -version | head -1; }
+      - name: Run the checks
+        if: steps.emulator.outcome == 'success'
+        env:
+          CHECKS: ${{ matrix.checks }}
+          APK: ${{ inputs.commit && 'other' || inputs.apk || 'new' }}
+          FAKE: ${{ !inputs.commit && inputs.apk == 'live' && 'live-fake' || 'fake' }}   # the same version for the checks with the fake site
+          REPEAT: ${{ inputs.repeat || '1' }}
+        run: |
+          python3 -u "$TOOLS/ci/run_part.py" "${{ matrix.api }}-${{ matrix.part }}" --serial emulator-5570 \
+            --apk "apk/$APK.apk" --old-apk apk/live.apk --fake-apk "apk/$FAKE.apk" --old-fake-apk apk/live-fake.apk --app-repo . --out out --checks "$CHECKS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: result-${{ matrix.api }}-${{ matrix.part }}
+          path: out
+          retention-days: 5
+
+  live:
+    needs: [plan, build]
+    if: needs.plan.outputs.live != '[]'
+    name: API ${{ matrix.api }}, with the real site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.live) }}
+    steps: *steps
+
+  report:
+    needs: [plan, build, checks, live]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: result-*
+          path: results
+      - name: One table
+        env:
+          APP: ${{ needs.build.outputs.other || inputs.apk == 'live' && needs.build.outputs.live || needs.build.outputs.new }}
+          PARTS: ${{ needs.plan.outputs.parts }}
+          LIVE: ${{ needs.plan.outputs.live }}
+        run: python3 "$TOOLS/ci/report.py" results "$(jq -cn --argjson a "$PARTS" --argjson b "$LIVE" '$a + $b')" seconds.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: seconds
+          path: seconds.json
+          retention-days: 5

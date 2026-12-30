@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Tests of the tools of the workflow, without an emulator: python3 -B test_ci.py"""
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plan  # noqa: E402
+import report  # noqa: E402
+import run_part  # noqa: E402
+import widget  # noqa: E402
+from device import Device, Fail  # noqa: E402
+
+MEASURED = json.loads((plan.HERE / "seconds.json").read_text())
+ALL = list(plan.checks.ALL)
+
+
+class Split(unittest.TestCase):
+    def names(self, table, api="36"):
+        return [name for part in table if part["api"] == api for name in part["checks"].split(",")]
+
+    def test_every_check_runs_exactly_once(self):
+        parts, live = plan.plan(["36", "24"], [], 600, MEASURED)
+        for api in ("36", "24"):
+            self.assertEqual(sorted([*self.names(parts, api), *self.names(live, api), *plan.ONLY_BY_NAME]), sorted(ALL))
+
+    def test_the_real_site_is_only_in_one_part(self):
+        parts, live = plan.plan(["36"], [], 600, MEASURED)
+        self.assertEqual(len(live), 1)
+        self.assertFalse([name for name in self.names(parts) if plan.is_live(name)])
+        self.assertIn("arrivals", self.names(live))
+
+    def test_the_parts_have_nearly_the_same_length(self):
+        parts, _ = plan.plan(["36"], [], 600, MEASURED)
+        seconds = plan.seconds_of("36", MEASURED)
+        # A check that is longer than a part has a part of its own
+        self.assertFalse([part for part in parts if "," in part["checks"] and max(seconds[name] for name in part["checks"].split(",")) > 600])
+        long = [sum(seconds[name] for name in part["checks"].split(",")) for part in parts if "," in part["checks"]]
+        self.assertLess(max(long), 660)
+        self.assertLess(max(long) - min(long), 90)
+
+    def test_the_measured_seconds_of_the_version_win(self):
+        self.assertEqual(plan.seconds_of("36", {"mac": {"stations": 1}, "24": {"stations": 2}, "36": {"stations": 3}})["stations"], 3)
+        self.assertEqual(plan.seconds_of("36", {"mac": {"stations": 1}, "24": {"stations": 2}})["stations"], 2)
+
+    def test_android_16_starts_first(self):
+        self.assertEqual((*plan.FULL, *plan.WIDGET), ("36", "30", "24", "37", "34", "31", "29", "26"))
+
+    def test_the_other_versions_get_only_the_widget(self):
+        parts, live = plan.plan(["31"], [], 600, MEASURED)
+        self.assertEqual(sorted(self.names(parts, "31")), sorted(name for name in ALL if name.startswith("widget-")))
+        self.assertEqual(live, [])
+
+    def test_a_group_and_a_name(self):
+        parts, _ = plan.plan(["36"], ["site", "stations"], 600, MEASURED)
+        self.assertEqual(sorted(self.names(parts)), sorted(["stations", *(name for name in ALL if name.startswith("site-"))]))
+
+
+class Verdict(unittest.TestCase):
+    def verdict(self, trial, *rows):
+        return report.verdict({"36": {str(i): {"status": status, "text": text} for i, (status, text) in enumerate(rows)}}, trial)
+
+    def test_a_failed_or_skipped_check_is_red(self):
+        for row in (("FAIL", ""), ("SKIP", "reason: the emulator has no network")):
+            self.assertEqual(self.verdict(False, ("PASS", ""), row)[1], 1)
+        self.assertEqual(self.verdict(False, ("PASS", ""), ("SKIP", "reason: API 24 has no approximate location"))[1], 0)
+
+    def test_a_trial_is_green_and_says_the_numbers(self):
+        title, code = self.verdict(True, ("PASS", ""), ("FAIL", ""), ("FAIL", ""), ("SKIP", "reason: x"))
+        self.assertEqual((title, code), ("## TRIAL: 2 FAIL, 1 SKIP, 0 MISSING, 1 PASS", 0))
+
+    def test_a_missing_result_is_red_but_not_in_a_trial(self):
+        self.assertEqual(self.verdict(False, ("PASS", ""), ("MISSING", ""))[1], 1)
+        title, code = self.verdict(True, ("PASS", ""), ("MISSING", ""))
+        self.assertTrue(title.startswith("## TRIAL: 0 FAIL, 0 SKIP, 1 MISSING, 1 PASS\n"))
+        self.assertEqual(0, code)
+        self.assertEqual(report.verdict({}, False)[1], 1)
+        self.assertEqual(report.verdict({}, True)[1], 1)
+
+
+class Report(unittest.TestCase):
+    PLAN = [{"api": "36", "part": "1", "checks": "a,b"}, {"api": "24", "part": "1", "checks": "a"}]
+
+    def collect(self, rows):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "result-36-1").mkdir()
+            (Path(folder) / "result-36-1/results.json").write_text(json.dumps({"label": "36-1", "wanted": ["a", "b"], "rows": rows}))
+            return report.collect(folder, self.PLAN)
+
+    def test_a_part_without_a_result_is_missing(self):
+        found = self.collect([{"name": "a", "status": "PASS", "seconds": 5, "text": "x | y"}])
+        self.assertEqual({(api, name): row["status"] for api, rows in found.items() for name, row in rows.items()},
+                         {("36", "a"): "PASS", ("36", "b"): "MISSING", ("24", "a"): "MISSING"})
+        self.assertIn("| `b` | 36 | no result", report.table(found))
+
+    def test_an_emulator_that_did_not_start_is_named(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "no-emulator.txt").write_text("24 1\n")
+            found = report.collect(folder, self.PLAN)
+        self.assertIn("| `a` | 24 | the emulator did not start, see part 1 |", report.table(found))
+        self.assertIn("| `a` | 36 | no result, see part 1 |", report.table(found))
+        for trial, code in ((True, 0), (False, 1)):
+            title, actual = report.verdict(found, trial)
+            self.assertIn("**The emulator did not start: API 24.**", title)
+            self.assertEqual(actual, code)
+
+    def test_only_one_part_has_no_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            row = {"name": "a", "status": "PASS", "seconds": 5, "text": ""}
+            (Path(folder) / "results.json").write_text(json.dumps({"label": "24-1", "wanted": ["a"], "rows": [row]}))
+            self.assertEqual(report.collect(folder, self.PLAN[1:]), {"24": {"a": row}})
+
+    def test_a_check_that_needs_the_blocked_site_is_not_only_skipped(self):
+        reason = "reason: the site sofiatraffic.bg does not answer: URLError"
+        for run_part.label, expected in (("36-3", "FAIL"), ("36-live", "SKIP")):
+            self.assertEqual(run_part.hidden_need("SKIP", reason)[0], expected)
+        run_part.label = "36-3"
+        self.assertEqual(run_part.hidden_need("SKIP", "reason: it is new in API 31")[0], "SKIP")
+
+    def test_an_error_in_a_check_is_a_fail(self):
+        def broken(*_):
+            raise IndexError("list index out of range")
+        with contextlib.redirect_stderr(io.StringIO()):
+            status, text = run_part.run("a", None, None, broken)
+        self.assertEqual(status, "FAIL")
+        self.assertRegex(text, r"the check itself broke: IndexError: list index out of range, in test_ci.py line \d+")
+
+    def test_the_text_does_not_break_the_table(self):
+        found = self.collect([{"name": "a", "status": "FAIL", "seconds": 5, "text": "x | y\n<b>"}])
+        self.assertIn("| `a` | 36 | x \\| y &lt;b> |", report.table(found))
+
+
+class Again(unittest.TestCase):
+    def test_a_pass_at_the_second_try_is_seen(self):
+        def check(name, app, options):
+            print("some line\nNOTE  tap 1 did nothing")
+            return "PASS", "expected: 1 | actual: 1"
+        status, text = run_part.run("one", None, None, check)
+        self.assertEqual(("PASS", 1), (status, text.count("NOTE")))
+        rows = {"36": {"one": {"name": "one", "status": status, "seconds": 1, "text": text}, "two": {"name": "two", "status": "PASS", "seconds": 1, "text": "good"}}}
+        part = report.table(rows).split("not at the first try")[1].split("<details>")[0]
+        self.assertIn("| `one` | 36 | 1 |", part)
+        self.assertNotIn("two", part)
+
+
+class ClosedByGoogle(unittest.TestCase):
+    """The update of the maps closes the app. A check runs again only when the app was really gone, and not when it was alive and gave a wrong answer."""
+    STARTED = "I am_proc_start: [0,5,10229,bg.znestorov.sofbus24.main,next-top-activity,{}]\n"
+    STOPPED = "I am_kill : [0,5,bg.znestorov.sofbus24.main,0,stop bg.znestorov.sofbus24.main due to from pid 9,2]\n"
+    GONE = "I am_proc_died: [0,5,bg.znestorov.sofbus24.main,0,2]\n"
+
+    def answer(self, said, events):
+        return run_part.closed_by_google(mock.Mock(shell=lambda command: events if "-b events" in command else said))
+
+    def test_the_app_was_gone(self):
+        self.assertTrue(self.answer(run_part.GOOGLE_RESTART, self.STARTED + self.GONE))
+
+    def test_the_app_was_alive_or_the_check_stopped_it(self):
+        for events in ("", self.STARTED, self.STARTED + self.STOPPED, self.STARTED + self.STOPPED + self.GONE, self.GONE.replace("bg.znestorov", "com.other")):
+            self.assertFalse(self.answer(run_part.GOOGLE_RESTART, events), events)
+
+    def test_without_the_update_nothing_runs_again(self):
+        self.assertFalse(self.answer("", self.STARTED + self.GONE))
+
+
+class Broken(unittest.TestCase):
+    def run_broken(self, trial):
+        """A part whose first check passes, and which breaks before the second one. Return its exit code and the title and code of the table."""
+        def main():
+            run_part.rows.append({"name": "one", "status": "PASS", "seconds": 1, "text": "good"})
+            raise IndexError("list index out of range")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(run_part.run_checks, "main", main), mock.patch.object(run_part, "rows", []), \
+                mock.patch.object(sys, "argv", ["run_part.py", "24-1", "--checks", "one,two", "--out", folder]), \
+                mock.patch.dict(os.environ, {"TRIAL": trial}), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = run_part.main()
+            found = report.collect(folder, [{"api": "24", "part": "1", "checks": "one,two"}])
+        return code, found, *report.verdict(found, trial == "true")
+
+    def test_a_trial_stays_green_and_names_the_lost_checks(self):
+        code, found, title, red = self.run_broken("true")
+        self.assertEqual((0, 0), (code, red))
+        self.assertIn("1 checks did not run:** two (API 24)", title)
+        self.assertIn("IndexError", found["24"]["two"]["text"])
+
+    def test_a_real_run_is_red(self):
+        code, _, _, red = self.run_broken("false")
+        self.assertEqual((1, 1), (code, red))
+
+
+class Midnight(unittest.TestCase):
+    def loads(self, after_noon):
+        log = "".join(f"{hour} GET /trip/getVirtualTable stop=1287\n" for hour in ("23:57:20", "00:00:33", "00:03:33"))
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(widget, "BEGAN_AFTER_NOON", after_noon):
+            (Path(folder) / "requests.log").write_text(log)
+            times = widget.loads(mock.Mock(folder=Path(folder)), "1287")
+            return [after - before for before, after in zip(times, times[1:])]
+
+    def test_the_first_load_after_midnight_counts(self):
+        self.assertEqual([193, 180], self.loads(True))
+
+    def test_without_this_it_was_lost(self):
+        self.assertNotEqual([193, 180], self.loads(False))
+
+
+class Refused(unittest.TestCase):
+    HELPER = "I ActivityTaskManager: START u0 {cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.proxy.ProxyActivityStarter (has extras)}\n"
+    SETTINGS = "I ActivityTaskManager: START u0 {cmp=android/.appwidget.AppWidgetConfigActivityProxy (has extras)}\n"
+
+    def test_the_helper_twice_and_no_settings(self):
+        self.assertTrue(widget.refused(self.HELPER * 2))
+
+    def test_all_else_stays_a_fault(self):
+        for log in ("", self.HELPER, self.HELPER + self.SETTINGS, self.HELPER * 2 + self.SETTINGS):
+            self.assertFalse(widget.refused(log))
+
+
+class Picture(unittest.TestCase):
+    """Android sometimes gives an empty picture of the screen, or a part of it."""
+    SIZE = (4).to_bytes(4, "little") + (3).to_bytes(4, "little") + bytes(8)
+    WHOLE = SIZE + bytes(range(48))
+
+    def pixels(self, *pictures, box=(1, 1, 3, 2)):
+        device = object.__new__(Device)
+        device.run = mock.Mock(side_effect=[mock.Mock(stdout=one) for one in pictures])
+        with mock.patch("time.sleep"):
+            return device.pixels(box, border=0)
+
+    def test_a_second_picture_is_taken(self):
+        for broken in (b"", self.WHOLE[:30]):
+            self.assertEqual(self.pixels(broken, self.WHOLE), [bytes(range(20, 28))])
+
+    def test_no_picture_is_a_fail_with_a_reason(self):
+        with self.assertRaises(Fail):
+            self.pixels(b"", b"", b"")
+
+    def test_a_view_outside_the_screen_is_a_fail_with_a_reason(self):
+        for box in ((1, 1, 1, 2), (1, 2, 3, 9)):
+            with self.assertRaises(Fail):
+                self.pixels(self.WHOLE, box=box)
+
+
+if __name__ == "__main__":
+    unittest.main()
