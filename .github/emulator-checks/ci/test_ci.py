@@ -343,6 +343,50 @@ class NewHourAfterTheUnlock(unittest.TestCase):
         self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
 
 
+class WhatTheUserSees(unittest.TestCase):
+    """The rule of the unlock: at the limit the widget has the new hour, or Android does not show it yet. It has to come back in 5 seconds."""
+    @staticmethod
+    def pixels(text=None, light=255):
+        """A field of 20 x 10 pixels. "text" is the column of a dark line of 6 pixels."""
+        return [b"".join(bytes([20 if x == text and 2 <= y < 8 else light] * 3 + [255]) for x in range(20)) for y in range(10)]
+
+    def judge(self, *shots):
+        return widget.judge_unlock(shots, self.OLD)
+
+    def setUp(self):
+        self.OLD, self.NEW, self.EMPTY, self.BLACK = self.pixels(5), self.pixels(9), self.pixels(), self.pixels(light=0)
+        self.WALL = [b"".join(bytes([(x * 12) % 256, (y * 25) % 256, 200, 255]) for x in range(20)) for y in range(10)]
+
+    def test_the_new_hour_in_time(self):
+        self.assertEqual((0.6, 1.4, ""), self.judge((0.6, self.OLD), (1.4, self.NEW), (8.8, self.NEW)))
+
+    def test_android_shows_the_home_screen_late(self):
+        self.assertEqual((2.7, 2.7, ""), self.judge((0.6, self.BLACK), (2.4, self.WALL), (2.7, self.NEW), (8.8, self.NEW)))
+
+    def test_a_late_hour_is_wrong(self):
+        self.assertIn("until 4.3", self.judge((0.6, self.BLACK), (2.0, self.OLD), (4.1, self.OLD), (4.3, self.NEW), (8.8, self.NEW))[2])
+        self.assertIn("until 2.6", self.judge((2.4, self.OLD), (2.6, self.NEW), (8.8, self.NEW))[2])  # nobody knows when it came, so it is late
+        self.assertIn("until 3.2", self.judge((2.4, self.BLACK), (3.0, self.OLD), (3.2, self.NEW), (8.8, self.NEW))[2])  # the time does not start again
+
+        self.assertIn("until 3.4", self.judge((3.0, self.OLD), (3.2, self.BLACK), (3.4, self.NEW), (8.8, self.NEW))[2])  # it was there after the limit
+
+    def test_the_old_hour_stays(self):
+        self.assertIn("old hour", self.judge((0.6, self.BLACK), (2.0, self.OLD), (8.8, self.OLD))[2])
+
+    def test_an_empty_widget_is_wrong(self):
+        self.assertIn("no hour", self.judge((0.6, self.BLACK), (2.0, self.EMPTY), (8.8, self.EMPTY))[2])
+        self.assertIn("no hour", self.judge((0.6, self.BLACK), (8.8, self.pixels(15)))[2] + self.judge((0.6, self.EMPTY), (8.8, self.pixels(15)))[2])  # only the arrow
+        self.assertIn("until 3.4", self.judge((0.6, self.BLACK), (2.7, self.EMPTY), (3.4, self.NEW), (8.8, self.NEW))[2])
+
+    def test_a_dark_widget_is_there(self):
+        self.assertIn("until 3.0", self.judge((0.6, self.BLACK), (2.7, self.pixels(5, light=80)), (3.0, self.NEW), (8.8, self.NEW))[2])
+
+    def test_a_widget_that_does_not_come_back_is_wrong(self):
+        self.assertIn("5 seconds", self.judge((0.6, self.BLACK), (8.8, self.WALL))[2])
+        self.assertIn("5 seconds", self.judge((0.6, self.BLACK), (5.2, self.NEW), (8.8, self.NEW))[2])
+        self.assertIn("at the end", self.judge((1.0, self.NEW), (3.0, self.WALL), (8.8, self.WALL))[2])
+
+
 class OtherThings(unittest.TestCase):
     """What a failed try left on the home screen is removed, and nothing else."""
     def removed(self, before, after, **more):

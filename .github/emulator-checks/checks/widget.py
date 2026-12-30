@@ -13,6 +13,7 @@ import re
 import subprocess
 import threading
 import time
+import zlib
 from collections import Counter
 
 from app import DOWNLOADS, ICON, PACKAGE, SETTINGS, SETTLE, STATIONS, preferences
@@ -1163,6 +1164,14 @@ def end_pictures(device, taking, box, unlocked):
     return shots
 
 
+def png(rows):
+    """The bytes of a PNG file with these pixels."""
+    def part(name, data):
+        return len(data).to_bytes(4, "big") + name + data + zlib.crc32(name + data).to_bytes(4, "big")
+    size = (len(rows[0]) // 4).to_bytes(4, "big") + len(rows).to_bytes(4, "big")
+    return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", size + b"\x08\x06\0\0\0") + part(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows))) + part(b"IEND", b"")
+
+
 def same_picture(one, two, limit=40):
     """Do both show the same? After an unlock Android makes the screen a bit lighter for some seconds: up to 16 of 255. Another digit changes about 150."""
     return all(abs(a - b) <= limit for line, other in zip(one, two) if line != other for a, b in zip(line, other))
@@ -1174,6 +1183,54 @@ def new_hour_at(shots, old):
     if same_picture(last, old):
         return None
     return next(at for place, (at, _) in enumerate(shots) if all(same_picture(rows, last) for _, rows in shots[place:]))
+
+
+def field(rows):
+    """The most common colour of these pixels, a bit rounded, and its part of all of them. In the head of the widget this is the colour behind the hour."""
+    seen = Counter((row[x] // 8, row[x + 1] // 8, row[x + 2] // 8) for row in rows for x in range(0, len(row), 4))
+    (colour, count), = seen.most_common(1)
+    return [part * 8 for part in colour], count / sum(seen.values())
+
+
+def is_on_screen(rows, old):
+    """Is the widget there, also when Android makes the screen darker? Its field has one colour. A black screen and the picture behind the icons are not it."""
+    (now, part), (known, _) = field(rows), field(old)
+    light = max(now) / max(known)
+    return part > 0.4 and max(now) >= 40 and all(abs(one - other * light) <= 16 for one, other in zip(now, known))
+
+
+def has_hour(rows, old):
+    """Is there a text of about the same height as the old hour? An empty widget has none. The arrow is in the right half of the box and does not count."""
+    def lines(picture):
+        return sum(differs(row[:len(row) // 8 * 4]) for row in picture)
+    return lines(rows) >= max(1, lines(old) * 0.7)
+
+
+LIMIT, LAST_CHANCE = 2.5, 5
+
+
+def judge_unlock(shots, old):
+    """What the user sees after an unlock. Return the seconds of the first picture with the widget, of the new hour, and what is wrong.
+
+    The seconds count from the unlock. The new hour can come later than the limit only when Android shows no widget at all until then: from the limit on
+    every picture with the widget must have the new hour. An old hour, an empty and a half drawn widget are wrong.
+    """
+    seen = next((at for at, rows in shots if is_on_screen(rows, old)), None)
+    last = shots[-1][1]
+    if seen is None or seen > LAST_CHANCE:
+        return seen, None, f"the widget is not on the screen {LAST_CHANCE} seconds after the unlock"
+    if not is_on_screen(last, old):
+        return seen, None, "the widget is not on the screen at the end"
+    if same_picture(last, old):
+        return seen, None, f"the old hour is there at the end, after {shots[-1][0]:.0f} seconds"
+    if not has_hour(last, old):
+        return seen, None, "the widget has no hour at the end"
+    came = new_hour_at(shots, old)
+    wrong = [at for at, rows in shots if at >= LIMIT and is_on_screen(rows, old) and not same_picture(rows, last)]
+    before = [rows for at, rows in shots if at < came][-1:]
+    if wrong or came > LIMIT and before and is_on_screen(before[0], old):  # it was there without the new hour, and the new hour came after the limit
+        return seen, came, f"the widget is there without the new hour until {came:.1f} seconds"
+    return seen, came, ""
 
 
 def unlock_quickly(app, site):
@@ -1189,7 +1246,7 @@ def unlock_quickly(app, site):
     expect_minutes(app, [("4", 6)], "when it is new")
     before = time.time()
     ahead = float(device.shell("echo $EPOCHREALTIME")) - (before + time.time()) / 2  # the clock of the phone
-    starts, ends, seen_at, folder = [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
+    starts, ends, shown_at, seen_at, problems, folder = [], [], [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
 
     def saved():
         return clock(device.shell(f"run-as {PACKAGE} stat -c %y {folder}/{WIDGETS}").split()[1])
@@ -1252,10 +1309,16 @@ def unlock_quickly(app, site):
             said = pings.communicate(timeout=30)[0].decode("utf-8", "replace")
             (device.out / f"widget-unlock-ping-{done + len(starts)}.txt").write_text(said)
             network.append(round(max(map(float, re.findall(r"time=([0-9.]+)", said)), default=-1000) / 1000, 1))
-            came = new_hour_at(shots, old_hour)
+            for at, rows in shots:
+                if LIMIT - 1 <= at <= LIMIT + 1:  # what is on the screen around the limit
+                    (device.out / f"widget-unlock-hour-{done + len(starts)}-{at:.2f}.png").write_bytes(png(rows))
+            seen, came, bad = judge_unlock(shots, old_hour)
             if came is None:
-                raise Fail("a new hour in the head of the widget after the unlock", f"the old one after {shots[-1][0]:.0f} seconds")
+                raise Fail("a new hour in the head of the widget after the unlock", bad)
+            shown_at.append(round(seen, 1))
             seen_at.append(round(came, 1))
+            if bad:
+                problems.append(f"unlock {len(starts)}: {bad}")
             good, seen = wait_minutes(app, [("4", minute)], 10)
             if not good:
                 raise Fail(f"the new minutes {minute} after the unlock", seen)
@@ -1273,7 +1336,8 @@ def unlock_quickly(app, site):
     late = [start > 1 for start in starts]
     waits = [seen - max(start, 0) > 2.5 for start, seen in zip(starts, seen_at)]  # the request was sent, the new hour came long after it
     show = "seconds from the unlock to the request {}, to the new hour on the screen {}".format
-    return max(starts) <= 1 and max(seen_at) <= 2.5, show("up to 1", "up to 2.5"), (
+    return max(starts) <= 1 and not problems, show("up to 1", f"up to {LIMIT}, or later when Android shows no widget before it"), (
+        f"problems {problems}, the first picture with the widget {shown_at}, "
         f"late requests {sum(late)}, late after the request {sum(waits)}, of {len(starts)} unlocks: "
         + show(starts, seen_at) + f", to the written file {ends}, the answer of the site + the work until the file: after the unlock {after_unlock}, "
         f"by the arrow {unlocked_phone}, the slowest ping at the unlock {network}, the slowest answer to another process of the phone {others}")
