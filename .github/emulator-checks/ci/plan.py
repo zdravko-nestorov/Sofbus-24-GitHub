@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent / "checks"))
 import checks  # noqa: E402
 
 # These checks open arrivals or a page of the real site. All others run with the site blocked, so a wrong list is seen at once
-LIVE = ("arrivals", "favourites", "data-message", "walk-lines-", "walk-stops-", "pages-web-", "small-webpage", "stations-server", "routes-live")
+LIVE = ("arrivals", "favourites", "data-message", "walk-lines-", "walk-stops-", "pages-web-", "small-webpage", "stations-server", "routes-live", "themes-phone")
 # The order is the order of the start, the most useful first: GitHub runs only some parts at once
 FULL, WIDGET = ("36", "30", "24", "37"), ("34", "31", "29", "26")
 ON_REQUEST = ("33",)  # not in "all": Android 13 is needed only for the themed icons, and 16 has them too

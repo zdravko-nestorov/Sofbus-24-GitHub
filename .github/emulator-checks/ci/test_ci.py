@@ -35,6 +35,7 @@ class Split(unittest.TestCase):
         self.assertEqual(len(live), 1)
         self.assertFalse([name for name in self.names(parts) if plan.is_live(name)])
         self.assertIn("arrivals", self.names(live))
+        self.assertIn("themes-phone", self.names(live))  # it opens the arrivals
 
     def test_the_parts_have_nearly_the_same_length(self):
         parts, _ = plan.plan(["36"], [], 600, MEASURED)
