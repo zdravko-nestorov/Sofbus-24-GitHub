@@ -98,10 +98,10 @@ public class VirtualBoardsTime extends FragmentActivity {
                 .findItem(R.id.action_vb_time_favourites);
 
         if (isFavouriteStation) {
-            addToFavourites.setIcon(R.drawable.ic_menu_star_full);
+            addToFavourites.setIcon(ThemeChange.getResourceId(context, R.attr.appThemeMenuStarFull));
             addToFavourites.setTitle(R.string.action_vb_time_remove_favourites);
         } else {
-            addToFavourites.setIcon(R.drawable.ic_menu_star_empty);
+            addToFavourites.setIcon(ThemeChange.getResourceId(context, R.attr.appThemeMenuStarEmpty));
             addToFavourites.setTitle(R.string.action_vb_time_add_favourites);
         }
 

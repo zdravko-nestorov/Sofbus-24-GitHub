@@ -97,6 +97,91 @@ public class AmoledContrastTest {
     }
 
     /**
+     * The action-bar favourite star has no bright white outline on black, both filled and empty
+     */
+    @Test
+    public void favouriteStarInArrivals_hasNoWhiteOutlineOnBlack() {
+        for (String density : TestSupport.DENSITIES) {
+            View window = open("arrivals", density);
+            View star = window.findViewById(R.id.action_vb_time_favourites);
+            assertStarHasNoWhiteOutline(density + " full", window, star);
+
+            star.performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertStarHasNoWhiteOutline(density + " empty", window, star);
+        }
+    }
+
+    /**
+     * The bottom-right drop shadow behind the gold star in the empty favourites image disappears on
+     * black while still darkening white
+     */
+    @Test
+    public void emptyFavouritesPicture_hasNoLightShadowOnBlack() {
+        for (String density : TestSupport.DENSITIES) {
+            RuntimeEnvironment.setQualifiers("bg-w420dp-h800dp-normal-port-" + density);
+            Drawable picture = application.getDrawable(R.drawable.ic_empty_fav_list);
+            int width = picture.getIntrinsicWidth();
+            int height = picture.getIntrinsicHeight();
+            int left = (int) (width * 0.80);
+            int right = (int) (width * 0.94);
+            int top = (int) (height * 0.72);
+            int bottom = (int) (height * 0.88);
+
+            Bitmap onBlack = drawDrawable(picture, width, height, Color.BLACK);
+            Bitmap onWhite = drawDrawable(picture, width, height, Color.WHITE);
+            int maxGrayOnBlack = 0;
+            int minGrayOnWhite = 255;
+            for (int y = top; y < bottom; y++) {
+                for (int x = left; x < right; x++) {
+                    int pb = onBlack.getPixel(x, y);
+                    int pw = onWhite.getPixel(x, y);
+                    int rb = Color.red(pb), gb = Color.green(pb), bb = Color.blue(pb);
+                    int rw = Color.red(pw), gw = Color.green(pw), bw = Color.blue(pw);
+                    // Skip the gold star arm and inspect only neutral shadow pixels
+                    if (Math.abs(rb - bb) <= 5 && Math.abs(rw - bw) <= 5 && rw < 250) {
+                        maxGrayOnBlack = Math.max(maxGrayOnBlack, Math.max(rb, Math.max(gb, bb)));
+                        minGrayOnWhite = Math.min(minGrayOnWhite, Math.min(rw, Math.min(gw, bw)));
+                    }
+                }
+            }
+            onBlack.recycle();
+            onWhite.recycle();
+
+            assertTrue(density + " gray smudge on black: " + maxGrayOnBlack, maxGrayOnBlack <= 10);
+            assertTrue(density + " shadow lost on white: " + minGrayOnWhite, minGrayOnWhite <= 220);
+        }
+    }
+
+    private static Bitmap drawDrawable(Drawable drawable, int width, int height, int background) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(background);
+        drawable.setBounds(0, 0, width, height);
+        drawable.draw(canvas);
+        return bitmap;
+    }
+
+    private static void assertStarHasNoWhiteOutline(String label, View window, View star) {
+        assertSeen(label, getContrast(window, star));
+        Bitmap picture = Bitmap.createBitmap(window.getWidth(), window.getHeight(), Bitmap.Config.ARGB_8888);
+        window.draw(new Canvas(picture));
+        Rect area = new Rect(0, 0, star.getWidth(), star.getHeight());
+        ((ViewGroup) window).offsetDescendantRectToMyCoords(star, area);
+        int whitePixels = 0;
+        for (int y = area.top; y < area.bottom; y++) {
+            for (int x = area.left; x < area.right; x++) {
+                int pixel = picture.getPixel(x, y);
+                if (Color.red(pixel) > 220 && Color.green(pixel) > 220 && Color.blue(pixel) > 220) {
+                    whitePixels++;
+                }
+            }
+        }
+        picture.recycle();
+        assertEquals(label + " white outline pixels", 0, whitePixels);
+    }
+
+    /**
      * A bright red is hard to read on black, so it is a softer one, and white is not at its brightest
      */
     @Test
