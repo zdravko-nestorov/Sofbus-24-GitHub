@@ -1105,6 +1105,12 @@ def lock_screen(device):
             raise Fail("the emulator has no lock screen at the end", "it is still locked")
 
 
+def pin_again(device, number):
+    """The phone is still locked after the PIN. Close the page for it: Android 14 takes no new number there after a wrong one."""
+    print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
+    device.shell("input keyevent KEYCODE_BACK; sleep 1")
+
+
 def unlock_screen(device):
     for number in range(1, 4):
         if not is_locked(device):
@@ -1112,7 +1118,7 @@ def unlock_screen(device):
         device.shell(f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER")
         if device.wait(lambda: not is_locked(device), 10):
             return
-        print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
+        pin_again(device, number)
 
 
 def pace_locked(app, site):
@@ -1193,7 +1199,7 @@ def unlock_time(device):
         text = device.shell(unlock_keys(device))
         if not is_locked(device):
             return float(text)
-        print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
+        pin_again(device, number)
     raise Skip("the emulator does not take the PIN")
 
 

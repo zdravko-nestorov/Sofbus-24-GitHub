@@ -685,12 +685,15 @@ class PinAgain(unittest.TestCase):
     def unlocked(self, unlock, *locked):
         """locked: what the phone says each time it is asked. Return the answer, how often the PIN was typed, and how often this was named."""
         device = mock.Mock()
-        device.shell.side_effect = ["100.5", "200.5", "300.5"]
+        times = iter(["100.5", "200.5", "300.5"])
+        device.shell.side_effect = lambda command: next(times) if "input text" in command else ""
         device.api = 37
         device.wait = lambda condition, limit: condition()
         with mock.patch.object(widget, "is_locked", side_effect=locked), contextlib.redirect_stdout(io.StringIO()) as said:
             answer = unlock(device)
-        return answer, device.shell.call_count, said.getvalue().count("NOTE")
+        done = ["pin" if "input text" in one[0][0] else "back" if "KEYCODE_BACK" in one[0][0] else "?" for one in device.shell.call_args_list]
+        self.assertEqual((["pin", "back"] * 3)[:len(done)], done)  # the page for the PIN is closed before the next try
+        return answer, done.count("pin"), said.getvalue().count("NOTE")
 
     def test_the_time_is_the_one_of_the_real_unlock(self):
         self.assertEqual((100.5, 1, 0), self.unlocked(widget.unlock_time, False))
