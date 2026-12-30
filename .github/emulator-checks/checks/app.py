@@ -271,8 +271,12 @@ class App:
 
     def search(self, text):
         """Search for stops in the tab Search."""
-        self.device.tap(id="vb_search")
-        self.device.type(text)
+        for number in (1, 2, 3):  # in the first minutes after its start Android can lose the keys
+            self.device.tap(id="vb_search")
+            self.device.type(text)
+            if self.device.wait(lambda: text in self.device.texts("vb_search", limit=0), 5):
+                break
+            print(f"NOTE  the text '{text}' did not come into the search field, try {number}", flush=True)
         # The magnifier in the field. On Android 11 the Enter key of adb only hides the keyboard and does not search
         left, top, _, bottom = self.device.find(id="vb_search")
         self.device.tap_box([left, top, left + bottom - top, bottom])
