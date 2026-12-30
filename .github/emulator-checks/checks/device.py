@@ -70,7 +70,7 @@ ALWAYS_ANSWERS = re.compile(r"cat /proc/uptime|wm (size|density)|echo \$EPOCHREA
 
 
 def whole_file(said):
-    """The answer has the checksum and the size, the bytes of the file, and the checksum and the size again. Return the bytes, and what is wrong with them.
+    """The answer has the checksum and the size, the bytes of the file, and the checksum and the size again. Return the bytes, what is wrong with them, and if only adb lost something.
 
     Two times the same sum, but other bytes: adb lost something. Two sums: the application was just writing the file.
     """
@@ -78,11 +78,11 @@ def whole_file(said):
     end = re.search(rb"([0-9a-f]{32})? (\d*)\n\Z", rest)
     after, data = (end[0].strip(b"\n"), rest[:end.start()]) if end else (b"", rest)
     if before == after == b" " and not data:
-        return b"", ""  # no such file
+        return b"", "", False  # no such file
     if before == after == f"{hashlib.md5(data).hexdigest()} {len(data)}".encode():
-        return data, ""
+        return data, "", False
     show = " and ".join((one.decode("ascii", "replace")[:60].strip() or "nothing") for one in (before, after))
-    return data, f"checksum and size on the phone before and after: {show}, {len(data)} bytes came"
+    return data, f"checksum and size on the phone before and after: {show}, {len(data)} bytes came", before == after and re.fullmatch(rb"[0-9a-f]{32} \d+", before) is not None
 
 
 class Device:
@@ -132,13 +132,16 @@ class Device:
         """The bytes of a file on the phone, with the proof that all of them came. A file that is not there is empty here.
 
         On Android 7 adb now and then gives nothing or only a part. So the phone says the checksum and the size before and after the bytes. When they are
-        not the same as what came, the file is read again and this is named. "owner": the start of a command that may read the file.
+        not the same as what came, the file is read again and this is named: up to 5 times when the phone says the same sum twice, because then only adb lost
+        something, and else up to 3 times. "owner": the start of a command that may read the file.
         """
-        for number in range(1, 4):
-            data, problem = whole_file(self.run("exec-out", f"{owner}sh -c '{PROOF.format(path)}; proof; cat {path}; proof' 2>/dev/null").stdout)
+        for number in range(1, 6):
+            data, problem, is_lost = whole_file(self.run("exec-out", f"{owner}sh -c '{PROOF.format(path)}; proof; cat {path}; proof' 2>/dev/null").stdout)
             if not problem:
                 return data
             print(f"NOTE  not the whole file {path} came, try {number}: {problem}", flush=True)
+            if number >= 3 and not is_lost:
+                break
             time.sleep(1)
         raise Fail(f"the whole file {path} comes from the phone", problem)
 
