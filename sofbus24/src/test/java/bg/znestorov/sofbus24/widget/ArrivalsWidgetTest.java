@@ -1398,6 +1398,38 @@ public class ArrivalsWidgetTest {
         }
     }
 
+    /**
+     * A name that just fits and one that ends with three dots, in a widget with no place for the sign
+     */
+    @Test
+    @Config(qualifiers = "420dpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void head_theNameDoesNotTouchTheHour() {
+        float density = activity.getResources().getDisplayMetrics().density;
+        for (String stationName : new String[]{STATION.getName(), "УЛ. ЦАР БОРИС ТРЕТИ"}) {
+            StationEntity station = new StationEntity("1", "1287", stationName, "", "", VehicleTypeEnum.BTT, "");
+            Set<Boolean> cut = new HashSet<>();
+            for (int width = 180; width <= 200; width++) {
+                ArrivalsWidgetData data = new ArrivalsWidgetData(station, Collections.emptyList());
+                data.updatedAt = System.currentTimeMillis();
+                View widget = drawSigned(activity, data, new int[]{width, 110});
+                layout(widget, new int[]{Math.round(width * density), Math.round(110 * density)});
+                if (findSign(widget) != null) {
+                    continue;
+                }
+                TextView name = (TextView) find(widget, R.id.arrivals_widget_station);
+                TextView hour = (TextView) find(widget, R.id.arrivals_widget_refresh);
+                float nameEnd = getRect(widget, name).left + name.getLayout().getLineRight(0);
+                float hourStart = getRect(widget, hour).right - hour.getCompoundPaddingRight()
+                        - hour.getPaint().measureText(hour.getText().toString());
+                String message = stationName + " " + width + "dp: " + (hourStart - nameEnd) / density;
+                assertTrue(message, hourStart - nameEnd >= 4 * density - 1);
+                cut.add(name.getLayout().getEllipsisCount(0) > 0);
+            }
+            assertTrue(stationName + " " + cut, cut.contains(!stationName.equals(STATION.getName())));
+        }
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void sign_theWordsDoNotTouchTheHour() {

@@ -627,6 +627,9 @@ class ArrivalsWidgetRenderer {
                 // The button must not touch the hour
                 setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
             }
+        } else if (!isNarrow) {
+            // The sign has its own space. Without it the name must not touch the hour
+            setPadding(views, R.id.arrivals_widget_refresh, 4, 1, 0, 0);
         }
         views.setContentDescription(R.id.arrivals_widget_refresh,
                 context.getString(isSavingBattery ? R.string.vb_time_title : R.string.action_vb_time_refresh)
