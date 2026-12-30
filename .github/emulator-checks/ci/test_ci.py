@@ -343,6 +343,23 @@ class NewHourAfterTheUnlock(unittest.TestCase):
         self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
 
 
+class OtherThings(unittest.TestCase):
+    """What a failed try left on the home screen is removed, and nothing else."""
+    def removed(self, before, after, **more):
+        with mock.patch.object(widget, "things", return_value=after), mock.patch.object(widget, "pull_away", **more) as pull, \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            widget.take_away_others(mock.Mock(), before)
+        return [one.args[1]() for one in pull.call_args_list], said.getvalue()
+
+    def test_only_the_new_thing_is_removed(self):
+        chrome, weather, text = [600, 1800, 700, 1900], [50, 1500, 1000, 1700], [300, 1550, 700, 1600]
+        self.assertEqual([weather], self.removed([chrome], [chrome, weather, text])[0])
+        self.assertEqual([], self.removed([chrome], [chrome])[0])
+
+    def test_a_thing_that_stays_is_named(self):
+        self.assertIn("stays on the home screen", self.removed([], [[1, 2, 300, 400]], side_effect=Fail("Remove", "no"))[1])
+
+
 class SideOfThePull(unittest.TestCase):
     """The side of the frame with free place next to it is pulled."""
     def test_a_widget_at_the_left_end_is_pulled_to_the_right(self):

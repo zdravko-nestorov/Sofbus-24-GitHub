@@ -230,7 +230,7 @@ def tap_add(app):
 
 def drag_widget(app, down=None):
     """Android 7 to 14: the user finds the widget in the list and drags it to the home screen. Its settings open."""
-    old = widgets(app)
+    old, before = widgets(app), things(app) if app.device.api >= 26 else None
     places = down if isinstance(down, tuple) else (down,) * 3
     for number, place in enumerate(places, 1):  # the list can still move when the finger takes the widget, or a place can have no space
         drag_once(app, place, number)
@@ -241,7 +241,30 @@ def drag_widget(app, down=None):
               f"its number from Android: {taken or 'none'}", flush=True)
         if taken:  # it is there and only its settings are slow. One more drag would add a second one
             break
+        if before is not None:
+            take_away_others(app, before)
     app.device.wait_screen(SETUP)
+
+
+def things(app):
+    """The boxes of what is on the first page of the home screen, without the insides of our own widgets."""
+    to_home(app)
+    found = nodes(app.device)
+    width, height = max((node["box"][2:] for node in found), default=(0, 0))
+    ours = [one[0]["box"] for one in all_views(app)]
+    return [node["box"] for node in found if (node["text"] or node["name"] or node["clickable"]) and not any(inside(node["box"], one) for one in ours)
+            and node["box"][2] - node["box"][0] > 60 and (node["box"][2] - node["box"][0]) * (node["box"][3] - node["box"][1]) < width * height * 0.4]
+
+
+def take_away_others(app, before):
+    """The finger took another thing from the list and left it on the home screen. Remove it, so its place is free again."""
+    new = [box for box in things(app) if box not in before]
+    for box in [one for one in new if not any(one != other and inside(one, other) for other in new)]:
+        try:
+            pull_away(app, lambda place=box: place)
+            print(f"NOTE  another thing from the list is removed from the home screen, it was at {box}", flush=True)
+        except Fail as failed:  # the next try has another place
+            print(f"NOTE  another thing from the list stays on the home screen at {box}: {failed}", flush=True)
 
 
 def wait_still(device, is_found, preview):
@@ -297,12 +320,17 @@ def drag_once(app, down=None, number=1):
         return preview
     if not device.wait(is_found, 120):
         raise Fail("the widget is in the list of Android", "it is not there")
-    wait_still(device, is_found, preview)
+    for _ in range(5):
+        wait_still(device, is_found, preview)
+        looked = picture(device)(preview[0])
+        device.screenshot(f"widget-list-try-{number}")  # what the finger is going to take
+        if same_picture(looked, picture(device)(preview[0])):
+            break
+        print("NOTE  the list of the widgets moved after the last look, one more look", flush=True)
     (x, y), (width, height) = (preview[0][0] + 100, preview[0][1] + 60), last
 
     def mouse(right, down, pressed):
         device.run("emu", "event", "mouse", str(right), str(down), "0", str(pressed))
-    time.sleep(1)
     mouse(x, y, 1)
     time.sleep(1.5)  # a long press
     for _ in range(0 if down else others):  # a page has no place for many widgets, so hold it at the edge until Android shows the next page
@@ -1990,10 +2018,15 @@ def next_update(options):
 
 
 def remove(app):
-    """Pull the widget to the word "Remove" at the top."""
+    """The user removes the widget."""
+    pull_away(app, lambda: views(app)[0]["box"])
+
+
+def pull_away(app, place):
+    """Pull the thing at this place of the home screen to the word "Remove" at the top. "place" gives its box."""
     device = app.device
     to_home(app)
-    box = views(app)[0]["box"]
+    box = place()
     x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
 
     def finger(what, right, down, pause):
@@ -2013,7 +2046,7 @@ def remove(app):
             raise Fail("the launcher shows Remove", "it does not")
         print(f"NOTE  the home screen did not show Remove, try {number}", flush=True)
         to_home(app)
-        box = views(app)[0]["box"]  # the finger can have moved it
+        box = place()  # the finger can have moved it
         x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
     end = (target[0] + target[2]) // 2, (target[1] + target[3]) // 2
     for part in (0.3, 0.6, 0.9, 1):
