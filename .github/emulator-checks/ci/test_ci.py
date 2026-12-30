@@ -311,6 +311,24 @@ class Stopped(unittest.TestCase):
             self.assertFalse(self.stopped(*answers))
 
 
+class NewHourAfterTheUnlock(unittest.TestCase):
+    """The new hour counts, not the light of the screen. An hour that comes late is still late."""
+    OLD, NEW = [bytes([255, 100, 255, 255])], [bytes([255, 255, 100, 255])]
+
+    def test_the_light_of_the_screen_is_not_a_new_hour(self):
+        dark, lighter = [bytes([80, 80, 30, 80])], [bytes([251, 251, 98, 251])]
+        self.assertEqual(1.4, widget.new_hour_at([(0.6, dark), (1.4, lighter), (2.0, self.NEW), (7.4, lighter), (8.4, self.NEW)], self.OLD))
+
+    def test_a_late_hour_is_late(self):
+        self.assertEqual(6.2, widget.new_hour_at([(1.0, self.OLD), (5.9, self.OLD), (6.2, self.NEW), (8.8, self.NEW)], self.OLD))
+
+    def test_the_old_hour_in_another_light_is_the_old_hour(self):
+        self.assertIsNone(widget.new_hour_at([(1.0, self.OLD), (8.8, [bytes([251, 98, 251, 251])])], self.OLD))
+
+    def test_a_short_look_at_the_new_hour_does_not_count(self):
+        self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
+
+
 class StillList(unittest.TestCase):
     """The widget is taken from the list only when the list stands still."""
     def looks(self, *places):

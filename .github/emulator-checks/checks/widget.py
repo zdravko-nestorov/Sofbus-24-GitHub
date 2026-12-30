@@ -1108,6 +1108,19 @@ class Quiet(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def same_picture(one, two, limit=40):
+    """Do both show the same? After an unlock Android makes the screen a bit lighter for some seconds: up to 16 of 255. Another digit changes about 150."""
+    return all(abs(a - b) <= limit for line, other in zip(one, two) if line != other for a, b in zip(line, other))
+
+
+def new_hour_at(shots, old):
+    """The seconds of the first picture with the new hour, when it stays until the end. None when the old hour is there at the end."""
+    last = shots[-1][1]
+    if same_picture(last, old):
+        return None
+    return next(at for place, (at, _) in enumerate(shots) if all(same_picture(rows, last) for _, rows in shots[place:]))
+
+
 def unlock_quickly(app, site):
     """The user looks at the widget right after the unlock. The seconds from the unlock to the first request, and to the new minutes in the widget.
 
@@ -1182,11 +1195,10 @@ def unlock_quickly(app, site):
             said = pings.communicate(timeout=30)[0].decode("utf-8", "replace")
             (device.out / f"widget-unlock-ping-{done + len(starts)}.txt").write_text(said)
             network.append(round(max(map(float, re.findall(r"time=([0-9.]+)", said)), default=-1000) / 1000, 1))
-            last = shots[-1][1]
-            if last == old_hour:
+            came = new_hour_at(shots, old_hour)
+            if came is None:
                 raise Fail("a new hour in the head of the widget after the unlock", f"the old one after {shots[-1][0]:.0f} seconds")
-            # The new hour is there from the first picture after which nothing changes any more
-            seen_at.append(round(next(at for place, (at, _) in enumerate(shots) if all(rows == last for _, rows in shots[place:])), 1))
+            seen_at.append(round(came, 1))
             good, seen = wait_minutes(app, [("4", minute)], 10)
             if not good:
                 raise Fail(f"the new minutes {minute} after the unlock", seen)
