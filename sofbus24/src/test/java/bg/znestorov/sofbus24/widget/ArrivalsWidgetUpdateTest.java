@@ -60,9 +60,12 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAppWidgetManager;
 import org.robolectric.shadows.ShadowBroadcastPendingResult;
+import org.robolectric.shadows.ShadowKeyguardManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
@@ -137,6 +140,7 @@ public class ArrivalsWidgetUpdateTest {
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockReceiver", null);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "isScreensaverOn", false);
         ReflectionHelpers.setStaticField(ArrivalsWidget.class, "lastCheckAt", 0L);
+        ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockedAt", 0L);
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "IGNORED_TAPS").clear();
         ReflectionHelpers.<Map<?, ?>>getStaticField(ArrivalsWidget.class, "LOADS").clear();
         FakeTransportSite.install();
@@ -2561,6 +2565,122 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     /**
+     * The alarm comes at any moment after the turning on of the screen, before or after the unlock.
+     * Android 14+ may hold the message for the unlock back.
+     */
+    @Test
+    public void unlock_isNoticedInASecondWheneverTheAlarmComes() {
+        StringBuilder late = new StringBuilder();
+        for (boolean isMessageOnTime : new boolean[]{true, false}) {
+            for (int alarm = 0; alarm < 4000; alarm += 250) {
+                if (!isLoadedInASecond(alarm, isMessageOnTime)) {
+                    late.append("\nThe alarm is ").append(alarm).append(" ms after the turning on, the message is ")
+                            .append(isMessageOnTime ? "on time" : "held back");
+                }
+            }
+        }
+        assertEquals("", late.toString());
+    }
+
+    /**
+     * The unlock is 3 seconds after the screen is turned on
+     *
+     * @param alarm the time of the alarm after the screen is turned on, in milliseconds
+     */
+    private boolean isLoadedInASecond(int alarm, boolean isMessageOnTime) {
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        setScreenOn(false);
+        update();
+        shiftData(100);
+        ShadowAlarmManager.setAutoSchedule(false);
+        for (int time = -3000; time < 4000; time += 50) {
+            if (time == 0) {
+                setScreenOn(true);
+            }
+            if (time == 3000) {
+                setLocked(false);
+                if (isMessageOnTime) {
+                    activity.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT));
+                }
+            }
+            if (time == alarm) {
+                getAlarms().fireAlarm(getAlarms().peekNextScheduledAlarm());
+                ShadowAlarmManager.setAutoSchedule(true);
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
+            waitForLoads();
+        }
+        ShadowAlarmManager.setAutoSchedule(true);
+        return getLoads() > 0;
+    }
+
+    /**
+     * For some milliseconds around the unlock Android 17 says that the phone is unlocked, and then again that
+     * it is locked
+     */
+    @Test
+    @Config(shadows = UnlockedForAMoment.class)
+    public void unlock_isNoticedAlsoWithTwoAnswersOfAndroid() {
+        // The alarm comes at any moment of the last 5 seconds before the unlock
+        StringBuilder late = new StringBuilder();
+        for (int alarm = 0; alarm <= 4900; alarm += 100) {
+            for (int unlocked = 1; unlocked <= 4; unlocked++) {
+                if (!isLoadedWithTwoAnswers(alarm, unlocked)) {
+                    late.append("\nThe alarm is ").append(alarm).append(" ms before the unlock, and the answer ")
+                            .append(unlocked + 1).append(" is locked");
+                }
+            }
+        }
+        assertEquals("", late.toString());
+    }
+
+    /**
+     * @param unlocked the number of answers that the phone is unlocked, before the one that it is locked
+     */
+    private boolean isLoadedWithTwoAnswers(int alarm, int unlocked) {
+        FakeTransportSite.reset();
+        FakeTransportSite.answer(200, createAnswer(30));
+        save(createData(LINE, 30));
+        setLocked(true);
+        update();
+        shiftData(100);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5000 + alarm));
+        waitForLoads();
+        assertEquals(0, getLoads());
+
+        UnlockedForAMoment.answers = unlocked;
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));
+        waitForLoads();
+        UnlockedForAMoment.answers = 0;
+        setLocked(false);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700));
+        waitForLoads();
+        return getLoads() > 0;
+    }
+
+    /**
+     * Gives the answer "unlocked" some times, and then the usual one
+     */
+    @Implements(KeyguardManager.class)
+    public static class UnlockedForAMoment extends ShadowKeyguardManager {
+
+        private static volatile int answers;
+
+        @Implementation
+        @Override
+        protected boolean isKeyguardLocked() {
+            if (answers > 0) {
+                answers--;
+                return false;
+            }
+            return super.isKeyguardLocked();
+        }
+    }
+
+    /**
      * An hour with the screen on and a vehicle of the line every 10 minutes. The times of the
      * vehicles are whole minutes of the clock of the computer, so the numbers differ a little from
      * one run to the next one.
@@ -2902,6 +3022,10 @@ public class ArrivalsWidgetUpdateTest {
     }
 
     private void setLocked(boolean isLocked) {
+        if (isLocked) {
+            // A real phone is locked by turning its screen off
+            ReflectionHelpers.setStaticField(ArrivalsWidget.class, "unlockedAt", 0L);
+        }
         shadowOf((KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE)).setKeyguardLocked(isLocked);
     }
 

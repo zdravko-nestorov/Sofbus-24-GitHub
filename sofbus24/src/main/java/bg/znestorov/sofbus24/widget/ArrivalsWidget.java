@@ -107,6 +107,11 @@ public class ArrivalsWidget extends AppWidgetProvider {
     private static final long UNLOCK_LIMIT_MS = 4500;
     private static final long UNLOCK_CHECK_MS = 200;
     /**
+     * Around the unlock Android may say that the phone is unlocked, and some milliseconds later again that it is
+     * locked. So the first answer is true for this time.
+     */
+    private static final long UNLOCK_ANSWER_MS = TimeUnit.SECONDS.toMillis(1);
+    /**
      * A second tap on the refresh button is ignored for this time
      */
     private static final long TAP_LIMIT_MS = TimeUnit.SECONDS.toMillis(5);
@@ -140,6 +145,10 @@ public class ArrivalsWidget extends AppWidgetProvider {
      */
     private static volatile long checksStartedAt;
     private static volatile long lastCheckAt;
+    /**
+     * When Android has last said that the phone is unlocked, or 0 if the screen was off after that
+     */
+    private static volatile long unlockedAt;
     /**
      * If the screensaver is on. The screen is on and may be unlocked, but nobody sees the widget.
      * Android can't be asked for it, so a new process doesn't know it until the next message.
@@ -414,8 +423,15 @@ public class ArrivalsWidget extends AppWidgetProvider {
     }
 
     private static boolean isPhoneUsed(Context context) {
-        return isScreenOn(context) && !isScreensaverOn
-                && !((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
+        if (!isScreenOn(context)) {
+            unlockedAt = 0;
+            return false;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (!((KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked()) {
+            unlockedAt = now;
+        }
+        return !isScreensaverOn && unlockedAt != 0 && now - unlockedAt < UNLOCK_ANSWER_MS;
     }
 
     /**
