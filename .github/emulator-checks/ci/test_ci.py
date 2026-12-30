@@ -576,9 +576,13 @@ class RemoveTheWidget(unittest.TestCase):
 
 class EmptyList(unittest.TestCase):
     """The list of the widgets on Android 17 can be empty soon after the start of the phone."""
+    NAME = "ProviderId{uid:10229, app:10229, cmp:ComponentInfo{bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidget}, profile:UserHandle{0}}"
+    PROVIDER = f"Providers:\n  [0] provider {NAME}\n \nWidgets:\n  [0] id=4\n"
+
     def opened(self, *rows):
         """rows: the row of the application each time the list is open. Return the row, how often the list was opened, and how often this was named."""
-        app = mock.Mock()
+        app = mock.MagicMock()
+        app.device.shell.return_value = self.PROVIDER
         app.device.find.side_effect, app.device.views.return_value = rows, [{"text": "No widgets or shortcuts found"}]
         with mock.patch.object(widget, "launcher_menu") as menu, mock.patch.object(widget, "search_list"), mock.patch.object(widget, "to_home"), \
                 contextlib.redirect_stdout(io.StringIO()) as said:
@@ -588,6 +592,11 @@ class EmptyList(unittest.TestCase):
     def test_the_list_is_opened_again_and_named(self):
         self.assertEqual(([1, 2, 3, 4], 1, 0), self.opened([1, 2, 3, 4], None))
         self.assertEqual(([1, 2, 3, 4], 2, 1), self.opened(None, [1, 2, 3, 4]))
+
+    def test_it_says_if_android_knows_the_widget(self):
+        self.assertTrue(widget.knows_widget(self.PROVIDER))
+        self.assertFalse(widget.knows_widget(f"Providers:\n  [0] provider ProviderId{{cmp:other/.A}}\n \nWidgets:\n  [0] id=4\n    provider {self.NAME}\n"))
+        self.assertFalse(widget.knows_widget(""))
 
     def test_a_missing_widget_is_a_fail(self):
         with self.assertRaises(Fail):
