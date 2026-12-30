@@ -53,6 +53,8 @@ def tap_without_screen(events, began, ended):
         at, name, what = float(parts[1]), parts[2], parts[3]
         if "_relaunch" in name and OURS in what and what.rstrip("]").endswith(",80000000"):
             away = at
+        elif "_relaunch" in name and OURS in what:  # a turn, the theme or the language: there the app has to hold
+            away = None
         elif away is not None and name == "input_focus" and what.startswith("[Focus entering") and OURS in what:
             if away <= ended and at >= began:
                 return True

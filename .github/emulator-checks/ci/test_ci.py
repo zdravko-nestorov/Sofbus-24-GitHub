@@ -169,6 +169,26 @@ class TapWithoutScreen(unittest.TestCase):
         self.assertFalse(tap_without_screen(lines, 85.1, 85.3))
         self.assertFalse(tap_without_screen(lines, 87.0, 87.2))
 
+    def test_a_turn_right_after_it_is_a_fault(self):
+        lines = self.LINES.format("86.387", "80000000", "86.876").splitlines(True)
+        lines.insert(1, lines[0].replace("86.387", "86.450").replace("80000000", "480"))
+        self.assertFalse(tap_without_screen("".join(lines), 86.5, 86.64))
+
+    def test_every_repeat_is_counted(self):
+        device = Device.__new__(Device)
+        device.api, device.began = 34, __import__("time").time()
+        said = {"echo": "86.5\n86.64", "logc": self.LINES.format("86.387", "80000000", "86.876")}
+        device.shell = mock.Mock(side_effect=lambda command: said.get(command[:4], ""))
+        seen = io.StringIO()
+        with contextlib.redirect_stdout(seen), mock.patch("time.sleep"):
+            device.tap_box((0, 0, 10, 10))
+        self.assertEqual(3, device.shell.call_count)
+        self.assertEqual("input tap 5 5", device.shell.call_args.args[0])
+        rows = {"34": {"look": {"name": "look", "status": "PASS", "seconds": 1, "text": f"good || {seen.getvalue()}"}}}
+        self.assertIn("Taps repeated after a relaunch by Android: 1, API 34: 1", report.table(rows))
+        rows["34"]["look"]["text"] = "good"
+        self.assertIn("Taps repeated after a relaunch by Android: 0", report.table(rows))
+
     def test_any_other_reason_is_a_fault(self):
         self.assertFalse(tap_without_screen(self.LINES.format("86.387", "40000000", "86.876"), 86.5, 86.64))
         self.assertFalse(tap_without_screen("", 86.5, 86.64))

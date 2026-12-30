@@ -17,6 +17,7 @@ import re
 import sys
 from pathlib import Path
 
+TAP_AGAIN = "(80000000), so the tap is made again"  # from Device.tap_box
 SIGNS = {"PASS": "✅", "FAIL": "❌", "SKIP": "➖", "MISSING": "❓"}
 
 
@@ -56,6 +57,8 @@ def table(found):
         if rows:
             lines += ["", f"### {title}", "", "| Check | API | Why |", "|---|---|---|"]
             lines += [f"| `{row['name']}` | {api} | {cell(row['text'])} |" for api, row in rows]
+    taps = {api: sum(row["text"].count(TAP_AGAIN) for row in found[api].values()) for api in apis}
+    lines += ["", f"Taps repeated after a relaunch by Android: {sum(taps.values())}" + "".join(f", API {api}: {taps[api]}" for api in apis if taps[api])]
     again = [(api, found[api][name]) for name in names for api in apis if name in found[api] and found[api][name]["status"] == "PASS" and "NOTE" in found[api][name]["text"]]
     if again:
         lines += ["", "### Passed, but not at the first try", "", "| Check | API | Tries again | What |", "|---|---|---|---|"]
