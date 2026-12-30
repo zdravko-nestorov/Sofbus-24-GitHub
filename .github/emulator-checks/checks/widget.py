@@ -253,12 +253,18 @@ def drag_once(app, down=None, number=1):
             preview[:] = [node["box"] for node in found if title and node["id"].startswith("widget_preview") and node["box"][1] >= title[1]
                           and node["box"][3] - node["box"][1] > 150][:1]
             last[:] = [width, height]
-            # The end of the list can not go higher, so the title is tapped wherever it is, and only once: a second tap closes it
+            # The end of the list can not go higher, so the title is tapped wherever it is. A second tap closes it, so it comes only
+            # when three looks after the first one show no widget: Android can lose a tap
+            if title and not preview and len(opened) > 3:
+                print("NOTE  the tap on the application in the list of widgets did nothing, one more tap", flush=True)
+                opened.clear()
             if title and not preview and not opened and title[3] < height * 0.95:
                 opened.append(title)
                 device.tap_box(title)
                 time.sleep(1.5)
             elif not preview and found:
+                if opened:
+                    opened.append(title)
                 device.shell(f"input swipe {width // 2} {height * 7 // 10} {width // 2} {height * 4 // 10} 600; sleep 1")
             return preview
         name = next((node["box"] for node in found if "24" in node["text"] and node["id"] == "widget_name"), None)
