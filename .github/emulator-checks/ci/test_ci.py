@@ -14,8 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
+import start  # noqa: E402
 import widget  # noqa: E402
-from device import Device, Fail  # noqa: E402
+from app import App  # noqa: E402
+from device import Device, Fail, Skip, tap_without_screen  # noqa: E402
 
 MEASURED = json.loads((plan.HERE / "seconds.json").read_text())
 ALL = list(plan.checks.ALL)
@@ -150,6 +152,50 @@ class Again(unittest.TestCase):
         self.assertNotIn("two", part)
 
 
+class TapWithoutScreen(unittest.TestCase):
+    """The times are from two real runs on Android 14. In both the tap on the search field was lost."""
+    LINES = ("  {}   552   572 I wm_relaunch_resume_activity: [0,84670710,8,bg.znestorov.sofbus24.main/.Sofbus24,{}]\n"
+             "  57.854  4603  4603 I wm_on_resume_called: [84670710,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]\n"
+             "  {}   546   653 I input_focus: [Focus entering b4f7d85 bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.main.Sofbus24 (server),"
+             "reason=Window became focusable. Previous reason: NOT_VISIBLE]\n")
+
+    def test_the_screen_was_away(self):
+        self.assertTrue(tap_without_screen(self.LINES.format("86.387", "80000000", "86.876"), 86.5, 86.64))
+        self.assertTrue(tap_without_screen(self.LINES.format("57.628", "80000000", "58.439"), 57.90, 57.98))
+
+    def test_the_screen_is_not_back_yet(self):
+        self.assertTrue(tap_without_screen(self.LINES.format("86.387", "80000000", "86.876").splitlines()[0], 86.5, 86.64))
+
+    def test_the_tap_was_before_or_after_it(self):
+        lines = self.LINES.format("86.387", "80000000", "86.876")
+        self.assertFalse(tap_without_screen(lines, 85.1, 85.3))
+        self.assertFalse(tap_without_screen(lines, 87.0, 87.2))
+
+    def test_a_turn_right_after_it_is_a_fault(self):
+        lines = self.LINES.format("86.387", "80000000", "86.876").splitlines(True)
+        lines.insert(1, lines[0].replace("86.387", "86.450").replace("80000000", "480"))
+        self.assertFalse(tap_without_screen("".join(lines), 86.5, 86.64))
+
+    def test_every_repeat_is_counted(self):
+        device = Device.__new__(Device)
+        device.api, device.began = 34, __import__("time").time()
+        said = {"echo": "86.5\n86.64", "logc": self.LINES.format("86.387", "80000000", "86.876")}
+        device.shell = mock.Mock(side_effect=lambda command: said.get(command[:4], ""))
+        seen = io.StringIO()
+        with contextlib.redirect_stdout(seen), mock.patch("time.sleep"):
+            device.tap_box((0, 0, 10, 10))
+        self.assertEqual(3, device.shell.call_count)
+        self.assertEqual("input tap 5 5", device.shell.call_args.args[0])
+        rows = {"34": {"look": {"name": "look", "status": "PASS", "seconds": 1, "text": f"good || {seen.getvalue()}"}}}
+        self.assertIn("Taps repeated after a relaunch by Android: 1, API 34: 1", report.table(rows))
+        rows["34"]["look"]["text"] = "good"
+        self.assertIn("Taps repeated after a relaunch by Android: 0", report.table(rows))
+
+    def test_any_other_reason_is_a_fault(self):
+        self.assertFalse(tap_without_screen(self.LINES.format("86.387", "40000000", "86.876"), 86.5, 86.64))
+        self.assertFalse(tap_without_screen("", 86.5, 86.64))
+
+
 class ClosedByGoogle(unittest.TestCase):
     """The update of the maps closes the app. A check runs again only when the app was really gone, and not when it was alive and gave a wrong answer."""
     STARTED = "I am_proc_start: [0,5,10229,bg.znestorov.sofbus24.main,next-top-activity,{}]\n"
@@ -219,6 +265,70 @@ class Refused(unittest.TestCase):
     def test_all_else_stays_a_fault(self):
         for log in ("", self.HELPER, self.HELPER + self.SETTINGS, self.HELPER * 2 + self.SETTINGS):
             self.assertFalse(widget.refused(log))
+
+
+class DeveloperOption(unittest.TestCase):
+    """The option is tapped only where a finger can reach it, and the settings are always closed."""
+    LOW, GOOD = [170, 2150, 1000, 2210], [170, 1350, 1000, 1410]
+
+    def device(self, *boxes):
+        device = mock.Mock()
+        device.shell.return_value = "Physical size: 1080x2280"
+        device.find.side_effect = boxes
+        return device
+
+    def test_an_option_under_the_buttons_is_scrolled_up(self):
+        device = self.device(None, self.LOW, self.GOOD)
+        self.assertEqual(self.GOOD, start.find_option(device, "one"))
+        self.assertEqual(2, sum("swipe" in str(call) for call in device.shell.call_args_list))
+
+    def test_the_settings_are_closed_when_nothing_changes(self):
+        for answers, error in (((False,), Skip), ((True, False), Fail)):
+            device = self.device()
+            device.api = 30
+            device.kept.return_value = contextlib.nullcontext()
+            device.wait.side_effect = answers
+            with mock.patch.object(start, "find_option", return_value=self.GOOD), self.assertRaises(error):
+                with start.no_kept_activities(device):
+                    pass
+            self.assertEqual("am force-stop com.android.settings", device.shell.call_args_list[-1].args[0])
+
+
+class Stopped(unittest.TestCase):
+    """The app is stopped only when Android says it two times."""
+    def stopped(self, *answers):
+        one = object.__new__(App)
+        one.device = mock.Mock()
+        one.device.shell.side_effect = answers
+        with mock.patch("time.sleep"):
+            return one.is_stopped()
+
+    def test_two_empty_answers(self):
+        self.assertTrue(self.stopped("end", "end"))
+
+    def test_one_empty_answer_or_none_is_not_enough(self):
+        for answers in (("end", "5522\nend"), ("5522\nend",), ("",), ("end", "")):
+            self.assertFalse(self.stopped(*answers))
+
+
+class SearchInTheList(unittest.TestCase):
+    """Android 17 can lose the text that is written in the list of the widgets."""
+    def written(self, *seen):
+        device = mock.Mock()
+        device.wait = lambda condition, limit: condition()
+        device.find.side_effect = seen
+        field = {"name": "Search", "clickable": True, "box": [0, 300, 1080, 440]}
+        with mock.patch.object(widget, "nodes", return_value=[field]), contextlib.redirect_stdout(io.StringIO()) as said:
+            widget.search_list(device)
+        self.assertEqual(1, device.tap_box.call_count)
+        return device.shell.call_count, said.getvalue().count("NOTE")
+
+    def test_a_lost_text_is_written_again_and_named(self):
+        self.assertEqual((1, 0), self.written([1, 2, 3, 4]))
+        self.assertEqual((2, 1), self.written(None, [1, 2, 3, 4]))
+
+    def test_it_ends_after_three(self):
+        self.assertEqual((3, 2), self.written(None, None, None))
 
 
 class Picture(unittest.TestCase):

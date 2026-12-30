@@ -8,6 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+OURS = "bg.znestorov.sofbus24."  # how the screens of the app begin in the events of Android
 SCREEN_FILE = "/data/local/tmp/sofbus24-screen.xml"
 # A short message (toast) in the lines of "uiautomator events". Older Android names the class Toast$TN
 TOAST = r"ClassName: android\.widget\.Toast(?:\$TN)?; Text: \[(.*?)\]; ContentDescription: "
@@ -38,16 +39,59 @@ def find_adb():
     raise SystemExit("adb is not found. Set ANDROID_HOME to the folder of the Android SDK.")
 
 
+def tap_without_screen(events, began, ended):
+    """Was the screen of the app away during this tap? In the first minutes Android changes its own apps, and then it can open our screen again.
+
+    Its reason is 80000000 then. Only this counts, from the start of it until the
+    screen can take a touch again: that is later than its onResume. A tap that is lost in any other way is a fault.
+    """
+    away = None
+    for line in events.splitlines():
+        parts = re.match(r"\s*([0-9]+\.[0-9]+)\s.*?\b([aw]m_\w+|input_focus)\s*: (.*)", line)
+        if not parts:
+            continue
+        at, name, what = float(parts[1]), parts[2], parts[3]
+        if "_relaunch" in name and OURS in what and what.rstrip("]").endswith(",80000000"):
+            away = at
+        elif "_relaunch" in name and OURS in what:  # a turn, the theme or the language: there the app has to hold
+            away = None
+        elif away is not None and name == "input_focus" and what.startswith("[Focus entering") and OURS in what:
+            if away <= ended and at >= began:
+                return True
+            away = None
+    return away is not None and away <= ended
+
+
 class Device:
     def __init__(self, serial, out):
         self.serial = serial
         self.out = out
+        self.began = time.time()
         self.adb = find_adb()
         if not self.wait(lambda: self.shell("getprop sys.boot_completed") == "1", 30):  # adb can lose the emulator for a moment
             raise SystemExit(f"{serial} is not ready. Look at the list from: adb devices")
         if "1" not in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")):
             raise SystemExit(f"{serial} is not an emulator. The checks delete the app data, so a real phone is refused.")
         self.api = int(self.shell("getprop ro.build.version.sdk"))
+
+    def wait_started(self, limit=90):
+        """Wait until Android has finished its start. After sys.boot_completed it still tells every app about it and changes its theme. Then it can
+        open a screen again, and a tap in that moment is lost. An emulator that runs for a long time is not asked."""
+        up = float(self.shell("cat /proc/uptime").split()[0])
+        if up > 900:
+            return
+        began, last = time.time(), "Finished processing BOOT_COMPLETED for u0"
+        if self.api >= 33:
+            ended = self.wait(lambda: last in self.shell("logcat -d -b system -s ActivityManager:I UserController:I"), limit)
+        elif self.api >= 29:
+            try:
+                ended = "idle" in self.run("shell", "am wait-for-broadcast-idle", timeout=limit).stdout.decode("utf-8", "replace").lower()
+            except subprocess.TimeoutExpired:
+                ended = False
+        else:
+            return  # Android 7 and 8 do not say it
+        print(f"NOTE  Android {'has finished' if ended else 'did not say that it has finished'} its start, asked for {time.time() - began:.0f} s, "
+              f"it runs for {up + time.time() - began:.0f} s", flush=True)
 
     def run(self, *args, data=None, timeout=60):
         return subprocess.run([self.adb, "-s", self.serial, *args], input=data or b"", capture_output=True, timeout=timeout)
@@ -197,8 +241,19 @@ class Device:
         time.sleep(1.2)
 
     def tap_box(self, box):
-        self.shell(f"input tap {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}")
+        tap = f"input tap {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}"
+        if self.api < 29 or time.time() - self.began > 600:
+            self.shell(tap)
+            time.sleep(1.2)
+            return
+        clock = self.shell(f"echo $EPOCHREALTIME; {tap}; echo $EPOCHREALTIME").split()
         time.sleep(1.2)
+        events = self.shell(f"logcat -d -b events -v epoch -T {float(clock[0]) - 5:.3f}")
+        if tap_without_screen(events, float(clock[0]), float(clock[-1])):
+            print("NOTE  Android was opening the screen of the app again at the moment of a tap (80000000), so the tap is made again", flush=True)
+            time.sleep(1.5)
+            self.shell(tap)
+            time.sleep(1.2)
 
     def type(self, text):
         """Write in the field that is in use, in the place of its old text. Only ASCII: adb cannot type Cyrillic."""

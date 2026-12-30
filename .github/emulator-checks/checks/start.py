@@ -82,6 +82,17 @@ def back(app, options, home):
     return slow_start(app, home, during, "wm_on_resume_called", 2)
 
 
+def find_option(device, text):
+    """Scroll to this developer option. Android 11 does not go there by itself. An option at the lower end is under the buttons of Android."""
+    height = int(re.findall(r"\d+", device.shell("wm size"))[-1])
+    for _ in range(25):  # a slow swipe, because the list must not run past it
+        box = device.find(text=text, limit=2)
+        if box and box[3] < height * 0.9:
+            return box
+        device.shell("input swipe 500 1500 500 700 800")
+    return device.box(text=text)
+
+
 @contextlib.contextmanager
 def no_kept_activities(device):
     """The developer option "Don't keep activities": Android closes every screen that the user leaves, as on a phone with little memory.
@@ -103,14 +114,14 @@ def no_kept_activities(device):
             device.shell(f"for i in 1 2 3 4 5 6 7 8; do input tap {(left + right) // 2} {(top + bottom) // 2}; done; sleep 1")
         device.shell("am start -W -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
                      " --es :settings:fragment_args_key immediately_destroy_activities")
-        for _ in range(25):  # Android 11 does not scroll to the option. A slow swipe, because the list must not run past it
-            if device.find(text="Don.t keep activities", limit=2):
-                break
-            device.shell("input swipe 500 1500 500 700 800")
-        device.tap(text="Don.t keep activities")
-        if not device.wait(lambda: is_on() == value, 5):
-            raise Skip(f"the developer option \"Don't keep activities\" does not change to {value}")
+        device.tap_box(find_option(device, "Don.t keep activities"))
+        changed = device.wait(lambda: is_on() == value, 5)
+        # Always close the settings. When they are open while the developer options go off, they switch off adb too
         device.shell("am force-stop com.android.settings")
+        if not changed and value:
+            raise Skip("the developer option \"Don't keep activities\" does not change to True")
+        if not changed:  # left on, it changes every check after this one
+            raise Fail("the developer option \"Don't keep activities\" is off again", "it stays on")
 
     with device.kept("global development_settings_enabled"):
         device.shell("settings put global development_settings_enabled 1")

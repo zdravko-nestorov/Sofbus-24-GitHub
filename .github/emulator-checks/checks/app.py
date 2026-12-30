@@ -157,6 +157,14 @@ class App:
         if not self.device.wait(lambda: self.device.focus() and PACKAGE not in self.device.focus(), 20):
             raise Fail("the app is in the background", f"the screen is {self.device.screen()}")
 
+    def is_stopped(self):
+        """No process of the app, said two times. On Android 7 one empty answer came while the process still worked."""
+        for pause in (0.5, 0):
+            if self.device.shell(f"pidof {PACKAGE}; echo end").split() != ["end"]:
+                return False
+            time.sleep(pause)
+        return True
+
     def stop_in_background(self):
         """Android stops the app in the background to get memory. The command for it does nothing on some versions, for example Android 7.
 
@@ -166,13 +174,13 @@ class App:
         device = self.device
         for _ in range(10):  # not in the first seconds after the app was used
             device.shell(f"am kill {PACKAGE}")
-            if device.wait(lambda: not device.shell(f"pidof {PACKAGE}"), 2):
+            if device.wait(self.is_stopped, 2):
                 return
         process = device.shell(f"pidof {PACKAGE}").split()
         level = device.shell(f"run-as {PACKAGE} cat /proc/{process[0]}/oom_score_adj") if len(process) == 1 else ""
         if level.isdigit() and int(level) >= 500:
             device.shell(f"run-as {PACKAGE} kill -9 {process[0]}")
-            if device.wait(lambda: not device.shell(f"pidof {PACKAGE}"), 5):
+            if device.wait(self.is_stopped, 5):
                 return
         raise Skip(f"Android did not stop the app in the background, processes {process}, level {level or 'unknown'}")
 

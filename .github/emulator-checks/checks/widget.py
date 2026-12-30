@@ -143,6 +143,7 @@ def add(app, stop=STOP, line=None, down=None):
     """Add a widget for this stop and this line (its name in the settings of the widget), or for all lines. Return its number.
 
     Up to Android 14 every next widget goes to the next page of the home screen. With "down", a part of the height, it goes there on the same page.
+    More parts are the places for the next tries.
     """
     old = widgets(app)
     if 31 <= app.device.api <= 33:
@@ -189,6 +190,27 @@ def refused(log):
     return sum("ProxyActivityStarter" in line for line in starts) == 2 and not any(name in line for line in starts for name in ("AppWidgetConfigActivityProxy", SETUP))
 
 
+def search_list(device):
+    """Android 17: write in the field for a search of the list. The text is lost when the field does not take keys yet.
+
+    It is written again only when nothing of it is on the screen. This is the way to the widget, not a part of the check.
+    """
+    field = []
+
+    def has_field():
+        # A widget in the list can also have the name "Search", but it is lower
+        field[:] = [node["box"] for node in nodes(device) if node["name"] == "Search" and node["clickable"]]
+        return field
+    if not device.wait(has_field, 20):
+        raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
+    device.tap_box(min(field, key=lambda box: box[1]))
+    for number in range(1, 4):
+        device.shell(f"input text {SEARCH}")
+        if device.find(text=f".*{SEARCH}.*", limit=8) or number == 3:
+            return  # the next tap says it when the application is not in the list
+        print(f"NOTE  the list of the widgets lost the text of the search, try {number}", flush=True)
+
+
 def tap_add(app):
     """Find the widget in the list of the home screen and tap its button "Add"."""
     device = app.device
@@ -200,16 +222,7 @@ def tap_add(app):
         device.tap(id="widget_preview_container")
         device.tap(id="widget_add_button")
     else:  # a new list: the names of the views are other ones, and the button "Add" has none
-        field = []
-
-        def has_field():
-            # A widget in the list can also have the name "Search", but it is lower
-            field[:] = [node["box"] for node in nodes(device) if node["name"] == "Search" and node["clickable"]]
-            return field
-        if not device.wait(has_field, 20):
-            raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
-        device.tap_box(min(field, key=lambda box: box[1]))
-        device.shell(f"input text {SEARCH}")
+        search_list(device)
         device.tap(text=".* 24")
         device.tap(id="widget_preview")
         device.tap(id="widget_details")  # the button is in the middle of it
@@ -217,15 +230,21 @@ def tap_add(app):
 
 def drag_widget(app, down=None):
     """Android 7 to 14: the user finds the widget in the list and drags it to the home screen. Its settings open."""
-    for number in (1, 2, 3):  # the list can still move when the finger takes the widget
-        drag_once(app, down)
+    old = widgets(app)
+    places = down if isinstance(down, tuple) else (down,) * 3
+    for number, place in enumerate(places, 1):  # the list can still move when the finger takes the widget, or a place can have no space
+        drag_once(app, place, number)
         if app.device.wait(lambda: app.device.screen() == SETUP, 8):
             return
-        print(f"NOTE  the widget did not come to the home screen, try {number}", flush=True)
+        taken = [one for one in widgets(app) if one not in old]
+        print(f"NOTE  the widget did not come to the home screen, try {number}, place {place or 'the middle'}, "
+              f"its number from Android: {taken or 'none'}", flush=True)
+        if taken:  # it is there and only its settings are slow. One more drag would add a second one
+            break
     app.device.wait_screen(SETUP)
 
 
-def drag_once(app, down=None):
+def drag_once(app, down=None, number=1):
     device, others = app.device, len(widgets(app))
     if device.api < 26:
         to_home(app)
@@ -246,12 +265,18 @@ def drag_once(app, down=None):
             preview[:] = [node["box"] for node in found if title and node["id"].startswith("widget_preview") and node["box"][1] >= title[1]
                           and node["box"][3] - node["box"][1] > 150][:1]
             last[:] = [width, height]
-            # The end of the list can not go higher, so the title is tapped wherever it is, and only once: a second tap closes it
+            # The end of the list can not go higher, so the title is tapped wherever it is. A second tap closes it, so it comes only
+            # when three looks after the first one show no widget: Android can lose a tap
+            if title and not preview and len(opened) > 3:
+                print("NOTE  the tap on the application in the list of widgets did nothing, one more tap", flush=True)
+                opened.clear()
             if title and not preview and not opened and title[3] < height * 0.95:
                 opened.append(title)
                 device.tap_box(title)
                 time.sleep(1.5)
             elif not preview and found:
+                if opened:
+                    opened.append(title)
                 device.shell(f"input swipe {width // 2} {height * 7 // 10} {width // 2} {height * 4 // 10} 600; sleep 1")
             return preview
         name = next((node["box"] for node in found if "24" in node["text"] and node["id"] == "widget_name"), None)
@@ -271,7 +296,7 @@ def drag_once(app, down=None):
     mouse(x, y, 1)
     time.sleep(1.5)  # a long press
     for _ in range(0 if down else others):  # a page has no place for many widgets, so hold it at the edge until Android shows the next page
-        for right, pause in ((width // 2, 0.3), (width - 40, 0.3), (width - 4, 1)):
+        for right, pause in ((width // 2, 0.3), (width - 40, 0.3), (width - 4, number)):  # Android 13 can need more than one second
             mouse(right, height // 2, 1)
             time.sleep(pause)
         x, y = width - 4, height // 2
@@ -280,6 +305,8 @@ def drag_once(app, down=None):
         mouse(x + (width // 2 - x) * step // 10, y + (end - y) * step // 10, 1)
         time.sleep(0.1)
     time.sleep(1)
+    if down or number > 1:
+        device.screenshot(f"widget-drag-{round((down or 0.5) * 100)}-try-{number}")  # where the finger lets it go
     mouse(width // 2, end, 0)
 
 
@@ -694,7 +721,7 @@ def network_two(app, site):
     add(app)
     expect_minutes(app, SHOWN, "when it is new")
     resize(app, views(app)[0]["box"], first_size(app), (3, 1))  # so the second one has space on the same page
-    add(app, second, down=0.68)
+    add(app, second, down=(0.68, 0.35, 0.5))  # on Android 14 the first place does not take it
 
     def both():
         return [read(app, found) for found in all_views(app)]
