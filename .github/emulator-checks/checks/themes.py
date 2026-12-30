@@ -9,6 +9,7 @@ from pathlib import Path
 from app import ICON, PACKAGE, SETTINGS, TAB_FAVOURITES, preferences
 from daily import RENAME
 from device import SCREEN_FILE, Fail, Skip
+from settings import COMMON, change, open_settings
 from look import nodes
 
 THEMES = {"light": "sofbusThemeLight", "dark": "sofbusThemeDark", "amoled": "sofbusThemeAmoled", "phone": "sofbusThemePhone"}
@@ -81,7 +82,7 @@ def phone(app, options):
         step("no dark mode", ("light", THEMES["phone"], 1), look(app))
         app.menu("Настройки|Settings")
         device.tap(text="Тема|Theme", id="android:id/title")
-        step("the choice in the settings", 3, len(device.texts("android:id/text1")))
+        step("the choice in the settings", 3, len(device.texts("text1")))
         return seen == expected, expected, seen
 
     def mode(night, wait=4):
@@ -137,6 +138,19 @@ def phone(app, options):
             step(f"{language}: the name is saved", "Work", app.favourite_stops()[0][1])
             step(f"{language}: the theme and the title", ("grey", wanted), (shade(app, "sofbus24_pager"), "".join(device.texts("action_bar_subtitle"))))
             app.set_favourites(ROWS)
+        # The question about the restart is open while the mode changes. After "No" the old language stays
+        mode("no")
+        choose(app, "phone")
+        app.start()
+        change(app, open_settings(app, COMMON), COMMON[1], COMMON[1][3])
+        device.shell("input keyevent KEYCODE_BACK")
+        step("the question", True, bool(device.find(text="Не|No", id="android:id/button2")))
+        mode("yes")
+        step("the question after the change", True, bool(device.find(text="Не|No", id="android:id/button2")))
+        device.tap(id="android:id/button2")
+        device.wait_screen("Sofbus24")
+        time.sleep(2)
+        step("after the answer No", ("grey", "Любими", "bg"), (shade(app, "sofbus24_pager"), "".join(device.texts("action_bar_subtitle")), app.saved(SETTINGS).get("appLanguage")))
         step("crashes", 0, len(device.crashes(PACKAGE)) - crashes)
         if options.old_apk:
             app.stop()

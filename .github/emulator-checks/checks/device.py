@@ -133,7 +133,8 @@ class Device:
         nodes = ET.fromstring(raw).iter("node") if raw.endswith("</hierarchy>") else []
         return [{"text": node.get("text", ""), "id": node.get("resource-id", ""), "description": node.get("content-desc", ""),
                  "box": [int(number) for number in re.findall(r"\d+", node.get("bounds"))],
-                 "enabled": node.get("enabled") == "true", "clickable": node.get("clickable") == "true"} for node in nodes]
+                 "enabled": node.get("enabled") == "true", "clickable": node.get("clickable") == "true",
+                 "checked": node.get("checked") == "true"} for node in nodes]
 
     def find(self, text=None, id=None, description=None, limit=20):
         """Find the first view with this text, id and description (only the given ones, a | is between two descriptions). Return its box."""

@@ -269,5 +269,5 @@ ALL = {"location": location, "approximate": approximate, "stations": stations, "
        "maps": daily.maps, "home-screens": daily.home_screens, "tram8": daily.tram8, "offline": daily.offline,
        "settings-common": settings.part(settings.COMMON, settings.look), "settings-view": settings.part(settings.VIEW, settings.tab_names),
        "settings-stops": settings.part(settings.STOPS, None), "settings-map": settings.part(settings.MAP, settings.radius),
-       "settings-markers": settings.part(settings.MARKERS, None), "settings-tabs": settings.tabs, **closest.ALL, **start.ALL, **permission.ALL,
+       "settings-markers": settings.part(settings.MARKERS, None), "settings-tabs": settings.tabs, "settings-reset": settings.reset, **closest.ALL, **start.ALL, **permission.ALL,
        **pages.ALL, **data.ALL, **small.ALL, **keep.ALL, **look.ALL, **names.ALL, **cutout.ALL, **fakesite.ALL, **routes.ALL, **lines.ALL, **themes.ALL, **walk.ALL, **widget.ALL}

@@ -18,6 +18,7 @@ from themes import THEMES, gold_places
 from widget import BUS, METRO, TRAM, TROLLEY, add, expect_minutes, questions
 
 KINDS = {BUS: "BUS", TRAM: "TRAM", METRO: "METRO", TROLLEY: "TROLLEY"}
+ZOOM_IN = "Zoom in|Увеличаване|Увеличаване на мащаба"
 ARRIVALS, STOPS = "VirtualBoardsTime", "PublicTransport"
 HERE = {"bg": "текуща спирка", "en": "current stop"}
 UNKNOWN = "не е в текущия списък"
@@ -306,6 +307,10 @@ def from_map(app, site):
     if not device.wait(lambda: re.search(r": [1-9]\d*$", "".join(device.texts("action_bar_subtitle", limit=1))), 40):
         raise Fail("the map has stops", device.texts("action_bar_subtitle"))
     time.sleep(5)  # the map moves to the position
+    for _ in range(2):  # closer, because the sign of the stop on the other side of the street can take the tap
+        if device.find(description=ZOOM_IN, limit=5):
+            device.tap(description=ZOOM_IN)
+            time.sleep(2)
     x, y = (left + right) // 2, (top + bottom) // 2
     dp = int(re.findall(r"\d+", device.shell("wm density"))[-1]) / 160
     device.shell(f"input tap {x} {y - 12 * dp:.0f}")  # the sign of the stop stands on the position
@@ -313,7 +318,7 @@ def from_map(app, site):
     device.screenshot("line-map-sign")
     device.shell(f"input tap {x} {y - 65 * dp:.0f}")  # the small window over it
     if not device.wait(lambda: device.screen() == ARRIVALS, 20):
-        if "Authorization failure" in device.shell("logcat -d | grep -m 1 'Authorization failure'"):
+        if "Authorization failure" in device.shell(f"logcat -d --pid=$(pidof {PACKAGE}) | grep -m 1 'Authorization failure'"):
             raise Skip("the map has no picture and no signs without a map key, so it is checked only on the Mac")
         raise Fail(f"the arrivals of stop {STOP} open from the map", f"the screen is {device.screen()}")
     return open_line(app, BUS_76, ends(app, BUS_76)) == "right", "right", "right"

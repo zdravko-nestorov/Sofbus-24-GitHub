@@ -1,7 +1,9 @@
 """The checks of the settings: every setting is changed on the screen and then changed back."""
 import re
+import time
 
 from app import CONFIGURATION, PACKAGE, SETTINGS
+from closest import turn
 from device import Fail
 
 MENU_SETTINGS = "Настройки|Settings"
@@ -153,3 +155,59 @@ def tabs(app, options):
         if not boxes:
             raise Fail("at least one tab is not locked", "all tabs are locked")
     return expected == actual, "; ".join(expected), "; ".join(actual)
+
+
+def reset(app, options):
+    """Reset the settings and answer "No" to the restart, two times, and turn the screen. The list shows the first values at once and
+    stays between the bars of the screen."""
+    device = app.device
+    app.fresh(auto_update=False)
+    app.start()
+
+    def place(first):
+        """The box of the list with its first row. The row must not be under the bar at the top."""
+        time.sleep(1.5)
+        views = device.views()
+        lists = [view["box"] for view in views if view["id"] == "android:id/list"]
+        rows = [view["box"][1] for view in views if view["id"] == "android:id/title"]
+        bar = next((view["box"][3] for view in views if view["id"] == "android:id/action_bar"), 0)
+        device.screenshot(f"settings-reset-{first}")
+        return (lists[0], min(rows) - lists[0][1], min(rows) >= bar) if lists and rows and bar else device.screen()
+
+    def answer_no():
+        device.tap(id="action_pref_reset")
+        device.tap(id="android:id/button1")
+        device.tap(text="Не|No", id="android:id/button2")
+        device.wait(lambda: not device.find(id="android:id/button2", limit=0), 10)
+
+    app.menu(MENU_SETTINGS)
+    device.wait_screen("Preferences")
+    seen = {"opened": place("opened")}
+    setting = COMMON[0]
+
+    def chosen():
+        """The chosen theme in the open list of the themes."""
+        device.tap(text=setting[1], id="android:id/title")
+        device.find(id="android:id/text1")
+        names = [view["text"] for view in device.views() if view["checked"]]
+        device.shell("input keyevent KEYCODE_BACK; sleep 1")
+        return names
+    first = chosen()
+    change(app, {setting[1]: device.box(text=setting[1], id="android:id/title")}, setting, setting[3])
+    changed = chosen()
+    answer_no()
+    after = chosen()
+    seen["after a reset"] = place("first")
+    try:
+        turn(device, 1)
+        seen["landscape"] = place("landscape")
+    finally:
+        turn(device, 0)
+    seen["turned back"] = place("back")
+    answer_no()
+    seen["after the second reset"] = place("second")
+    good = seen["opened"]
+    fine = (isinstance(good, tuple) and good[2] and isinstance(seen["landscape"], tuple) and seen["landscape"][2]
+            and all(value == good for name, value in seen.items() if name != "landscape"))
+    return (fine and first == after != changed, f"the list is always at {good}, its first row is under the bar at the top; the theme is {first} again",
+            f"{seen}; the theme at first {first}, changed {changed}, after the reset {after}")
