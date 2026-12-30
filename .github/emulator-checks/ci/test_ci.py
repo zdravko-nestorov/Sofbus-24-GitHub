@@ -628,6 +628,32 @@ class FileOfTheApp(unittest.TestCase):
         self.assertIn("unreadable", str(said.exception))
 
 
+class PinAgain(unittest.TestCase):
+    """Android can close the page for the PIN while it is typed. The phone stays locked then, so the PIN is typed again."""
+    def unlocked(self, unlock, *locked):
+        """locked: what the phone says each time it is asked. Return the answer, how often the PIN was typed, and how often this was named."""
+        device = mock.Mock()
+        device.shell.side_effect = ["100.5", "200.5", "300.5"]
+        device.api = 37
+        device.wait = lambda condition, limit: condition()
+        with mock.patch.object(widget, "is_locked", side_effect=locked), contextlib.redirect_stdout(io.StringIO()) as said:
+            answer = unlock(device)
+        return answer, device.shell.call_count, said.getvalue().count("NOTE")
+
+    def test_the_time_is_the_one_of_the_real_unlock(self):
+        self.assertEqual((100.5, 1, 0), self.unlocked(widget.unlock_time, False))
+        self.assertEqual((300.5, 3, 2), self.unlocked(widget.unlock_time, True, True, False))
+
+    def test_a_phone_that_stays_locked_is_a_skip(self):
+        with self.assertRaises(Skip):
+            self.unlocked(widget.unlock_time, True, True, True)
+
+    def test_the_unlock_without_a_time(self):
+        self.assertEqual((None, 0, 0), self.unlocked(widget.unlock_screen, False))
+        self.assertEqual((None, 2, 1), self.unlocked(widget.unlock_screen, True, True, True, False))
+        self.assertEqual((None, 3, 3), self.unlocked(widget.unlock_screen, *[True] * 6))
+
+
 class EmptyList(unittest.TestCase):
     """The list of the widgets on Android 17 can be empty soon after the start of the phone."""
     NAME = "ProviderId{uid:10229, app:10229, cmp:ComponentInfo{bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidget}, profile:UserHandle{0}}"
