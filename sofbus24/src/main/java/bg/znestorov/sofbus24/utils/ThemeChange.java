@@ -12,7 +12,7 @@ import bg.znestorov.sofbus24.main.R;
 
 public class ThemeChange {
 
-    private static final String AMOLED_RED = "#FF8A80";
+    private static final String AMOLED_RED = "#FF6056";
 
     /**
      * Check if the selected application theme is LIGHT one
