@@ -238,6 +238,7 @@
 		свързано с Центъра за градска мобилност (ЦГМ), Столична община или друга държавна институция. Всички данни за градския транспорт се извличат
 		автоматично от публично достъпната информация, публикувана на официалния сайт на ЦГМ:
 		<a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a></b></i></font><br><br>
+		<small>Маршрутни промени: Отворени данни на Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a></small><br><br>
 		Картата в приложението е Google Maps. За нея важат <a href="https://maps.google.com/help/terms_maps/">условията за ползване на Google Maps</a> и
 		<a href="https://policies.google.com/privacy">декларацията за поверителност на Google</a>.<br><br>
 		<a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Политика за поверителност на Софбус 24</a>]]>
@@ -417,7 +418,6 @@
     <string name="route_changes_label_valid_from" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Валидна от: %s]]></string>
     <string name="route_changes_loading" formatted="false"><![CDATA[Търсене на маршрутни промени…]]></string>
     <string name="route_changes_general_title">Градски транспорт</string>
-    <string name="route_changes_credit"><![CDATA[Данни: Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>]]></string>
     <string name="route_changes_list_empty_text">В момента няма обявени промени по линиите на градския транспорт в София.</string>
 
     <!-- Google Cloud Messages -->

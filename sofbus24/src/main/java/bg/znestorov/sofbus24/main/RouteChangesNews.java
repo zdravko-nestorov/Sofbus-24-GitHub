@@ -89,7 +89,5 @@ public class RouteChangesNews extends FragmentActivity {
         // It has no source of images, so nothing is loaded from other addresses
         TextView routeChangesNewsArticleBody = (TextView) findViewById(R.id.route_changes_news_article_body);
         routeChangesNewsArticleBody.setText(Html.fromHtml(routeChanges.getArticleBody()));
-
-        RouteChanges.showCredit((TextView) findViewById(R.id.route_changes_credit));
     }
 }

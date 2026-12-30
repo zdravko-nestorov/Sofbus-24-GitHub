@@ -64,8 +64,6 @@
             android:padding="7sp"
             android:textAppearance="?android:attr/textAppearanceLarge"
             android:textSize="13sp" />
-
-        <include layout="@layout/activity_route_changes_credit" />
     </LinearLayout>
 
 </ScrollView>

@@ -5,13 +5,10 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.Html;
-import android.text.method.LinkMovementMethod;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ListView;
-import android.widget.TextView;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -149,11 +146,6 @@ public class RouteChanges extends ListActivity {
      * Set the list adapter
      */
     private void setListAdapter() {
-        TextView credit = (TextView) getLayoutInflater().inflate(
-                R.layout.activity_route_changes_credit, getListView(), false);
-        showCredit(credit);
-        getListView().addFooterView(credit, null, false);
-
         routeChangesAdapter = new RouteChangesAdapter(context, routeChangesList);
         setListAdapter(routeChangesAdapter);
     }
@@ -199,15 +191,5 @@ public class RouteChanges extends ListActivity {
     private void showLoadTime(String time) {
         loadTime = time;
         getActionBar().setSubtitle(time);
-    }
-
-    /**
-     * Show where the information is from, with a link to the licence
-     *
-     * @param credit the view for the text
-     */
-    static void showCredit(TextView credit) {
-        credit.setText(Html.fromHtml(credit.getContext().getString(R.string.route_changes_credit)));
-        credit.setMovementMethod(LinkMovementMethod.getInstance());
     }
 }

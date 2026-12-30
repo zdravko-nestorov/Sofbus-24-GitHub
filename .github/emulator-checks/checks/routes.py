@@ -12,8 +12,9 @@ from pages import LARGEST
 MENU = "Маршрутни промени|Route changes"
 MESSAGES = {SITE_ERROR: "не отговаря", NO_INTERNET: "проверете вашата интернет връзка", "no notices": "няма обявени промени"}
 TITLES = {"bg": ["Градски транспорт", "Автобус 72, 75, 213"], "en": ["Public transport", "Bus 72, 75, 213"]}
-CREDIT = {"bg": "Данни: Център за градска мобилност и Столична община, CC BY 4.0",
-          "en": "Data: Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"}
+MENU_INFO = "Информация|Information"
+CREDIT = {"bg": "Маршрутни промени: Отворени данни на Център за градска мобилност и Столична община, CC BY 4.0",
+          "en": "Route changes: Open data of Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"}
 FIRST_WORDS = {"bg": "Организация на градския транспорт", "en": "Public transport arrangements"}
 
 
@@ -37,29 +38,32 @@ def open_list(app, screen="RouteChanges"):
         raise Fail("the list has notices", "no notices on the screen")
 
 
-def scroll_to(app, id, swipes=12):
-    """Swipe up until this view is on the screen. Return its text."""
-    device = app.device
+def to_the_end(app, swipes=40):
+    """Swipe up until nothing moves any more. Return all the texts that were seen on the way."""
+    device, seen, last = app.device, set(), None
     size = [int(number) for number in re.findall(r"\d+", device.shell("wm size").splitlines()[-1])]
     for _ in range(swipes):
-        found = device.texts(id, limit=0)
-        if found:
-            return found[0].replace("\u00a0", " ")
+        views = device.views()
+        places = [(view["text"], view["box"]) for view in views if view["text"]]
+        seen |= {text.replace("\u00a0", " ") for text, _ in places}
+        if places and places == last:
+            return seen
+        last = places
         frame = device.find(id="android:id/content") or [0, 0, *size]
         x, high, low = (frame[0] + frame[2]) // 2, frame[1] + (frame[3] - frame[1]) // 4, frame[3] - (frame[3] - frame[1]) // 4
         device.shell(f"input swipe {x} {low} {x} {high} 300")
         time.sleep(1)
-    return None
+    raise Fail("the end of the screen", f"it still moves after {swipes} swipes")
 
 
 def walk(app, language="bg", screen="RouteChanges"):
-    """The list, the first notice from the beginning to the source of the data, and back. Pictures are saved on the way."""
+    """The list and the first notice, both to the end, and back. The source of the data is only in "Информация". Pictures are saved on the way."""
     device = app.device
     name = f"routes-{app.routes_picture}"
     open_list(app, screen)
     device.screenshot(f"{name}-list")
     titles = device.texts("route_changes_item_title")
-    listed = scroll_to(app, "route_changes_credit")
+    listed = to_the_end(app)
     for _ in range(6):  # back to the top, but not further: a swipe down on the first row asks the site again
         if TITLES[language][0] in device.texts("route_changes_item_title", limit=1):
             break
@@ -71,13 +75,22 @@ def walk(app, language="bg", screen="RouteChanges"):
     device.wait_screen("RouteChangesNews")
     device.screenshot(f"{name}-notice")
     texts = device.texts("route_changes_news_article_body")
-    source = scroll_to(app, "route_changes_credit", 40)
+    noticed = to_the_end(app)
     device.screenshot(f"{name}-end")
     device.back(screen)
-    show = "first titles {}, the text begins with '{}', the source of the data in the list {} and in the notice {}".format
-    expected = show(TITLES[language], FIRST_WORDS[language], True, True)
+    device.back("Sofbus24")
+    app.menu(MENU_INFO)
+    device.find(id="about_information")
+    device.screenshot(f"{name}-information")
+    told = to_the_end(app)
+
+    def has(texts):
+        return any("CC BY 4.0" in text for text in texts)
+    show = "first titles {}, the text begins with '{}', the source of the data in the list {}, in the notice {} and in the information {}".format
+    expected = show(TITLES[language], FIRST_WORDS[language], False, False, True)
     begins = texts[0][:len(FIRST_WORDS[language])] if texts else None
-    actual = show([title for title in TITLES[language] if title in titles], begins, listed == CREDIT[language], source == CREDIT[language])
+    actual = show([title for title in TITLES[language] if title in titles], begins, has(listed), has(noticed),
+                  any(CREDIT[language] in text for text in told))
     return actual == expected, expected, actual
 
 

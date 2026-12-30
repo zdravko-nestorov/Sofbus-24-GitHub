@@ -231,6 +231,7 @@
         affiliated with the Sofia Urban Mobility Centre (CGM), Sofia Municipality, or any other government institution. All public transport data
         is automatically retrieved from publicly available information published on the official CGM website:
         <a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a></b></i></font><br><br>
+        <small>Route changes: Open data of Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a></small><br><br>
         The map in the app is Google Maps. The <a href="https://maps.google.com/help/terms_maps/">Google Maps terms of use</a> and the
         <a href="https://policies.google.com/privacy">Google privacy policy</a> apply to it.<br><br>
         <a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Sofbus 24 privacy policy</a>]]>
@@ -410,7 +411,6 @@
     <string name="route_changes_label_valid_from" formatted="false"><![CDATA[Valid from: %s]]></string>
     <string name="route_changes_loading" formatted="false"><![CDATA[Looking for route changes…]]></string>
     <string name="route_changes_general_title">Public transport</string>
-    <string name="route_changes_credit"><![CDATA[Data: Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>]]></string>
     <string name="route_changes_list_empty_text">There are no route changes in Sofia at the moment.</string>
 
     <!-- Google Cloud Messages -->

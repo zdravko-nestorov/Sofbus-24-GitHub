@@ -11,8 +11,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
-import android.text.Spanned;
-import android.text.style.URLSpan;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -70,7 +68,7 @@ public class RouteChangesTest {
         assertEquals(1, Collections.frequency(FakeTransportSite.REQUESTS, "alerts"));
         ListView list = Robolectric.buildActivity(RouteChanges.class, intent).setup().get()
                 .findViewById(android.R.id.list);
-        assertEquals("6 notices and the source of the data", 7, list.getAdapter().getCount());
+        assertEquals(6, list.getAdapter().getCount());
     }
 
     @Test
@@ -142,20 +140,19 @@ public class RouteChangesTest {
     }
 
     @Test
-    public void row_opensTheNotice_andTheSourceDoesNot() {
+    public void row_opensTheNotice() {
         RouteChanges activity = open(notice("Автобус 9", ""));
         ListView list = activity.getListView();
 
-        list.performItemClick(null, 1, 1);
-        assertNull(shadowOf(activity).getNextStartedActivity());
-
+        // The source of the information is only in the screen "Information"
+        assertEquals(1, list.getAdapter().getCount());
         list.performItemClick(null, 0, 0);
         Activity news = Robolectric.buildActivity(RouteChangesNews.class,
                 shadowOf(activity).getNextStartedActivity()).setup().get();
         assertEquals("Автобус 9", getText(news, R.id.route_changes_news_title));
         assertEquals("Спирка А < Б", getText(news, R.id.route_changes_news_article_body).trim());
         assertEquals(View.GONE, news.findViewById(R.id.route_changes_news_valid_from).getVisibility());
-        assertTrue(news.findViewById(R.id.route_changes_credit).isShown());
+        assertEquals(0, news.getResources().getIdentifier("route_changes_credit", "id", news.getPackageName()));
     }
 
     @Test
@@ -175,20 +172,6 @@ public class RouteChangesTest {
                 assertTrue(themeId + ": " + Integer.toHexString(back) + " " + contrast, contrast >= 4.5);
             }
         }
-    }
-
-    @Test
-    public void source_hasALinkToTheLicence() {
-        assertSource(open(notice("Автобус 9", "")), "Център за градска мобилност и Столична община, CC\u00a0BY\u00a04.0");
-    }
-
-    private static void assertSource(RouteChanges activity, String source) {
-        ListView list = activity.getListView();
-        TextView credit = (TextView) list.getAdapter().getView(1, null, list);
-        assertTrue(credit.getText().toString(), credit.getText().toString().endsWith(source));
-        URLSpan[] links = ((Spanned) credit.getText()).getSpans(0, credit.length(), URLSpan.class);
-        assertEquals(1, links.length);
-        assertEquals("https://creativecommons.org/licenses/by/4.0/", links[0].getURL());
     }
 
     private static void assertMessage(String message) {

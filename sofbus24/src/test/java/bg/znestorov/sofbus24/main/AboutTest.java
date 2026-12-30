@@ -92,11 +92,26 @@ public class AboutTest {
         assertTrue(english, english.contains("not officially"));
     }
 
+    /**
+     * The licence of the open data wants the name of the source and a link to the licence
+     */
+    @Test
+    public void text_whereTheRouteChangesAreFrom() {
+        String bulgarian = open("bg").getText().toString().replace('\u00a0', ' ');
+        assertTrue(bulgarian, bulgarian.contains("Маршрутни промени: Отворени данни на "
+                + "Център за градска мобилност и Столична община, CC BY 4.0"));
+
+        String english = open("en").getText().toString().replace('\u00a0', ' ');
+        assertTrue(english, english.contains("Route changes: Open data of "
+                + "Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"));
+    }
+
     @Test
     @Config(qualifiers = PORTRAIT)
     public void links_openTheRightAddress() {
         List<String> addresses = Arrays.asList(
                 "https://www.sofiatraffic.bg",
+                "https://creativecommons.org/licenses/by/4.0/",
                 "https://maps.google.com/help/terms_maps/",
                 "https://policies.google.com/privacy",
                 "https://zdravko-nestorov.github.io/Sofbus-24/privacy/");
