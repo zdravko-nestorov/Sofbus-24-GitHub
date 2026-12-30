@@ -1132,13 +1132,76 @@ def pace_locked(app, site):
             f"loads {seen}, seconds from the unlock to a load {unlocked}, the minutes {fresh}")
 
 
+def unlock_keys(device):
+    """The commands that turn the screen on and unlock the phone. They print the time of the phone when the lock screen is gone."""
+    return (f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER; "
+            f"for i in $(seq 1 60); do dumpsys window | grep -E '{locked_line(device)}' > /dev/null || break; done; echo $EPOCHREALTIME")
+
+
+# Wait until the next alarm of the widget has another time: then one has come 9 seconds before that time. Print this moment, and the one 0.9 seconds later
+AFTER_ALARM = f"""now() {{ up=$(cut -d ' ' -f 1 /proc/uptime); echo ${{up%.*}}${{up#*.}}0; }}
+planned() {{ dumpsys alarm | grep -B 1 'tag=.*{TICK}' | grep -oE 'whenElapsed [0-9]+' | cut -d ' ' -f 2 | sort -n | tail -1; }}
+first=$(planned); end=$(($(now) + 200000))
+while [ $(now) -lt $end ]; do
+  next=$(planned)
+  if [ -n "$first" ] && [ -n "$next" ] && [ "$next" != "$first" ]; then
+    came=$((next - 9000)); while [ $(now) -lt $((came + 900)) ]; do :; done
+    at=$(now); if [ $at -lt $((came + 1500)) ]; then echo $((came / 1000)).$((came / 100 % 10)) $((at / 1000)).$((at / 100 % 10)); break; fi
+    first=$next
+  fi
+done
+"""
+
+
 def unlock_time(device):
     """Unlock the phone, and say when the lock screen is gone, by the clock of the phone. The emulator needs about 0.1 seconds for each look."""
-    text = device.shell(f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER; "
-                        f"for i in $(seq 1 60); do dumpsys window | grep -E '{locked_line(device)}' > /dev/null || break; done; echo $EPOCHREALTIME")
+    text = device.shell(unlock_keys(device))
     if is_locked(device):
         raise Skip("the emulator does not take the PIN")
     return float(text)
+
+
+def early_alarm(app, site):
+    """The alarm of the widget comes just before the screen is turned on, and the user unlocks the phone at once. The widget has to load at the unlock.
+
+    The alarm finds a dark screen and plans the next one 9 seconds later. Android 14 and newer hold the message for the unlock back, so once the old hour
+    stayed for 5 seconds. Android itself holds the alarm back while the screen is off, until another application has one that may wake the phone. So
+    this waits for the real alarm: then the time of the next one changes. The screen is turned on 0.9 seconds after it, as in the unlock that failed.
+    """
+    device = app.device
+    if device.api < 34:
+        raise Skip("before Android 14 the widget gets the message for the unlock at once")
+    serve(site, STOP, PACE["one line, near"][2])
+    add(app, STOP, "Тролейбус 4")
+    expect_minutes(app, [("4", 6)], "when it is new")
+    ahead = float(device.shell("echo $EPOCHREALTIME")) - time.time()  # the clock of the phone
+    requests, orders, minutes = [], [], []
+    with on_battery(device), lock_screen(device):
+        for minute in (9, 8, 7, 5, 4, 3):
+            if len(requests) == 3:
+                break
+            device.shell("input keyevent KEYCODE_SLEEP")
+            serve(site, STOP, answer(("4", TROLLEY, minute)))
+            known = len(loads(site))
+            time.sleep(63)  # the arrivals get old
+            if len(loads(site)) > known:
+                raise Fail("no load while the screen is off", f"{len(loads(site)) - known} loads")
+            said = device.run("shell", AFTER_ALARM + unlock_keys(device), timeout=240).stdout.decode("utf-8", "replace").split()
+            if len(said) != 3 or is_locked(device):
+                raise Skip(f"the alarm of the widget did not come, or the emulator does not take the PIN: {said}")
+            alarm, screen_on, unlocked = map(float, said)  # the first two are seconds since the start of the phone
+            loaded = device.wait(lambda: len(loads(site)) > known, 40)
+            good, now = wait_minutes(app, [("4", minute)], 15)
+            orders.append(round(screen_on - alarm, 1))
+            if not 0.5 <= orders[-1] <= 2:  # the phone was too slow, so this unlock shows nothing
+                continue
+            day = clock(time.strftime("%H:%M:%S", time.localtime(unlocked - ahead))) + (unlocked - ahead) % 1
+            requests.append(round(loads(site)[known] - day, 1) if loaded else 40)
+            minutes.append("new" if good else now)
+    if len(requests) < 3:
+        raise Skip(f"the screen was not turned on right after the alarm, only {len(requests)} times of 3: {orders} seconds after it")
+    return (max(requests) <= 2 and set(minutes) == {"new"}, "up to 2 seconds from the unlock to the request, 3 times, and new minutes",
+            f"{requests}, the minutes {minutes}, the screen was turned on {orders} seconds after the alarm")
 
 
 class Quiet(http.server.BaseHTTPRequestHandler):
@@ -2273,7 +2336,7 @@ ALL = {"widget-add": with_old(add_widget), "widget-lines": with_old(several_line
        "widget-countdown": with_old(countdown), "widget-network": with_old(network), "widget-network-two": with_old(network_two),
        "widget-network-alone": with_old(network_alone),
        "widget-live": with_old(live_mode), "widget-pace": with_old(pace_of(PACE_OFF, False)),
-       "widget-pace-live": with_old(pace_of(PACE, True)), "live-hour": with_old(live_hour), "widget-pace-locked": with_old(pace_locked), "widget-slept": with_old(slept), "widget-unlock": with_old(unlock_quickly), "widget-closed": with_old(closed), "widget-saver": with_old(saver),
+       "widget-pace-live": with_old(pace_of(PACE, True)), "live-hour": with_old(live_hour), "widget-pace-locked": with_old(pace_locked), "widget-slept": with_old(slept), "widget-early-alarm": with_old(early_alarm), "widget-unlock": with_old(unlock_quickly), "widget-closed": with_old(closed), "widget-saver": with_old(saver),
        "widget-force-stop": with_old(force_stop), "widget-rotate": with_old(rotate), "widget-dark": with_old(dark),
        "widget-language": with_old(language), "widget-sizes": with_old(sizes), "widget-sizes-message": with_old(message_sizes),
        "widget-sizes-error": with_old(error_sign), "widget-talkback": with_old(talkback), "widget-open": with_old(open_stop),
