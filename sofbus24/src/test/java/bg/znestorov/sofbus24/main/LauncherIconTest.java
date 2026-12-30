@@ -49,6 +49,15 @@ public class LauncherIconTest {
         Drawable icon = getIcon();
         assertTrue(icon.getClass().getName(), icon instanceof BitmapDrawable);
         assertEquals(144, ((BitmapDrawable) icon).getBitmap().getWidth());
+
+        // A home screen can ask for the picture of another density
+        String[] names = {"mdpi", "hdpi", "xhdpi", "xxhdpi"};
+        int[] densities = {160, 240, 320, 480};
+        for (int i = 0; i < names.length; i++) {
+            Drawable picture = context.getResources().getDrawableForDensity(context.getApplicationInfo().icon, densities[i], null);
+            assertTrue(names[i], ((BitmapDrawable) picture).getBitmap().sameAs(
+                    BitmapFactory.decodeFile("src/main/res/drawable-" + names[i] + "/ic_launcher.png")));
+        }
     }
 
     @Test

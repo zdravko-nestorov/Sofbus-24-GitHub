@@ -37,8 +37,10 @@
         <item name="appThemeLauncherPanel">#D2FFFFFF</item>
     </style>
 
+    <!-- The icon of the application has a white background on Android 13+, so the bar has its own one -->
     <style name="MyTheme.ActionBarStyle" parent="@android:style/Widget.Holo.Light.ActionBar">
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+        <item name="android:icon">@drawable/ic_sofbus24</item>
     </style>
 
     <!-- The bottom action bar of the map includes the navigation bar on Android 15+, so its maximum height has to be bigger -->
@@ -69,6 +71,7 @@
     <style name="MyTheme.ActionBarStyleDark" parent="@android:style/Widget.Holo.Light.ActionBar">
         <item name="android:background">@color/app_dark_theme_action_bar</item>
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+        <item name="android:icon">@drawable/ic_sofbus24</item>
     </style>
 
     <!-- The directions of a line in landscape. The height of the action bar is fixed there (40dp), so the size is in dp and the lines are closer: all three are visible -->
@@ -129,6 +132,7 @@
     <style name="MyTheme.ActionBarStyleAmoled" parent="@android:style/Widget.Holo.ActionBar">
         <item name="android:background">@color/app_amoled_theme_background</item>
         <item name="android:titleTextStyle">@style/MyTheme.ActionBar.TitleTextStyle</item>
+        <item name="android:icon">@drawable/ic_sofbus24</item>
     </style>
 
     <!-- The bottom action bar of the map includes the navigation bar on Android 15+, so its maximum height has to be bigger -->
