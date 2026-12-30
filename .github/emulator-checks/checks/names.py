@@ -206,7 +206,7 @@ def names_keyboard(app, options):
         for name, (tab, id) in FIELDS.items():
             *made[name], shown = little_room(app, tab, id)
             device.screenshot(f"names-keyboard-{name}")
-            device.type("66")
+            device.type_once("66")
             seen[name] = shown, device.texts(id, limit=0)
             device.screenshot(f"names-keyboard-{name}-written")
             print(f"NOTE  {name}: height of the screen and room {made[name]}, the keyboard is open and the text: {seen[name]}", flush=True)

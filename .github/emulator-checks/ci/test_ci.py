@@ -607,28 +607,39 @@ class SearchInTheList(unittest.TestCase):
         self.assertEqual(("", 3, 2), self.written("", "", ""))
 
 
-class NumberOfTheStop(unittest.TestCase):
-    """Android can stop its keyboard while the number of the stop is written in the settings of the widget."""
-    def written(self, *arrives):
-        """Return the text in the field at the end, how often it was written and how often this was named."""
-        field, comes = [""], list(arrives)
-        app = mock.Mock()
-        app.device.type.side_effect = lambda text: field.__setitem__(0, comes.pop(0))
-        app.device.find.side_effect = lambda text=None, id=None, limit=0: [1, 2, 3, 4] if id == "arrivals_widget_setup_query" and re.fullmatch(text, field[0]) else None
-        with contextlib.redirect_stdout(io.StringIO()) as said:
-            widget.choose(app, "1287")
-        self.assertEqual("0*1287", app.device.tap.call_args_list[1].kwargs["text"])
-        return field[0], len(arrives) - len(comes), said.getvalue().count("NOTE")
+class WholeText(unittest.TestCase):
+    """Android can stop its keyboard while a text is written. Every check writes with this one step."""
+    def written(self, text, *arrives):
+        """arrives: what is in the field after each time. Return how often it was written, and what was named."""
+        now, comes = [""], list(arrives)
 
-    def test_the_whole_number_is_written_once(self):
-        self.assertEqual(("1287", 1, 0), self.written("1287", "1287"))
+        def shell(command):
+            if command.startswith("input text "):
+                now[0] = comes.pop(0)
+            return ""
+        device = object.__new__(Device)
+        device.shell = mock.Mock(side_effect=shell)
+        device.wait = lambda condition, limit: condition()
+        device.views = lambda: [{"text": "1287", "in use": False}, {"text": now[0], "in use": True}]
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            device.type(text)
+        return len(arrives) - len(comes), said.getvalue()
+
+    def test_a_whole_text_is_written_once(self):
+        self.assertEqual((1, ""), self.written(1287, "1287", "1287"))
 
     def test_a_part_is_written_again_and_named(self):
-        self.assertEqual(("1287", 2, 1), self.written("12", "1287"))
-        self.assertEqual(("1287", 3, 2), self.written("", "128", "1287"))
+        times, said = self.written("1287", "12", "1287")
+        self.assertEqual((2, 1), (times, said.count("NOTE")))
+        self.assertIn("['12'] and not '1287'", said)
 
-    def test_it_ends_after_three(self):
-        self.assertEqual(("12", 3, 2), self.written("12", "12", "12", "1287"))
+    def test_it_ends_after_three_and_never_fails(self):
+        times, said = self.written("1287", "", "12", "12", "1287")
+        self.assertEqual((3, 3), (times, said.count("NOTE")))
+
+    def test_it_knows_what_the_shell_makes_of_a_text(self):
+        for text, comes in {"My%sjob": "My job", "%s%s": "  ", "'HOME%s<to%sthe%spark>%s5'": "HOME <to the park> 5", "100%%sPARK": "100% PARK"}.items():
+            self.assertEqual((1, ""), self.written(text, comes, comes))
 
 
 class Picture(unittest.TestCase):

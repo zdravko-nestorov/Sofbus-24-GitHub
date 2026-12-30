@@ -126,11 +126,8 @@ def phone(app, options):
 
             def is_typed():
                 return any(view["text"] == "Work" for view in device.views())
-            for _ in range(3):  # a keyboard that opens just now can miss the text of adb
-                device.type("Work")
-                if device.wait(is_typed, 5):
-                    break
-            else:
+            device.type("Work")
+            if not device.wait(is_typed, 5):
                 raise Skip("adb can not type in the dialog")
             mode("yes")
             step(f"{language}: the typed name", True, is_typed())
