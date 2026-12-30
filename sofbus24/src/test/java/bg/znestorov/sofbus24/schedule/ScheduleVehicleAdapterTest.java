@@ -261,4 +261,17 @@ public class ScheduleVehicleAdapterTest {
     private static TextView getDirection(View row) {
         return row.findViewById(R.id.schedule_item_vehicle_direction);
     }
+
+    @Test
+    public void search_theTypedTextIsShownAsItIs() throws Exception {
+        Activity activity = TestSupport.createActivity();
+        TextView message = new TextView(activity);
+        ScheduleVehicleAdapter adapter = new ScheduleVehicleAdapter(activity, new View(activity), message,
+                "Автобуси", new ArrayList<>());
+
+        TestSupport.filter(adapter.getFilter(), "<b>5 & 7");
+
+        assertEquals("Няма намерени резултати за <b>5 & 7 в секция Автобуси. Моля, опитайте с други критерии за"
+                + " търсене.", message.getText().toString());
+    }
 }

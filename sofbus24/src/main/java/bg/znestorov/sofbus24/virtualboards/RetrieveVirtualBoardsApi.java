@@ -11,6 +11,7 @@ import android.location.Location;
 import android.os.AsyncTask;
 import android.text.Html;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -284,7 +285,7 @@ public class RetrieveVirtualBoardsApi {
         switch (htmlRequestCode) {
             case MULTIPLE_RESULTS:
                 progressDialogMsg = Html.fromHtml(
-                        String.format(msg, number));
+                        String.format(msg, TextUtils.htmlEncode(number)));
                 break;
             default:
                 progressDialogMsg = Html.fromHtml(

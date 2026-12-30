@@ -16,8 +16,10 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,5 +129,67 @@ public class AppTextsTest {
 
     private static Pattern mistake(String regex) {
         return Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    }
+
+    /**
+     * A tag that is opened last is closed first
+     */
+    @Test
+    public void tags_areClosedInTheRightOrder() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        for (String folder : new String[]{"values", "values-en"}) {
+            String xml = new String(Files.readAllBytes(Paths.get("src/main/res", folder, "strings.xml")),
+                    StandardCharsets.UTF_8);
+            Matcher texts = Pattern.compile("<string name=\"(\\w+)\"[^>]*>\\s*<!\\[CDATA\\[(.*?)]]>", Pattern.DOTALL)
+                    .matcher(xml);
+            int count = 0;
+            while (texts.find()) {
+                count++;
+                Deque<String> open = new ArrayDeque<>();
+                Matcher tags = Pattern.compile("<(/?)(\\w+)[^>]*>").matcher(texts.group(2));
+                boolean isRight = true;
+                while (tags.find()) {
+                    if (tags.group(1).isEmpty()) {
+                        if (!"br".equals(tags.group(2))) {
+                            open.push(tags.group(2));
+                        }
+                    } else {
+                        isRight &= tags.group(2).equals(open.poll());
+                    }
+                }
+                if (!isRight || !open.isEmpty()) {
+                    wrong.add(folder + " " + texts.group(1));
+                }
+            }
+            assertTrue(folder + ": " + count, count > 40);
+        }
+
+        assertEquals("", String.join("\n", wrong));
+    }
+
+    /**
+     * The same thing has one name in both languages and on all screens
+     */
+    @Test
+    @Config(qualifiers = "bg")
+    public void bulgarianTexts_sayTheSameAsTheOthers() {
+        Resources resources = RuntimeEnvironment.getApplication().getResources();
+        assertEquals("Началният екран беше променен.", resources.getString(R.string.edit_tabs_toast));
+        assertEquals("Часове на пристигане", resources.getStringArray(R.array.timeType)[1]);
+        assertEquals("Оставащо време или часове на пристигане",
+                resources.getString(R.string.pref_category_stations_timeType_summary));
+        assertTrue(resources.getString(R.string.vb_time_item_time_of_arrival).contains("Часове на пристигане:"));
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    public void englishTexts_sayTheSameAsTheOthers() {
+        Resources resources = RuntimeEnvironment.getApplication().getResources();
+        assertEquals("Times of arrival", resources.getStringArray(R.array.timeType)[1]);
+        assertEquals("Remaining time or times of arrival",
+                resources.getString(R.string.pref_category_stations_timeType_summary));
+        assertTrue(resources.getString(R.string.vb_time_item_time_of_arrival).contains("Times of arrival:"));
+        // In Bulgarian it is about the chosen line too
+        assertTrue(resources.getString(R.string.droid_trans_no_info).contains("for the chosen line."));
     }
 }

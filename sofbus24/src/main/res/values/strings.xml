@@ -61,9 +61,9 @@
     <string name="app_remaining_hours_blind">ч.</string>
     <string name="app_add_favourites">Добави в Любими</string>
     <string name="app_remove_favourites">Премахни от Любими</string>
-    <string name="app_toast_add_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</b></i> беше успешно добавена в <b>Любими</b>.]]></string>
-    <string name="app_toast_remove_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</b></i> беше успешно премахната от <b>Любими</b>.]]></string>
-    <string name="app_toast_rename_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</b></i> беше преименувана на <b><i>%s (%s)</b></i>.]]></string>
+    <string name="app_toast_add_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</i></b> беше успешно добавена в <b>Любими</b>.]]></string>
+    <string name="app_toast_remove_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</i></b> беше успешно премахната от <b>Любими</b>.]]></string>
+    <string name="app_toast_rename_favourites" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Спирката <b><i>%s (%s)</i></b> беше преименувана на <b><i>%s (%s)</i></b>.]]></string>
     <string name="app_google_play_title">Услуги за Google Play</string>
     <string name="app_google_play_msg">Услугите, на които разчита Софбус 24 за показване на картата, не се поддържат от устройството ви. Моля, инсталирайте ги, за да продължите.</string>
     <string name="app_store_error">На устройството няма магазин за приложения или браузър.</string>
@@ -192,7 +192,7 @@
     <string name="pref_category_visual_blind_view_summary">Визуализиране на допълнителна информация за незрящи хора</string>
     <string name="pref_category_stations">ИНФОРМАЦИЯ ЗА СПИРКИ</string>
     <string name="pref_category_stations_timeType_title">Извлечена информация</string>
-    <string name="pref_category_stations_timeType_summary">Оставащо време или времена на пристигане</string>
+    <string name="pref_category_stations_timeType_summary">Оставащо време или часове на пристигане</string>
     <string name="pref_category_stations_vehicleExtras_title">Допълнителна информация</string>
     <string name="pref_category_stations_vehicleExtras_summary">Показване на екстрите на превозното средство</string>
     <string name="pref_category_map">КАРТА</string>
@@ -226,7 +226,7 @@
     <string name="edit_tabs_schedule_pre_honeycomb" translatable="false">Разписание</string>
     <string name="edit_tabs_metro">Метро</string>
     <string name="edit_tabs_metro_pre_honeycomb" translatable="false">Метро</string>
-    <string name="edit_tabs_toast">Началният екран беше променен</string>
+    <string name="edit_tabs_toast">Началният екран беше променен.</string>
     <string name="edit_tabs_not_saved_title">Потвърждение</string>
     <string name="edit_tabs_not_saved_msg">Направили сте промяна на началния екран. Сигурни ли сте, че искате да продължите, без да запазите промените?</string>
 
@@ -301,7 +301,7 @@
     <string name="vb_time_trolley" formatted="false">Тролей %s</string>
     <string name="vb_time_tram" formatted="false">Трамвай %s</string>
     <string name="vb_time_metro" formatted="false">Метролиния %s</string>
-    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Извличане на времената на пристигане за <b><i>%s</b></i>…]]></string>
+    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Извличане на времената на пристигане за <b><i>%s</i></b>…]]></string>
     <string name="vb_time_item_remaining_time" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Оставащо време: %s</font></b>]]></string>
     <string name="vb_time_item_time_of_arrival" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Часове на пристигане: %s</font></b>]]></string>
     <string name="vb_time_item_both" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[<b><font color="#FF2727">Времена: %s</font></b>]]></string>
@@ -333,7 +333,7 @@
     <string name="pt_trolley" formatted="false" tools:ignore="StringFormatInvalid">Тролей %s</string>
     <string name="pt_tram" formatted="false" tools:ignore="StringFormatInvalid">Трамвай %s</string>
     <string name="pt_metro" formatted="false" tools:ignore="StringFormatInvalid">Метролиния %s</string>
-    <string name="pt_item_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на спирките на <b><i>%s</b></i>…]]></string>
+    <string name="pt_item_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на спирките на <b><i>%s</i></b>…]]></string>
     <string name="pt_item_station_number_text" formatted="false" tools:ignore="StringFormatInvalid">Спирка номер: %s</string>
     <string name="pt_item_metro_number_text" formatted="false" tools:ignore="StringFormatInvalid">Метростанция номер: %s</string>
     <string name="pt_item_current_station">текуща спирка</string>
@@ -349,7 +349,7 @@
 
     <!-- Metro Fragment -->
     <string name="metro_item_station_number_text_sign" formatted="false">Метростанция %s</string>
-    <string name="metro_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на пристиганията за <b><i>%s (%s)</b></i>…]]></string>
+    <string name="metro_loading_schedule" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Зареждане на пристиганията за <b><i>%s (%s)</i></b>…]]></string>
 
     <!-- Station Route Map Fragment -->
     <string name="metro_search_tab_line1">Метролиния 1</string>

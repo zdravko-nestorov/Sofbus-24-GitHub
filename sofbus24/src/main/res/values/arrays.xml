@@ -37,7 +37,7 @@
     <!-- Virtual Boards -->
     <string-array name="timeType">
         <item name="timeRemaining">Оставащо време</item>
-        <item name="timeArrival">Времена на пристигане</item>
+        <item name="timeArrival">Часове на пристигане</item>
         <item name="timeBoth">Двете времена</item>
     </string-array>
     <string-array name="timeTypeValues" translatable="false">

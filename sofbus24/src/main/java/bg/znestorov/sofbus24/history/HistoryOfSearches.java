@@ -111,15 +111,7 @@ public class HistoryOfSearches {
             preferenceNumber = preferenceNumber % Constants.TOTAL_HISTORY_COUNT;
         }
 
-        // The name is saved as it is given. Translate only the number, but not in case of Nx buses
-        if (preferenceValue.contains("(") && preferenceValue.contains(")")) {
-            String preferenceValueBase = Utils.getValueBeforeLast(preferenceValue, "(").trim();
-            String preferenceValueNumber = Utils.getValueBetweenLast(preferenceValue, "(", ")");
-            preferenceValueNumber = hasToTranslate && !preferenceValueNumber.contains("N")
-                    ? TranslatorLatinToCyrillic.translate(context, preferenceValueNumber)
-                    : preferenceValueNumber;
-            preferenceValue = String.format("%s (%s)", preferenceValueBase, preferenceValueNumber);
-        }
+        preferenceValue = getValueToSave(context, preferenceValue, hasToTranslate);
 
         editor.putString(
                 preferenceKey + preferenceNumber,
@@ -131,6 +123,31 @@ public class HistoryOfSearches {
         if (nextSearchNumber == preferenceNumber) {
             putNextSearchNumberInPreferences(editor, preferenceNumber + 1);
         }
+    }
+
+    /**
+     * The name is saved as it is given. Translate only the number, but not in case of Nx buses
+     */
+    private String getValueToSave(Activity context, String value, boolean hasToTranslate) {
+        if (!value.contains("(") || !value.contains(")")) {
+            return value;
+        }
+
+        String name = Utils.getValueBeforeLast(value, "(").trim();
+        String number = Utils.getValueBetweenLast(value, "(", ")");
+        number = hasToTranslate && !number.contains("N")
+                ? TranslatorLatinToCyrillic.translate(context, number)
+                : number;
+        return String.format("%s (%s)", name, number);
+    }
+
+    /**
+     * Check if a search is the same as a saved one, on the screen or in the file. The letter of the lines
+     * "M1" to "M4" is saved as a Cyrillic one
+     */
+    public boolean isSameSearch(Activity context, HistoryEntity saved, HistoryEntity search) {
+        return saved.equals(search) || saved.getHistoryType() == search.getHistoryType()
+                && saved.getOriginalValue().equals(getValueToSave(context, search.getOriginalValue(), true));
     }
 
     public void putHistoryEntityInPreferences(Activity context, int preferenceNumber,

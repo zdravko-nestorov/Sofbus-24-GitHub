@@ -1,6 +1,8 @@
 package bg.znestorov.sofbus24.utils;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -10,6 +12,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.Map;
 
 import bg.znestorov.sofbus24.TestSupport;
 
@@ -63,6 +68,23 @@ public class NameSearchTest {
         assertEquals(false, new NameSearch(activity, "slaveikov").finds("ПЛ. СЛАВЕЙКОВ"));
         assertEquals(false, new NameSearch(activity, "balgaria").finds("БУЛ. БЪЛГАРИЯ"));
         assertEquals(false, new NameSearch(activity, "bulgarska").finds("БЪЛГАРСКА АРМИЯ"));
+    }
+
+    /**
+     * The first search made the spellings of all names again and again, and it was the slowest one
+     */
+    @Test
+    public void spellingsOfAName_areMadeOnlyOnce() {
+        Map<String, String[]> spellings = ReflectionHelpers.getStaticField(NameSearch.class, "SPELLINGS");
+        spellings.clear();
+
+        assertFinds("slaveykov", "ПЛ. СЛАВЕЙКОВ");
+        String[] first = spellings.get("ПЛ. СЛАВЕЙКОВ");
+        assertFinds("slavejkov", "ПЛ. СЛАВЕЙКОВ");
+
+        assertArrayEquals(new String[]{"пл. славейков", "pl. slaveykov", "pl. slavejkov"}, first);
+        assertSame(first, spellings.get("ПЛ. СЛАВЕЙКОВ"));
+        assertEquals(1, spellings.size());
     }
 
     private void assertFinds(String text, String name) {

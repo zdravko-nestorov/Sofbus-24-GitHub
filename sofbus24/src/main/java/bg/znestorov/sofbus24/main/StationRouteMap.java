@@ -56,6 +56,7 @@ import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
 import bg.znestorov.sofbus24.utils.StopName;
+import bg.znestorov.sofbus24.utils.StopWindow;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 import bg.znestorov.sofbus24.virtualboards.RetrieveVirtualBoardsApi;
@@ -208,6 +209,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
         // Check if the station map is found
         if (stationMap != null) {
             MapUtils.applyTheme(this, stationMap);
+            StopWindow.setWindow(this, stationMap);
             // Get the list of MetroStation objects from the Bundle
             Bundle extras = getIntent().getExtras();
             directionsEntity = (DirectionsEntity) extras

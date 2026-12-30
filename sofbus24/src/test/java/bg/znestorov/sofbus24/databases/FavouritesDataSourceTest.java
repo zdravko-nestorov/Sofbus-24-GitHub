@@ -38,6 +38,9 @@ import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
 import bg.znestorov.sofbus24.utils.TranslatorLatinToCyrillic;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 @RunWith(RobolectricTestRunner.class)
 public class FavouritesDataSourceTest {
@@ -840,5 +843,56 @@ public class FavouritesDataSourceTest {
         List<String> reversed = new ArrayList<>(list);
         Collections.reverse(reversed);
         return reversed;
+    }
+
+    /**
+     * Reported in Google Play: "no such column: codeo". The upgrade must not lose the favourites
+     */
+    @Test
+    public void favourites_areKeptByTheUpgradeOfADatabaseWithoutTheColumnCodeo() {
+        for (String columns : new String[]{"", ", date_added TEXT, date_last_access TEXT, usage_count INTEGER, position INTEGER"}) {
+            favourites.close();
+            activity.deleteDatabase("favourites.db");
+            try (SQLiteDatabase oldDatabase = activity.openOrCreateDatabase("favourites.db", 0, null)) {
+                oldDatabase.execSQL("CREATE TABLE favourites(id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+                        + "latitude TEXT NOT NULL, longitude TEXT NOT NULL" + columns + ");");
+                oldDatabase.execSQL("INSERT INTO favourites(id, name, latitude, longitude) VALUES (1287, 'Вкъщи', '42.7', '23.3')");
+                oldDatabase.execSQL("INSERT INTO favourites(id, name, latitude, longitude) VALUES (1628, 'Работа', '42.8', '23.4')");
+                oldDatabase.setVersion(2);
+            }
+            openFavourites("bg");
+
+            assertEquals(columns, Arrays.asList("Вкъщи", "Работа"), getSavedNames());
+            assertEquals(columns, "42.8", favourites.getStation("1628").getLat());
+            add("0682", "Ж.К. ОВЧА КУПЕЛ-2");
+            assertEquals(columns, 3, favourites.getAllStationsSorted(SortTypeEnum.CUSTOM).size());
+        }
+    }
+
+    /**
+     * Android copies the whole folder with the databases. The last changes can be only in the "-wal" file, so
+     * a copy without it would lose them
+     */
+    @Test
+    public void copyOfTheFolder_needsTheWalFile() throws Exception {
+        File source = activity.getDatabasePath("favourites.db");
+        try (SQLiteDatabase database = SQLiteDatabase.openDatabase(source.getPath(), null,
+                SQLiteDatabase.OPEN_READWRITE | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+            database.rawQuery("PRAGMA wal_autocheckpoint = 0", null).close();
+            database.execSQL("INSERT INTO favourites VALUES (1287, 'Вкъщи', '42.7', '23.3', '', '', '', 0, 1)");
+            assertTrue(new File(source.getPath() + "-wal").length() > 0);
+
+            for (String[] files : new String[][]{{"", "-wal", "-shm"}, {"", "-wal"}, {""}}) {
+                File folder = Files.createTempDirectory("copy").toFile();
+                for (String file : files) {
+                    Files.copy(Paths.get(source.getPath() + file), new File(folder, "favourites.db" + file).toPath());
+                }
+                try (SQLiteDatabase copy = SQLiteDatabase.openDatabase(folder + "/favourites.db", null,
+                        SQLiteDatabase.OPEN_READWRITE);
+                     Cursor cursor = copy.rawQuery("SELECT name FROM favourites", null)) {
+                    assertEquals(Arrays.toString(files), files.length > 1 ? 1 : 0, cursor.getCount());
+                }
+            }
+        }
     }
 }

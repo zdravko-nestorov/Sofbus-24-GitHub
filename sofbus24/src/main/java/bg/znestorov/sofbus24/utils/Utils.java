@@ -1002,7 +1002,7 @@ public class Utils {
         // Check if the last HistoryEntity recorded in the SharedPreferences file is
         // the same as the current one (in case of refresh or something similar to this).
         // Then only the time of the history search should be updated
-        if (lastHistoryEntity != null && lastHistoryEntity.equals(nextHistoryEntity)) {
+        if (lastHistoryEntity != null && history.isSameSearch(context, lastHistoryEntity, nextHistoryEntity)) {
             history.putHistoryEntityInPreferences(context, lastSearchNumber, nextHistoryEntity);
         } else {
             history.putHistoryEntityInPreferences(context, nextSearchNumber, nextHistoryEntity);

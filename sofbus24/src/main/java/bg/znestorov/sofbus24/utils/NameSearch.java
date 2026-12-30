@@ -3,12 +3,18 @@ package bg.znestorov.sofbus24.utils;
 import android.content.Context;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tell if the typed text finds a name. A name is found by its official Latin spelling, by the Latin
  * spelling of the previous versions and by the Cyrillic one
  */
 public class NameSearch {
+
+    // The spellings of each name: with small letters, the official Latin one and the previous Latin one.
+    // Every search asks for all names, so they are made only once
+    private static final Map<String, String[]> SPELLINGS = new ConcurrentHashMap<>();
 
     private final String typed;
     private final String typedInCyrillic;
@@ -34,10 +40,16 @@ public class NameSearch {
      * @return if the typed text is inside the name
      */
     public boolean finds(String name) {
+        String[] spellings = SPELLINGS.computeIfAbsent(name, NameSearch::getSpellings);
+        return spellings[0].contains(typed)
+                || spellings[0].contains(typedInCyrillic)
+                || spellings[1].contains(typed)
+                || spellings[2].contains(typedInOldLatin);
+    }
+
+    private static String[] getSpellings(String name) {
         String lowerName = name.toLowerCase(Locale.ROOT);
-        return lowerName.contains(typed)
-                || lowerName.contains(typedInCyrillic)
-                || TranslatorCyrillicToLatin.toLatin(lowerName).contains(typed)
-                || TranslatorCyrillicToLatin.toOldLatin(lowerName).contains(typedInOldLatin);
+        return new String[]{lowerName, TranslatorCyrillicToLatin.toLatin(lowerName),
+                TranslatorCyrillicToLatin.toOldLatin(lowerName)};
     }
 }

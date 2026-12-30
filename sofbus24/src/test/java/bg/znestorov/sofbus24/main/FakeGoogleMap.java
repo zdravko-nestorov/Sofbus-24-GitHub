@@ -27,6 +27,7 @@ public class FakeGoogleMap {
     static int cameraMoves;
     static GoogleMap.OnMarkerClickListener markerClickListener;
     static GoogleMap.OnInfoWindowClickListener infoWindowClickListener;
+    static GoogleMap.InfoWindowAdapter infoWindowAdapter;
     static int moves;
 
     static GoogleMap create() {
@@ -35,6 +36,7 @@ public class FakeGoogleMap {
         cameraMoves = 0;
         markerClickListener = null;
         infoWindowClickListener = null;
+        infoWindowAdapter = null;
         moves = 0;
         return Shadow.newInstanceOf(GoogleMap.class);
     }
@@ -59,6 +61,11 @@ public class FakeGoogleMap {
     @Implementation
     protected void setOnInfoWindowClickListener(GoogleMap.OnInfoWindowClickListener listener) {
         infoWindowClickListener = listener;
+    }
+
+    @Implementation
+    protected void setInfoWindowAdapter(GoogleMap.InfoWindowAdapter adapter) {
+        infoWindowAdapter = adapter;
     }
 
     @Implementation

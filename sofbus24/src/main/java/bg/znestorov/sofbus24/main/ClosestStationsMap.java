@@ -75,6 +75,7 @@ import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
 import bg.znestorov.sofbus24.utils.StopName;
+import bg.znestorov.sofbus24.utils.StopWindow;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.Utils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
@@ -343,6 +344,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     public void onMapReady(GoogleMap map) {
         csMap = map;
         MapUtils.applyTheme(this, csMap);
+        StopWindow.setWindow(this, csMap);
 
         // Enabling MyLocation Layer of the map and the corresponding
         // buttons

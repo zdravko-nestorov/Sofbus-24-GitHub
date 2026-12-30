@@ -335,7 +335,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
      */
     private String getStationInGoogleStreetView(StationEntity station) {
         return String.format(context.getString(R.string.fav_item_station_name_number_street_view),
-                getStationName(station), getStationNumber(station));
+                getStationName(station), station.getNumber());
     }
 
     /**s

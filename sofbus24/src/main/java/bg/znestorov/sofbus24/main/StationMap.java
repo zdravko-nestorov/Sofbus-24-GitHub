@@ -5,6 +5,7 @@ import android.app.ActionBar;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.database.SQLException;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
@@ -43,6 +44,7 @@ import bg.znestorov.sofbus24.utils.EdgeToEdgeUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.MapUtils;
 import bg.znestorov.sofbus24.utils.StopName;
+import bg.znestorov.sofbus24.utils.StopWindow;
 import bg.znestorov.sofbus24.utils.ThemeChange;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
@@ -155,6 +157,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
         // Check if the station map is found
         if (stationMap != null) {
             MapUtils.applyTheme(this, stationMap);
+            StopWindow.setWindow(this, stationMap);
             // Get the MetroStation object from the Bundle
             Bundle extras = getIntent().getExtras();
             final StationEntity stationBundle = (StationEntity) extras
@@ -502,10 +505,16 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
 
         int markerIcon;
 
-        vehiclesDatasource.open();
-        VehicleTypeEnum stationType = vehiclesDatasource
-                .getVehicleTypesViaStation(station);
-        vehiclesDatasource.close();
+        VehicleTypeEnum stationType;
+        try {
+            vehiclesDatasource.open();
+            stationType = vehiclesDatasource.getVehicleTypesViaStation(station);
+        } catch (SQLException e) {
+            // The database can not be opened, for example, when there is no free space
+            stationType = station.isMetroStationByType() ? VehicleTypeEnum.METRO : VehicleTypeEnum.BUS;
+        } finally {
+            vehiclesDatasource.close();
+        }
 
         switch (stationType) {
             case BUS:

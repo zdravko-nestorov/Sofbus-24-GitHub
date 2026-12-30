@@ -10,6 +10,7 @@ import android.content.DialogInterface;
 import android.os.Looper;
 import android.preference.ListPreference;
 import android.preference.PreferenceFragment;
+import android.preference.PreferenceManager;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -107,5 +108,33 @@ public class PreferencesTest {
         assertEquals("bg", LanguageChange.getUserLocale(controller.get()));
         assertEquals("bg", controller.get().getResources().getConfiguration().locale.getLanguage());
         assertFalse(application.isHasToRestart());
+    }
+
+    /**
+     * The user stays on the screen after a reset, so it must show the first values
+     */
+    @Test
+    public void resetWithoutARestart_theFirstValuesAreShown() {
+        change(Constants.PREFERENCE_KEY_APP_THEME, "sofbusThemeDark");
+        change(Constants.PREFERENCE_KEY_TIME_TYPE, "timeBoth");
+
+        PreferenceManager.getDefaultSharedPreferences(controller.get()).edit().clear().commit();
+        controller.get().onResetSettingsClicked();
+        shadowOf(Looper.getMainLooper()).idle();
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertFalse(controller.get().isFinishing());
+        assertEquals(Constants.PREFERENCE_DEFAULT_VALUE_APP_THEME, getShownValue(Constants.PREFERENCE_KEY_APP_THEME));
+        assertEquals("timeRemaining", getShownValue(Constants.PREFERENCE_KEY_TIME_TYPE));
+
+        // The new settings also tell the application about a change
+        application.setHasToRestart(false);
+        change(Constants.PREFERENCE_KEY_APP_LANGUAGE, "en");
+    }
+
+    private String getShownValue(String key) {
+        return ((ListPreference) ((PreferenceFragment) controller.get().getFragmentManager()
+                .findFragmentById(android.R.id.content)).findPreference(key)).getValue();
     }
 }

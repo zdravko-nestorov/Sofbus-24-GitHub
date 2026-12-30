@@ -60,9 +60,9 @@
     <string name="app_remaining_hours_blind">h</string>
     <string name="app_add_favourites">Add to Favourites</string>
     <string name="app_remove_favourites">Remove from Favourites</string>
-    <string name="app_toast_add_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</b></i> was successfully added to <b>Favourites</b>.]]></string>
-    <string name="app_toast_remove_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</b></i> was successfully removed from <b>Favourites</b>.]]></string>
-    <string name="app_toast_rename_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</b></i> was successfully renamed to <b><i>%s (%s)</b></i>.]]></string>
+    <string name="app_toast_add_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</i></b> was successfully added to <b>Favourites</b>.]]></string>
+    <string name="app_toast_remove_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</i></b> was successfully removed from <b>Favourites</b>.]]></string>
+    <string name="app_toast_rename_favourites" formatted="false"><![CDATA[The stop <b><i>%s (%s)</i></b> was successfully renamed to <b><i>%s (%s)</i></b>.]]></string>
     <string name="app_google_play_title">Google Play services</string>
     <string name="app_google_play_msg">Services, which Sofbus 24 uses to show the map, are not supported by your device. Please install them to move on.</string>
     <string name="app_store_error">There is no application store or browser on the device.</string>
@@ -191,7 +191,7 @@
     <string name="pref_category_visual_blind_view_summary">Visualise additional information for blind people</string>
     <string name="pref_category_stations">STOP INFORMATION</string>
     <string name="pref_category_stations_timeType_title">Extracted information</string>
-    <string name="pref_category_stations_timeType_summary">Remaining time or time of arrival</string>
+    <string name="pref_category_stations_timeType_summary">Remaining time or times of arrival</string>
     <string name="pref_category_stations_vehicleExtras_title">Additional extras</string>
     <string name="pref_category_stations_vehicleExtras_summary">Show the vehicle\'s additional extras</string>
     <string name="pref_category_map">MAP</string>
@@ -294,7 +294,7 @@
     <string name="vb_time_trolley" formatted="false">Trolleybus %s</string>
     <string name="vb_time_tram" formatted="false">Tram %s</string>
     <string name="vb_time_metro" formatted="false">Metro line %s</string>
-    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Retrieving the times of arrival of <b><i>%s</b></i>…]]></string>
+    <string name="vb_time_retrieve_info" formatted="false"><![CDATA[Retrieving the times of arrival of <b><i>%s</i></b>…]]></string>
     <string name="vb_time_item_remaining_time" formatted="false"><![CDATA[<b><font color="#FF2727">Remaining time: %s</font></b>]]></string>
     <string name="vb_time_item_time_of_arrival" formatted="false"><![CDATA[<b><font color="#FF2727">Times of arrival: %s</font></b>]]></string>
     <string name="vb_time_item_both" formatted="false"><![CDATA[<b><font color="#FF2727">Times: %s</font></b>]]></string>
@@ -326,7 +326,7 @@
     <string name="pt_trolley" formatted="false">Trolleybus %s</string>
     <string name="pt_tram" formatted="false">Tram %s</string>
     <string name="pt_metro" formatted="false">Metro line %s</string>
-    <string name="pt_item_loading_schedule" formatted="false"><![CDATA[Loading the stops of <b><i>%s</b></i>…]]></string>
+    <string name="pt_item_loading_schedule" formatted="false"><![CDATA[Loading the stops of <b><i>%s</i></b>…]]></string>
     <string name="pt_item_station_number_text" formatted="false">Stop number: %s</string>
     <string name="pt_item_metro_number_text" formatted="false">Metro station number: %s</string>
     <string name="pt_item_current_station">current stop</string>
@@ -342,7 +342,7 @@
 
     <!-- Metro Fragment -->
     <string name="metro_item_station_number_text_sign" formatted="false">Metro station %s</string>
-    <string name="metro_loading_schedule" formatted="false"><![CDATA[Loading the arrivals for <b><i>%s (%s)</b></i>…]]></string>
+    <string name="metro_loading_schedule" formatted="false"><![CDATA[Loading the arrivals for <b><i>%s (%s)</i></b>…]]></string>
 
     <!-- Station Route Map Fragment -->
     <string name="metro_search_tab_line1">Metro line 1</string>
@@ -376,7 +376,7 @@
     <string name="droid_trans_type_tram">Tram</string>
     <string name="droid_trans_type_metro">Metro</string>
     <string name="droid_trans_schedule">Show arrivals</string>
-    <string name="droid_trans_no_info">The information is not enough to retrieve the times for the chosen vehicle. Please try with some of the other search options.</string>
+    <string name="droid_trans_no_info">The information is not enough to retrieve the times for the chosen line. Please try with some of the other search options.</string>
 
     <!-- Navigation Drawer -->
     <string name="navigation_drawer_home">Home screen</string>

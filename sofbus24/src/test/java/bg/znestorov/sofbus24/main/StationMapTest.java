@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.location.Location;
 import android.preference.PreferenceManager;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import android.content.Intent;
 import android.os.Looper;
@@ -355,5 +356,60 @@ public class StationMapTest {
                 new ArrayList<>(Collections.singletonList("А - Б")), stations);
         return new Intent(application, StationRouteMap.class)
                 .putExtra(Constants.BUNDLE_STATION_ROUTE_MAP, directions);
+    }
+
+    /**
+     * The database with all stations can not be opened, for example when there is no free space for it
+     */
+    @Test
+    public void noStationsDatabase_theMapIsShown() {
+        assertTrue(activity.deleteDatabase("sofbus24.db"));
+        assertTrue(activity.getDatabasePath("sofbus24.db").mkdir());
+
+        for (StationEntity station : createStations("ПАРК", VehicleTypeEnum.BUS)) {
+            openStation(station).onMapReady(FakeGoogleMap.create());
+
+            assertMarker("ПАРК", "Спирка номер: 2696 \u00b7 " + NO_DISTANCE);
+        }
+    }
+
+    /**
+     * The window of Google cuts the longest name and the distance, when the font is the largest one
+     */
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 2f)
+    public void largestFont_theWindowShowsTheWholeText() {
+        for (StationEntity station : createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)) {
+            openStation(station).onMapReady(FakeGoogleMap.create());
+            assertWholeWindow();
+        }
+        openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS).onMapReady(FakeGoogleMap.create());
+        assertWholeWindow();
+    }
+
+    @Test
+    public void normalFont_theWindowIsTheOneOfGoogle() {
+        openStation(createStations("ПАРК", VehicleTypeEnum.BUS)[0]).onMapReady(FakeGoogleMap.create());
+
+        assertNull(FakeGoogleMap.infoWindowAdapter);
+    }
+
+    private static void assertWholeWindow() {
+        assertNotNull(FakeGoogleMap.infoWindowAdapter);
+        assertNull(FakeGoogleMap.infoWindowAdapter.getInfoWindow(FakeGoogleMap.MARKERS.get(0)));
+        ViewGroup window = (ViewGroup) FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
+        window.measure(0, 0);
+        window.layout(0, 0, window.getMeasuredWidth(), window.getMeasuredHeight());
+
+        assertTrue("" + window.getWidth(), window.getWidth() <= 720 * 0.8);
+        String[] texts = {SHORT_NAME, "Спирка номер: 2696 \u00b7 " + NO_DISTANCE + " \u00b7 по желание"};
+        for (int i = 0; i < texts.length; i++) {
+            TextView row = (TextView) window.getChildAt(i);
+            assertEquals(texts[i], row.getText().toString());
+            int last = row.getLineCount() - 1;
+            assertEquals(texts[i].length(), row.getLayout().getLineEnd(last));
+            assertEquals(0, row.getLayout().getEllipsisCount(last));
+            assertTrue(row.getLayout().getHeight() <= row.getHeight());
+        }
     }
 }

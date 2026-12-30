@@ -202,4 +202,23 @@ public class FavouritesStationAdapterTest {
     private static void add(FavouritesDataSource favourites, String number, String name) {
         favourites.createStation(new StationEntity("1", number, name, "42.7", "23.3", VehicleTypeEnum.BTT, ""));
     }
+
+    @Test
+    public void picture_isDescribedOnlyWithTheNumberInTheBrackets() {
+        Activity activity = TestSupport.createActivity();
+        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putBoolean(Constants.PREFERENCE_KEY_FAVOURITES_EXPANDED, true).commit();
+        List<StationEntity> rows = new ArrayList<>();
+        rows.add(new StationEntity("1", "1287", "ПЛ. ОРЛОВ МОСТ", "42.7", "23.3", VehicleTypeEnum.BTT, ""));
+        rows.add(new StationEntity("2", "102911", "СЕРДИКА", "42.7", "23.3", VehicleTypeEnum.METRO1, ""));
+        FavouritesStationAdapter adapter = new FavouritesStationAdapter(activity, false, new View(activity), null, rows);
+
+        assertEquals("ПЛ. ОРЛОВ МОСТ (1287) - Google Street View изображение", getPictureDescription(adapter, 0));
+        assertEquals("СЕРДИКА (102911) - Google Street View изображение", getPictureDescription(adapter, 1));
+    }
+
+    private static String getPictureDescription(FavouritesStationAdapter adapter, int position) {
+        return String.valueOf(adapter.getView(position, null, null)
+                .findViewById(R.id.favourites_item_bg_image).getContentDescription());
+    }
 }

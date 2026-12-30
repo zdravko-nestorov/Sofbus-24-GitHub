@@ -66,4 +66,17 @@ public class PublicTransportAdapterTest {
         }
         return numbers;
     }
+
+    @Test
+    public void search_theTypedTextIsShownAsItIs() throws Exception {
+        Activity activity = TestSupport.createActivity();
+        TextView message = new TextView(activity);
+        PublicTransportAdapter adapter = new PublicTransportAdapter(activity, message,
+                new VehicleEntity("1", VehicleTypeEnum.BUS, ""), "Гарата", null, new ArrayList<>());
+
+        TestSupport.filter(adapter.getFilter(), "<b>5 & 7");
+
+        assertEquals("Няма намерени спирки за <b>5 & 7 в посока Гарата. Моля, опитайте с други критерии за търсене.",
+                message.getText().toString());
+    }
 }

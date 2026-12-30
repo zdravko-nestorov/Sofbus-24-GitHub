@@ -19,6 +19,8 @@ public class TranslatorCyrillicToLatin {
     // The table of the previous versions with the small letters. The official one is different only for
     // the letters in toOfficialSymbol()
     private static final Map<String, String> translatorMap;
+    // The same table by the place of the letter after "а", because the search needs it for every letter
+    private static final String[] smallLetters = new String['я' - 'а' + 1];
 
     static {
         translatorMap = new HashMap<String, String>();
@@ -52,9 +54,19 @@ public class TranslatorCyrillicToLatin {
         translatorMap.put("ь", "j");
         translatorMap.put("ю", "yu");
         translatorMap.put("я", "ya");
+        for (Map.Entry<String, String> letter : translatorMap.entrySet()) {
+            smallLetters[letter.getKey().charAt(0) - 'а'] = letter.getValue();
+        }
     }
 
     private TranslatorCyrillicToLatin() {
+    }
+
+    /**
+     * @return the Latin letters for a small Cyrillic letter, or null for another symbol
+     */
+    private static String getLatinLetters(char symbol) {
+        return symbol >= 'а' && symbol <= 'я' ? smallLetters[symbol - 'а'] : null;
     }
 
     /**
@@ -75,9 +87,12 @@ public class TranslatorCyrillicToLatin {
     static String toOldLatin(String input) {
         StringBuilder output = new StringBuilder();
         for (int i = 0; i < input.length(); i++) {
-            String symbol = String.valueOf(input.charAt(i));
-            String latinSymbol = translatorMap.get(symbol);
-            output.append(latinSymbol == null ? symbol : latinSymbol);
+            String latinSymbol = getLatinLetters(input.charAt(i));
+            if (latinSymbol == null) {
+                output.append(input.charAt(i));
+            } else {
+                output.append(latinSymbol);
+            }
         }
         return output.toString();
     }
@@ -147,7 +162,7 @@ public class TranslatorCyrillicToLatin {
                 }
                 return "ya";
             default:
-                String latinSymbol = translatorMap.get(String.valueOf(symbol));
+                String latinSymbol = getLatinLetters(symbol);
                 return latinSymbol == null ? String.valueOf(input.charAt(i)) : latinSymbol;
         }
     }

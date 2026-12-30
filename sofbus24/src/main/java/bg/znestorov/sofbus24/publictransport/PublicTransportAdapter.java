@@ -5,6 +5,7 @@ import static bg.znestorov.sofbus24.utils.activity.ActivityUtils.setFavouritesSt
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.text.Html;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -213,7 +214,7 @@ class PublicTransportAdapter extends ArrayAdapter<StationEntity>
                 if (isEmpty()) {
                     emptyList.setText(Html.fromHtml(String.format(
                             context.getString(R.string.pt_empty_list),
-                            constraint, directionName)));
+                            TextUtils.htmlEncode(String.valueOf(constraint)), directionName)));
                 }
             }
         };

@@ -167,6 +167,10 @@ public class Preferences extends FragmentActivity implements
 
     @Override
     public void onResetSettingsClicked() {
+        // Show the first values, because the user can stay here
+        getFragmentManager().beginTransaction()
+                .replace(android.R.id.content, new PreferencesFragment())
+                .commit();
         restartApplication(true);
     }
 }

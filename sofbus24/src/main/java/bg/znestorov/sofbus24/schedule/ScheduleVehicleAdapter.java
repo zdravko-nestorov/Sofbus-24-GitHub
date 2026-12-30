@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.text.Html;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -311,7 +312,7 @@ class ScheduleVehicleAdapter extends ArrayAdapter<VehicleEntity> {
 
             emptyTextView.setText(Html.fromHtml(String.format(
                     context.getString(R.string.sch_item_empty_list),
-                    constraint, vehicleName)));
+                    TextUtils.htmlEncode(String.valueOf(constraint)), vehicleName)));
         } else {
             if (emptyView != null) {
                 emptyView.setVisibility(View.GONE);

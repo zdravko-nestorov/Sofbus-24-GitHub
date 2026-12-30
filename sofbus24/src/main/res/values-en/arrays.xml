@@ -17,7 +17,7 @@
     <!-- Virtual Boards -->
     <string-array name="timeType">
         <item name="timeRemaining">Remaining time</item>
-        <item name="timeArrival">Time of arrival</item>
+        <item name="timeArrival">Times of arrival</item>
         <item name="timeBoth">Both times</item>
     </string-array>
 

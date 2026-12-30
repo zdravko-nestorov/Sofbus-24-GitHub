@@ -610,7 +610,18 @@ public class FavouritesDataSource {
     }
 
     /**
-     * Get all stations from the database (used only to upgrade the db version)
+     * Check if the table of the favourites has the column "codeo"
+     */
+    private boolean hasCustomField() {
+        try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,
+                null, null, null, null, null, null, "0")) {
+            return cursor.getColumnIndex(FavouritesSQLite.COLUMN_CUSTOM_FIELD) != -1;
+        }
+    }
+
+    /**
+     * Get all stations from the database (used only to upgrade the db version). A very old database can
+     * have no column "codeo", and its favourites must not be lost
      *
      * @return a list with all stations from the DB
      */
@@ -621,7 +632,7 @@ public class FavouritesDataSource {
         String[] allColumns = {FavouritesSQLite.COLUMN_NUMBER,
                 FavouritesSQLite.COLUMN_NAME, FavouritesSQLite.COLUMN_LAT,
                 FavouritesSQLite.COLUMN_LON,
-                FavouritesSQLite.COLUMN_CUSTOM_FIELD};
+                hasCustomField() ? FavouritesSQLite.COLUMN_CUSTOM_FIELD : "''"};
 
         // Get all stations from the database
         try (Cursor cursor = database.query(FavouritesSQLite.TABLE_FAVOURITES,

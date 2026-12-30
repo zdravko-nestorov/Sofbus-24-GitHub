@@ -242,30 +242,34 @@ public class ConfigEntity implements Serializable {
 
     /**
      * We need to reorder the tabs because the metro one is removed and there is a possibility
-     * for the user to change its position to a one between 0 and 2.
+     * for the user to change its position to a one between 0 and 2. A tab with a wrong place, or
+     * with the place of a tab before it, gets the first free one.
      */
     private void reorderTabs() {
-        // Create a boolean array to track which numbers are present
-        boolean[] present = new boolean[4]; // 0, 1, 2, 3
-
-        // Mark the present values
-        present[favouritesPosition] = true;
-        present[searchPosition] = true;
-        present[schedulePosition] = true;
-
-        // Find the missing value
-        int missingValue = -1;
-        for (int i = 0; i <= 2; i++) { // Check only for 0, 1, 2
-            if (!present[i]) {
-                missingValue = i;
-                break;
+        int[] positions = {favouritesPosition, searchPosition, schedulePosition};
+        boolean[] taken = new boolean[positions.length];
+        for (int i = 0; i < positions.length; i++) {
+            if (positions[i] >= 0 && positions[i] < taken.length && !taken[positions[i]]) {
+                taken[positions[i]] = true;
+            } else {
+                positions[i] = -1;
             }
         }
 
-        // Replace 3 with the missing value
-        if (favouritesPosition == 3) favouritesPosition = missingValue;
-        if (searchPosition == 3) searchPosition = missingValue;
-        if (schedulePosition == 3) schedulePosition = missingValue;
+        int free = 0;
+        for (int i = 0; i < positions.length; i++) {
+            if (positions[i] == -1) {
+                while (taken[free]) {
+                    free++;
+                }
+                positions[i] = free;
+                taken[free] = true;
+            }
+        }
+
+        favouritesPosition = positions[0];
+        searchPosition = positions[1];
+        schedulePosition = positions[2];
     }
 
     /**

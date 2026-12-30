@@ -13,6 +13,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Looper;
 import android.text.Html;
+import android.widget.TextView;
 
 import com.google.gson.Gson;
 import org.junit.Before;
@@ -42,6 +43,7 @@ import bg.znestorov.sofbus24.main.VirtualBoardsTime;
 import bg.znestorov.sofbus24.utils.Constants;
 import bg.znestorov.sofbus24.utils.SkgtCookiesCacheUtils;
 import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
+import org.robolectric.shadows.ShadowDialog;
 
 /**
  * What the user sees after each answer of the transport site
@@ -518,6 +520,30 @@ public class RetrieveVirtualBoardsApiTest {
             refreshes++;
             station = newVBTimeStation;
             text = vbTimeEmptyText;
+        }
+    }
+
+    @Test
+    public void search_theTypedTextIsShownAsItIs() {
+        Object[] message = new Object[1];
+        ShadowPausedAsyncTask.overrideExecutor(task -> message[0] = ((TextView) ShadowDialog.getLatestDialog().findViewById(android.R.id.message)).getText().toString());
+
+        new RetrieveVirtualBoardsApi(activity, new VirtualBoardsFragment(), createStation("<b>5 & 7"), null,
+                HtmlRequestCodesEnum.MULTIPLE_RESULTS).getSumcInformation();
+
+        assertEquals("Извличане на времената на пристигане за <b>5 & 7\u2026", message[0]);
+    }
+
+    /**
+     * The site sends an error as a good answer
+     */
+    @Test
+    public void errorOfTheSiteInJson_isNotNoVehicles() {
+        for (String error : new String[]{"{\"error\":\"x\"}", "{\"message\":{\"details\":\"x\"}}", "[\"error\"]"}) {
+            FakeTransportSite.answer(200, error);
+            open(HtmlRequestCodesEnum.SINGLE_RESULT);
+
+            assertOnlyMessage(SITE_ERROR);
         }
     }
 }

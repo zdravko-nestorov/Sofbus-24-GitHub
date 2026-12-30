@@ -275,4 +275,23 @@ public class HistoryOfSearchesTest {
         File file = new File(activity.getDataDir(), "shared_prefs/" + FILE_NAME + ".xml");
         return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
+
+    /**
+     * The letter of these lines is Latin, but it is saved as a Cyrillic one
+     */
+    @Test
+    public void lineWithALatinLetter_openedTwiceIsOneSearch() {
+        for (String language : new String[]{"bg", "en"}) {
+            Activity activity = TestSupport.createActivity();
+            setLanguage(activity, language);
+            HistoryOfSearches history = HistoryOfSearches.getInstance(activity);
+            history.clearHistoryOfSearches();
+
+            for (String number : new String[]{"M1", "M1", "N1", "N1", "X43", "X43", "5", "5"}) {
+                Utils.addVehicleInHistory(activity, new VehicleEntity(number, VehicleTypeEnum.BUS, "ЦЕНТЪР - ГАРАТА"));
+            }
+
+            assertEquals(language, 4, history.getHistoryOfSearches(activity).size());
+        }
+    }
 }
