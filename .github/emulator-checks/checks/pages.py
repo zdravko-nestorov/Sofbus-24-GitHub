@@ -19,7 +19,8 @@ LINES = {"1.0": 2, LARGEST: 3}  # the name and the number need at least so many 
 HISTORY = "shared_prefs/search_history.xml"
 MENU_HISTORY = "История"
 MENU_INFORMATION = {"bg": "Информация", "en": "Information"}
-LINKS = {"https://zdravko-nestorov.github.io/Sofbus-24/privacy/", "https://policies.google.com/privacy", "https://maps.google.com/help/terms_maps/"}
+LINKS = {"https://zdravko-nestorov.github.io/Sofbus-24/privacy/", "https://policies.google.com/privacy", "https://maps.google.com/help/terms_maps/",
+         "https://creativecommons.org/licenses/by/4.0/"}
 UNDERLINE = re.compile(rb"(?s)(?:\x33\xb5\xe5.){100,}")  # 100 pixels or more in the colour of the links
 BUTTONS = "com.android.internal.systemui.navbar.threebutton"
 STATE_LIMIT = 120_000  # bytes: 100 KB for the page and a little for the views. Android closes the app at several hundred KB
@@ -253,13 +254,20 @@ def information(language, rotation):
         with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
             turn(device, rotation)
             scroll_to_end(device, device.find(id="about_information"))
-            places = links_on_screen(device, device.find(id="about_information"))
-            # A link can have some lines. The last, the first and the middle line are most often the three links
-            for x, y in places[-1:] + places[:1] + places[len(places) // 2:][:1] + places:
-                device.shell(f"input tap {x} {y - 20}")
-                found.add(opened_address(app))
+            for screen in range(4):  # with the largest font the links can be on more than one screen
+                box = device.find(id="about_information")
+                places = links_on_screen(device, box)
+                # A link can have some lines. The first and the last line are most often two different links
+                for x, y in places[-1:] + places[:1] + places[1:-1]:
+                    device.shell(f"input tap {x} {y - 20}")
+                    found.add(opened_address(app))
+                    if found >= LINKS:
+                        break
                 if found >= LINKS:
                     break
+                middle, step = (box[0] + box[2]) // 2, (box[3] - box[1]) // 4
+                device.shell(f"input swipe {middle} {box[1] + step} {middle} {box[3] - step} 400")
+                time.sleep(1)
         return found == LINKS, f"the end of the text has {len(LINKS)} links: {sorted(LINKS)}", f"{len(found)} links: {sorted(found)}"
     return check
 

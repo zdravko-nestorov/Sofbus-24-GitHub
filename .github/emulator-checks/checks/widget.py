@@ -284,13 +284,13 @@ def drag_once(app, down=None):
 
 
 def choose(app, stop=STOP, line=None):
-    """Choose a stop and a line in the settings of the widget."""
+    """Choose a stop and a line in the settings of the widget. "line" can be a list of lines too."""
     device = app.device
     device.tap(id="arrivals_widget_setup_query")
     device.type(int(stop))
     device.tap(id="arrivals_widget_setup_number", text=f"0*{int(stop)}")
-    if line:
-        device.tap(description=line)
+    for name in [line] if isinstance(line, str) else line or []:
+        device.tap(description=name)
     device.tap(id="arrivals_widget_setup_save")
     app.wait_left()
 
@@ -444,6 +444,95 @@ def add_widget(app, site):
     expected = show("ПЛ. ОРЛОВ МОСТ", [("4", 6, ["18"])], 1)
     actual = show(seen["stop"], [(line, now if now != 5 else 6, later if later != ["17"] else ["18"]) for line, now, later in seen["lines"]], asked)
     return actual == expected, expected, actual
+
+
+def chosen_lines(app):
+    """The chosen buttons in the settings of the widget, as a screen reader says them."""
+    names = ("Автобус ", "Тролейбус ", "Трамвай ", "Всички линии")
+    return [node["name"] or node["text"] for node in nodes(app.device)
+            if (node["name"] or node["text"]).startswith(names) and node["checked"]]
+
+
+def several_lines(app, site):
+    """The user chooses two lines of a stop. The widget shows only them, the soonest first, with one question to the site. Its settings show the
+    same choice later, also after a rotation, and without the last line all lines are chosen."""
+    device, steps = app.device, {}
+    serve(site, STOP, answer(*LINES))
+    number = add(app, STOP, ["Тролейбус 11", "Тролейбус 4"])
+    good, seen = wait_minutes(app, [("4", 6), ("11", 9)])
+    steps["the arrivals"] = "right" if good else seen
+    steps["questions"] = len(questions(site))
+    app.stop_in_background()
+    device.shell(f"am start -n {PACKAGE}/{PACKAGE.removesuffix('.main')}.widget.{SETUP} --ei appWidgetId {number}")
+    device.wait_screen(SETUP)
+    device.find(id="arrivals_widget_setup_save")
+    steps["chosen later"] = sorted(chosen_lines(app))
+    device.tap(description="Тролейбус 4")
+    steps["one is removed"] = chosen_lines(app)
+    with device.kept("system accelerometer_rotation", "system user_rotation"):
+        turn(device, 1)
+        turn(device, 0)
+        steps["after a rotation"] = chosen_lines(app)
+    device.tap(description="Тролейбус 11")
+    steps["the last is removed"] = chosen_lines(app)
+    device.tap(description="Тролейбус 4")
+    device.tap(text="Всички линии")
+    steps["all lines"] = chosen_lines(app)
+    device.tap(id="arrivals_widget_setup_save")
+    app.wait_left()
+    to_home(app)
+    good, seen = wait_minutes(app, SHOWN)
+    steps["all arrivals"] = "right" if good else seen
+    expected = {"the arrivals": "right", "questions": 1, "chosen later": ["Тролейбус 11", "Тролейбус 4"], "one is removed": ["Тролейбус 11"],
+                "after a rotation": ["Тролейбус 11"], "the last is removed": ["Всички линии"], "all lines": ["Всички линии"], "all arrivals": "right"}
+    return steps == expected, expected, steps
+
+
+RING = 1  # dp around the green dot that stay free
+
+
+def touched(device, dot):
+    """The pixels in a ring around the green dot that have another colour than most of it. A digit or the edge of the field is such a colour."""
+    density = int(re.findall(r"\d+", device.shell("wm density"))[-1]) / 160
+    around = int(RING * density + 2)
+    box = [dot[0] - around, dot[1] - around, dot[2] + around, dot[3] + around]
+    rows = picture(device)(box)
+    middle, radius = (dot[2] - dot[0]) / 2 + around, (dot[2] - dot[0]) / 2
+    # The edge of the dot itself is mixed with the colour under it, so the ring begins a pixel after it
+    ring = [bytes(row[x * 4:x * 4 + 3]) for y, row in enumerate(rows) for x in range(len(row) // 4)
+            if radius + 1 <= ((x + 0.5 - middle) ** 2 + (y + 0.5 - middle) ** 2) ** 0.5 <= radius + RING * density]
+    ground = Counter(ring).most_common(1)[0][0]
+    return sum(max(abs(one - two) for one, two in zip(pixel, ground)) > 24 for pixel in ring)
+
+
+def live_dot(app, site):
+    """The green dot of "На живо" touches no digit and no edge: with one, two and three digits, in small and large widgets, and with the largest font."""
+    device, seen, now = app.device, {}, first_size(app)
+    serve(site, STOP, answer(("4", TROLLEY, 6)))
+    add(app, STOP, "Тролейбус 4")
+    expect_minutes(app, [("4", 6)], "when it is new")
+    time.sleep(6)
+    device.tap(id="arrivals_widget_live")
+    with device.kept("system font_scale"):
+        for name in ("smallest", "wide", "largest"):
+            device.shell("settings put system font_scale 1.0; sleep 2")
+            resize(app, views(app)[0]["box"], now, SIZES[name])
+            now = SIZES[name]
+            for font in ("1.0", "2.0"):
+                device.shell(f"settings put system font_scale {font}; sleep 3")
+                for later in (6, 15, 115):
+                    serve(site, STOP, answer(("4", TROLLEY, later)))
+                    time.sleep(6)  # younger arrivals are not loaded again
+                    refresh(app)
+                    case = f"{name}, font {font}, {later} minutes"
+                    if not device.wait(lambda: any(shown in (later, later - 1) for _, shown in minutes(app)), 20):
+                        raise Fail(f"the minutes: {case}", minutes(app))
+                    dot = next((node["box"] for node in views(app) if node["id"] == "live_dot"), None)
+                    seen[case] = touched(device, dot) if dot else "no dot"
+                    if seen[case]:
+                        device.screenshot("widget-live-dot-" + re.sub(r"\W+", "-", case))
+    bad = {case: pixels for case, pixels in seen.items() if pixels}
+    return len(seen) == 18 and not bad, "18 pictures, and nothing touches the dot", f"{len(seen)} pictures, pixels next to the dot: {bad}"
 
 
 def choose_later(app, site):
@@ -787,8 +876,8 @@ def moved_views(before, found):
 
 
 def live_mode(app, site):
-    """A tap on the sign turns "На живо" on: new arrivals at once and then each minute, until a tap or until the end of the hour. For some
-    seconds the head says until when, in the place of the name of the stop.
+    """A tap on the sign turns "На живо" on: new arrivals at once and then each minute, until a tap or until the end of the hour. The name of the
+    stop stays in its place all the time.
 
     The hour is not waited here: its end is moved in the saved data of the widget. "live-hour" waits for a real one.
     """
@@ -799,17 +888,16 @@ def live_mode(app, site):
     before = views(app)
 
     def head_text():
-        found = {node["id"]: node["text"] for node in views(app)}
-        # A wide widget has space for the hour next to the sign, so the name stays
-        return found["live_words"] if re.match("до ", found.get("live_words", "")) else found.get("station", "nothing")
+        return next((node["text"] for node in views(app) if node["id"] == "station"), "nothing")
     steps["when it is new"] = live(app, before), any(node["id"] == "live_dot" for node in before)
     time.sleep(6)
 
     def tap(name, is_on):
         known = len(loads(site))
         device.tap(id="arrivals_widget_live")
-        head, began = [], time.time()
-        device.wait(lambda: head.append(head_text()) or head[-1] != NAME, 6)
+        heads, began = set(), time.time()
+        while time.time() - began < 6:
+            heads.add(head_text())
         loaded = device.wait(lambda: len(loads(site)) > known, 8)
         found, end = views(app), on_until(device, 60)
         now = live(app, found)
@@ -817,8 +905,7 @@ def live_mode(app, site):
         moved = moved_views(before, found)
         if moved:
             steps[f"moved: {name}"] = moved
-        came_back = device.wait(lambda: any(node["id"] == "station" and node["text"] == NAME for node in views(app)), max(1, 8 + LATE - (time.time() - began)))
-        steps[f"the head: {name}"] = "the hour" if re.fullmatch(r"(На живо )?до \d\d:\d\d", head[-1]) else head[-1], "the name" if came_back else head_text()
+        steps[f"the head: {name}"] = sorted(heads | {head_text()})
         return loads(site)[-1]
 
     with on_battery(device):
@@ -844,8 +931,8 @@ def live_mode(app, site):
         last = loads(site)[-1]
         time.sleep(75)
         steps["75 seconds after the end"] = "no load" if loads(site)[-1] == last else "a load"
-    expected = {"when it is new": ("off", False), "the head: turned on": ("the hour", "the name"), "the head: turned off": (NAME, "the name"),
-                "the head: turned on again": ("the hour", "the name"), "turned on": ("on", True, "a load"), "the next load": "in a minute", "turned off": ("off", False, "no load"),
+    expected = {"when it is new": ("off", False), "the head: turned on": [NAME], "the head: turned off": [NAME],
+                "the head: turned on again": [NAME], "turned on": ("on", True, "a load"), "the next load": "in a minute", "turned off": ("off", False, "no load"),
                 "75 seconds later": "no load", "turned on again": ("on", True, "a load"), "the end of the hour": "off", "75 seconds after the end": "no load"}
     return steps == expected, expected, steps
 
@@ -1858,7 +1945,7 @@ def remove_widget(app, site):
 
 
 with_old = functools.partial(with_site, oldest=24)  # the messages of the widget are its own views, so adb can read them on every version
-ALL = {"widget-add": with_old(add_widget), "widget-choose-later": with_old(choose_later), "widget-refresh": with_old(refresh_button),
+ALL = {"widget-add": with_old(add_widget), "widget-lines": with_old(several_lines), "widget-live-dot": with_old(live_dot), "widget-choose-later": with_old(choose_later), "widget-refresh": with_old(refresh_button),
        "widget-countdown": with_old(countdown), "widget-network": with_old(network), "widget-network-two": with_old(network_two),
        "widget-network-alone": with_old(network_alone),
        "widget-live": with_old(live_mode), "widget-pace": with_old(pace_of(PACE_OFF, False)),

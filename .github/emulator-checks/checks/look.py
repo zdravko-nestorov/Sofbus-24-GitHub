@@ -40,7 +40,7 @@ def nodes(device):
         return []
     return [{"id": node.get("resource-id", "").split("/")[-1], "text": node.get("text", ""), "name": node.get("content-desc", ""),
              "class": node.get("class", "").split(".")[-1], "box": [int(number) for number in re.findall(r"\d+", node.get("bounds"))],
-             "clickable": node.get("clickable") == "true", "chosen": node.get("selected") == "true", "leaf": len(node) == 0}
+             "clickable": node.get("clickable") == "true", "chosen": node.get("selected") == "true", "checked": node.get("checked") == "true", "leaf": len(node) == 0}
             for node in ET.fromstring(raw).iter("node")]
 
 
