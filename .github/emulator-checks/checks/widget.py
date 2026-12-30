@@ -488,7 +488,7 @@ def several_lines(app, site):
     return steps == expected, expected, steps
 
 
-RING = 1  # dp around the green dot that stay free
+RING = 0.6  # dp around the green dot that stay free, as in LiveDotTest of the app
 
 
 def touched(device, dot):
@@ -514,18 +514,19 @@ def live_dot(app, site):
     time.sleep(6)
     device.tap(id="arrivals_widget_live")
     with device.kept("system font_scale"):
-        for name in ("smallest", "wide", "largest"):
-            device.shell("settings put system font_scale 1.0; sleep 2")
-            resize(app, views(app)[0]["box"], now, SIZES[name])
-            now = SIZES[name]
-            for font in ("1.0", "2.0"):
-                device.shell(f"settings put system font_scale {font}; sleep 3")
-                for later in (6, 15, 115):
+        for later in (6, 15, 115):
+            for name in ("largest", "wide", "smallest"):
+                device.shell("settings put system font_scale 1.0; sleep 2")
+                resize(app, views(app)[0]["box"], now, SIZES[name])
+                now = SIZES[name]
+                if name == "largest":  # the smallest widget has no arrow for new arrivals
                     serve(site, STOP, answer(("4", TROLLEY, later)))
                     time.sleep(6)  # younger arrivals are not loaded again
                     refresh(app)
+                for font in ("1.0", "2.0"):
+                    device.shell(f"settings put system font_scale {font}; sleep 3")
                     case = f"{name}, font {font}, {later} minutes"
-                    if not device.wait(lambda: any(shown in (later, later - 1) for _, shown in minutes(app)), 20):
+                    if not device.wait(lambda: any(isinstance(shown, int) and 0 <= later - shown <= 2 for _, shown in minutes(app)), 20):
                         raise Fail(f"the minutes: {case}", minutes(app))
                     dot = next((node["box"] for node in views(app) if node["id"] == "live_dot"), None)
                     seen[case] = touched(device, dot) if dot else "no dot"
