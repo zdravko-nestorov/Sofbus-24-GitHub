@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -952,6 +953,88 @@ class WholeText(unittest.TestCase):
     def test_it_knows_what_the_shell_makes_of_a_text(self):
         for text, comes in {"My%sjob": "My job", "%s%s": "  ", "'HOME%s<to%sthe%spark>%s5'": "HOME <to the park> 5", "100%%sPARK": "100% PARK"}.items():
             self.assertEqual((1, ""), self.written(text, comes, comes))
+
+
+class TextsAndPictureOfOneMoment(unittest.TestCase):
+    """The widget can draw the next minute between the reading of its texts and the picture. A whole number then looks cut."""
+    HUNDRED, NINETY = ("100", [2, 2, 16, 10]), ("99", [2, 2, 11, 10])
+
+    def views(self, text, box):
+        return [{"id": "minutes", "text": text, "box": box, "name": ""}]
+
+    def screen(self, *drawn):
+        """A white screen of 30 x 14 with a black rectangle in each of these places."""
+        rows = [[b"\xff\xff\xff\xff"] * 30 for _ in range(14)]
+        for left, top, right, bottom in drawn:
+            for row in rows[top:bottom]:
+                row[left:right] = [b"\0\0\0\xff"] * (right - left)
+        return (30).to_bytes(4, "little") + (14).to_bytes(4, "little") + bytes(8) + b"".join(b"".join(row) for row in rows)
+
+    def cut(self, screens, *readings, found=None):
+        """Return what is cut, the number of readings and pictures, the notes, and the saved picture."""
+        app = mock.Mock()
+        app.device.run.side_effect = [mock.Mock(stdout=raw) for raw in screens]
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(widget, "views", side_effect=readings) as read, \
+                mock.patch.object(widget, "is_narrow", return_value=False), contextlib.redirect_stdout(io.StringIO()) as said:
+            app.device.out = Path(folder)
+            try:
+                bad = widget.cut(app, "shot", found)
+            except Fail as problem:
+                bad = problem
+            saved = Path(folder) / "shot.png"
+            return bad, read.call_count, app.device.run.call_count, said.getvalue(), saved.read_bytes() if saved.exists() else b""
+
+    WHOLE_HUNDRED, WHOLE_NINETY = [4, 4, 11, 8], [4, 4, 7, 8]
+    BESIDE = [13, 4, 20, 8]  # the next number. It moved to the left, into the old place of "100"
+
+    def test_a_widget_that_stays_the_same_is_looked_at_once(self):
+        same = self.views(*self.NINETY)
+        self.assertEqual(([], 2, 1, "", b""), self.cut([self.screen(self.WHOLE_NINETY, self.BESIDE)], same, same))
+        self.assertEqual(([], 1, 1, "", b""), self.cut([self.screen(self.WHOLE_NINETY, self.BESIDE)], same, found=same))
+
+    def test_a_minute_between_the_texts_and_the_picture_is_no_cut_text(self):
+        old, new = self.views(*self.HUNDRED), self.views(*self.NINETY)
+        screen = self.screen(self.WHOLE_NINETY, self.BESIDE)
+        self.assertTrue(widget.touches(widget.cut_out(screen)(old[0]["box"]), "minutes"))  # so the old way was a FAIL
+        bad, readings, pictures, said, saved = self.cut([screen] * 2, new, new, new, found=old)
+        self.assertEqual(([], 3, 2, b""), (bad, readings, pictures, saved))
+        self.assertIn("look 1 of 3, before: minutes '100' [2, 2, 16, 10]", said)
+        self.assertIn("same moment at look 2 of 3", said)
+
+    def test_only_another_place_is_a_change_too(self):
+        old, new = self.views("99", [9, 2, 18, 10]), self.views(*self.NINETY)
+        screen = self.screen(self.WHOLE_NINETY, self.BESIDE)
+        self.assertTrue(widget.touches(widget.cut_out(screen)(old[0]["box"]), "minutes"))
+        self.assertEqual([], self.cut([screen] * 2, old, new, new, new)[0])
+
+    def test_a_text_that_is_really_cut_stays_a_problem(self):
+        same = self.views(*self.NINETY)
+        screen = self.screen([4, 4, 7, 14])  # it goes on below its view
+        bad, _, pictures, said, saved = self.cut([screen], same, same)
+        self.assertEqual((["minutes '99' [2, 2, 11, 10]"], 1, ""), (bad, pictures, said))
+        self.assertTrue(saved.startswith(b"\x89PNG"))
+
+    def test_a_text_that_is_cut_after_a_change_stays_a_problem(self):
+        old, new = self.views(*self.HUNDRED), self.views(*self.NINETY)
+        self.assertEqual(["minutes '99' [2, 2, 11, 10]"], self.cut([self.screen([4, 4, 7, 14])] * 2, old, new, new, new)[0])
+
+    def test_a_widget_that_changes_each_time_is_a_fail_with_this_reason(self):
+        readings = [self.views(str(number), [2, 2, 11, 10]) for number in range(20, 26)]
+        bad, read, pictures, _, saved = self.cut([self.screen(self.WHOLE_NINETY)] * 3, *readings)
+        self.assertIsInstance(bad, Fail)
+        self.assertIn("it changed in 3 looks of 3", str(bad))
+        self.assertEqual((6, 3, True), (read, pictures, saved.startswith(b"\x89PNG")))
+
+    def test_the_saved_picture_is_the_judged_one(self):
+        screen = self.screen([4, 4, 7, 14])
+        same = self.views(*self.NINETY)
+        saved, place, pixels = self.cut([screen], same, same)[4], 8, b""
+        while place < len(saved):
+            size, kind = int.from_bytes(saved[place:place + 4], "big"), saved[place + 4:place + 8]
+            pixels += saved[place + 8:place + 8 + size] if kind == b"IDAT" else b""
+            place += size + 12
+        rows = zlib.decompress(pixels)
+        self.assertEqual(screen[16:], b"".join(rows[start + 1:start + 121] for start in range(0, len(rows), 121)))
 
 
 class Picture(unittest.TestCase):

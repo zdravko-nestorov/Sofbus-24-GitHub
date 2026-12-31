@@ -10,6 +10,7 @@ import functools
 import http.server
 import json
 import re
+import struct
 import subprocess
 import threading
 import time
@@ -710,7 +711,7 @@ def dash(app, site):
     def missing():
         """What a screen reader says for the lines with a dash, and the texts that are cut."""
         found = views(app)
-        return [node["name"] for node in found if node["id"] == "item" and "няма превозни средства" in node["name"].lower()], cut(app, found)
+        return [node["name"] for node in found if node["id"] == "item" and "няма превозни средства" in node["name"].lower()], cut(app, "widget-dash-judged", found)
     serve(site, STOP, answer(*MIXED))
     number = add(app, STOP, ["Автобус 76", "Тролейбус 4", "Тролейбус 11"])
     expect_minutes(app, [("76", 9), ("4", 5), ("11", 11)], "when it is new")
@@ -734,12 +735,12 @@ def dash(app, site):
 RING = 0.6  # dp around the green dot that stay free, as in LiveDotTest of the app
 
 
-def touched(device, dot):
+def touched(device, crop, dot):
     """The pixels in a ring around the green dot that have another colour than most of it. A digit or the edge of the field is such a colour."""
     density = int(re.findall(r"\d+", device.shell("wm density"))[-1]) / 160
     around = int(RING * density + 2)
     box = [dot[0] - around, dot[1] - around, dot[2] + around, dot[3] + around]
-    rows = picture(device)(box)
+    rows = crop(box)
     middle, radius = (dot[2] - dot[0]) / 2 + around, (dot[2] - dot[0]) / 2
     # The edge of the dot itself is mixed with the colour under it, so the ring begins a pixel after it
     ring = [bytes(row[x * 4:x * 4 + 3]) for y, row in enumerate(rows) for x in range(len(row) // 4)
@@ -773,10 +774,12 @@ def live_dot(app, site):
                     case = f"{name}, font {font}, {later} minutes"
                     if not device.wait(lambda: any(isinstance(shown, int) and 0 <= later - shown <= 2 for _, shown in minutes(app)), 20):
                         raise Fail(f"the minutes: {case}", minutes(app))
-                    dot = next((node["box"] for node in views(app) if node["id"] == "live_dot"), None)
-                    seen[case] = touched(device, dot) if dot else "no dot"
+                    name_of_picture = "widget-live-dot-" + re.sub(r"\W+", "-", case)
+                    found, raw = one_moment(app, name_of_picture)
+                    dot = next((node["box"] for node in found if node["id"] == "live_dot"), None)
+                    seen[case] = touched(device, cut_out(raw), dot) if dot else "no dot"
                     if seen[case]:
-                        device.screenshot("widget-live-dot-" + re.sub(r"\W+", "-", case))
+                        save_picture(device.out / f"{name_of_picture}.png", raw)
     bad = {case: pixels for case, pixels in seen.items() if pixels}
     return len(seen) == 18 and not bad, "18 pictures, and nothing touches the dot", f"{len(seen)} pictures, pixels next to the dot: {bad}"
 
@@ -1957,7 +1960,7 @@ def rotate(app, site):
         device.wait(lambda: minutes(app)[:1] in ([expected], [(expected[0], expected[1] - 1)]), 20)
         shown = minutes(app)[:1]
         seen[name] = "right" if shown in ([expected], [(expected[0], expected[1] - 1)]) else shown or read(app)["message"] or "nothing"
-        seen[name] += "".join(f", cut: {text}" for text in cut(app))
+        seen[name] += "".join(f", cut: {text}" for text in cut(app, f"widget-rotate-{name.replace(' ', '-')}"))
     with home_rotates(app), device.kept("system accelerometer_rotation", "system user_rotation"):
         turn(device, 1)
         first_line("landscape", ("76", 4))
@@ -1974,10 +1977,15 @@ def rotate(app, site):
 
 def picture(device):
     """Take a picture of the screen. Return a function that cuts out the pixels of a box, in rows, 4 bytes for a pixel."""
+    return cut_out(whole_screen(device))
+
+
+def whole_screen(device):
+    """The bytes of "screencap" with all pixels of the screen."""
     for _ in range(3):  # now and then Android gives nothing, or only a part of the picture
         raw = device.run("exec-out", "screencap").stdout
         if is_whole(raw):
-            return cut_out(raw)
+            return raw
         print(f"NOTE  Android gave no whole picture of the screen, only {len(raw)} bytes", flush=True)
     raise Fail("a picture of the screen", f"{len(raw)} bytes")
 
@@ -1993,6 +2001,37 @@ def cut_out(raw):
     width, height = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
     pixels = raw[len(raw) - width * height * 4:]
     return lambda box: [pixels[(y * width + box[0]) * 4:(y * width + box[2]) * 4] for y in range(box[1], box[3])]
+
+
+def save_picture(path, raw):
+    """Write the bytes of "screencap" as a PNG. A new picture for the user would show another moment than the one that was judged."""
+    width, height = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    rows = cut_out(raw)([0, 0, width, height])
+
+    def part(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+                     + part(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 1)) + part(b"IEND", b""))
+
+
+def one_moment(app, name, found=None):
+    """The views of the widget and a picture of the same moment. Return the views and the bytes of the picture.
+
+    A load or the next minute can draw the widget between the two. Then a number stands at another place, and a whole one looks cut. So the views are
+    read again after the picture. When they are not the same, all is taken again, 3 times in all.
+    """
+    for look in range(1, 4):
+        found, raw = found or views(app), whole_screen(app.device)
+        before, after = ([f"{node['id']} {node['text']!r} {node['box']}" for node in reading] for reading in (found, views(app)))
+        if before == after:
+            if look > 1:
+                print(f"NOTE  {name}: the texts and the picture are from the same moment at look {look} of 3", flush=True)
+            return found, raw
+        changed = [text for text in before if text not in after] or [text for text in after if text not in before] or ["the order"]
+        print(f"NOTE  {name}: the widget changed during look {look} of 3, before: {', '.join(changed[:3])}", flush=True)
+        found = None
+    save_picture(app.device.out / f"{name}.png", raw)
+    raise Fail(f"{name}: the widget stays the same while a picture is taken", f"it changed in 3 looks of 3, the last time: {', '.join(changed[:3])}")
 
 
 def strength(line):
@@ -2048,13 +2087,14 @@ def touches(rows, id):
     return any(edge and differs(edge) for edge in edges)
 
 
-def cut(app, found=None):
+def cut(app, name, found=None):
     """The texts of the widget that are not whole or that cover each other.
 
     Letters that are cut touch the upper or the lower edge of their view. The left and the right edge can be touched by a whole number too, but
-    not in the view with the minutes, which has free space there.
+    not in the view with the minutes, which has free space there. When something is wrong, the judged picture is saved with this name.
     """
-    found, crop, bad = found or views(app), picture(app.device), []
+    found, raw = one_moment(app, name, found)
+    crop, bad = cut_out(raw), []
     if not found:
         raise Fail("the widget is on the home screen", "it is not there")
     texts = [node for node in found if node["text"]]
@@ -2067,6 +2107,8 @@ def cut(app, found=None):
             bad.append(f"{node['id']} {node['text']!r} {node['box']}")
     for place, one in enumerate(texts):
         bad += [f"{one['text']!r} over {two['text']!r}" for two in texts[place + 1:] if cross(one["box"], two["box"])]
+    if bad:
+        save_picture(app.device.out / f"{name}.png", raw)
     return bad
 
 
@@ -2101,8 +2143,10 @@ def dark(app, site):
             if device.api < 31:  # the colours change with the next drawing of the widget, in up to a minute
                 name = next(node["box"] for node in views(app) if node["text"])
                 device.wait(lambda: (contrast(picture(device)(name))[0] < 0.15) == (night == "yes"), 75)
-            crop, found = picture(device), views(app)
-            device.screenshot(f"widget-dark-{theme.replace(' ', '-')}")
+            shot = f"widget-dark-{theme.replace(' ', '-')}"
+            found, raw = one_moment(app, shot)
+            crop = cut_out(raw)
+            save_picture(device.out / f"{shot}.png", raw)
             rows = {f"{node['id']} {node['text']!r}": contrast(crop(node["box"])) for node in found if node["text"]}
             ground = {name: "dark" if light < 0.15 else "light" if light > 0.5 else round(light, 2) for name, (light, _) in rows.items()}
             same = set(ground.values())
@@ -2244,10 +2288,12 @@ def sizes(app, site):
             boxes[name] = box[2] - box[0], box[3] - box[1]
             lines = [line for line, *_ in read(app, found)["lines"]]
             # The lines that come first are in it, and they are by number
-            bad = cut(app, found) + ([] if lines and lines == [line for line, *_ in by_number(MANY[:len(lines)])] else [f"lines {lines}"])
+            wrong = [] if lines and lines == [line for line, *_ in by_number(MANY[:len(lines)])] else [f"lines {lines}"]
+            if wrong:
+                app.device.screenshot(f"widget-sizes-{name}-{kind}-lines")
+            bad = cut(app, f"widget-sizes-{name}-{kind}", found) + wrong
             if bad:
                 problems[f"{name}, {kind}"] = bad
-                app.device.screenshot(f"widget-sizes-{name}-{kind}")
     show = "{} different sizes, problems {}".format
     return not problems and len(set(boxes.values())) == len(SIZES), show(len(SIZES), {}), f"{show(len(set(boxes.values())), problems)} (width and height: {boxes})"
 
@@ -2269,7 +2315,7 @@ def message_sizes(app, site):
             for name in ("wide", "smallest"):
                 found = resize(app, box, now, SIZES[name])
                 now, box = SIZES[name], found[0]["box"]
-                bad = cut(app, found)
+                bad = cut(app, f"widget-sizes-message-{name}-{code}-judged", found)
                 seen[f"{name}, {code}"] = f"cut {bad}" if bad else "whole", read(app, found)["message"]
                 app.device.screenshot(f"widget-sizes-message-{name}-{code}")
     good = {whole for whole, _ in seen.values()} == {"whole"}
@@ -2290,7 +2336,7 @@ def error_sign(app, site):
         found = views(app)
         if any(node["id"] == "header" for node in found):
             raise Skip("the smallest widget has a title in landscape, so it needs no sign")
-        return [node["name"] for node in found if node["id"] == "error"], minutes(app), cut(app, found)
+        return [node["name"] for node in found if node["id"] == "error"], minutes(app), cut(app, "widget-sizes-error-judged", found)
     with home_rotates(app), device.kept("system accelerometer_rotation", "system user_rotation"):
         with offline(device):
             if not device.wait(lambda: '"errors":1' in app.read(WIDGETS).decode().replace("&quot;", '"'), 60 + LATE):
