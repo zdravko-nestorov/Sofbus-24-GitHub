@@ -815,6 +815,77 @@ class EmptyList(unittest.TestCase):
             self.opened(None, None, None, [1, 2, 3, 4])
 
 
+class DeveloperOption(unittest.TestCase):
+    """The search for "Don't keep activities" in the settings of Android, and the settings after it."""
+    NAME = "Don't keep activities"
+
+    def phone(self, *pages, first=0, rows=True):
+        """pages: the box of the option on each page of the list, or None. A swipe goes one page down or up. Return the phone and its place."""
+        place = [first]
+
+        def shell(command):
+            if command.startswith("input swipe"):
+                down = int(command.split()[3]) > int(command.split()[5])
+                place[0] = min(len(pages) - 1, place[0] + 1) if down else max(0, place[0] - 1)
+            return "Physical size: 1080x2280" if command == "wm size" else ""
+
+        def views():
+            box = pages[place[0]]
+            return [{"text": f"row {place[0]}", "box": [0, 300, 1080, 400]}] * rows + ([{"text": self.NAME, "box": box}] if box else [])
+        device = mock.Mock(api=30)
+        device.shell.side_effect, device.views.side_effect = shell, views
+        device.find.side_effect = lambda text, limit: pages[place[0]]
+        device.box.side_effect = Fail("it is there", "it is not")
+        return device, place
+
+    def found(self, *pages, **more):
+        """Return the box that is tapped, and how often a box without a size was named."""
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            box = start.find_option(self.phone(*pages, **more)[0], "Don.t keep activities")
+        return box, said.getvalue().count("NOTE")
+
+    def test_a_row_that_is_not_visible_yet_is_never_tapped(self):
+        self.assertEqual(([70, 900, 600, 960], 1), self.found(None, [0, 0, 0, 0], [70, 900, 600, 960]))
+        self.assertEqual(([70, 900, 600, 960], 1), self.found([70, 2300, 600, 2148], [70, 900, 600, 960]))
+
+    def test_a_row_under_the_buttons_or_under_the_title_is_never_tapped(self):
+        self.assertEqual(([70, 900, 600, 960], 0), self.found([70, 2060, 600, 2140], [70, 900, 600, 960]))
+        self.assertEqual(([70, 900, 600, 960], 0), self.found([70, 900, 600, 960], [70, 100, 600, 160], first=1))
+
+    def test_a_long_list_is_read_to_its_end(self):
+        self.assertEqual(([70, 900, 600, 960], 0), self.found(*[None] * 40, [70, 900, 600, 960]))
+
+    def test_an_option_above_the_first_place_is_found(self):
+        self.assertEqual(([70, 900, 600, 960], 0), self.found(None, [70, 900, 600, 960], None, None, None, first=3))
+
+    def test_an_option_that_is_not_there_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.found(None, None, None)
+        with self.assertRaises(Fail):
+            self.found(None, [0, 0, 0, 0])
+        with self.assertRaises(Fail):  # adb gives no views at all
+            self.found(None, None, rows=False)
+
+    def test_the_settings_are_closed_before_the_developer_options_go_off(self):
+        """When they are open at that moment, they switch off adb, and every check after this one fails."""
+        for pages, error in (([None, None], Fail), ([[70, 900, 600, 960]], Skip)):
+            device, done = self.phone(*pages)[0], []
+            shell = device.shell.side_effect
+            device.shell.side_effect = lambda command: done.append(command) or shell(command)
+            device.wait.return_value = False
+
+            @contextlib.contextmanager
+            def kept(*_):
+                try:
+                    yield
+                finally:
+                    done.append("the developer options go off")
+            device.kept = kept
+            with self.assertRaises(error), contextlib.redirect_stdout(io.StringIO()), start.no_kept_activities(device):
+                pass
+            self.assertEqual(["am force-stop com.android.settings", "the developer options go off"], done[-2:])
+
+
 class SearchInTheList(unittest.TestCase):
     """Android 17 can lose the text that is written in the list of the widgets."""
     def written(self, *arrives):

@@ -83,14 +83,31 @@ def back(app, options, home):
 
 
 def find_option(device, text):
-    """Scroll to this developer option. Android 11 does not go there by itself. An option at the lower end is under the buttons of Android."""
+    """Scroll to this developer option, down to the end of the list and then up again. Android 11 does not go there by itself.
+
+    An option at the lower end is under the buttons of Android. One that is in the list but not visible yet has an empty box, [0,0][0,0]:
+    a tap there goes to the corner of the screen and opens the notifications.
+    """
     height = int(re.findall(r"\d+", device.shell("wm size"))[-1])
-    for _ in range(25):  # a slow swipe, because the list must not run past it
-        box = device.find(text=text, limit=2)
-        if box and box[3] < height * 0.9:
-            return box
-        device.shell("input swipe 500 1500 500 700 800")
-    return device.box(text=text)
+    device.find(text=text, limit=5)  # a new Android goes to the option by itself, some time after the page is there
+    swipes = 0
+    for way in ("1500 500 700", "700 500 1500"):
+        last = None
+        for _ in range(60):
+            views = device.views()
+            box = next((view["box"] for view in views if re.fullmatch(text, view["text"])), None)
+            if box and box[3] <= box[1]:
+                print(f"NOTE  the option is in the list but not visible, its box is {box}", flush=True)
+            elif box and height * 0.1 < box[1] and box[3] < height * 0.9:
+                print(f"      the option is at {box} after {swipes} swipes", flush=True)
+                return box
+            now = [(view["text"], view["box"]) for view in views]
+            if now and now == last:  # the end of the list
+                break
+            last = now or last
+            device.shell(f"input swipe 500 {way} 800")  # a slow swipe, because the list must not run past it
+            swipes += 1
+    raise Fail(f"'{text}' is on the screen, where it can be tapped", f"it was not there in {swipes} swipes down and up, the screen is {device.screen()}")
 
 
 @contextlib.contextmanager
@@ -102,7 +119,7 @@ def no_kept_activities(device):
     def is_on():
         return device.shell("settings get global always_finish_activities") == "1"
 
-    def switch(value):
+    def tap_option(value):
         # Android 11 shows the developer options only after another page of the settings has seen that they are on
         device.shell("am force-stop com.android.settings; am start -W -a android.settings.DEVICE_INFO_SETTINGS; sleep 2")
         if device.api < 26:  # the page is there only after 7 taps on the build number
@@ -115,9 +132,13 @@ def no_kept_activities(device):
         device.shell("am start -W -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
                      " --es :settings:fragment_args_key immediately_destroy_activities")
         device.tap_box(find_option(device, "Don.t keep activities"))
-        changed = device.wait(lambda: is_on() == value, 5)
-        # Always close the settings. When they are open while the developer options go off, they switch off adb too
-        device.shell("am force-stop com.android.settings")
+        return device.wait(lambda: is_on() == value, 5)
+
+    def switch(value):
+        try:
+            changed = tap_option(value)
+        finally:  # also after an error. When they are open while the developer options go off, they switch off adb too
+            device.shell("am force-stop com.android.settings")
         if not changed and value:
             raise Skip("the developer option \"Don't keep activities\" does not change to True")
         if not changed:  # left on, it changes every check after this one
