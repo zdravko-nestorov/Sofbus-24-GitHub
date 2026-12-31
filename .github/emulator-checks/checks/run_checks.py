@@ -46,7 +46,10 @@ def run(name, app, options):
     except Exception as error:  # a mistake in one check must not stop the other ones
         traceback.print_exc()
         passed, expected, actual = False, "the check runs to its end", f"{type(error).__name__}: {error}"
-    crashes = app.device.crashes(PACKAGE)[old_crashes:]
+    try:
+        crashes = app.device.crashes(PACKAGE)[old_crashes:]
+    except subprocess.TimeoutExpired:  # the result of the check must not get lost, and without this log nobody knows if the app crashed
+        return "FAIL", f"expected: {expected} | actual: {actual}, and then adb gave no answer to the question for the crashes"
     if crashes:
         passed, actual = False, f"{actual}, the app crashed: {crashes[0]}"
     return "PASS" if passed else "FAIL", f"expected: {expected} | actual: {actual}"

@@ -65,7 +65,10 @@ def died_alone(events):
 def closed_by_google(device):
     """Google Play services updated their maps, and the app was really gone in this time. The update alone is no reason to try a check again:
     then the app was alive and gave its answer."""
-    return GOOGLE_RESTART in device.shell(f"logcat -d -b main | grep -m 1 '{GOOGLE_RESTART}'") and died_alone(device.shell("logcat -d -b events"))
+    try:
+        return GOOGLE_RESTART in device.shell(f"logcat -d -b main | grep -m 1 '{GOOGLE_RESTART}'") and died_alone(device.shell("logcat -d -b events"))
+    except subprocess.TimeoutExpired:  # adb hangs: the FAIL stays as it is
+        return False
 
 
 STATE = {}  # how the screen was when the part began

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Tests of the tools of the workflow, without an emulator: python3 -B test_ci.py"""
+import ast
 import contextlib
 import hashlib
 import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -243,6 +245,23 @@ class Broken(unittest.TestCase):
         self.assertEqual((1, 1), (code, red))
 
 
+class AdbHangsAfterTheCheck(unittest.TestCase):
+    """The result of a check stays when adb gives no answer to the questions after it. Seen on Android 10."""
+    HANG = subprocess.TimeoutExpired(["adb", "-s", "one", "shell", "logcat"], 60)
+
+    def test_the_result_is_kept_and_is_a_fail(self):
+        for passed, crashes in ((False, [[], self.HANG]), (True, [[], self.HANG])):
+            app = mock.Mock()
+            app.device.crashes.side_effect = crashes
+            with mock.patch.dict(run_part.run_checks.ALL, {"one": lambda app, options: (passed, "the new hour", "the old hour")}):
+                status, text = run_part.run_checks.run("one", app, None)
+            self.assertEqual("FAIL", status)
+            self.assertIn("expected: the new hour | actual: the old hour, and then adb gave no answer", text)
+
+    def test_it_was_not_closed_by_google(self):
+        self.assertFalse(run_part.closed_by_google(mock.Mock(shell=mock.Mock(side_effect=self.HANG))))
+
+
 class Midnight(unittest.TestCase):
     def loads(self, after_noon):
         log = "".join(f"{hour} GET /trip/getVirtualTable stop=1287\n" for hour in ("23:57:20", "00:00:33", "00:03:33"))
@@ -431,6 +450,55 @@ class PictureOfTheScreen(unittest.TestCase):
 
 class HowSlowIsTheMachine(unittest.TestCase):
     """A late hour on a slow machine is not the same as one on a fast machine, so the report says how long the screen stood still."""
+    def test_the_drawings_and_the_start_of_the_home_screen(self):
+        name = "D AppWidgetServiceImpl: Trying to notify widget update for package"
+        log = "\n".join([
+            f"  999.500   645  1045 {name} {widget.PACKAGE} with widget id: 5", f"  1002.720   645  1045 {name} {widget.PACKAGE} with widget id: 5",
+            f"  1002.800   645  1045 {name} android with widget id: 5", f"  1002.900   645  1045 {name} {widget.PACKAGE}.other with widget id: 5",
+            "  1003.050  1396  1396 I wm_on_start_called: [1,com.google.android.apps.nexuslauncher.NexusLauncherActivity,handleStartActivity,1]",
+            "  1003.060  1396  1396 I wm_on_resume_called: [1,com.google.android.apps.nexuslauncher.NexusLauncherActivity,RESUME_ACTIVITY,0]",
+            "  1003.070  1396  1396 I wm_on_start_called: [1,com.example.OtherActivity,handleStartActivity,1]",
+            f"  1007.750   645  1045 {name} {widget.PACKAGE} with widget id: 5", f"  1012.750   645  1045 {name} {widget.PACKAGE} with widget id: 5"])
+        self.assertEqual(([0.72, 5.75], [1.05]), widget.drawings_and_home(log, 1002))
+        self.assertEqual(([], []), widget.drawings_and_home("", 1002))
+
+    def test_no_check_hides_a_function_that_it_calls(self):
+        """A variable with the name of a function of the same file breaks the check only when it runs on the emulator."""
+        hidden = []
+        for file in sorted(Path(widget.__file__).parent.glob("*.py")):
+            tree = ast.parse(file.read_text())
+            functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+            for check in (node for node in tree.body if isinstance(node, ast.FunctionDef)):
+                own = {name for node in ast.walk(check) if isinstance(node, ast.FunctionDef) for name in [node.name] if node is not check}
+                names = [node for node in ast.walk(check) if isinstance(node, ast.Name)]
+                set_here = {node.id for node in names if isinstance(node.ctx, ast.Store)}
+                called = {node.func.id for node in ast.walk(check) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+                hidden += [f"{file.name}: {check.name} hides {name}" for name in set_here & called & functions - own]
+        self.assertEqual([], hidden)
+
+    def test_the_older_picture_of_the_home_screen(self):
+        times = {"request": -0.5, "answer": 0.6, "file": 0.74, "drawings": [0.05, 0.08, 0.72, 5.75, 5.79], "home": [1.05]}
+        pictures = [(0.43, "other"), (1.47, "old"), (5.66, "old"), (6.05, "new"), (8.62, "new")]
+
+        def missing(shots=pictures, **changed):
+            return widget.not_proved({**times, **changed}, shots)
+        self.assertEqual([], missing())
+        self.assertEqual([], missing(home=[0.72]))
+        self.assertEqual(["a request within 1 second"], missing(request=1.1))
+        self.assertEqual([], missing(file=1.72))
+        for file in (1.73, 0.39, None):
+            self.assertEqual(["the new file at most 1 second after the drawing"], missing(file=file))
+        self.assertEqual(["the answer of the site is there before the drawing"], missing(answer=0.73))
+        for home in ([], [0.7], [6]):
+            self.assertEqual(["the drawing is there before the home screen starts"], missing(home=home))
+        for drawings in ([0.05, 0.72], [0.72, 3, 5.75], [0.72, 9], []):
+            self.assertEqual(["a drawing, and the next one about 5 seconds later"], missing(drawings=drawings))
+        self.assertEqual(["the old hour after both"], missing([(1.0, "old"), (1.47, "other"), (6.05, "new")]))
+        for last in ("old", "other"):
+            self.assertEqual(["the new hour in every picture after the second drawing"], missing([*pictures, (9, last)]))
+            self.assertEqual(["the new hour in every picture after the second drawing"], missing([*pictures[:3], (6.0, last), *pictures[3:]]))
+        self.assertEqual(["the new hour in every picture after the second drawing"], missing(pictures[:3]))
+
     def test_only_the_time_after_the_unlock_counts(self):
         log = ("  1798663489.135 2122 2415 I OpenGLRenderer: Davey! duration=9000ms; Flags=1\n  1798663500.500  2122  2415 I OpenGLRenderer: Davey! duration=1396ms; Flags=1\n"
                "  1798663501.100  900  950 I HWUI    : Davey! duration=800ms; Flags=0\n  1798663599.100  900  950 I HWUI    : Davey! duration=7000ms; Flags=0\n")
