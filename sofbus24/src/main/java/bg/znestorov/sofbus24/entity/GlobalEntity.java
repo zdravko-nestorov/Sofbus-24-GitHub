@@ -16,6 +16,7 @@ import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.HmsUtils;
 import bg.znestorov.sofbus24.utils.LanguageChange;
+import bg.znestorov.sofbus24.utils.activity.ScreenChain;
 
 /**
  * Global class that extends Application and save state across several
@@ -51,6 +52,7 @@ public class GlobalEntity extends Application {
         // Initialize Sofbus 24 prerequisites
         initialize();
         keepLanguage();
+        registerActivityLifecycleCallbacks(new ScreenChain());
     }
 
     public HomeScreenSelect getHssContext() {

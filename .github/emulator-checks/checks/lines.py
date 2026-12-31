@@ -22,6 +22,7 @@ ZOOM_IN = "Zoom in|Увеличаване|Увеличаване на мащаб
 ARRIVALS, STOPS = "VirtualBoardsTime", "PublicTransport"
 HERE = {"bg": "текуща спирка", "en": "current stop"}
 UNKNOWN = "не е в текущия списък"
+CHAIN = 4  # so many screens stay open over the first one: MAX_SCREENS in ScreenChain.java
 BEFORE = 2  # so many stops are above the current one when the list opens
 RED = 0xFF, 0x60, 0x56  # the red of the theme AMOLED
 
@@ -256,6 +257,44 @@ def back(app, site):
     return seen == expected, expected, seen
 
 
+def chain(app, site, window=""):
+    """Arrivals, line, stop, arrivals, line ... Only the last screens stay open: each "back" is one step, and after them comes the home screen."""
+    device, route = app.device, ends(app, BUS_76)
+    stops = route[route.index(BUS_76[2]):][:CHAIN + 1]
+    lines = [(*BUS_76[:2], stop, BUS_76[3]) for stop in stops]
+    for line in lines:
+        give(app, site, line[2], answer(app, line))
+
+    def now():
+        """The screen, and the stop of its arrivals or the marked stop of its line."""
+        screen = device.screen()
+        if screen == ARRIVALS + window:
+            return screen, number_of(" ".join(device.texts("vb_time_station_caption")) or "0")
+        return screen, [number for number, here in shown_stops(app) if here] if screen == STOPS + window else None
+
+    open_arrivals(app, site, lines[0], screen=ARRIVALS + window)
+    opened = [(ARRIVALS + window, stops[0])]
+    for line, following in zip(lines, stops[1:]):
+        open_line(app, line, route, STOPS + window)
+        device.tap(text=f".*: 0*{following}", id="pt_item_station_number")
+        if not device.wait(lambda: now() == (ARRIVALS + window, following), 20):
+            raise Fail(f"the arrivals of stop {following} open from the line", now())
+        opened += [(STOPS + window, [line[2]]), (ARRIVALS + window, following)]
+    device.screenshot(f"line-chain{window}")
+    expected, seen = opened[-2:-CHAIN - 1:-1] + [("Sofbus24", None)], []
+    for step in expected:
+        device.shell("input keyevent KEYCODE_BACK")
+        device.wait(lambda: now() == step, 10)
+        seen.append(now())
+    return seen == expected, expected, seen
+
+
+def chain_tablet(app, site):
+    """The same on a tablet, where all screens are windows over the home screen."""
+    with screen_size(app, *SMALL_TABLET):
+        return chain(app, site, "Dialog")
+
+
 def ways(app, site):
     """The arrivals from the search and from the closest stops lead to the same place. The other checks open them from the favourites."""
     device, seen, route = app.device, {}, ends(app, BUS_76)
@@ -457,5 +496,5 @@ def bar_icons(theme):
 
 ALL = {"line-kinds": with_site(kinds_of(ONE_WAY)), "line-last-stop": with_site(kinds_of(LAST_STOP)), "line-ask": with_site(ask),
        "line-unknown": with_site(unknown, oldest=30), "line-english": with_site(english), "line-tablet": with_site(tablet), "line-rotate": with_site(rotate),
-       "line-double": with_site(double), "line-back": with_site(back), "line-ways": with_site(ways), "line-map": with_site(from_map), "line-widget": with_site(from_widget),
+       "line-double": with_site(double), "line-back": with_site(back), "line-chain": with_site(chain), "line-chain-tablet": with_site(chain_tablet), "line-ways": with_site(ways), "line-map": with_site(from_map), "line-widget": with_site(from_widget),
        "line-red": with_site(red), "star-amoled": with_site(star), **{f"bar-icon-{theme}": bar_icons(theme) for theme in THEMES}}
