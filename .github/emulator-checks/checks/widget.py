@@ -1556,8 +1556,8 @@ def unlock_quickly(app, site):
         # The seconds on the lock screen, and how long the user looked at the clock on it a minute before that
         for minute, locked, looked in ((9, 1, 0), (8, 1, 5), (7, 12, 0), (5, 12, 3), (4, 13, 0)):
             hour = next(node["box"] for node in views(app) if node["id"] == "refresh")
-            cut = picture(device)
-            old_hour, near_old, near = cut(hour), cut(around(hour)), []
+            look = picture(device)
+            old_hour, near_old, near = look(hour), look(around(hour)), []
             device.shell("input keyevent KEYCODE_SLEEP")
             if looked:
                 device.shell(f"sleep 3; input keyevent KEYCODE_WAKEUP; sleep {looked}; input keyevent KEYCODE_SLEEP")
@@ -1593,10 +1593,10 @@ def unlock_quickly(app, site):
             shots = [(began, rows) for began, _, rows in taken]
             speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
             drawings, home = drawings_and_home(device.shell("logcat -d -b main,system,events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
-            asked, answer = loads_at(0) - unlocked, loads_at(1) - unlocked
-            if written < answer - 0.2:  # a slow load, the file was still the old one
+            came_at, answered_at = loads_at(0) - unlocked, loads_at(1) - unlocked
+            if written < answered_at - 0.2:  # a slow load, the file was still the old one
                 written = written_at() - by_phone
-            moments.append({"request": round(asked, 2), "answer": round(answer, 2), "file": round(written, 2), "drawings": drawings, "home": home})
+            moments.append({"request": round(came_at, 2), "answer": round(answered_at, 2), "file": round(written, 2), "drawings": drawings, "home": home})
             (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
                 f"{began:.2f} to {ended:.2f} " + ("the last hour" if same_picture(rows, shots[-1][1]) else "the old hour" if same_picture(rows, old_hour) else "other")
                 for began, ended, rows in taken))

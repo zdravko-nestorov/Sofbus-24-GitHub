@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the tools of the workflow, without an emulator: python3 -B test_ci.py"""
+import ast
 import contextlib
 import hashlib
 import io
@@ -442,6 +443,20 @@ class HowSlowIsTheMachine(unittest.TestCase):
             f"  1007.750   645  1045 {name} {widget.PACKAGE} with widget id: 5", f"  1012.750   645  1045 {name} {widget.PACKAGE} with widget id: 5"])
         self.assertEqual(([0.72, 5.75], [1.05]), widget.drawings_and_home(log, 1002))
         self.assertEqual(([], []), widget.drawings_and_home("", 1002))
+
+    def test_no_check_hides_a_function_that_it_calls(self):
+        """A variable with the name of a function of the same file breaks the check only when it runs on the emulator."""
+        hidden = []
+        for file in sorted(Path(widget.__file__).parent.glob("*.py")):
+            tree = ast.parse(file.read_text())
+            functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+            for check in (node for node in tree.body if isinstance(node, ast.FunctionDef)):
+                own = {name for node in ast.walk(check) if isinstance(node, ast.FunctionDef) for name in [node.name] if node is not check}
+                names = [node for node in ast.walk(check) if isinstance(node, ast.Name)]
+                set_here = {node.id for node in names if isinstance(node.ctx, ast.Store)}
+                called = {node.func.id for node in ast.walk(check) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+                hidden += [f"{file.name}: {check.name} hides {name}" for name in set_here & called & functions - own]
+        self.assertEqual([], hidden)
 
     def test_the_older_picture_of_the_home_screen(self):
         times = {"request": -0.5, "answer": 0.6, "file": 0.74, "drawings": [0.05, 0.08, 0.72, 5.75, 5.79], "home": [1.05]}
