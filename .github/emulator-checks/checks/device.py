@@ -1,8 +1,10 @@
 """One emulator: adb commands, the screen and the crash log."""
 import contextlib
+import hashlib
 import os
 import re
 import shutil
+import shlex
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -62,6 +64,27 @@ def tap_without_screen(events, began, ended):
     return away is not None and away <= ended
 
 
+# These only read, and always say something. Now and then adb gives nothing back from Android 7, so they are asked again
+PROOF = 'proof() {{ echo "$(md5sum < {0} | cut -c 1-32) $(stat -c %s {0})"; }}'
+ALWAYS_ANSWERS = re.compile(r"cat /proc/uptime|wm (size|density)|echo \$EPOCHREALTIME|dumpsys \w+|cmd uimode night")
+
+
+def whole_file(said):
+    """The answer has the checksum and the size, the bytes of the file, and the checksum and the size again. Return the bytes, what is wrong with them, and if only adb lost something.
+
+    Two times the same sum, but other bytes: adb lost something. Two sums: the application was just writing the file.
+    """
+    before, _, rest = said.partition(b"\n")
+    end = re.search(rb"([0-9a-f]{32})? (\d*)\n\Z", rest)
+    after, data = (end[0].strip(b"\n"), rest[:end.start()]) if end else (b"", rest)
+    if before == after == b" " and not data:
+        return b"", "", False  # no such file
+    if before == after == f"{hashlib.md5(data).hexdigest()} {len(data)}".encode():
+        return data, "", False
+    show = " and ".join((one.decode("ascii", "replace")[:60].strip() or "nothing") for one in (before, after))
+    return data, f"checksum and size on the phone before and after: {show}, {len(data)} bytes came", before == after and re.fullmatch(rb"[0-9a-f]{32} \d+", before) is not None
+
+
 class Device:
     def __init__(self, serial, out):
         self.serial = serial
@@ -70,7 +93,8 @@ class Device:
         self.adb = find_adb()
         if not self.wait(lambda: self.shell("getprop sys.boot_completed") == "1", 30):  # adb can lose the emulator for a moment
             raise SystemExit(f"{serial} is not ready. Look at the list from: adb devices")
-        if "1" not in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")):
+        # adb can give an empty answer for a moment. Only a clear "1" is an emulator, everything else is refused at the end
+        if not self.wait(lambda: "1" in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")), 30):
             raise SystemExit(f"{serial} is not an emulator. The checks delete the app data, so a real phone is refused.")
         self.api = int(self.shell("getprop ro.build.version.sdk"))
 
@@ -97,8 +121,29 @@ class Device:
         return subprocess.run([self.adb, "-s", self.serial, *args], input=data or b"", capture_output=True, timeout=timeout)
 
     def shell(self, command, data=None):
-        done = self.run("shell", command, data=data)
-        return (done.stdout + done.stderr).decode("utf-8", "replace").strip()
+        for _ in range(3 if ALWAYS_ANSWERS.fullmatch(command) else 1):
+            done = self.run("shell", command, data=data)
+            said = (done.stdout + done.stderr).decode("utf-8", "replace").strip()
+            if said:
+                break
+        return said
+
+    def file(self, path, owner=""):
+        """The bytes of a file on the phone, with the proof that all of them came. A file that is not there is empty here.
+
+        On Android 7 adb now and then gives nothing or only a part. So the phone says the checksum and the size before and after the bytes. When they are
+        not the same as what came, the file is read again and this is named: up to 5 times when the phone says the same sum twice, because then only adb lost
+        something, and else up to 3 times. "owner": the start of a command that may read the file.
+        """
+        for number in range(1, 6):
+            data, problem, is_lost = whole_file(self.run("exec-out", f"{owner}sh -c '{PROOF.format(path)}; proof; cat {path}; proof' 2>/dev/null").stdout)
+            if not problem:
+                return data
+            print(f"NOTE  not the whole file {path} came, try {number}: {problem}", flush=True)
+            if number >= 3 and not is_lost:
+                break
+            time.sleep(1)
+        raise Fail(f"the whole file {path} comes from the phone", problem)
 
     def install(self, apk, older=False):
         """older: this version may be older than the one that is on the phone, and the data stay."""
@@ -178,7 +223,7 @@ class Device:
         return [{"text": node.get("text", ""), "id": node.get("resource-id", ""), "description": node.get("content-desc", ""),
                  "box": [int(number) for number in re.findall(r"\d+", node.get("bounds"))],
                  "enabled": node.get("enabled") == "true", "clickable": node.get("clickable") == "true",
-                 "checked": node.get("checked") == "true"} for node in nodes]
+                 "checked": node.get("checked") == "true", "in use": node.get("focused") == "true"} for node in nodes]
 
     def find(self, text=None, id=None, description=None, limit=20):
         """Find the first view with this text, id and description (only the given ones, a | is between two descriptions). Return its box."""
@@ -255,10 +300,28 @@ class Device:
             self.shell(tap)
             time.sleep(1.2)
 
-    def type(self, text):
-        """Write in the field that is in use, in the place of its old text. Only ASCII: adb cannot type Cyrillic."""
+    def type_once(self, text):
+        """Write in the field that is in use, in the place of its old text. Only for a check of the field while the user types: nobody looks if all of it came."""
         self.shell("input keyevent KEYCODE_MOVE_END " + "KEYCODE_DEL " * 40)
         self.shell(f"input text {text}")
+
+    def type(self, text):
+        """Write in the field that is in use, in the place of its old text. Only ASCII: adb cannot type Cyrillic.
+
+        Android can stop its keyboard meanwhile, when the memory is full: then only "12" of "1287" comes. So it is written again when the field has another
+        text, and each time is named. It never fails here: when the whole text is there and the result is wrong, the check itself says it.
+        """
+        wanted = "".join(shlex.split(str(text))).replace("%s", " ")  # what the shell and "input text" make of it
+        for number in range(1, 4):
+            self.type_once(text)
+            seen = []
+
+            def is_whole():
+                seen[:] = [view["text"] for view in self.views() if view["in use"]] or seen
+                return wanted in seen
+            if self.wait(is_whole, 8):
+                return
+            print(f"NOTE  the field has {seen} and not '{wanted}' after it was written, try {number}", flush=True)
 
     def back(self, screen):
         """Press 'back' and wait for the screen that was there before."""

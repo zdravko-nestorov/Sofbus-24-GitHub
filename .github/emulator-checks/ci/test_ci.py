@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Tests of the tools of the workflow, without an emulator: python3 -B test_ci.py"""
 import contextlib
+import hashlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -14,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
+import checks  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 from app import App  # noqa: E402
@@ -311,24 +314,505 @@ class Stopped(unittest.TestCase):
             self.assertFalse(self.stopped(*answers))
 
 
+class NewHourAfterTheUnlock(unittest.TestCase):
+    """The new hour counts, not the light of the screen. An hour that comes late is still late."""
+    OLD, NEW = [bytes([255, 100, 255, 255])], [bytes([255, 255, 100, 255])]
+
+    def test_the_light_of_the_screen_is_not_a_new_hour(self):
+        dark, lighter = [bytes([80, 80, 30, 80])], [bytes([251, 251, 98, 251])]
+        self.assertEqual(1.4, widget.new_hour_at([(0.6, dark), (1.4, lighter), (2.0, self.NEW), (7.4, lighter), (8.4, self.NEW)], self.OLD))
+
+    def test_the_pictures_have_the_time_of_the_phone(self):
+        size = (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + bytes(8)
+        device, taking = mock.Mock(), mock.Mock()
+        taking.communicate.return_value = ("\r\n".join(f"{n} 10{n}.5 10{n}.9" for n in range(6)).encode(), None)
+        device.run.side_effect = [mock.Mock(stdout=size + bytes(range(8))) for _ in range(5)] + [mock.Mock(stdout=size + b"12")]  # the last one is not whole
+        shots = widget.end_pictures(device, taking, [1, 0, 2, 1], 100.0)
+        self.assertEqual([(n + 0.5, round(n + 0.9, 1), [bytes([4, 5, 6, 7])]) for n in range(5)], [(began, round(ended, 1), rows) for began, ended, rows in shots])
+
+    def test_no_pictures_are_a_fail(self):
+        taking = mock.Mock()
+        taking.communicate.return_value = (b"screencap: not found", None)
+        with self.assertRaises(Fail):
+            widget.end_pictures(mock.Mock(), taking, [1, 0, 2, 1], 100.0)
+
+    def test_a_late_hour_is_late(self):
+        self.assertEqual(6.2, widget.new_hour_at([(1.0, self.OLD), (5.9, self.OLD), (6.2, self.NEW), (8.8, self.NEW)], self.OLD))
+
+    def test_the_old_hour_in_another_light_is_the_old_hour(self):
+        self.assertIsNone(widget.new_hour_at([(1.0, self.OLD), (8.8, [bytes([251, 98, 251, 251])])], self.OLD))
+
+    def test_a_short_look_at_the_new_hour_does_not_count(self):
+        self.assertEqual(5.0, widget.new_hour_at([(1.0, self.NEW), (3.0, self.OLD), (5.0, self.NEW)], self.OLD))
+
+
+class WakeLocks(unittest.TestCase):
+    HEAD, END = "mWakeLockSummary=0x1\n\nWake Locks: size=2\n", "\n\nSuspend Blockers: size=4\n  bg.znestorov.sofbus24.main\n"
+    OTHER = "  PARTIAL_WAKE_LOCK 'other' ACQ=-1s (uid=10009 pid=5)"
+
+    def held(self, *lines):
+        return len(widget.held_locks(self.HEAD + "\n".join(lines) + self.END, "bg.znestorov.sofbus24.main", "10230"))
+
+    def test_locks(self):
+        self.assertEqual(self.held(self.OTHER), 0)
+        self.assertEqual(self.held(self.OTHER, "  PARTIAL_WAKE_LOCK 'x' ACQ=-1s (uid=10230 pid=7)"), 1)
+        self.assertEqual(self.held("  PARTIAL_WAKE_LOCK '*alarm*' ACQ=-1s (uid=1000 pid=7 ws=WorkSource{10230 bg.other})"), 1)
+        self.assertEqual(self.held("  PARTIAL_WAKE_LOCK 'x' ACQ=-1s (uid=102301 pid=7)"), 0)
+        self.assertEqual(widget.held_locks("Wake Locks: size=0\n\nSuspend", "bg.a", "1"), [])
+        with self.assertRaises(widget.Fail):
+            widget.held_locks("", "bg.a", "1")
+
+
+class WhatTheUserSees(unittest.TestCase):
+    """The rule of the unlock: at the limit the widget has the new hour, or Android does not show it yet. It has to come back in 5 seconds."""
+    @staticmethod
+    def pixels(text=None, light=255):
+        """A field of 20 x 10 pixels. "text" is the column of a dark line of 6 pixels."""
+        return [b"".join(bytes([20 if x == text and 2 <= y < 8 else light] * 3 + [255]) for x in range(20)) for y in range(10)]
+
+    def judge(self, *shots):
+        return widget.judge_unlock(shots, self.OLD)
+
+    def setUp(self):
+        self.OLD, self.NEW, self.EMPTY, self.BLACK = self.pixels(5), self.pixels(9), self.pixels(), self.pixels(light=0)
+        self.WALL = [b"".join(bytes([(x * 12) % 256, (y * 25) % 256, 200, 255]) for x in range(20)) for y in range(10)]
+
+    def test_the_new_hour_in_time(self):
+        self.assertEqual((0.6, 1.4, ""), self.judge((0.6, self.OLD), (1.4, self.NEW), (8.8, self.NEW)))
+
+    def test_android_shows_the_home_screen_late(self):
+        self.assertEqual((2.7, 2.7, ""), self.judge((0.6, self.BLACK), (2.4, self.WALL), (2.7, self.NEW), (8.8, self.NEW)))
+
+    def test_a_late_hour_is_wrong(self):
+        self.assertIn("until 4.3", self.judge((0.6, self.BLACK), (2.0, self.OLD), (4.1, self.OLD), (4.3, self.NEW), (8.8, self.NEW))[2])
+        self.assertIn("until 2.6", self.judge((2.4, self.OLD), (2.6, self.NEW), (8.8, self.NEW))[2])  # nobody knows when it came, so it is late
+        self.assertIn("until 3.2", self.judge((2.4, self.BLACK), (3.0, self.OLD), (3.2, self.NEW), (8.8, self.NEW))[2])  # the time does not start again
+
+        self.assertIn("until 3.4", self.judge((3.0, self.OLD), (3.2, self.BLACK), (3.4, self.NEW), (8.8, self.NEW))[2])  # it was there after the limit
+
+    def test_a_late_hour_that_can_be_in_time_is_a_fail_with_this_reason(self):
+        self.assertIn("between 1.94 and 2.65", self.judge((1.94, self.OLD), (2.65, self.NEW), (8.8, self.NEW))[2])
+        self.assertNotIn("between", self.judge((2.6, self.OLD), (2.9, self.NEW), (8.8, self.NEW))[2])
+
+    def test_the_old_hour_stays(self):
+        self.assertIn("old hour", self.judge((0.6, self.BLACK), (2.0, self.OLD), (8.8, self.OLD))[2])
+
+    def test_an_empty_widget_is_wrong(self):
+        self.assertIn("no hour", self.judge((0.6, self.BLACK), (2.0, self.EMPTY), (8.8, self.EMPTY))[2])
+        self.assertIn("no hour", self.judge((0.6, self.BLACK), (8.8, self.pixels(15)))[2] + self.judge((0.6, self.EMPTY), (8.8, self.pixels(15)))[2])  # only the arrow
+        self.assertIn("until 3.4", self.judge((0.6, self.BLACK), (2.7, self.EMPTY), (3.4, self.NEW), (8.8, self.NEW))[2])
+
+    def test_a_dark_widget_is_there(self):
+        self.assertIn("until 3.0", self.judge((0.6, self.BLACK), (2.7, self.pixels(5, light=80)), (3.0, self.NEW), (8.8, self.NEW))[2])
+
+    def test_a_widget_that_does_not_come_back_is_wrong(self):
+        self.assertIn("5 seconds", self.judge((0.6, self.BLACK), (8.8, self.WALL))[2])
+        self.assertIn("5 seconds", self.judge((0.6, self.BLACK), (5.2, self.NEW), (8.8, self.NEW))[2])
+        self.assertIn("at the end", self.judge((1.0, self.NEW), (3.0, self.WALL), (8.8, self.WALL))[2])
+
+
+class PictureOfTheScreen(unittest.TestCase):
+    """Android can give nothing or a part of a picture. The check then takes another one, and does not judge what it does not have."""
+    WHOLE = (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + bytes(4) + b"abcdefgh"
+
+    def take(self, *answers):
+        device = mock.Mock()
+        device.run.side_effect = [mock.Mock(stdout=raw) for raw in answers]
+        return widget.picture(device)([0, 0, 2, 1])
+
+    def test_it_takes_another_one(self):
+        self.assertEqual([b"abcdefgh"], self.take(self.WHOLE))
+        self.assertEqual([b"abcdefgh"], self.take(b"", self.WHOLE[:-3], self.WHOLE))
+
+    def test_it_stops_after_three(self):
+        with self.assertRaises(widget.Fail):
+            self.take(b"", b"", b"", self.WHOLE)
+
+
+class HowSlowIsTheMachine(unittest.TestCase):
+    """A late hour on a slow machine is not the same as one on a fast machine, so the report says how long the screen stood still."""
+    def test_only_the_time_after_the_unlock_counts(self):
+        log = ("  1798663489.135 2122 2415 I OpenGLRenderer: Davey! duration=9000ms; Flags=1\n  1798663500.500  2122  2415 I OpenGLRenderer: Davey! duration=1396ms; Flags=1\n"
+               "  1798663501.100  900  950 I HWUI    : Davey! duration=800ms; Flags=0\n  1798663599.100  900  950 I HWUI    : Davey! duration=7000ms; Flags=0\n")
+        self.assertEqual(1.4, widget.longest_stop(log, 1798663500.0))
+
+    def test_no_stop(self):
+        self.assertEqual(0, widget.longest_stop("", 1798663500.0))
+
+
+class NothingFromAdb(unittest.TestCase):
+    """adb can give nothing back. A command that only reads is asked again, a command that changes something is not."""
+    def ask(self, command, *answers):
+        phone = Device.__new__(Device)
+        with mock.patch.object(phone, "run", side_effect=[mock.Mock(stdout=said, stderr=b"") for said in answers]) as run:
+            return phone.shell(command), run.call_count
+
+    def test_a_reading_is_asked_again(self):
+        self.assertEqual(("12.5 40.1", 2), self.ask("cat /proc/uptime", b"", b"12.5 40.1\n", b"no"))
+        self.assertEqual(("", 3), self.ask("wm density", b"", b"", b"", b"no"))
+
+    def test_a_change_is_done_once(self):
+        for command in ("input tap 5 5", "wm density 480", "settings put system font_scale 1.0; sleep 2", "dumpsys battery unplug"):
+            self.assertEqual(("", 1), self.ask(command, b"", b"no"))
+
+
+class HourThatMoves(unittest.TestCase):
+    """While the widget slides into its place the check reads its hour. Only a clear new hour counts: close to both hours, or cut, is not the new one."""
+    FORMS = {"0": "0E 11 13 15 19 11 0E", "1": "04 0C 04 04 04 04 0E", "2": "0E 11 01 02 04 08 1F", "3": "1F 02 04 02 01 11 0E", "7": "1F 01 02 04 08 08 08",
+             "8": "0E 11 11 0E 11 11 0E", "9": "0E 11 11 0F 01 02 0C", "o": "0E 11 10 17 13 11 0E"}  # o is the arrow
+
+    def draw(self, hour, dark=False, left=8.0, top=12.0, size=3.0, light=1.0, height=52):
+        """The hour in dots of this size, on a field of one colour. A pixel at the edge of a dot has a part of its colour."""
+        field, text = (32, 205) if dark else (255, 85)
+        dots = set()
+        for place, sign in enumerate(hour.replace(":", "") + "o"):
+            begin = place * 6 + (2 if place > 1 else 0) + (3 if place > 3 else 0)
+            dots |= {(begin + x, y) for y, line in enumerate(self.FORMS[sign].split()) for x in range(5) if int(line, 16) >> (4 - x) & 1}
+        dots |= {(12, 2), (12, 4)}  # the two dots between the hour and the minutes
+        rows = []
+        for y in range(height):
+            row = b""
+            for x in range(124):
+                part = sum(((x + a - left) // size, (y + b - top) // size) in dots for a in (0.17, 0.5, 0.83) for b in (0.17, 0.5, 0.83)) / 9
+                row += bytes([int((field + (text - field) * part) * light)] * 3 + [255])
+            rows.append(row)
+        return rows
+
+    def test_the_new_hour_is_read_and_the_old_one_is_not(self):
+        for old, new in (("23:01", "23:07"), ("23:07", "23:01"), ("20:09", "20:00"), ("20:00", "20:09"), ("23:09", "23:10")):
+            for dark in (False, True):
+                was, now = self.draw(old, dark), self.draw(new, dark)
+                for moved in ({"left": 5.4, "top": 17.3}, {"size": 2.9, "top": 8.6}, {"size": 3.2, "left": 3.5}, {"light": 0.7}):
+                    with self.subTest(old=old, new=new, dark=dark, **moved):
+                        self.assertTrue(widget.reads_new(self.draw(new, dark, **moved), was, now))
+                        self.assertFalse(widget.reads_new(self.draw(old, dark, **moved), was, now))
+
+    def test_close_to_both_is_not_the_new_hour(self):
+        old, new = self.draw("23:08"), self.draw("23:03")
+        self.assertFalse(widget.reads_new(self.draw("23:08", left=5.4, size=2.7), old, new))
+        # Old to new is 0.3, the picture is near enough to the new hour with 0.2, but to the old one it is only 0.25
+        with mock.patch.object(widget, "far", side_effect=[0.3] * 4 + [0.2] * 4 + [0.2, 0.25] * 4):
+            self.assertFalse(widget.reads_new(self.draw("23:03", left=5.4), old, new))
+
+    def test_another_hour_is_not_the_new_one(self):
+        for other in ("23:02", "20:07"):
+            self.assertFalse(widget.reads_new(self.draw(other, left=5.4), self.draw("23:01"), self.draw("23:07")))
+
+    def test_no_whole_hour(self):
+        old, new = self.draw("23:01"), self.draw("23:07")
+        for rows in (self.draw("23:07", top=36), self.draw("23:07", left=-9), [bytes([255] * 4) * 124] * 52, [bytes([0, 0, 0, 255]) * 124] * 52):
+            self.assertFalse(widget.reads_new(rows, old, new))
+
+    def test_the_rule_with_a_moving_widget(self):
+        old, new, black = self.draw("23:01"), self.draw("23:07"), [bytes([0, 0, 0, 255]) * 124] * 52
+        slides = {hour: self.draw(hour, left=5.4, top=17.3) for hour in ("23:01", "23:07")}
+        self.assertEqual((2.0, 2.0, ""), widget.judge_unlock([(0.6, black), (2.0, slides["23:07"]), (3.0, new), (8.8, new)], old))
+        self.assertIn("until 3.4", widget.judge_unlock([(0.6, black), (2.8, slides["23:01"]), (3.4, new), (8.8, new)], old)[2])
+
+
+class OtherThings(unittest.TestCase):
+    """What a failed try left on the home screen is removed, and nothing else."""
+    def removed(self, before, after, **more):
+        with mock.patch.object(widget, "things", return_value=after), mock.patch.object(widget, "pull_away", **more) as pull, \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            widget.take_away_others(mock.Mock(), before)
+        return [one.args[1]() for one in pull.call_args_list], said.getvalue()
+
+    def test_only_the_new_thing_is_removed(self):
+        chrome, weather, text = ("Chrome", [600, 1800, 700, 1900]), ("Weather", [50, 1500, 1000, 1700]), ("12 °C", [300, 1550, 700, 1600])
+        self.assertEqual([weather[1]], self.removed([chrome], [chrome, weather, text])[0])
+        self.assertEqual([], self.removed([chrome], [chrome])[0])
+
+    def test_a_thing_that_android_moved_stays(self):
+        self.assertEqual([], self.removed([("Chrome", [600, 1800, 700, 1900])], [("Chrome", [600, 900, 700, 1000])])[0])
+
+    def test_our_own_widget_is_not_another_thing(self):
+        def node(name, *box):
+            return {"id": "", "text": name, "name": "", "class": "View", "clickable": True, "box": list(box)}
+        screen = [node("Sofbus 24", 239, 1030, 1042, 1344), node("4", 300, 1100, 400, 1200), node("Weather", 239, 1400, 1042, 1600), node("", 0, 0, 1080, 2280)]
+        with mock.patch.object(widget, "to_home"), mock.patch.object(widget, "nodes", return_value=screen), \
+                mock.patch.object(widget, "all_views", return_value=[[{"box": [250, 1040, 1030, 1334]}]]):
+            self.assertEqual([("Weather", [239, 1400, 1042, 1600])], widget.things(mock.Mock()))
+
+    def test_a_thing_that_stays_is_named(self):
+        self.assertIn("stays on the home screen", self.removed([], [("Music", [1, 2, 300, 400])], side_effect=Fail("Remove", "no"))[1])
+
+
+class SideOfThePull(unittest.TestCase):
+    """The side of the frame with free place next to it is pulled."""
+    def test_a_widget_at_the_left_end_is_pulled_to_the_right(self):
+        self.assertFalse(widget.gets_wider_to_the_left([45, 813, 622, 1115], 1193, 1080, 308))  # Android 8
+
+    def test_a_widget_at_the_right_end_is_pulled_to_the_left(self):
+        self.assertTrue(widget.gets_wider_to_the_left([252, 813, 1036, 1461], 1058, 1080, 274))
+
+
+class StillList(unittest.TestCase):
+    """The widget is taken from the list only when the list stands still."""
+    def looks(self, *places):
+        preview, left = [places[0]], list(places[1:])
+
+        def is_found():
+            preview[:] = [left.pop(0)] if left else []
+            return preview
+
+        def wait(condition, limit):
+            while left:
+                if condition():
+                    return True
+            return False
+        device = mock.Mock()
+        device.wait = wait
+        widget.wait_still(device, is_found, preview)
+        return preview[0], len(left)
+
+    def test_it_waits_for_the_same_place_two_times(self):
+        self.assertEqual((500, 1), self.looks(900, 700, 500, 500, 1))
+
+    def test_a_list_that_never_stands_still_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.looks(900, 700, 500, 300)
+
+
+class RemoveTheWidget(unittest.TestCase):
+    """The word "Remove" can stay away once. After three tries it is a fail."""
+    def removed(self, *found):
+        app = mock.Mock()
+        app.device.api, app.device.find.side_effect = 34, found
+        with mock.patch.object(widget, "to_home"), mock.patch("time.sleep"), contextlib.redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(widget, "views", return_value=[{"box": [0, 600, 1000, 1200]}]):
+            widget.remove(app)
+        return said.getvalue().count("NOTE")
+
+    def test_a_second_try_is_named(self):
+        self.assertEqual(0, self.removed([400, 100, 600, 160]))
+        self.assertEqual(1, self.removed(None, [400, 100, 600, 160]))
+
+    def test_three_misses_are_a_fail(self):
+        with self.assertRaises(Fail):
+            self.removed(None, None, None)
+
+
+class OnlyAnEmulator(unittest.TestCase):
+    """The checks delete the data of the app, so a real phone is refused. One empty answer of adb is not a real phone."""
+    def made(self, *answers):
+        """answers: what adb says each time it is asked for the mark of an emulator. The last one stays."""
+        left = list(answers)
+
+        def shell(device, command):
+            if "qemu" in command:
+                return left.pop(0) if len(left) > 1 else left[0]
+            return "1" if "boot_completed" in command else "24"
+        clock = iter(range(0, 10000, 2))
+        with mock.patch.object(Device, "shell", shell), mock.patch("device.find_adb"), mock.patch("time.sleep"), mock.patch("time.time", lambda: next(clock)):
+            return Device("emulator-5570", None).api
+
+    def test_an_empty_answer_is_asked_again(self):
+        self.assertEqual(24, self.made("1"))
+        self.assertEqual(24, self.made("", "", "", "1"))
+
+    def test_a_real_phone_is_refused(self):
+        for said in ("", "0", "error: 1"):
+            with self.assertRaises(SystemExit) as refused:
+                self.made(said)
+            self.assertIn("is not an emulator", str(refused.exception))
+
+
+class FileOfTheApp(unittest.TestCase):
+    """adb can give nothing for a file of the app that is there."""
+    def app(self):
+        app = object.__new__(App)
+        app.device = mock.Mock()
+        app.device.wait = lambda condition, limit: any(condition() for _ in range(3))
+        return app
+
+    def read(self, *answers):
+        """Return the bytes, how often the phone was asked, and what was named."""
+        device = object.__new__(Device)
+        device.run = mock.Mock(side_effect=[mock.Mock(stdout=one) for one in answers])
+        with mock.patch("time.sleep"), contextlib.redirect_stdout(io.StringIO()) as said:
+            data = device.file("a.db")
+        return data, device.run.call_count, said.getvalue()
+
+    def answer(self, data, came=None, after=None):
+        """data: the file on the phone. came: the part that adb gives. after: the file after the reading."""
+        first, last = (f"{hashlib.md5(one).hexdigest()} {len(one)}\n".encode() for one in (data, data if after is None else after))
+        return first + (data if came is None else came) + last
+
+    def test_a_whole_file_is_read_once(self):
+        for data in (b"data", b"", b"\n", b"a line\n", bytes(range(256)) * 9):
+            self.assertEqual((data, 1, ""), self.read(self.answer(data)))
+        self.assertEqual((b"", 1, ""), self.read(b" \n \n"))  # no such file
+
+    def test_a_cut_answer_is_asked_again_and_named(self):
+        whole = self.answer(b"data" * 9)
+        for bad in (b"", whole[:20], whole[:50], whole[:-1], whole[:-30], self.answer(b"data" * 9, b"data"), self.answer(b"data" * 9, b"data" * 8 + b"dada")):
+            data, asked, said = self.read(bad, whole)
+            self.assertEqual((b"data" * 9, 2, 1), (data, asked, said.count("NOTE")))
+
+    def test_a_file_that_changes_is_read_again(self):
+        data, asked, said = self.read(self.answer(b"old", b"old", b"newer"), self.answer(b"newer"))
+        self.assertEqual((b"newer", 2), (data, asked))
+        self.assertIn("3 and", said)
+
+    def test_lost_bytes_are_read_up_to_five_times(self):
+        lost, whole = self.answer(b"data", b"da"), self.answer(b"data")
+        self.assertEqual((b"data", 5), self.read(*[lost] * 4, whole)[:2])
+        with self.assertRaises(Fail) as said:
+            self.read(*[lost] * 5, whole)
+        self.assertIn("2 bytes came", str(said.exception))
+
+    def test_every_other_bad_answer_is_a_fail_after_three(self):
+        """The application writes the file all the time, or the phone does not say its sum."""
+        for bad in (self.answer(b"old", b"old", b"newer"), b"", self.answer(b"data")[:-9], b" \nsome data \n"):
+            self.assertEqual(3, self.read(bad, bad, self.answer(b"data"))[1])
+            with self.assertRaises(Fail):
+                self.read(bad, bad, bad, self.answer(b"data"))
+
+    def test_a_wrong_database_after_the_restore_is_seen(self):
+        """Also when it has the same number of stations: the hash is in the text."""
+        app = mock.Mock()
+        app.favourites.return_value, app.device.screen.return_value = ["a"], "Sofbus24"
+        with mock.patch("time.sleep"):
+            for now, good in (((2808, "a1"), True), ((2808, "b2"), False), ((0, "unreadable"), False)):
+                app.stations.side_effect = [now]  # it is read only once
+                same, expected, actual = checks.restored(app, "file", ["a"], (2808, "a1"))
+                self.assertEqual((good, good), (same, expected == actual))
+
+    def test_no_stations_are_never_a_base(self):
+        app = self.app()
+        app.stations = mock.Mock(side_effect=[(0, "unreadable"), (2808, "a")])
+        self.assertEqual((2808, "a"), app.full_stations())
+        app.stations = mock.Mock(return_value=(0, "unreadable"))
+        with self.assertRaises(Fail) as said:
+            app.full_stations()
+        self.assertIn("unreadable", str(said.exception))
+
+
+class PinAgain(unittest.TestCase):
+    """Android can close the page for the PIN while it is typed. The phone stays locked then, so the PIN is typed again."""
+    def unlocked(self, unlock, *locked):
+        """locked: what the phone says each time it is asked. Return the answer, how often the PIN was typed, and how often this was named."""
+        device = mock.Mock()
+        times = iter(["100.5", "200.5", "300.5"])
+        device.shell.side_effect = lambda command: next(times) if "input text" in command else ""
+        device.api = 37
+        device.wait = lambda condition, limit: condition()
+        with mock.patch.object(widget, "is_locked", side_effect=locked), contextlib.redirect_stdout(io.StringIO()) as said:
+            answer = unlock(device)
+        done = ["pin" if "input text" in one[0][0] else "back" if "KEYCODE_BACK" in one[0][0] else "?" for one in device.shell.call_args_list]
+        self.assertEqual((["pin", "back"] * 3)[:len(done)], done)  # the page for the PIN is closed before the next try
+        return answer, done.count("pin"), said.getvalue().count("NOTE")
+
+    def test_the_time_is_the_one_of_the_real_unlock(self):
+        self.assertEqual((100.5, 1, 0), self.unlocked(widget.unlock_time, False))
+        self.assertEqual((300.5, 3, 2), self.unlocked(widget.unlock_time, True, True, False))
+
+    def test_a_phone_that_stays_locked_is_a_skip(self):
+        with self.assertRaises(Skip):
+            self.unlocked(widget.unlock_time, True, True, True)
+
+    def test_the_unlock_without_a_time(self):
+        self.assertEqual((None, 0, 0), self.unlocked(widget.unlock_screen, False))
+        self.assertEqual((None, 2, 1), self.unlocked(widget.unlock_screen, True, True, True, False))
+        self.assertEqual((None, 3, 3), self.unlocked(widget.unlock_screen, *[True] * 6))
+
+
+class EmptyList(unittest.TestCase):
+    """The list of the widgets on Android 17 can be empty soon after the start of the phone."""
+    NAME = "ProviderId{uid:10229, app:10229, cmp:ComponentInfo{bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidget}, profile:UserHandle{0}}"
+    PROVIDER = f"Providers:\n  [0] provider {NAME}\n \nWidgets:\n  [0] id=4\n"
+
+    def opened(self, *rows):
+        """rows: the row of the application each time the list is open. Return the row, how often the list was opened, and how often this was named."""
+        app = mock.MagicMock()
+        app.device.shell.return_value = self.PROVIDER
+        app.device.find.side_effect, app.device.views.return_value = rows, [{"text": "No widgets or shortcuts found"}]
+        with mock.patch.object(widget, "launcher_menu") as menu, mock.patch.object(widget, "search_list"), mock.patch.object(widget, "to_home"), \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            row = widget.open_found(app)
+        return row, menu.call_count, said.getvalue().count("NOTE")
+
+    def test_the_list_is_opened_again_and_named(self):
+        self.assertEqual(([1, 2, 3, 4], 1, 0), self.opened([1, 2, 3, 4], None))
+        self.assertEqual(([1, 2, 3, 4], 2, 1), self.opened(None, [1, 2, 3, 4]))
+
+    def test_it_says_if_android_knows_the_widget(self):
+        self.assertTrue(widget.knows_widget(self.PROVIDER))
+        self.assertFalse(widget.knows_widget(f"Providers:\n  [0] provider ProviderId{{cmp:other/.A}}\n \nWidgets:\n  [0] id=4\n    provider {self.NAME}\n"))
+        self.assertFalse(widget.knows_widget(""))
+
+    def test_a_missing_widget_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.opened(None, None, None, [1, 2, 3, 4])
+
+
 class SearchInTheList(unittest.TestCase):
     """Android 17 can lose the text that is written in the list of the widgets."""
-    def written(self, *seen):
+    def written(self, *arrives):
+        """arrives: what comes in the field each time the text is written. Return the text in the field, how often it was written and how often this was named."""
+        text, comes = [], list(arrives)
+
+        def shell(command):
+            if command.startswith("input text "):
+                text.append(comes.pop(0))
+            for _ in range(command.count("KEYCODE_DEL")):
+                text[:] = ["".join(text)[:-1]]
         device = mock.Mock()
         device.wait = lambda condition, limit: condition()
-        device.find.side_effect = seen
+        device.shell.side_effect = shell
+        device.find.side_effect = lambda text=None, limit=0, written=text: [1, 2, 3, 4] if re.fullmatch(text, "".join(written)) else None
         field = {"name": "Search", "clickable": True, "box": [0, 300, 1080, 440]}
         with mock.patch.object(widget, "nodes", return_value=[field]), contextlib.redirect_stdout(io.StringIO()) as said:
             widget.search_list(device)
         self.assertEqual(1, device.tap_box.call_count)
-        return device.shell.call_count, said.getvalue().count("NOTE")
+        return "".join(text), len(arrives) - len(comes), said.getvalue().count("NOTE")
 
     def test_a_lost_text_is_written_again_and_named(self):
-        self.assertEqual((1, 0), self.written([1, 2, 3, 4]))
-        self.assertEqual((2, 1), self.written(None, [1, 2, 3, 4]))
+        self.assertEqual(("24", 1, 0), self.written("24", "24", "24"))
+        self.assertEqual(("24", 2, 1), self.written("", "24", "24"))
+
+    def test_a_part_of_the_text_goes_away_before_the_next_try(self):
+        self.assertEqual(("24", 2, 1), self.written("4", "24", "24"))
+        self.assertEqual(("24", 3, 2), self.written("2", "4", "24"))
 
     def test_it_ends_after_three(self):
-        self.assertEqual((3, 2), self.written(None, None, None))
+        self.assertEqual(("", 3, 2), self.written("", "", ""))
+
+
+class WholeText(unittest.TestCase):
+    """Android can stop its keyboard while a text is written. Every check writes with this one step."""
+    def written(self, text, *arrives):
+        """arrives: what is in the field after each time. Return how often it was written, and what was named."""
+        now, comes = [""], list(arrives)
+
+        def shell(command):
+            if command.startswith("input text "):
+                now[0] = comes.pop(0)
+            return ""
+        device = object.__new__(Device)
+        device.shell = mock.Mock(side_effect=shell)
+        device.wait = lambda condition, limit: condition()
+        device.views = lambda: [{"text": "1287", "in use": False}, {"text": now[0], "in use": True}]
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            device.type(text)
+        return len(arrives) - len(comes), said.getvalue()
+
+    def test_a_whole_text_is_written_once(self):
+        self.assertEqual((1, ""), self.written(1287, "1287", "1287"))
+
+    def test_a_part_is_written_again_and_named(self):
+        times, said = self.written("1287", "12", "1287")
+        self.assertEqual((2, 1), (times, said.count("NOTE")))
+        self.assertIn("['12'] and not '1287'", said)
+
+    def test_it_ends_after_three_and_never_fails(self):
+        times, said = self.written("1287", "", "12", "12", "1287")
+        self.assertEqual((3, 3), (times, said.count("NOTE")))
+
+    def test_it_knows_what_the_shell_makes_of_a_text(self):
+        for text, comes in {"My%sjob": "My job", "%s%s": "  ", "'HOME%s<to%sthe%spark>%s5'": "HOME <to the park> 5", "100%%sPARK": "100% PARK"}.items():
+            self.assertEqual((1, ""), self.written(text, comes, comes))
 
 
 class Picture(unittest.TestCase):

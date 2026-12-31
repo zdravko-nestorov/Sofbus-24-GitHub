@@ -13,6 +13,7 @@ import re
 import subprocess
 import threading
 import time
+import zlib
 from collections import Counter
 
 from app import DOWNLOADS, ICON, PACKAGE, SETTINGS, SETTLE, STATIONS, preferences
@@ -193,7 +194,8 @@ def refused(log):
 def search_list(device):
     """Android 17: write in the field for a search of the list. The text is lost when the field does not take keys yet.
 
-    It is written again only when nothing of it is on the screen. This is the way to the widget, not a part of the check.
+    It is written again only when the whole of it is not on the screen, and then the field is made empty first: of "24" sometimes only the "4" comes, and
+    a second "24" makes "244" of it. This is the way to the widget, not a part of the check.
     """
     field = []
 
@@ -205,32 +207,60 @@ def search_list(device):
         raise Fail("the list of the widgets has a field for a search", f"the screen is {device.screen()}")
     device.tap_box(min(field, key=lambda box: box[1]))
     for number in range(1, 4):
+        if number > 1:
+            device.shell("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL" * 3 * len(SEARCH))
         device.shell(f"input text {SEARCH}")
         if device.find(text=f".*{SEARCH}.*", limit=8) or number == 3:
             return  # the next tap says it when the application is not in the list
         print(f"NOTE  the list of the widgets lost the text of the search, try {number}", flush=True)
 
 
+def knows_widget(said):
+    """Does Android have the widget in its own list, by "dumpsys appwidget"? The widgets on the home screen are in another part of it."""
+    providers = said.split("Providers:", 1)[-1].split("\nWidgets:", 1)[0]
+    return re.search(rf"provider ProviderId\{{.*{re.escape(PACKAGE)}/\S*\.ArrivalsWidget\b", providers) is not None
+
+
+def open_found(app):
+    """Android 17: open the list of the widgets, search for the application and return its row.
+
+    Soon after the start of the phone the list can say "No widgets or shortcuts found" for the right text, and it stays so. Then the list is opened
+    again. It is a fail when the application is not there three times, so a widget that is really missing is found.
+    """
+    device = app.device
+    for number in range(1, 4):
+        launcher_menu(app, "Widgets")
+        search_list(device)
+        row = device.find(text=".* 24", limit=20)
+        if row:
+            return row
+        said = device.shell("dumpsys appwidget")
+        device.screenshot(f"widget-list-empty-{number}")
+        (device.out / f"widget-list-empty-{number}.txt").write_text(said)
+        print(f"NOTE  the application is not in the list of the widgets, try {number}, Android itself {'knows' if knows_widget(said) else 'does NOT know'} the widget, the screen has {[view['text'] for view in device.views() if view['text']][:6]}", flush=True)
+        to_home(app)
+    raise Fail("the application is in the list of the widgets", "it was not there three times")
+
+
 def tap_add(app):
     """Find the widget in the list of the home screen and tap its button "Add"."""
     device = app.device
-    launcher_menu(app, "Widgets")
     if device.api < 37:
+        launcher_menu(app, "Widgets")
         device.tap(id="widgets_search_bar_edit_text")
-        device.shell(f"input text {SEARCH}")
+        device.type(SEARCH)
         device.tap(id="app_title", text=".* 24")
         device.tap(id="widget_preview_container")
         device.tap(id="widget_add_button")
     else:  # a new list: the names of the views are other ones, and the button "Add" has none
-        search_list(device)
-        device.tap(text=".* 24")
+        device.tap_box(open_found(app))
         device.tap(id="widget_preview")
         device.tap(id="widget_details")  # the button is in the middle of it
 
 
 def drag_widget(app, down=None):
     """Android 7 to 14: the user finds the widget in the list and drags it to the home screen. Its settings open."""
-    old = widgets(app)
+    old, before = widgets(app), things(app) if app.device.api >= 26 else None
     places = down if isinstance(down, tuple) else (down,) * 3
     for number, place in enumerate(places, 1):  # the list can still move when the finger takes the widget, or a place can have no space
         drag_once(app, place, number)
@@ -241,7 +271,50 @@ def drag_widget(app, down=None):
               f"its number from Android: {taken or 'none'}", flush=True)
         if taken:  # it is there and only its settings are slow. One more drag would add a second one
             break
+        if before is not None:
+            take_away_others(app, before)
     app.device.wait_screen(SETUP)
+
+
+def things(app):
+    """The names and the boxes of what is on the first page of the home screen, without everything that touches one of our own widgets."""
+    to_home(app)
+    found = nodes(app.device)
+    width, height = max((node["box"][2:] for node in found), default=(0, 0))
+    ours = [one[0]["box"] for one in all_views(app)]
+
+    def touches(box, one):
+        return box[0] < one[2] and one[0] < box[2] and box[1] < one[3] and one[1] < box[3]
+    return [(node["text"] or node["name"] or node["class"], node["box"]) for node in found if (node["text"] or node["name"] or node["clickable"])
+            and not any(touches(node["box"], one) for one in ours)
+            and node["box"][2] - node["box"][0] > 60 and (node["box"][2] - node["box"][0]) * (node["box"][3] - node["box"][1]) < width * height * 0.4]
+
+
+def take_away_others(app, before):
+    """The finger took another thing from the list and left it on the home screen. Remove it, so its place is free again.
+
+    The home screen moves other things to make place. So a thing is new only when there are more things with its name than before.
+    """
+    now, new = things(app), []
+    for name in {name for name, _ in now}:
+        moved = [box for other, box in now if other == name and (name, box) not in before]
+        more = sum(other == name for other, _ in now) - sum(other == name for other, _ in before)
+        new += moved if more >= len(moved) else []  # some of them were there before, and nobody knows which
+    for box in [one for one in new if not any(one != other and inside(one, other) for other in new)]:
+        try:
+            pull_away(app, lambda place=box: place)
+            print(f"NOTE  another thing from the list is removed from the home screen, it was at {box}", flush=True)
+        except Fail as failed:  # the next try has another place
+            print(f"NOTE  another thing from the list stays on the home screen at {box}: {failed}", flush=True)
+
+
+def wait_still(device, is_found, preview):
+    """The list can still move after a swipe. Then the finger takes another widget and leaves it on the home screen. So look until the place is the same."""
+    def is_still():
+        before = list(preview)
+        return is_found() and before == preview
+    if not device.wait(is_still, 20):
+        raise Fail("the list of the widgets stands still", f"the widget is at {preview}")
 
 
 def drag_once(app, down=None, number=1):
@@ -288,11 +361,17 @@ def drag_once(app, down=None, number=1):
         return preview
     if not device.wait(is_found, 120):
         raise Fail("the widget is in the list of Android", "it is not there")
+    for _ in range(5):
+        wait_still(device, is_found, preview)
+        looked = picture(device)(preview[0])
+        device.screenshot(f"widget-list-try-{number}")  # what the finger is going to take
+        if same_picture(looked, picture(device)(preview[0])):
+            break
+        print("NOTE  the list of the widgets moved after the last look, one more look", flush=True)
     (x, y), (width, height) = (preview[0][0] + 100, preview[0][1] + 60), last
 
     def mouse(right, down, pressed):
         device.run("emu", "event", "mouse", str(right), str(down), "0", str(pressed))
-    time.sleep(1)
     mouse(x, y, 1)
     time.sleep(1.5)  # a long press
     for _ in range(0 if down else others):  # a page has no place for many widgets, so hold it at the edge until Android shows the next page
@@ -544,6 +623,8 @@ def live_dot(app, site):
         for later in (6, 15, 115):
             for name in ("largest", "wide", "smallest"):
                 device.shell("settings put system font_scale 1.0; sleep 2")
+                if not device.wait(lambda: views(app), 20):  # Android 8 starts the home screen again for another font
+                    raise Fail("the widget is there after the change of the font", device.screen())
                 resize(app, views(app)[0]["box"], now, SIZES[name])
                 now = SIZES[name]
                 if name == "largest":  # the smallest widget has no arrow for new arrivals
@@ -1024,10 +1105,20 @@ def lock_screen(device):
             raise Fail("the emulator has no lock screen at the end", "it is still locked")
 
 
+def pin_again(device, number):
+    """The phone is still locked after the PIN. Close the page for it: Android 14 takes no new number there after a wrong one."""
+    print(f"NOTE  the phone did not take the PIN, try {number}", flush=True)
+    device.shell("input keyevent KEYCODE_BACK; sleep 1")
+
+
 def unlock_screen(device):
-    if is_locked(device):
+    for number in range(1, 4):
+        if not is_locked(device):
+            return
         device.shell(f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER")
-        device.wait(lambda: not is_locked(device), 10)
+        if device.wait(lambda: not is_locked(device), 10):
+            return
+        pin_again(device, number)
 
 
 def pace_locked(app, site):
@@ -1077,13 +1168,103 @@ def pace_locked(app, site):
             f"loads {seen}, seconds from the unlock to a load {unlocked}, the minutes {fresh}")
 
 
+def unlock_keys(device):
+    """The commands that turn the screen on and unlock the phone. They print the time of the phone when the lock screen is gone."""
+    return (f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER; "
+            f"for i in $(seq 1 60); do dumpsys window | grep -E '{locked_line(device)}' > /dev/null || break; done; echo $EPOCHREALTIME")
+
+
+# Wait until the next alarm of the widget has another time: then one has come 9 seconds before that time. Print this moment, and the one 0.9 seconds later
+AFTER_ALARM = f"""now() {{ up=$(cut -d ' ' -f 1 /proc/uptime); echo ${{up%.*}}${{up#*.}}0; }}
+planned() {{ dumpsys alarm | grep -B 1 'tag=.*{TICK}' | grep -oE 'whenElapsed [0-9]+' | cut -d ' ' -f 2 | sort -n | tail -1; }}
+first=$(planned); end=$(($(now) + 200000))
+while [ $(now) -lt $end ]; do
+  next=$(planned)
+  if [ -n "$first" ] && [ -n "$next" ] && [ "$next" != "$first" ]; then
+    came=$((next - 9000)); while [ $(now) -lt $((came + 900)) ]; do :; done
+    at=$(now); if [ $at -lt $((came + 1500)) ]; then echo $((came / 1000)).$((came / 100 % 10)) $((at / 1000)).$((at / 100 % 10)); break; fi
+    first=$next
+  fi
+done
+"""
+
+
 def unlock_time(device):
-    """Unlock the phone, and say when the lock screen is gone, by the clock of the phone. The emulator needs about 0.1 seconds for each look."""
-    text = device.shell(f"input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1; input text {PIN}; input keyevent KEYCODE_ENTER; "
-                        f"for i in $(seq 1 60); do dumpsys window | grep -E '{locked_line(device)}' > /dev/null || break; done; echo $EPOCHREALTIME")
-    if is_locked(device):
-        raise Skip("the emulator does not take the PIN")
-    return float(text)
+    """Unlock the phone, and say when the lock screen is gone, by the clock of the phone. The emulator needs about 0.1 seconds for each look.
+
+    Android 17 can close the page for the PIN while it is typed: it takes the touches that keep the screen on for touches by mistake ("Falsing detected").
+    The phone stays locked then, so the PIN is typed again. The time is always the one of the real unlock.
+    """
+    for number in range(1, 4):
+        text = device.shell(unlock_keys(device))
+        if not is_locked(device):
+            return float(text)
+        pin_again(device, number)
+    raise Skip("the emulator does not take the PIN")
+
+
+def held_locks(said, package, uid):
+    """The wake locks in "dumpsys power" that belong to the application, also when Android holds one for it."""
+    part = re.search(r"^Wake Locks: size=\d+\n(.*?)(?:\n\s*\n|\Z)", said, re.MULTILINE | re.DOTALL)
+    if not part:
+        raise Fail("the list of the wake locks in dumpsys power", said[:200] or "nothing")
+    return [line.strip() for line in part[1].splitlines() if package.removesuffix(".main") in line or re.search(rf"\b(uid=|WorkSource\{{){uid}\b", line)]
+
+
+def early_alarm(app, site):
+    """The alarm of the widget comes just before the screen is turned on, and the user unlocks the phone at once. The widget has to load at the unlock.
+
+    The alarm finds a dark screen and plans the next one 9 seconds later. Android 14 and newer hold the message for the unlock back, so once the old hour
+    stayed for 5 seconds. Android itself holds the alarm back while the screen is off, until another application has one that may wake the phone. So
+    this waits for the real alarm: then the time of the next one changes. The screen is turned on 0.9 seconds after it, as in the unlock that failed.
+    """
+    device = app.device
+    if device.api < 34:
+        raise Skip("before Android 14 the widget gets the message for the unlock at once")
+    serve(site, STOP, PACE["one line, near"][2])
+    add(app, STOP, "Тролейбус 4")
+    expect_minutes(app, [("4", 6)], "when it is new")
+    ahead = float(device.shell("echo $EPOCHREALTIME")) - time.time()  # the clock of the phone
+    requests, orders, minutes, locks = [], [], [], set()
+
+    def power(name):
+        """Keep what Android says about the battery, and the wake locks that the application holds in this moment."""
+        said = device.shell("dumpsys power")
+        (device.out / f"widget-early-alarm-{name}-power.txt").write_text(said)
+        (device.out / f"widget-early-alarm-{name}-battery.txt").write_text(device.shell(f"dumpsys batterystats {PACKAGE}"))
+        locks.update(held_locks(said, PACKAGE, uid))
+
+    uid = device.shell(f"run-as {PACKAGE} id -u").strip()
+    with on_battery(device), lock_screen(device):
+        device.shell("dumpsys batterystats --reset")
+        for minute in (9, 8, 7, 5, 4, 3):
+            if len(requests) == 3:
+                break
+            device.shell("input keyevent KEYCODE_SLEEP")
+            serve(site, STOP, answer(("4", TROLLEY, minute)))
+            known = len(loads(site))
+            time.sleep(63)  # the arrivals get old
+            if len(loads(site)) > known:
+                raise Fail("no load while the screen is off", f"{len(loads(site)) - known} loads")
+            power(f"{minute}-dark")
+            said = device.run("shell", AFTER_ALARM + unlock_keys(device), timeout=240).stdout.decode("utf-8", "replace").split()
+            if len(said) != 3 or is_locked(device):
+                raise Skip(f"the alarm of the widget did not come, or the emulator does not take the PIN: {said}")
+            alarm, screen_on, unlocked = map(float, said)  # the first two are seconds since the start of the phone
+            loaded = device.wait(lambda: len(loads(site)) > known, 40)
+            good, now = wait_minutes(app, [("4", minute)], 15)
+            power(f"{minute}-after")
+            orders.append(round(screen_on - alarm, 1))
+            if not 0.5 <= orders[-1] <= 2:  # the phone was too slow, so this unlock shows nothing
+                continue
+            day = clock(time.strftime("%H:%M:%S", time.localtime(unlocked - ahead))) + (unlocked - ahead) % 1
+            requests.append(round(loads(site)[known] - day, 1) if loaded else 40)
+            minutes.append("new" if good else now)
+    if len(requests) < 3:
+        raise Skip(f"the screen was not turned on right after the alarm, only {len(requests)} times of 3: {orders} seconds after it")
+    return (max(requests) <= 2 and set(minutes) == {"new"} and not locks,
+            "up to 2 seconds from the unlock to the request, 3 times, new minutes, and no wake lock of the application",
+            f"{requests}, the minutes {minutes}, the screen was turned on {orders} seconds after the alarm, wake locks {sorted(locks)}")
 
 
 class Quiet(http.server.BaseHTTPRequestHandler):
@@ -1096,6 +1277,203 @@ class Quiet(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+SHOTS = "/data/local/tmp/shots"
+
+
+def start_pictures(device, seconds):
+    """The phone takes pictures of its screen and keeps them, with the time of each one. To send one to the computer can take 2 seconds after an unlock.
+
+    The next pictures have the same names, so they take the place of the ones before them.
+    """
+    return subprocess.Popen([device.adb, "-s", device.serial, "shell", f"mkdir -p {SHOTS}; end=$(($(date +%s) + {seconds})); n=0; "
+                             f"while [ $(date +%s) -lt $end ] && [ $n -lt 40 ]; do began=$EPOCHREALTIME; screencap > {SHOTS}/$n; "
+                             "echo $n $began $EPOCHREALTIME; n=$((n + 1)); sleep 0.1; done"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def around(box):
+    """A higher box, for a widget that is not in its place yet."""
+    more = (box[3] - box[1]) // 2
+    return [box[0], max(0, box[1] - more), box[2], box[3] + more]
+
+
+def end_pictures(device, taking, box, unlocked, near=None):
+    """Return for each picture the seconds from the unlock (by the clock of the phone) to its start and to its end, and the pixels of the box.
+
+    The list "near" gets the pixels around the box, one for each picture.
+    """
+    said, shots = taking.communicate(timeout=60)[0].decode("utf-8", "replace"), []
+    for number, began, ended in re.findall(r"^(\d+) ([0-9.]+) ([0-9.]+)\s*$", said, re.M):
+        raw = device.run("exec-out", f"cat {SHOTS}/{number}").stdout
+        if is_whole(raw):  # Android can give a part of a picture
+            shots.append((float(began) - unlocked, float(ended) - unlocked, cut_out(raw)(box)))
+            if near is not None:
+                near.append(cut_out(raw)(around(box)))
+    if len(shots) < 5:
+        raise Fail("pictures of the screen after the unlock", f"{len(shots)}: {said[:200]}")
+    return shots
+
+
+def png(rows):
+    """The bytes of a PNG file with these pixels."""
+    def part(name, data):
+        return len(data).to_bytes(4, "big") + name + data + zlib.crc32(name + data).to_bytes(4, "big")
+    size = (len(rows[0]) // 4).to_bytes(4, "big") + len(rows).to_bytes(4, "big")
+    return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", size + b"\x08\x06\0\0\0") + part(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows))) + part(b"IEND", b"")
+
+
+def same_picture(one, two, limit=40):
+    """Do both show the same? After an unlock Android makes the screen a bit lighter for some seconds: up to 16 of 255. Another digit changes about 150."""
+    return all(abs(a - b) <= limit for line, other in zip(one, two) if line != other for a, b in zip(line, other))
+
+
+def new_hour_at(shots, old, good=None):
+    """The seconds of the first picture with the new hour, when it stays until the end. None when the old hour is there at the end.
+
+    good says for each picture if it has the new hour. Without it: if it looks like the last one.
+    """
+    last = shots[-1][1]
+    if same_picture(last, old):
+        return None
+    good = good or [same_picture(rows, last) for _, rows in shots]
+    return next(at for place, (at, _) in enumerate(shots) if all(good[place:]))
+
+
+def field(rows):
+    """The most common colour of these pixels, a bit rounded, and its part of all of them. In the head of the widget this is the colour behind the hour."""
+    seen = Counter((row[x] // 8, row[x + 1] // 8, row[x + 2] // 8) for row in rows for x in range(0, len(row), 4))
+    (colour, count), = seen.most_common(1)
+    return [part * 8 for part in colour], count / sum(seen.values())
+
+
+def is_on_screen(rows, old):
+    """Is the widget there, also when Android makes the screen darker? Its field has one colour. A black screen and the picture behind the icons are not it."""
+    (now, part), (known, _) = field(rows), field(old)
+    light = max(now) / max(known)
+    return part > 0.4 and max(now) >= 40 and all(abs(one - other * light) <= 16 for one, other in zip(now, known))
+
+
+def has_hour(rows, old):
+    """Is there a text of about the same height as the old hour? An empty widget has none. The arrow is in the right half of the box and does not count."""
+    def lines(picture):
+        return sum(differs(row[:len(row) // 8 * 4]) for row in picture)
+    return lines(rows) >= max(1, lines(old) * 0.7)
+
+
+GRID = 16  # a digit is compared as so many rows and columns
+
+
+def digits(rows, contrast=None):
+    """The four digits of the hour, each brought to the same height, and how much the text differs from its field. None when they are not whole.
+
+    While Android opens the home screen the widget slides and grows, so the hour is not in its place yet, and a part of the picture behind it is seen.
+    """
+    colour, _ = field(rows)
+    width, height = len(rows[0]) // 4, len(rows)
+    ink = [[max(abs(row[x * 4 + part] - colour[part]) for part in range(3)) for x in range(width)] for row in rows]
+    limit = (contrast or max(map(max, ink))) * 0.5
+    left, found = {(x, y) for y in range(height) for x in range(width) if ink[y][x] > limit}, []
+    while left:
+        waiting, piece = [left.pop()], []
+        while waiting:
+            x, y = waiting.pop()
+            piece.append((x, y))
+            for near in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if near in left:
+                    left.remove(near)
+                    waiting.append(near)
+        box = [min(x for x, _ in piece), min(y for _, y in piece), max(x for x, _ in piece) + 1, max(y for _, y in piece) + 1]
+        if box[0] > 0 and box[1] > 0 and box[2] < width and box[3] < height:  # what touches the edge is cut, or it is not a text
+            found.append(box)
+
+    def beside(one, two):
+        """Is the second one about as high as the first, and in the same line? The two dots and what is in the lines under the head are not."""
+        tall = one[3] - one[1]
+        return 0.75 <= (two[3] - two[1]) / tall <= 1.45 and abs(one[1] + one[3] - two[1] - two[3]) / 2 <= tall * 0.3
+    lines = [sorted(two for two in found if beside(one, two)) for one in found if one[3] - one[1] >= 8]
+    found = next((line for line in lines if len(line) == 5), [])[:4]  # the four digits and the arrow after them
+    if not found:
+        return None
+    dark = max(ink[y][x] for box in found for y in range(box[1], box[3]) for x in range(box[0], box[2]))
+
+    def ink_at(x, y):
+        """The ink between four pixels, 0 to 1."""
+        x, y = x - 0.5, y - 0.5
+        a, b = int(x), int(y)
+        if not (0 <= x and 0 <= y and a + 1 < width and b + 1 < height):
+            return 0
+        x, y = x - a, y - b
+        return min(1, ((ink[b][a] * (1 - x) + ink[b][a + 1] * x) * (1 - y) + (ink[b + 1][a] * (1 - x) + ink[b + 1][a + 1] * x) * y) / dark)
+
+    def edges(box):
+        """The real edges of the digit, finer than a pixel: a pixel at the edge has only a part of the ink."""
+        lines = [max(ink[y][box[0]:box[2]]) / dark for y in range(box[1] - 1, box[3] + 1)]
+        columns = [max(ink[y][x] for y in range(box[1], box[3])) / dark for x in range(box[0] - 1, box[2] + 1)]
+        def begin(parts):
+            return 1 - min(1, parts[1]) - min(1, parts[0])
+        return [box[0] + begin(columns), box[1] + begin(lines), box[2] - begin(columns[::-1]), box[3] - begin(lines[::-1])]
+
+    def cells(box):
+        """How much ink each part of the digit has. The digit keeps its form: a 1 stays narrow."""
+        left, top, right, bottom = edges(box)
+        step = (bottom - top) / GRID
+        return [ink_at((left + right) / 2 + (column + 0.5 - GRID / 2) * step, top + (row + 0.5) * step) for row in range(GRID) for column in range(GRID)]
+    return [cells(box) for box in found], dark
+
+
+def far(one, two):
+    """How different are two digits, 0 to 1: the part of their ink that is not in the same place."""
+    return sum(abs(a - b) for a, b in zip(one, two)) / max(1, (sum(one) + sum(two)) / 2)
+
+
+def reads_new(rows, old, new):
+    """Is the hour in this picture clearly the new one, also when the widget still moves? When it is close to both, or to none, it is not."""
+    (was, _), (is_now, contrast) = digits(old) or (None, 0), digits(new) or (None, 0)
+    seen = digits(rows, contrast * max(field(rows)[0]) / max(1, *field(new)[0]))
+    if not was or not is_now or not seen:
+        return False
+    other = [far(a, b) > SAME for a, b in zip(was, is_now)]  # the digits that tell the two hours apart
+    return any(other) and all(far(a, b) <= SAME for a, b in zip(seen[0], is_now)) and all(
+        far(a, b) * 2 <= far(a, c) for a, b, c, says in zip(seen[0], is_now, was, other) if says)
+
+
+SAME = 0.22  # the same digit is at most 0.24 from itself in another size, and the nearest other two, 3 and 8, are 0.24 from each other
+LIMIT, LAST_CHANCE = 2.5, 5
+
+
+def judge_unlock(shots, old, near=None, near_old=None):
+    """What the user sees after an unlock. Return the seconds of the first picture with the widget, of the new hour, and what is wrong.
+
+    The seconds count from the unlock. The new hour can come later than the limit only when Android shows no widget at all until then: from the limit on
+    every picture with the widget must have the new hour. An old hour, an empty and a half drawn widget are wrong. While the widget still slides into its
+    place its hour is read, and one that is not clearly the new one is wrong too. For that near has the pixels around the box of each picture.
+    """
+    near, near_old = near or [rows for _, rows in shots], near_old or old
+    seen = next((at for at, rows in shots if is_on_screen(rows, old)), None)
+    last = shots[-1][1]
+    if seen is None or seen > LAST_CHANCE:
+        return seen, None, f"the widget is not on the screen {LAST_CHANCE} seconds after the unlock"
+    if not is_on_screen(last, old):
+        return seen, None, "the widget is not on the screen at the end"
+    if same_picture(last, old):
+        return seen, None, f"the old hour is there at the end, after {shots[-1][0]:.0f} seconds"
+    if not has_hour(last, old):
+        return seen, None, "the widget has no hour at the end"
+    good = [same_picture(rows, last) or is_on_screen(rows, old) and reads_new(more, near_old, near[-1]) for (_, rows), more in zip(shots, near)]
+    came = new_hour_at(shots, old, good)
+    wrong = [at for (at, rows), right in zip(shots, good) if at >= LIMIT and is_on_screen(rows, old) and not right]
+    before = [(at, rows) for at, rows in shots if at < came][-1:]
+    if wrong or came > LIMIT and before and is_on_screen(before[0][1], old):  # it was there without the new hour, and the new hour came after the limit
+        gap = "" if wrong else f" (no picture was started between {before[0][0]:.2f} and {came:.2f}, so it can also have come before the limit)"
+        return seen, came, f"the widget is there without the new hour until {came:.1f} seconds{gap}"
+    return seen, came, ""
+
+
+def longest_stop(log, unlocked):
+    """The seconds of the longest time in which a screen of Android stood still around the unlock. Android writes such a line for more than 0.7 seconds."""
+    return max((round(int(length) / 1000, 1) for at, length in re.findall(r"^\s*([0-9.]+) .*Davey! duration=(\d+)ms", log, re.M)
+                if unlocked - 2 <= float(at) <= unlocked + 9), default=0)
 
 
 def unlock_quickly(app, site):
@@ -1111,7 +1489,7 @@ def unlock_quickly(app, site):
     expect_minutes(app, [("4", 6)], "when it is new")
     before = time.time()
     ahead = float(device.shell("echo $EPOCHREALTIME")) - (before + time.time()) / 2  # the clock of the phone
-    starts, ends, seen_at, folder = [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
+    starts, ends, shown_at, seen_at, problems, speed, folder = [], [], [], [], [], [], app.device.shell(f"run-as {PACKAGE} pwd")
 
     def saved():
         return clock(device.shell(f"run-as {PACKAGE} stat -c %y {folder}/{WIDGETS}").split()[1])
@@ -1130,7 +1508,8 @@ def unlock_quickly(app, site):
         # The seconds on the lock screen, and how long the user looked at the clock on it a minute before that
         for minute, locked, looked in ((9, 1, 0), (8, 1, 5), (7, 12, 0), (5, 12, 3), (4, 13, 0)):
             hour = next(node["box"] for node in views(app) if node["id"] == "refresh")
-            old_hour = picture(device)(hour)
+            cut = picture(device)
+            old_hour, near_old, near = cut(hour), cut(around(hour)), []
             device.shell("input keyevent KEYCODE_SLEEP")
             if looked:
                 device.shell(f"sleep 3; input keyevent KEYCODE_WAKEUP; sleep {looked}; input keyevent KEYCODE_SLEEP")
@@ -1149,21 +1528,24 @@ def unlock_quickly(app, site):
             other = subprocess.Popen([device.adb, "-s", device.serial, "shell", "for i in $(seq 25); do began=$EPOCHREALTIME; "
                                       f"said=$(printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 9 10.0.2.2 {plain.server_port} | head -c 12); "
                                       "echo $(date +%T) $began $EPOCHREALTIME $said; sleep 0.3; done"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            unlocked = unlock_time(device) - ahead
+            by_phone = unlock_time(device)
+            unlocked, taking = by_phone - ahead, start_pictures(device, 9)
             if not device.wait(lambda: len(loads(site)) > known, 90):
                 raise Fail("a load after the unlock", f"no load in 90 seconds, after {starts}")
             day = clock(time.strftime("%H:%M:%S", time.localtime(unlocked))) + unlocked % 1
             starts.append(round(loads(site)[-1] - day, 1))
-            shots, busy = [], ""  # pictures of the hour in the head: what the user sees, and when
-            while time.time() < unlocked + 9:
-                at = time.time()
-                shots.append((at - unlocked, picture(device)(hour)))
-                if not busy and at > unlocked + 2:  # what the threads of the app wait for
-                    # Only an emulator without Google Play has "su". There it also says in which line of the code every thread waits
-                    busy = device.shell("cat /proc/loadavg; date +%T; ps -A -T -o PID,TID,S,WCHAN,CMD,NAME | grep -i sofbus; "
-                                        f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
-                                        "dumpsys netpolicy | grep -iE 'idle|restrict|saver|uid=' | tail -30")
-                    (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
+            time.sleep(max(0, unlocked + 2 - time.time()))
+            # What the threads of the app wait for. Only an emulator without Google Play has "su". There it also says in which line of the code every thread waits
+            busy = device.shell("cat /proc/loadavg; date +%T; ps -A -T -o PID,TID,S,WCHAN,CMD,NAME | grep -i sofbus; "
+                                f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
+                                "dumpsys netpolicy | grep -iE 'idle|restrict|saver|uid=' | tail -30")
+            (device.out / f"widget-unlock-threads-{done + len(starts)}.txt").write_text(busy)
+            taken = end_pictures(device, taking, hour, by_phone, near)  # the hour in the head: what the user sees, and when
+            shots = [(began, rows) for began, _, rows in taken]
+            speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
+            (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
+                f"{began:.2f} to {ended:.2f} " + ("the last hour" if same_picture(rows, shots[-1][1]) else "the old hour" if same_picture(rows, old_hour) else "other")
+                for began, ended, rows in taken))
             answers = other.communicate(timeout=60)[0].decode("utf-8", "replace")
             (device.out / f"widget-unlock-other-{done + len(starts)}.txt").write_text(answers)
             answered = re.findall(r"^\S+ ([0-9.]+) ([0-9.]+) HTTP/1.0 200", answers, re.M)
@@ -1172,11 +1554,16 @@ def unlock_quickly(app, site):
             said = pings.communicate(timeout=30)[0].decode("utf-8", "replace")
             (device.out / f"widget-unlock-ping-{done + len(starts)}.txt").write_text(said)
             network.append(round(max(map(float, re.findall(r"time=([0-9.]+)", said)), default=-1000) / 1000, 1))
-            last = shots[-1][1]
-            if last == old_hour:
-                raise Fail("a new hour in the head of the widget after the unlock", f"the old one after {shots[-1][0]:.0f} seconds")
-            # The new hour is there from the first picture after which nothing changes any more
-            seen_at.append(round(next(at for place, (at, _) in enumerate(shots) if all(rows == last for _, rows in shots[place:])), 1))
+            for at, rows in shots:
+                if LIMIT - 1 <= at <= LIMIT + 1:  # what is on the screen around the limit
+                    (device.out / f"widget-unlock-hour-{done + len(starts)}-{at:.2f}.png").write_bytes(png(rows))
+            seen, came, bad = judge_unlock(shots, old_hour, near, near_old)
+            if came is None:
+                raise Fail("a new hour in the head of the widget after the unlock", bad)
+            shown_at.append(round(seen, 1))
+            seen_at.append(round(came, 1))
+            if bad:
+                problems.append(f"unlock {len(starts)}: {bad}")
             good, seen = wait_minutes(app, [("4", minute)], 10)
             if not good:
                 raise Fail(f"the new minutes {minute} after the unlock", seen)
@@ -1194,7 +1581,8 @@ def unlock_quickly(app, site):
     late = [start > 1 for start in starts]
     waits = [seen - max(start, 0) > 2.5 for start, seen in zip(starts, seen_at)]  # the request was sent, the new hour came long after it
     show = "seconds from the unlock to the request {}, to the new hour on the screen {}".format
-    return max(starts) <= 1 and max(seen_at) <= 2.5, show("up to 1", "up to 2.5"), (
+    return max(starts) <= 1 and not problems, show("up to 1", f"up to {LIMIT}, or later when Android shows no widget before it"), (
+        f"problems {problems}, the speed of the machine: pictures in 9 seconds and the longest stop of a screen of Android in seconds {speed}, the first picture with the widget {shown_at}, "
         f"late requests {sum(late)}, late after the request {sum(waits)}, of {len(starts)} unlocks: "
         + show(starts, seen_at) + f", to the written file {ends}, the answer of the site + the work until the file: after the unlock {after_unlock}, "
         f"by the arrow {unlocked_phone}, the slowest ping at the unlock {network}, the slowest answer to another process of the phone {others}")
@@ -1389,7 +1777,22 @@ def rotate(app, site):
 
 def picture(device):
     """Take a picture of the screen. Return a function that cuts out the pixels of a box, in rows, 4 bytes for a pixel."""
-    raw = device.run("exec-out", "screencap").stdout
+    for _ in range(3):  # now and then Android gives nothing, or only a part of the picture
+        raw = device.run("exec-out", "screencap").stdout
+        if is_whole(raw):
+            return cut_out(raw)
+        print(f"NOTE  Android gave no whole picture of the screen, only {len(raw)} bytes", flush=True)
+    raise Fail("a picture of the screen", f"{len(raw)} bytes")
+
+
+def is_whole(raw):
+    """Do the bytes of "screencap" have all pixels that their head promises?"""
+    pixels = int.from_bytes(raw[0:4], "little") * int.from_bytes(raw[4:8], "little")
+    return pixels > 0 and len(raw) >= pixels * 4 + 12
+
+
+def cut_out(raw):
+    """The bytes of "screencap". Return a function that cuts out the pixels of a box."""
     width, height = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
     pixels = raw[len(raw) - width * height * 4:]
     return lambda box: [pixels[(y * width + box[0]) * 4:(y * width + box[2]) * 4] for y in range(box[1], box[3])]
@@ -1569,6 +1972,14 @@ TIMES = {"timeRemaining": SIZES, "timeBoth": ("smallest", "largest"), "timeArriv
 ORDER = [name for name, *_ in MANY]
 
 
+def gets_wider_to_the_left(box, wanted, screen, step):
+    """Has the widget no place on its right side for this width, and more place on its left side?
+
+    The step is rounded, so a widget that just fits can seem some pixels too wide. The left side of a widget at the left end can not go anywhere.
+    """
+    return box[0] + wanted > screen + step // 2 and box[0] > screen - box[2]
+
+
 def resize(app, box, now, new):
     """Press long on the widget with this box and pull its frame. The sizes are in columns and rows. The home screen takes the nearest size.
 
@@ -1585,9 +1996,8 @@ def resize(app, box, now, new):
         length = box[side + 2] - box[side]
         step = (length + 40) // now[side]
         wanted = length + (new[side] - now[side]) * step
-        # On Android 7 the widget is at the right end of the screen, so it gets wider to the left
-        # The step is rounded, so a widget that just fits can seem some pixels too wide
-        backwards = side == 0 and box[0] + wanted > max(node["box"][2] for node in nodes(device)) + step // 2
+        # On Android 7 the widget is at the right end of the screen
+        backwards = side == 0 and gets_wider_to_the_left(box, wanted, max(node["box"][2] for node in nodes(device)), step)
         for _ in range(3):  # the home screen can miss a long press while it is busy
             middle = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
             device.shell("input swipe {0} {1} {0} {1} 900; sleep 0.8".format(*middle))
@@ -1928,10 +2338,15 @@ def next_update(options):
 
 
 def remove(app):
-    """Pull the widget to the word "Remove" at the top."""
+    """The user removes the widget."""
+    pull_away(app, lambda: views(app)[0]["box"])
+
+
+def pull_away(app, place):
+    """Pull the thing at this place of the home screen to the word "Remove" at the top. "place" gives its box."""
     device = app.device
     to_home(app)
-    box = views(app)[0]["box"]
+    box = place()
     x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
 
     def finger(what, right, down, pause):
@@ -1940,12 +2355,19 @@ def remove(app):
         else:
             device.shell(f"input motionevent {what} {right} {down}")
         time.sleep(pause)
-    for what, down, pause in (("DOWN", y, 1.2), ("MOVE", y - 60, 0.3), ("MOVE", y - 200, 0.5)):
-        finger(what, x, down, pause)
-    target = device.find(id="delete_target_text", limit=5)
-    if not target:
-        finger("UP", x, y - 200, 0)
-        raise Fail("the launcher shows Remove", "it does not")
+    for number in range(1, 4):  # the home screen can miss a long press, or give no look at the screen while the finger is down
+        for what, down, pause in (("DOWN", y, 1.2), ("MOVE", y - 60, 0.3), ("MOVE", y - 200, 0.5)):
+            finger(what, x, down, pause)
+        target = device.find(id="delete_target_text", limit=5)
+        if target:
+            break
+        finger("UP", x, y - 200, 1)
+        if number == 3:
+            raise Fail("the launcher shows Remove", "it does not")
+        print(f"NOTE  the home screen did not show Remove, try {number}", flush=True)
+        to_home(app)
+        box = place()  # the finger can have moved it
+        x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
     end = (target[0] + target[2]) // 2, (target[1] + target[3]) // 2
     for part in (0.3, 0.6, 0.9, 1):
         finger("MOVE", round(x + (end[0] - x) * part), round(y - 200 + (end[1] - y + 200) * part), 0.2)
@@ -1977,7 +2399,7 @@ ALL = {"widget-add": with_old(add_widget), "widget-lines": with_old(several_line
        "widget-countdown": with_old(countdown), "widget-network": with_old(network), "widget-network-two": with_old(network_two),
        "widget-network-alone": with_old(network_alone),
        "widget-live": with_old(live_mode), "widget-pace": with_old(pace_of(PACE_OFF, False)),
-       "widget-pace-live": with_old(pace_of(PACE, True)), "live-hour": with_old(live_hour), "widget-pace-locked": with_old(pace_locked), "widget-slept": with_old(slept), "widget-unlock": with_old(unlock_quickly), "widget-closed": with_old(closed), "widget-saver": with_old(saver),
+       "widget-pace-live": with_old(pace_of(PACE, True)), "live-hour": with_old(live_hour), "widget-pace-locked": with_old(pace_locked), "widget-slept": with_old(slept), "widget-early-alarm": with_old(early_alarm), "widget-unlock": with_old(unlock_quickly), "widget-closed": with_old(closed), "widget-saver": with_old(saver),
        "widget-force-stop": with_old(force_stop), "widget-rotate": with_old(rotate), "widget-dark": with_old(dark),
        "widget-language": with_old(language), "widget-sizes": with_old(sizes), "widget-sizes-message": with_old(message_sizes),
        "widget-sizes-error": with_old(error_sign), "widget-talkback": with_old(talkback), "widget-open": with_old(open_stop),

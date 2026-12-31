@@ -129,7 +129,7 @@ def prepare_backup(app):
     time.sleep(SETTLE)
     rows = [("1287", f"TEST {time.strftime('%H%M%S')}")]
     app.set_favourites(rows)
-    return rows, app.stations()
+    return rows, app.full_stations()
 
 
 def restored(app, name, rows, before):
@@ -142,10 +142,10 @@ def restored(app, name, rows, before):
     time.sleep(SETTLE)  # the app starts again by itself
     app.start()
     time.sleep(SETTLE)
-    result = app.favourites(), app.stations()[0], app.device.screen()
-    expected = rows, before[0], "Sofbus24"
+    result = app.favourites(), app.stations(), app.device.screen()
+    expected = rows, before, "Sofbus24"
     show = "favourites {}, stations {}, screen {}".format
-    return result == expected and app.stations() == before, show(*expected), show(*result)
+    return result == expected, show(*expected), show(*result)
 
 
 def backup(app, options):
@@ -184,10 +184,10 @@ def wrong_file(app, options):
     screen = app.device.screen()
     app.start()
     time.sleep(SETTLE)
-    result = app.favourites(), app.stations()[0], app.read(SETTINGS) == settings, screen
-    expected = rows, before[0], True, "Sofbus24"
+    result = app.favourites(), app.stations(), app.read(SETTINGS) == settings, screen
+    expected = rows, before, True, "Sofbus24"
     show = "favourites {}, stations {}, same settings {}, screen {}".format
-    return result == expected and app.stations() == before, show(*expected), show(*result)
+    return result == expected, show(*expected), show(*result)
 
 
 def update(app, options):

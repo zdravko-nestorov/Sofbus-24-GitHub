@@ -390,7 +390,8 @@
   "widget-backup": 192,
   "widget-update": 69,
   "widget-next-update": 69,
-  "widget-remove": 164
+  "widget-remove": 164,
+  "widget-early-alarm": 557
  },
  "24": {
   "location": 43,
@@ -576,7 +577,8 @@
   "widget-backup": 224,
   "widget-update": 79,
   "widget-next-update": 70,
-  "widget-remove": 172
+  "widget-remove": 172,
+  "widget-early-alarm": 10
  },
  "26": {
   "old-backup": 62,
@@ -612,7 +614,8 @@
   "widget-old-number": 89,
   "widget-backup": 199,
   "widget-update": 75,
-  "widget-remove": 156
+  "widget-remove": 156,
+  "widget-early-alarm": 10
  },
  "29": {
   "widget-add": 58,
@@ -642,7 +645,8 @@
   "widget-old-number": 72,
   "widget-backup": 196,
   "widget-update": 78,
-  "widget-remove": 156
+  "widget-remove": 156,
+  "widget-early-alarm": 10
  },
  "30": {
   "location": 48,
@@ -839,7 +843,8 @@
   "widget-backup": 190,
   "widget-update": 77,
   "widget-next-update": 70,
-  "widget-remove": 178
+  "widget-remove": 178,
+  "widget-early-alarm": 10
  },
  "31": {
   "keep-update-leave": 70,
@@ -873,7 +878,8 @@
   "widget-backup": 198,
   "widget-update": 82,
   "widget-next-update": 76,
-  "widget-remove": 176
+  "widget-remove": 176,
+  "widget-early-alarm": 10
  },
  "33": {
   "pages-buttons": 43,
@@ -914,7 +920,8 @@
   "themes-window": 49,
   "icon-plain": 12,
   "icon-themed": 43,
-  "icon-dock": 60
+  "icon-dock": 60,
+  "widget-early-alarm": 10
  },
  "34": {
   "arrivals": 72,
@@ -1003,7 +1010,8 @@
   "widget-backup": 205,
   "widget-update": 88,
   "widget-next-update": 83,
-  "widget-remove": 187
+  "widget-remove": 187,
+  "widget-early-alarm": 475
  },
  "37": {
   "location": 102,
@@ -1212,6 +1220,7 @@
   "widget-backup": 182,
   "widget-update": 70,
   "widget-next-update": 65,
-  "widget-remove": 163
+  "widget-remove": 163,
+  "widget-early-alarm": 585
  }
 }
