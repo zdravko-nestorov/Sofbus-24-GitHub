@@ -138,7 +138,7 @@ def kinds_of(cases):
 
 
 def ask(app, site):
-    """The site does not decide between two routes. The known question comes with all routes. "Back" leaves the arrivals, and a choice opens its route."""
+    """The site does not decide between two routes. The known question comes with the line in its title and with all routes. "Back" leaves the arrivals, and a choice opens its route."""
     device, line, seen = app.device, NOT_SURE, {}
     all_routes = routes(app, *line[:2])
     open_arrivals(app, site, line)
@@ -146,6 +146,7 @@ def ask(app, site):
     seen["the question"] = len(device.texts("text1", limit=15))
     if not seen["the question"]:
         raise Fail(f"a tap on line {line[0]} in the arrivals asks for the direction", f"no question, the screen is {device.screen()}")
+    seen["the title"] = device.texts("alertTitle", limit=3)
     device.screenshot("line-ask")
     device.shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
@@ -155,7 +156,7 @@ def ask(app, site):
     choices = [view["box"] for view in device.views() if view["id"] == "android:id/text1"]
     device.tap_box(choices[1])
     seen["the second route"] = place(app, line, all_routes[1])
-    expected = {"the question": len(all_routes), "back": (ARRIVALS, 1), "the second route": "right"}
+    expected = {"the question": len(all_routes), "the title": [f"Автобус {line[0]}: Изберете посока"], "back": (ARRIVALS, 1), "the second route": "right"}
     return seen == expected, expected, seen
 
 

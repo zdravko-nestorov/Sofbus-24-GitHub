@@ -110,15 +110,35 @@ def plain(app, site):
     return passed and (asked, site.asked("/alerts")) == (0, 1), show(expected, 0, 1), show(actual, asked, site.asked("/alerts"))
 
 
+def icons(app):
+    """The brightness (0 to 255) of the brightest and of the darkest point of the icons of the lines on the screen, and of the background."""
+    device = app.device
+    device.find(id="route_changes_item_title")
+    boxes = [view["box"] for view in device.views() if view["id"].endswith("/route_changes_item_image")]
+    found = []
+    for box in boxes[1:4]:  # the first and the last row can be only partly on the screen
+        greens = b"".join(row[1::4] for row in device.pixels(box, 0))
+        found.append((max(greens), min(greens), device.brightness(device.find(id="android:id/list"))))
+    return found
+
+
 def english(app, site):
     prepare(app, "english", appLanguage="en")
     return walk(app, "en")
 
 
 def dark(app, site):
+    """The dark theme. Then AMOLED: the icons of the lines are dark pictures, and on black they have to be light."""
     prepare(app, "dark", sofbusTheme="sofbusThemeDark")
     passed, expected, actual = walk(app)
-    return passed, expected, actual
+    app.stop()
+    prepare(app, "amoled", sofbusTheme="sofbusThemeAmoled")
+    open_list(app)
+    app.device.screenshot("routes-amoled-list")
+    seen = icons(app)
+    light = bool(seen) and all(brightest > 200 and background < 10 for brightest, _, background in seen)
+    show = "{}; AMOLED, light icons on black {}".format
+    return passed and light, show(expected, True), show(actual, light or seen)
 
 
 def font(app, site):

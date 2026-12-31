@@ -36,6 +36,8 @@ MESSAGE = "text"  # the view with a message in the place of the arrivals
 
 LINES = ("76", BUS, 4, 16, 31), ("4", TROLLEY, 6, 18), ("11", TROLLEY, 9), ("204", BUS, 12, 25)
 SHOWN = [("76", 4), ("4", 6), ("11", 9)]  # as many as the widget has space for when it is new
+MIXED = ("76", BUS, 9, 31), ("4", TROLLEY, 5, 18), ("11", TROLLEY, 11), ("204", BUS, 14, 25)  # by number the soonest one is not the first
+DASH = "\u2013"  # in the place of the minutes, when a chosen line has no vehicles
 
 
 # The site
@@ -81,6 +83,11 @@ def loads(site, stop=STOP):
     """The times of the loads. The two tries of one load after an error count as one."""
     times = questions(site, stop)
     return [now for before, now in zip([-60, *times], times) if now - before > 8]
+
+
+def by_number(rows):
+    """The order of the application: buses, trolleybuses, trams, metro, and the numbers in each of them. Lines like N1 are after the others."""
+    return sorted(rows, key=lambda row: ((BUS, TROLLEY, TRAM, METRO).index(row[1]), not row[0].isdigit(), int(re.sub(r"\D", "", row[0]))))
 
 
 # The home screen of Android and the widget on it
@@ -446,9 +453,9 @@ def wait_minutes(app, expected, limit=30):
 
     def look():
         seen[:] = minutes(app)
-        wanted = SHOWN + [("204", 12)] if expected == SHOWN and len(seen) == 4 else expected  # on API 37 there is space for the last one too
+        wanted = [(line, first) for line, _, first, *_ in by_number(LINES)] if expected == SHOWN and len(seen) == 4 else expected  # API 37 has space for all
         return [line for line, _ in seen] == [line for line, _ in wanted] and all(
-            isinstance(now, int) and 0 <= good - now <= 1 for (_, now), (_, good) in zip(seen, wanted))
+            now == good or isinstance(now, int) and isinstance(good, int) and 0 <= good - now <= 1 for (_, now), (_, good) in zip(seen, wanted))
     good = app.device.wait(look, limit)
     return good, seen or read(app)["message"] or "nothing"
 
@@ -559,8 +566,16 @@ def chosen_lines(app):
             if (node["name"] or node["text"]).startswith(names) and node["checked"]]
 
 
+def open_again(app, number):
+    """Open the settings of a widget that is on the home screen."""
+    app.stop_in_background()
+    app.device.shell(f"am start -n {PACKAGE}/{PACKAGE.removesuffix('.main')}.widget.{SETUP} --ei appWidgetId {number}")
+    app.device.wait_screen(SETUP)
+    app.device.find(id="arrivals_widget_setup_save")
+
+
 def several_lines(app, site):
-    """The user chooses two lines of a stop. The widget shows only them, the soonest first, with one question to the site. Its settings show the
+    """The user chooses two lines of a stop. The widget shows only them, with one question to the site. Its settings show the
     same choice later, also after a rotation, and without the last line all lines are chosen."""
     device, steps = app.device, {}
     serve(site, STOP, answer(*LINES))
@@ -568,10 +583,7 @@ def several_lines(app, site):
     good, seen = wait_minutes(app, [("4", 6), ("11", 9)])
     steps["the arrivals"] = "right" if good else seen
     steps["questions"] = len(questions(site))
-    app.stop_in_background()
-    device.shell(f"am start -n {PACKAGE}/{PACKAGE.removesuffix('.main')}.widget.{SETUP} --ei appWidgetId {number}")
-    device.wait_screen(SETUP)
-    device.find(id="arrivals_widget_setup_save")
+    open_again(app, number)
     steps["chosen later"] = sorted(chosen_lines(app))
     device.tap(description="Тролейбус 4")
     steps["one is removed"] = chosen_lines(app)
@@ -592,6 +604,131 @@ def several_lines(app, site):
     expected = {"the arrivals": "right", "questions": 1, "chosen later": ["Тролейбус 11", "Тролейбус 4"], "one is removed": ["Тролейбус 11"],
                 "after a rotation": ["Тролейбус 11"], "the last is removed": ["Всички линии"], "all lines": ["Всички линии"], "all arrivals": "right"}
     return steps == expected, expected, steps
+
+
+ORDERS = {"by number": "arrivals_widget_setup_by_number", "by time": "arrivals_widget_setup_by_time"}
+
+
+def orders(app):
+    """The chosen order in the settings of the widget. On a small screen the buttons are lower, so the list is moved until both are there."""
+    device = app.device
+    for _ in range(5):
+        found = {node["id"]: node["checked"] for node in nodes(device)}
+        if all(name in found for name in ORDERS.values()):
+            return [name for name, view in ORDERS.items() if found[view]]
+        width, height = max((node["box"][2:] for node in nodes(device)), default=(1080, 1920))
+        device.shell(f"input swipe {width // 2} {height * 6 // 10} {width // 2} {height * 4 // 10} 500; sleep 1")
+    raise Fail("the settings of the widget have the two orders", f"the screen has {sorted(name for name in found if name)}")
+
+
+def set_order(app, number, name):
+    """Choose the order in the settings and save it. Return what was chosen before."""
+    open_again(app, number)
+    before = orders(app)
+    app.device.tap(id=ORDERS[name])
+    app.device.tap(id="arrivals_widget_setup_save")
+    app.wait_left()
+    to_home(app)
+    return before
+
+
+def cells(app):
+    """For every line: its number, if its field has another colour than most of them, if it has the green dot, and if a screen reader says that it is the soonest."""
+    found = views(app)
+    crop, seen = picture(app.device), []
+    for item in (node for node in found if node["id"] == "item"):
+        inner = {node["id"]: node for node in found if inside(node["box"], item["box"])}
+        if inner.get("line", {}).get("text"):
+            pixels = Counter(bytes(row[at:at + 3]) for row in crop(inner["minutes"]["box"]) for at in range(0, len(row), 4))
+            seen.append((inner["line"]["text"], pixels.most_common(1)[0][0], "live_dot" in inner, item["name"].endswith("идва най-скоро")))
+    ground = Counter(colour for _, colour, *_ in seen).most_common(1)[0][0] if seen else None
+    return [(line, colour != ground, *rest) for line, colour, *rest in seen]
+
+
+def expect_order(app, rows, is_by_time, is_live, step):
+    """The widget has the lines that come first, in this order, and the soonest one is marked: with a colour, with the dot of "На живо" and in words."""
+    expected, seen = [], []
+
+    def is_right():
+        shown = minutes(app)
+        first = sorted(rows, key=lambda row: row[2])[:len(shown)]
+        drawn = first if is_by_time else by_number(first)
+        expected[:] = [(line, *[line == first[0][0]] * 2, line == first[0][0] and is_live) for line, *_ in drawn]
+        # The time goes on between the load and this look, for all lines
+        near = len(shown) == len(drawn) >= 3 and all(isinstance(now, int) and 0 <= row[2] - now <= 3 for (_, now), row in zip(shown, drawn))
+        seen[:] = [(line, colour, words, dot) for line, colour, dot, words in cells(app)]
+        return near and seen == expected
+    if not app.device.wait(is_right, 40):
+        raise Fail(f"(line, has a colour, is said to be the soonest, has the dot) {step}: {expected}", f"{seen}, the minutes {minutes(app)}")
+
+
+def order(app, site):
+    """The user chooses the order of the lines in the settings of the widget: by number, as in a new widget, or by the time in which they come. The soonest one
+    is marked in both. The choice stays after a rotation, for the next arrivals and in the settings, and it needs no question to the site."""
+    device, steps = app.device, {}
+    serve(site, STOP, answer(*MIXED))
+    number = add(app)
+    expect_order(app, MIXED, False, False, "when it is new")
+    open_again(app, number)
+    steps["a new widget"] = orders(app)
+    device.tap(id=ORDERS["by time"])
+    with device.kept("system accelerometer_rotation", "system user_rotation"):
+        turn(device, 1)
+        turn(device, 0)
+        steps["after a rotation"] = orders(app)
+    asked = len(questions(site))
+    device.tap(id="arrivals_widget_setup_save")
+    app.wait_left()
+    to_home(app)
+    expect_order(app, MIXED, True, False, "by time")
+    device.screenshot("widget-order-by-time")
+    steps["new questions"] = len(questions(site)) - asked
+    device.tap(id="arrivals_widget_live")  # it also loads new arrivals
+    expect_order(app, MIXED, True, True, "by time, live")
+    steps["later"] = set_order(app, number, "by number")
+    expect_order(app, MIXED, False, True, "by number, live")
+    device.screenshot("widget-order-by-number")
+    other = ("76", BUS, 9, 31), ("4", TROLLEY, 12, 18), ("11", TROLLEY, 3), ("204", BUS, 14, 25)
+    serve(site, STOP, answer(*other))
+    time.sleep(6)  # younger arrivals are not loaded again
+    refresh(app)
+    expect_order(app, other, False, True, "when another line is the soonest")
+    expected = {"a new widget": ["by number"], "after a rotation": ["by time"], "new questions": 0, "later": ["by time"]}
+    return steps == expected, f"both orders, the soonest line is marked in each, and the settings: {expected}", steps
+
+
+def dash(app, site):
+    """A chosen line without vehicles keeps its place, with a dash, until it has one again. By time only the lines with vehicles are there, and without
+    any vehicles there is only the message."""
+    steps, chosen = {}, [row for row in MIXED if row[0] != "204"]
+
+    def load(rows):
+        serve(site, STOP, answer(*rows))
+        time.sleep(6)  # younger arrivals are not loaded again
+        refresh(app)
+
+    def missing():
+        """What a screen reader says for the lines with a dash, and the texts that are cut."""
+        found = views(app)
+        return [node["name"] for node in found if node["id"] == "item" and "няма превозни средства" in node["name"].lower()], cut(app, found)
+    serve(site, STOP, answer(*MIXED))
+    number = add(app, STOP, ["Автобус 76", "Тролейбус 4", "Тролейбус 11"])
+    expect_minutes(app, [("76", 9), ("4", 5), ("11", 11)], "when it is new")
+    load(chosen[1:])
+    expect_minutes(app, [("76", DASH), ("4", 5), ("11", 11)], "when 76 has no vehicles")
+    app.device.screenshot("widget-dash")
+    steps["76 has no vehicles"] = missing()
+    load([])
+    app.device.wait(lambda: read(app)["message"], 20)
+    steps["no vehicles"] = bool(read(app)["message"]), minutes(app)
+    load(chosen)
+    expect_minutes(app, [("76", 9), ("4", 5), ("11", 11)], "when 76 has a vehicle again")
+    steps["76 has a vehicle"] = missing()
+    set_order(app, number, "by time")
+    load(chosen[1:])
+    expect_minutes(app, [("4", 5), ("11", 11)], "by time, when 76 has no vehicles")
+    expected = {"76 has no vehicles": (["Автобус 76: Няма превозни средства"], []), "no vehicles": (True, []), "76 has a vehicle": ([], [])}
+    return steps == expected, f"a dash for 76, and (what is said for a dash, cut texts) {expected}", steps
 
 
 RING = 0.6  # dp around the green dot that stay free, as in LiveDotTest of the app
@@ -2029,7 +2166,6 @@ SIZES = {"smallest": (2, 1), "wide": (4, 1), "narrow and tall": (2, 3), "largest
 MANY = (("76", BUS, 4, 16, 31), ("4", TROLLEY, 6, 18, 27), ("11", TROLLEY, 9, 10), ("204", BUS, 12, 25), ("N1", BUS, 44, 104), ("11", TRAM, 57, 88),
         ("M1", METRO, 101, 115), ("184", BUS, 120))
 TIMES = {"timeRemaining": SIZES, "timeBoth": ("smallest", "largest"), "timeArrival": ("wide", "smallest", "largest")}  # each one has its own look
-ORDER = [name for name, *_ in MANY]
 
 
 def gets_wider_to_the_left(box, wanted, screen, step):
@@ -2107,7 +2243,8 @@ def sizes(app, site):
             now, box = SIZES[name], found[0]["box"]
             boxes[name] = box[2] - box[0], box[3] - box[1]
             lines = [line for line, *_ in read(app, found)["lines"]]
-            bad = cut(app, found) + ([] if lines and lines == ORDER[:len(lines)] else [f"lines {lines}"])
+            # The lines that come first are in it, and they are by number
+            bad = cut(app, found) + ([] if lines and lines == [line for line, *_ in by_number(MANY[:len(lines)])] else [f"lines {lines}"])
             if bad:
                 problems[f"{name}, {kind}"] = bad
                 app.device.screenshot(f"widget-sizes-{name}-{kind}")
@@ -2175,18 +2312,18 @@ def error_sign(app, site):
     return bool(good), show(["Няма интернет, Информация към HH:MM"], ["4"], [], []), show(old, [line for line, _ in lines], bad, new)
 
 
-TALK = {"bg": ("Автобус", "Трамвай", "Метро", "Тролейбус", "минут"), "en": ("Bus", "Tram", "Metro", "Trolleybus", "minute")}
+TALK = {"bg": ("Автобус", "Трамвай", "Метро", "Тролейбус", "минут", "идва най-скоро"), "en": ("Bus", "Tram", "Metro", "Trolleybus", "minute", "comes first")}
 
 
 def talkback(app, site):
-    """TalkBack says the type, the number and the minutes of every line, in both languages, also in the narrow widget that has no pictures."""
-    rows = ("11", BUS, 4, 16), ("11", TRAM, 6), ("4", TROLLEY, 9, 12), ("M1", METRO, 11)
+    """TalkBack says the type, the number and the minutes of every line, and which one comes first, in both languages, also in the narrow widget that has no pictures."""
+    rows = by_number([("11", BUS, 6, 16), ("11", TRAM, 4), ("4", TROLLEY, 9, 12), ("M1", METRO, 11)])
     serve(site, STOP, answer(*rows))
     add(app)
     app.device.wait(lambda: minutes(app), 20)
     seen, now, box = {}, first_size(app), views(app)[0]["box"]
     for name, size in (("normal", (4, 3)), ("narrow", (2, 3))):
-        for code, (*types, word) in TALK.items():
+        for code, (*types, word, soonest) in TALK.items():
             use_settings(app, appLanguage=code)
             refresh(app)
             time.sleep(3)
@@ -2198,10 +2335,10 @@ def talkback(app, site):
             said = [text for text in said if text]
             good = [re.search(rf"(?i)^{types[kind - 1]} {number}\b.*\b({next_one}|{next_one - 1})\b[\d, ]* {word}", text)
                     for (number, kind, next_one, *_), text in zip(rows, said)]
-            if len(said) < len(rows) or not all(good):
+            if len(said) < len(rows) or not all(good) or [text.endswith(soonest) for text in said] != [row[2] == 4 for row in rows]:
                 seen[f"{name}, {code}"] = said
             time.sleep(4)
-    return not seen, "every line has its type, its number and its minutes", f"widgets with other descriptions: {seen}"
+    return not seen, "every line has its type, its number and its minutes, and the soonest one is said", f"widgets with other descriptions: {seen}"
 
 
 # The app
@@ -2455,7 +2592,7 @@ def remove_widget(app, site):
 
 
 with_old = functools.partial(with_site, oldest=24)  # the messages of the widget are its own views, so adb can read them on every version
-ALL = {"widget-add": with_old(add_widget), "widget-lines": with_old(several_lines), "widget-live-dot": with_old(live_dot), "widget-choose-later": with_old(choose_later), "widget-refresh": with_old(refresh_button),
+ALL = {"widget-add": with_old(add_widget), "widget-lines": with_old(several_lines), "widget-order": with_old(order), "widget-dash": with_old(dash), "widget-live-dot": with_old(live_dot), "widget-choose-later": with_old(choose_later), "widget-refresh": with_old(refresh_button),
        "widget-countdown": with_old(countdown), "widget-network": with_old(network), "widget-network-two": with_old(network_two),
        "widget-network-alone": with_old(network_alone),
        "widget-live": with_old(live_mode), "widget-pace": with_old(pace_of(PACE_OFF, False)),
