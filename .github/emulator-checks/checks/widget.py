@@ -1479,7 +1479,7 @@ def longest_stop(log, unlocked):
 def drawings_and_home(log, unlocked):
     """The seconds from the unlock to every drawing that Android got for the widget, and to every start of the home screen.
 
-    A drawing just before that start can be lost: then the home screen shows the old hour until the next drawing. Only Android 17 writes the drawings.
+    A drawing just before that start can be lost: then the home screen shows the old hour until the next drawing. Seen in the log of Android 16 and 17.
     """
     def seconds(words):
         return [round(float(at) - unlocked, 2) for at in re.findall(rf"^\s*([0-9.]+) .*{words}", log, re.M) if unlocked - 2 <= float(at) <= unlocked + 9]

@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -242,6 +243,23 @@ class Broken(unittest.TestCase):
     def test_a_real_run_is_red(self):
         code, _, _, red = self.run_broken("false")
         self.assertEqual((1, 1), (code, red))
+
+
+class AdbHangsAfterTheCheck(unittest.TestCase):
+    """The result of a check stays when adb gives no answer to the questions after it. Seen on Android 10."""
+    HANG = subprocess.TimeoutExpired(["adb", "-s", "one", "shell", "logcat"], 60)
+
+    def test_the_result_is_kept_and_is_a_fail(self):
+        for passed, crashes in ((False, [[], self.HANG]), (True, [[], self.HANG])):
+            app = mock.Mock()
+            app.device.crashes.side_effect = crashes
+            with mock.patch.dict(run_part.run_checks.ALL, {"one": lambda app, options: (passed, "the new hour", "the old hour")}):
+                status, text = run_part.run_checks.run("one", app, None)
+            self.assertEqual("FAIL", status)
+            self.assertIn("expected: the new hour | actual: the old hour, and then adb gave no answer", text)
+
+    def test_it_was_not_closed_by_google(self):
+        self.assertFalse(run_part.closed_by_google(mock.Mock(shell=mock.Mock(side_effect=self.HANG))))
 
 
 class Midnight(unittest.TestCase):
