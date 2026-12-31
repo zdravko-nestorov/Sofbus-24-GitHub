@@ -462,7 +462,7 @@
     <string name="arrivals_widget_by_number">By number</string>
     <string name="arrivals_widget_by_number_info">By type of transport and line number.</string>
     <string name="arrivals_widget_by_time">By arrival time</string>
-    <string name="arrivals_widget_by_time_info">The first to come is first.</string>
+    <string name="arrivals_widget_by_time_info">The next to arrive is first.</string>
     <string name="arrivals_widget_add">Add the widget</string>
     <string name="arrivals_widget_live">Live</string>
     <string name="arrivals_widget_live_until">until %1$s</string>
