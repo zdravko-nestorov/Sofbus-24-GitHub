@@ -444,16 +444,18 @@ class HowSlowIsTheMachine(unittest.TestCase):
         self.assertEqual(([], []), widget.drawings_and_home("", 1002))
 
     def test_the_older_picture_of_the_home_screen(self):
-        times = {"request": -0.5, "file": 0.7, "drawings": [0.05, 0.08, 0.72, 5.75, 5.79], "home": [1.05]}
+        times = {"request": -0.5, "answer": 0.6, "file": 0.74, "drawings": [0.05, 0.08, 0.72, 5.75, 5.79], "home": [1.05]}
         pictures = [(0.43, "other"), (1.47, "old"), (5.66, "old"), (6.05, "new"), (8.62, "new")]
 
         def missing(shots=pictures, **changed):
             return widget.not_proved({**times, **changed}, shots)
         self.assertEqual([], missing())
         self.assertEqual([], missing(home=[0.72]))
-        self.assertEqual(["a request within 1 second"], missing(request=1.1, file=0.7))
-        for file in (0.73, None, -3):
-            self.assertEqual(["the file is written before the drawing"], missing(file=file))
+        self.assertEqual(["a request within 1 second"], missing(request=1.1))
+        self.assertEqual([], missing(file=1.72))
+        for file in (1.73, 0.39, None):
+            self.assertEqual(["the new file at most 1 second after the drawing"], missing(file=file))
+        self.assertEqual(["the answer of the site is there before the drawing"], missing(answer=0.73))
         for home in ([], [0.7], [6]):
             self.assertEqual(["the drawing is there before the home screen starts"], missing(home=home))
         for drawings in ([0.05, 0.72], [0.72, 3, 5.75], [0.72, 9], []):
