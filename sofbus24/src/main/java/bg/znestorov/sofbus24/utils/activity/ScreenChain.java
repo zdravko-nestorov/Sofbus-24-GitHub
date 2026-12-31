@@ -23,7 +23,7 @@ import bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity;
 public class ScreenChain implements Application.ActivityLifecycleCallbacks {
 
     // So many screens stay open over the first one. CHAIN in the emulator checks (lines.py) is the same number
-    static final int MAX_SCREENS = 4;
+    static final int MAX_SCREENS = 5;
     private static final String SCREEN_ID = "SCREEN CHAIN ID";
 
     // The open screens by their id, the oldest one is first

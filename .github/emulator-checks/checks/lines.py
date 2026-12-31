@@ -22,7 +22,7 @@ ZOOM_IN = "Zoom in|Увеличаване|Увеличаване на мащаб
 ARRIVALS, STOPS = "VirtualBoardsTime", "PublicTransport"
 HERE = {"bg": "текуща спирка", "en": "current stop"}
 UNKNOWN = "не е в текущия списък"
-CHAIN = 4  # so many screens stay open over the first one: MAX_SCREENS in ScreenChain.java
+CHAIN = 5  # so many screens stay open over the first one: MAX_SCREENS in ScreenChain.java
 BEFORE = 2  # so many stops are above the current one when the list opens
 RED = 0xFF, 0x60, 0x56  # the red of the theme AMOLED
 
