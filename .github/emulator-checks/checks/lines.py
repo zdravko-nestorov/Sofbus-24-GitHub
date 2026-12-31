@@ -7,7 +7,7 @@ import json
 import re
 import time
 
-from app import MAP_VIEW, PACKAGE, SETTINGS, TAB_FAVOURITES, TAB_SEARCH, preferences
+from app import ICON, MAP_VIEW, PACKAGE, SETTINGS, TAB_FAVOURITES, TAB_SEARCH, preferences
 from closest import turn
 from daily import MENU_CLOSEST, STOP, number_of
 from device import Fail, Skip
@@ -70,13 +70,18 @@ def is_part(short, long):
     return any(long[start:start + len(short)] == short for start in range(len(long) - len(short) + 1))
 
 
-def open_arrivals(app, site, *lines, screen=ARRIVALS):
-    """Open the arrivals of the stop of these lines from the favourites."""
+def open_arrivals(app, site, *lines, screen=ARRIVALS, icon=False):
+    """Open the arrivals of the stop of these lines from the favourites. With icon the app starts from its icon: only then the icon shows the same screen later."""
     stop = lines[0][2]
     give(app, site, stop, answer(app, *lines))
     app.start()
     app.set_favourites([(str(stop), "TEST")])
-    app.start()
+    if icon:
+        app.stop()
+        app.device.shell(ICON)
+        app.device.wait_screen("Sofbus24")
+    else:
+        app.start()
     app.open_tab(TAB_FAVOURITES)
     app.device.tap(id="favourites_item_bar")
     app.device.wait_screen(screen)
@@ -257,7 +262,7 @@ def back(app, site):
     return seen == expected, expected, seen
 
 
-def chain(app, site, window=""):
+def chain(app, site, window="", stopped=False):
     """Arrivals, line, stop, arrivals, line ... Only the last screens stay open: each "back" is one step, and after them comes the home screen."""
     device, route = app.device, ends(app, BUS_76)
     stops = route[route.index(BUS_76[2]):][:CHAIN + 1]
@@ -272,7 +277,7 @@ def chain(app, site, window=""):
             return screen, number_of(" ".join(device.texts("vb_time_station_caption")) or "0")
         return screen, [number for number, here in shown_stops(app) if here] if screen == STOPS + window else None
 
-    open_arrivals(app, site, lines[0], screen=ARRIVALS + window)
+    open_arrivals(app, site, lines[0], screen=ARRIVALS + window, icon=stopped)
     opened = [(ARRIVALS + window, stops[0])]
     for line, following in zip(lines, stops[1:]):
         open_line(app, line, route, STOPS + window)
@@ -281,6 +286,10 @@ def chain(app, site, window=""):
             raise Fail(f"the arrivals of stop {following} open from the line", now())
         opened += [(STOPS + window, [line[2]]), (ARRIVALS + window, following)]
     device.screenshot(f"line-chain{window}")
+    if stopped:
+        app.leave_and_return()
+        if not device.wait(lambda: now() == opened[-1], 40):
+            raise Fail(f"the user comes back to {opened[-1]}", now())
     expected, seen = opened[-2:-CHAIN - 1:-1] + [("Sofbus24", None)], []
     for step in expected:
         device.shell("input keyevent KEYCODE_BACK")
@@ -293,6 +302,11 @@ def chain_tablet(app, site):
     """The same on a tablet, where all screens are windows over the home screen."""
     with screen_size(app, *SMALL_TABLET):
         return chain(app, site, "Dialog")
+
+
+def chain_stopped(app, site):
+    """Android stops the app in the background. The user comes back to the same screen, and the way back is the same."""
+    return chain(app, site, stopped=True)
 
 
 def ways(app, site):
@@ -496,5 +510,6 @@ def bar_icons(theme):
 
 ALL = {"line-kinds": with_site(kinds_of(ONE_WAY)), "line-last-stop": with_site(kinds_of(LAST_STOP)), "line-ask": with_site(ask),
        "line-unknown": with_site(unknown, oldest=30), "line-english": with_site(english), "line-tablet": with_site(tablet), "line-rotate": with_site(rotate),
-       "line-double": with_site(double), "line-back": with_site(back), "line-chain": with_site(chain), "line-chain-tablet": with_site(chain_tablet), "line-ways": with_site(ways), "line-map": with_site(from_map), "line-widget": with_site(from_widget),
+       "line-double": with_site(double), "line-back": with_site(back), "line-chain": with_site(chain), "line-chain-tablet": with_site(chain_tablet), "line-chain-stopped": with_site(chain_stopped),
+       "line-ways": with_site(ways), "line-map": with_site(from_map), "line-widget": with_site(from_widget),
        "line-red": with_site(red), "star-amoled": with_site(star), **{f"bar-icon-{theme}": bar_icons(theme) for theme in THEMES}}
