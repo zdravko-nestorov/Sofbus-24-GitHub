@@ -431,6 +431,39 @@ class PictureOfTheScreen(unittest.TestCase):
 
 class HowSlowIsTheMachine(unittest.TestCase):
     """A late hour on a slow machine is not the same as one on a fast machine, so the report says how long the screen stood still."""
+    def test_the_drawings_and_the_start_of_the_home_screen(self):
+        name = "D AppWidgetServiceImpl: Trying to notify widget update for package"
+        log = "\n".join([
+            f"  999.500   645  1045 {name} {widget.PACKAGE} with widget id: 5", f"  1002.720   645  1045 {name} {widget.PACKAGE} with widget id: 5",
+            f"  1002.800   645  1045 {name} android with widget id: 5", f"  1002.900   645  1045 {name} {widget.PACKAGE}.other with widget id: 5",
+            "  1003.050  1396  1396 I wm_on_start_called: [1,com.google.android.apps.nexuslauncher.NexusLauncherActivity,handleStartActivity,1]",
+            "  1003.060  1396  1396 I wm_on_resume_called: [1,com.google.android.apps.nexuslauncher.NexusLauncherActivity,RESUME_ACTIVITY,0]",
+            "  1003.070  1396  1396 I wm_on_start_called: [1,com.example.OtherActivity,handleStartActivity,1]",
+            f"  1007.750   645  1045 {name} {widget.PACKAGE} with widget id: 5", f"  1012.750   645  1045 {name} {widget.PACKAGE} with widget id: 5"])
+        self.assertEqual(([0.72, 5.75], [1.05]), widget.drawings_and_home(log, 1002))
+        self.assertEqual(([], []), widget.drawings_and_home("", 1002))
+
+    def test_the_older_picture_of_the_home_screen(self):
+        times = {"request": -0.5, "file": 0.7, "drawings": [0.05, 0.08, 0.72, 5.75, 5.79], "home": [1.05]}
+        pictures = [(0.43, "other"), (1.47, "old"), (5.66, "old"), (6.05, "new"), (8.62, "new")]
+
+        def missing(shots=pictures, **changed):
+            return widget.not_proved({**times, **changed}, shots)
+        self.assertEqual([], missing())
+        self.assertEqual([], missing(home=[0.72]))
+        self.assertEqual(["a request within 1 second"], missing(request=1.1, file=0.7))
+        for file in (0.73, None, -3):
+            self.assertEqual(["the file is written before the drawing"], missing(file=file))
+        for home in ([], [0.7], [6]):
+            self.assertEqual(["the drawing is there before the home screen starts"], missing(home=home))
+        for drawings in ([0.05, 0.72], [0.72, 3, 5.75], [0.72, 9], []):
+            self.assertEqual(["a drawing, and the next one about 5 seconds later"], missing(drawings=drawings))
+        self.assertEqual(["the old hour after both"], missing([(1.0, "old"), (1.47, "other"), (6.05, "new")]))
+        for last in ("old", "other"):
+            self.assertEqual(["the new hour in every picture after the second drawing"], missing([*pictures, (9, last)]))
+            self.assertEqual(["the new hour in every picture after the second drawing"], missing([*pictures[:3], (6.0, last), *pictures[3:]]))
+        self.assertEqual(["the new hour in every picture after the second drawing"], missing(pictures[:3]))
+
     def test_only_the_time_after_the_unlock_counts(self):
         log = ("  1798663489.135 2122 2415 I OpenGLRenderer: Davey! duration=9000ms; Flags=1\n  1798663500.500  2122  2415 I OpenGLRenderer: Davey! duration=1396ms; Flags=1\n"
                "  1798663501.100  900  950 I HWUI    : Davey! duration=800ms; Flags=0\n  1798663599.100  900  950 I HWUI    : Davey! duration=7000ms; Flags=0\n")

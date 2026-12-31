@@ -1476,6 +1476,41 @@ def longest_stop(log, unlocked):
                 if unlocked - 2 <= float(at) <= unlocked + 9), default=0)
 
 
+def drawings_and_home(log, unlocked):
+    """The seconds from the unlock to every drawing that Android got for the widget, and to every start of the home screen.
+
+    A drawing just before that start can be lost: then the home screen shows the old hour until the next drawing. Only Android 17 writes the drawings.
+    """
+    def seconds(words):
+        return [round(float(at) - unlocked, 2) for at in re.findall(rf"^\s*([0-9.]+) .*{words}", log, re.M) if unlocked - 2 <= float(at) <= unlocked + 9]
+    return seconds(rf"notify widget update for package {re.escape(PACKAGE)} "), seconds(r"[aw]m_on_start_called: .*[Ll]auncher")
+
+
+def not_proved(times, pictures):
+    """Did only the home screen show an older picture, which the second drawing of the application repaired? Return what the times of this unlock do not prove.
+
+    It changes no result, the late hour is a FAIL also when all of it is proved. times has the seconds from the unlock to the request, to the written file, to
+    every drawing and to every start of the home screen. pictures has the begin of each picture and its hour: old, new or other.
+    """
+    drawings = times["drawings"]
+    pair = next(((one, two) for one, two in zip(drawings, drawings[1:]) if 4.5 <= two - one <= 6), None)
+    missing = [] if times["request"] is not None and times["request"] <= 1 else ["a request within 1 second"]
+    if not pair:
+        return [*missing, "a drawing, and the next one about 5 seconds later"]
+    loaded, second = pair
+    if times["file"] is None or not (times["request"] or 0) - 1 <= times["file"] <= loaded:
+        missing.append("the file is written before the drawing")
+    home = [at for at in times["home"] if at < second]
+    if not home or home[-1] < loaded:
+        missing.append("the drawing is there before the home screen starts")
+    if not any(hour == "old" and max([loaded, *home]) <= at < second for at, hour in pictures):
+        missing.append("the old hour after both")
+    after = [hour for at, hour in pictures if at >= second]
+    if set(after) != {"new"}:
+        missing.append("the new hour in every picture after the second drawing")
+    return missing
+
+
 def unlock_quickly(app, site):
     """The user looks at the widget right after the unlock. The seconds from the unlock to the first request, and to the new minutes in the widget.
 
@@ -1494,6 +1529,10 @@ def unlock_quickly(app, site):
     def saved():
         return clock(device.shell(f"run-as {PACKAGE} stat -c %y {folder}/{WIDGETS}").split()[1])
 
+    def loads_at(site, which=0):
+        """When the last question came to the site, or with 1 when it was answered, by the clock of this computer."""
+        return float((site.folder / "times.log").read_text().splitlines()[-1].split()[which])
+
     def slowness():
         """The seconds of the last load: until the site has answered, and from there until the new data is written."""
         came, answered = map(float, (site.folder / "times.log").read_text().splitlines()[-1].split())
@@ -1503,6 +1542,7 @@ def unlock_quickly(app, site):
     threading.Thread(target=plain.serve_forever, daemon=True).start()
     done = len(list(device.out.glob("widget-unlock-ping-*.txt")))  # from the runs of this check before this one, so their files stay
     others = []  # the slowest answer to the other process
+    moments = []  # the drawings and the starts of the home screen of each unlock
     after_unlock, unlocked_phone, network = [], [], []  # network: the slowest answer to a ping, in seconds
     with on_battery(device), lock_screen(device):
         # The seconds on the lock screen, and how long the user looked at the clock on it a minute before that
@@ -1535,6 +1575,8 @@ def unlock_quickly(app, site):
             day = clock(time.strftime("%H:%M:%S", time.localtime(unlocked))) + unlocked % 1
             starts.append(round(loads(site)[-1] - day, 1))
             time.sleep(max(0, unlocked + 2 - time.time()))
+            stamp = re.match(r"(\d+) \S+ [\d:]+(\.\d+)", device.shell(f"run-as {PACKAGE} stat -c '%Y %y' {folder}/{WIDGETS}"))
+            written = int(stamp[1]) + float(stamp[2]) if stamp else None  # the saved arrivals, by the clock of the phone
             # What the threads of the app wait for. Only an emulator without Google Play has "su". There it also says in which line of the code every thread waits
             busy = device.shell("cat /proc/loadavg; date +%T; ps -A -T -o PID,TID,S,WCHAN,CMD,NAME | grep -i sofbus; "
                                 f"su 0 debuggerd -j $(pidof {PACKAGE}); su 0 ss -tnoi; su 0 iptables -L -nv | grep -A 12 'Chain fw_'; "
@@ -1543,6 +1585,9 @@ def unlock_quickly(app, site):
             taken = end_pictures(device, taking, hour, by_phone, near)  # the hour in the head: what the user sees, and when
             shots = [(began, rows) for began, _, rows in taken]
             speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
+            drawings, home = drawings_and_home(device.shell("logcat -d -b main,system,events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
+            moments.append({"request": round(loads_at(site) - unlocked, 2), "answer": round(loads_at(site, 1) - unlocked, 2),
+                            "file": round(written - by_phone, 2) if written else None, "drawings": drawings, "home": home})
             (device.out / f"widget-unlock-pictures-{done + len(starts)}.txt").write_text("\n".join(
                 f"{began:.2f} to {ended:.2f} " + ("the last hour" if same_picture(rows, shots[-1][1]) else "the old hour" if same_picture(rows, old_hour) else "other")
                 for began, ended, rows in taken))
@@ -1558,6 +1603,11 @@ def unlock_quickly(app, site):
                 if LIMIT - 1 <= at <= LIMIT + 1:  # what is on the screen around the limit
                     (device.out / f"widget-unlock-hour-{done + len(starts)}-{at:.2f}.png").write_bytes(png(rows))
             seen, came, bad = judge_unlock(shots, old_hour, near, near_old)
+            if bad:  # the whole story of it
+                gaps = not_proved(moments[-1], [(began, "new" if same_picture(rows, shots[-1][1]) else "old" if same_picture(rows, old_hour) else "other") for began, rows in shots])
+                bad += f". The log does not prove an older picture of the home screen: {gaps}" if gaps else ". The log proves it: the home screen shows an older picture, repaired after 5 seconds"
+                (device.out / f"widget-unlock-log-{done + len(starts)}.txt").write_text(
+                    f"unlocked at {by_phone:.2f} by the clock of the phone\n" + device.shell("logcat -d -b main,system,crash,events -v epoch"))
             if came is None:
                 raise Fail("a new hour in the head of the widget after the unlock", bad)
             shown_at.append(round(seen, 1))
@@ -1585,7 +1635,8 @@ def unlock_quickly(app, site):
         f"problems {problems}, the speed of the machine: pictures in 9 seconds and the longest stop of a screen of Android in seconds {speed}, the first picture with the widget {shown_at}, "
         f"late requests {sum(late)}, late after the request {sum(waits)}, of {len(starts)} unlocks: "
         + show(starts, seen_at) + f", to the written file {ends}, the answer of the site + the work until the file: after the unlock {after_unlock}, "
-        f"by the arrow {unlocked_phone}, the slowest ping at the unlock {network}, the slowest answer to another process of the phone {others}")
+        f"by the arrow {unlocked_phone}, the slowest ping at the unlock {network}, the slowest answer to another process of the phone {others}, "
+        f"the seconds after each unlock {moments}")
 
 
 def slept(app, site):
