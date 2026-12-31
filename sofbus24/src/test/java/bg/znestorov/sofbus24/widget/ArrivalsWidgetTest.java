@@ -364,7 +364,7 @@ public class ArrivalsWidgetTest {
     }
 
     /**
-     * Only the chosen lines, the soonest first, in every size and with every type of the time
+     * Only the chosen lines, in every size and with every type of the time. A small size has only the soonest one.
      */
     @Test
     public void arrivals_onlyTheChosenLines() {
@@ -388,8 +388,7 @@ public class ArrivalsWidgetTest {
                 List<String> shown = new ArrayList<>();
                 addTexts(shown, widget, R.id.arrivals_widget_line);
                 assertEquals(timeType + " " + size[0] + "x" + size[1],
-                        Arrays.asList("5", "11").subList(0, shown.size()), shown);
-                assertFalse(shown.isEmpty());
+                        shown.size() == 1 ? Collections.singletonList("5") : Arrays.asList("11", "5"), shown);
             }
         }
     }
@@ -661,7 +660,9 @@ public class ArrivalsWidgetTest {
             View widget = drawWidget(data, size);
             View sign = find(widget, R.id.arrivals_widget_error);
             assertEquals(message, find(widget, R.id.arrivals_widget_refresh) == null, sign != null);
-            assertEquals("5", getText(widget, R.id.arrivals_widget_minutes));
+            List<String> shown = new ArrayList<>();
+            addTexts(shown, widget, R.id.arrivals_widget_minutes);
+            assertEquals(message, shown.size() == 1 ? Collections.singletonList("5") : Arrays.asList("6", "5"), shown);
             if (sign != null) {
                 assertEquals("Няма интернет, Информация към " + getTime(0, "HH:mm"), sign.getContentDescription());
                 assertNotNull(((ImageView) sign).getDrawable());
@@ -1671,7 +1672,7 @@ public class ArrivalsWidgetTest {
     }
 
     @Test
-    public void dot_isAtTheFirstTimeOnlyWhileALiveWidgetIsNew() {
+    public void dot_isAtTheSoonestTimeOnlyWhileALiveWidgetIsNew() {
         VehicleEntity[] vehicles = {createVehicle("204", VehicleTypeEnum.BUS, getTime(5, "kk:mm")),
                 createVehicle("94", VehicleTypeEnum.BUS, getTime(9, "kk:mm"))};
         int[][] sizes = {{100, 120}, {250, 110}, {400, 233}};
@@ -1685,7 +1686,9 @@ public class ArrivalsWidgetTest {
                 ArrivalsWidgetLive.turnOn(activity, 1);
                 View widget = drawSigned(activity, data, size);
                 assertEquals(timeType + " " + size[0], 1, countDots(widget));
-                assertNotNull(find(find(widget, R.id.arrivals_widget_item), R.id.arrivals_widget_live_dot));
+                List<String> dotted = new ArrayList<>();
+                addDottedLines(dotted, widget);
+                assertEquals(Collections.singletonList("204"), dotted);
 
                 data.errors = 1;
                 assertEquals(0, countDots(drawSigned(activity, data, size)));
@@ -1800,6 +1803,18 @@ public class ArrivalsWidgetTest {
 
     private static View findSign(View widget) {
         return find(widget, R.id.arrivals_widget_live);
+    }
+
+    /**
+     * Get the numbers of the lines with a green dot
+     */
+    private static void addDottedLines(List<String> numbers, View view) {
+        if (view.getId() == R.id.arrivals_widget_item && countDots(view) > 0) {
+            numbers.add(getText(view, R.id.arrivals_widget_line));
+        }
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            addDottedLines(numbers, ((ViewGroup) view).getChildAt(i));
+        }
     }
 
     private static int countDots(View view) {

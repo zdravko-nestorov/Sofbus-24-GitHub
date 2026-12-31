@@ -454,8 +454,15 @@
         <item quantity="other">in %1$s minutes</item>
     </plurals>
     <string name="arrivals_widget_at">at %1$s</string>
+    <!-- For the screen readers, after the line that comes before the other ones -->
+    <string name="arrivals_widget_soonest">comes first</string>
     <string name="arrivals_widget_change_station">Change the stop</string>
     <string name="arrivals_widget_all_lines">All lines</string>
+    <string name="arrivals_widget_order">Order of the lines</string>
+    <string name="arrivals_widget_by_number">By number</string>
+    <string name="arrivals_widget_by_number_info">By type of transport and line number.</string>
+    <string name="arrivals_widget_by_time">By arrival time</string>
+    <string name="arrivals_widget_by_time_info">The first to come is first.</string>
     <string name="arrivals_widget_add">Add the widget</string>
     <string name="arrivals_widget_live">Live</string>
     <string name="arrivals_widget_live_until">until %1$s</string>

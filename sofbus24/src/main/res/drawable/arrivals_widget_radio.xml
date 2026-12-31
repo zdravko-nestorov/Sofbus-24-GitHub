@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The round button of the order of the lines in the settings -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_checked="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <size android:width="20dp" android:height="20dp" />
+                    <stroke android:width="2dp" android:color="@color/arrivals_widget_trolley" />
+                </shape>
+            </item>
+            <item
+                android:bottom="5dp"
+                android:left="5dp"
+                android:right="5dp"
+                android:top="5dp">
+                <shape android:shape="oval">
+                    <solid android:color="@color/arrivals_widget_trolley" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item>
+        <shape android:shape="oval">
+            <size android:width="20dp" android:height="20dp" />
+            <stroke android:width="2dp" android:color="@color/arrivals_widget_secondary_text" />
+        </shape>
+    </item>
+</selector>

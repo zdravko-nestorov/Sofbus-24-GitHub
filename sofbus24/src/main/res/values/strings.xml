@@ -461,8 +461,15 @@
         <item quantity="other">след %1$s минути</item>
     </plurals>
     <string name="arrivals_widget_at">в %1$s</string>
+    <!-- For the screen readers, after the line that comes before the other ones -->
+    <string name="arrivals_widget_soonest">идва най-скоро</string>
     <string name="arrivals_widget_change_station">Смени спирката</string>
     <string name="arrivals_widget_all_lines">Всички линии</string>
+    <string name="arrivals_widget_order">Подреждане на линиите</string>
+    <string name="arrivals_widget_by_number">По номер</string>
+    <string name="arrivals_widget_by_number_info">По вид транспорт и номер на линията.</string>
+    <string name="arrivals_widget_by_time">По време на идване</string>
+    <string name="arrivals_widget_by_time_info">Първо е това, което идва първо.</string>
     <string name="arrivals_widget_add">Добави уиджета</string>
     <string name="arrivals_widget_live">На живо</string>
     <string name="arrivals_widget_live_until">до %1$s</string>

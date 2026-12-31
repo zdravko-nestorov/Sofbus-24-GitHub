@@ -13,4 +13,23 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/arrivals_widget_text</item>
     </style>
+
+    <style name="ArrivalsWidgetRadioButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/arrivals_widget_radio_row</item>
+        <item name="android:button">@null</item>
+        <item name="android:drawableStart">@drawable/arrivals_widget_radio</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">@color/arrivals_widget_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
 </resources>

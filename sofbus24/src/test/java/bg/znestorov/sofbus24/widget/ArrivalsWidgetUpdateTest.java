@@ -46,6 +46,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Switch;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.fragment.app.FragmentActivity;
@@ -1627,6 +1629,103 @@ public class ArrivalsWidgetUpdateTest {
         assertFalse(settings.findViewById(R.id.arrivals_widget_setup_all_lines).isActivated());
 
         assertChosen(openSettings(new ArrivalsWidgetData(STATION, Collections.singletonList(gone))), "all");
+    }
+
+    /**
+     * A widget is by number until the user changes it. The new order needs no new arrivals.
+     */
+    @Test
+    public void settings_theOrderIsSavedAndShownAgain() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        ArrivalsWidgetData old = ArrivalsWidgetData.fromJson(
+                createData(null, 5).toJson().replace("\"isByTime\":false,", ""));
+        Activity settings = openSettings(old);
+        assertOrder(settings, false);
+        for (boolean isByTime : new boolean[]{true, false}) {
+            settings.findViewById(isByTime ? R.id.arrivals_widget_setup_by_time
+                    : R.id.arrivals_widget_setup_by_number).performClick();
+            assertOrder(settings, isByTime);
+            settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+            waitForLoads();
+            assertEquals(isByTime, getData().isByTime);
+            assertEquals("5", getText(R.id.arrivals_widget_minutes));
+            settings = openSettings(getData());
+            assertOrder(settings, isByTime);
+        }
+        assertEquals(0, getLoads());
+    }
+
+    @Test
+    public void settings_theOrderStaysAfterARotationAndANewStop() {
+        FakeTransportSite.answer(200, createAnswer(5));
+        ActivityController<ArrivalsWidgetActivity> controller = createSettings(createData(null, 5));
+        controller.setup().get().findViewById(R.id.arrivals_widget_setup_by_time).performClick();
+        Bundle state = new Bundle();
+        controller.saveInstanceState(state).pause().stop().destroy();
+
+        Activity settings = createSettings(getData()).setup(state).get();
+        assertOrder(settings, true);
+        settings.findViewById(R.id.arrivals_widget_setup_change).performClick();
+        chooseStation(settings, new StationEntity("1", "1050", "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""));
+        assertOrder(settings, true);
+        settings.findViewById(R.id.arrivals_widget_setup_save).performClick();
+        waitForLoads();
+        assertEquals("1050", getData().station.getNumber());
+        assertTrue(getData().isByTime);
+
+        // A load saves it too
+        tapRefresh();
+        assertTrue(getData().isByTime);
+    }
+
+    /**
+     * There is nothing to order with a single line. The choice stays for the next lines.
+     */
+    @Test
+    public void settings_aSingleLineHasNoOrder() {
+        Activity settings = openSettings(createData(null, 5));
+        View order = settings.findViewById(R.id.arrivals_widget_setup_order);
+        settings.findViewById(R.id.arrivals_widget_setup_by_time).performClick();
+        assertEquals(View.VISIBLE, order.getVisibility());
+        getLineViews(settings).get(0).performClick();
+        assertEquals(View.GONE, order.getVisibility());
+        getLineViews(settings).get(1).performClick();
+        assertEquals(View.VISIBLE, order.getVisibility());
+        assertOrder(settings, true);
+
+        String station = TestSupport.query(activity, "SELECT STAT_NUMBER FROM SOF_STAT JOIN SOF_VEST"
+                + " ON FK_VEST_STAT_ID = PK_STAT_ID WHERE STAT_NUMBER NOT LIKE '3%' GROUP BY STAT_NUMBER"
+                + " HAVING COUNT(DISTINCT FK_VEST_VEHI_ID) = 1 LIMIT 1").get(0);
+        settings.findViewById(R.id.arrivals_widget_setup_change).performClick();
+        chooseStation(settings, new StationEntity("1", station, "ТЕСТ", "", "", VehicleTypeEnum.BTT, ""));
+        assertEquals(View.GONE, order.getVisibility());
+    }
+
+    /**
+     * A screen reader says one of two buttons with both of its rows, and which one is chosen
+     */
+    @Test
+    public void settings_aScreenReaderSaysTheOrder() {
+        Activity settings = openSettings(createData(null, 5));
+        RadioButton byNumber = settings.findViewById(R.id.arrivals_widget_setup_by_number);
+        RadioButton byTime = settings.findViewById(R.id.arrivals_widget_setup_by_time);
+        assertSame(byNumber.getParent(), byTime.getParent());
+        assertTrue(byNumber.getParent() instanceof RadioGroup);
+        assertEquals("По номер\nПо вид транспорт и номер на линията.",
+                byNumber.createAccessibilityNodeInfo().getText().toString());
+        assertEquals("По време на идване\nПърво е това, което идва първо.",
+                byTime.createAccessibilityNodeInfo().getText().toString());
+        assertEquals(RadioButton.class.getName(), byTime.createAccessibilityNodeInfo().getClassName().toString());
+        for (RadioButton tapped : new RadioButton[]{byTime, byNumber}) {
+            tapped.performClick();
+            assertEquals(tapped == byTime, byTime.createAccessibilityNodeInfo().isChecked());
+            assertEquals(tapped == byNumber, byNumber.createAccessibilityNodeInfo().isChecked());
+        }
+    }
+
+    private static void assertOrder(Activity settings, boolean isByTime) {
+        assertEquals(isByTime, ((RadioButton) settings.findViewById(R.id.arrivals_widget_setup_by_time)).isChecked());
+        assertEquals(!isByTime, ((RadioButton) settings.findViewById(R.id.arrivals_widget_setup_by_number)).isChecked());
     }
 
     @Test

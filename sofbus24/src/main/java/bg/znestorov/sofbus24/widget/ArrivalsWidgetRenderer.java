@@ -20,6 +20,7 @@ import android.widget.RemoteViews;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import bg.znestorov.sofbus24.entity.VehicleEntity;
 import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.entity.VirtualBoardsStationEntity;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
@@ -58,6 +60,11 @@ class ArrivalsWidgetRenderer {
      */
     private static final float DIGIT_WIDTH = 0.57f;
     private static final float SMALL_TEXT_DIGIT_WIDTH = 6.8f;
+    /**
+     * A dash as wide as a digit
+     */
+    private static final String NO_MINUTES = "\u2013";
+
     private static final int LINE_TEXT_SIZE = 13;
     private static final int MESSAGE_TEXT_SIZE = 13;
     private static final int MIN_TEXT_SIZE = 11;
@@ -156,7 +163,7 @@ class ArrivalsWidgetRenderer {
     private final Context context;
     private final ArrivalsWidgetData data;
     private final long now;
-    private final List<List<Arrival>> lines;
+    private List<List<Arrival>> lines;
 
     private final float fontScale;
     private final int widthDp;
@@ -219,9 +226,70 @@ class ArrivalsWidgetRenderer {
         this.hasErrorSign = !hasHeader && (data.errors > 0 || data.isTooOld(now) || isSavingBattery) && !isEmpty();
 
         selectLayout();
+        if (!data.isByTime) {
+            addMissingLines();
+        }
         if (isNarrow) {
             fitSideSpace();
         }
+        if (!data.isByTime) {
+            // Only the shown lines, because they are the ones that come first
+            Collections.sort(lines.subList(0, getShownCount()),
+                    (first, second) -> toVehicle(first.get(0)).compareTo(toVehicle(second.get(0))));
+        }
+    }
+
+    private static VehicleEntity toVehicle(Arrival arrival) {
+        return new VehicleEntity(arrival.line, arrival.type, arrival.direction);
+    }
+
+    private int getShownCount() {
+        return Math.min(rows * columns, lines.size());
+    }
+
+    /**
+     * Keep the places of the chosen lines without expected vehicles. The other lines are more important, so
+     * these get only the places after them.
+     */
+    private void addMissingLines() {
+        List<List<Arrival>> expected = lines;
+        List<List<Arrival>> all = new ArrayList<>(expected);
+        for (ArrivalsWidgetData.Line line : data.lines) {
+            boolean isExpected = false;
+            for (List<Arrival> vehicles : expected) {
+                isExpected |= line.isSame(vehicles.get(0).line, vehicles.get(0).type);
+            }
+            if (!isExpected) {
+                all.add(Collections.singletonList(new Arrival(line)));
+            }
+        }
+        if (isEmpty() || all.size() == expected.size()) {
+            return;
+        }
+
+        int shownCount = getShownCount();
+        lines = all;
+        selectLayout();
+        if (rows * columns < shownCount) {
+            // The number of such a line is so wide that there are less columns
+            lines = expected;
+            selectLayout();
+        }
+    }
+
+    /**
+     * Get the place of the line that comes first. If several lines come in the same minute, it is the first
+     * one of them.
+     */
+    private int getSoonest() {
+        int soonest = 0;
+        for (int i = 1; i < getShownCount(); i++) {
+            if (lines.get(i).get(0).time < lines.get(soonest).get(0).time) {
+                soonest = i;
+            }
+        }
+
+        return soonest;
     }
 
     boolean isEmpty() {
@@ -295,11 +363,12 @@ class ArrivalsWidgetRenderer {
         views.setViewVisibility(R.id.arrivals_widget_rows, isEmpty() ? View.GONE : View.VISIBLE);
 
         views.removeAllViews(R.id.arrivals_widget_rows);
+        int soonest = getSoonest();
         for (int row = 0; row < rows && !isEmpty(); row++) {
             RemoteViews rowViews = new RemoteViews(context.getPackageName(), R.layout.arrivals_widget_row);
             for (int i = row * columns; i < (row + 1) * columns; i++) {
                 // The missing lines take space too, so all items have the same size
-                RemoteViews item = i < lines.size() ? createItem(lines.get(i), i == 0)
+                RemoteViews item = i < lines.size() ? createItem(lines.get(i), i == soonest)
                         : new RemoteViews(context.getPackageName(), layoutId);
                 item.setViewVisibility(R.id.arrivals_widget_item,
                         i < lines.size() ? View.VISIBLE : View.INVISIBLE);
@@ -789,11 +858,11 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
-     * Mark the first time of a live widget, while its arrivals are new
+     * Mark the soonest time of a live widget, while its arrivals are new
      */
-    private void showLiveDot(RemoteViews views, boolean isFirst) {
+    private void showLiveDot(RemoteViews views, boolean isSoonest) {
         long age = now - data.updatedAt;
-        boolean isShown = isFirst && liveLeft > 0 && data.errors == 0 && age >= 0 && age <= LIVE_DOT_MS;
+        boolean isShown = isSoonest && liveLeft > 0 && data.errors == 0 && age >= 0 && age <= LIVE_DOT_MS;
         views.setViewVisibility(R.id.arrivals_widget_live_dot, isShown ? View.VISIBLE : View.GONE);
         setColor(views, R.id.arrivals_widget_live_dot, "setColorFilter", R.color.arrivals_widget_metro_3);
     }
@@ -863,9 +932,10 @@ class ArrivalsWidgetRenderer {
     /**
      * Fill the item of a line. The views that are missing in the layout are skipped.
      *
-     * @param vehicles the vehicles of the line, starting from the soonest one
+     * @param vehicles  the vehicles of the line, starting from the soonest one
+     * @param isSoonest if this line comes before the other ones
      */
-    private RemoteViews createItem(List<Arrival> vehicles, boolean isFirst) {
+    private RemoteViews createItem(List<Arrival> vehicles, boolean isSoonest) {
         Arrival arrival = vehicles.get(0);
         int minutes = getMinutes(arrival);
         boolean isTile = layoutId == R.layout.arrivals_widget_tile;
@@ -895,7 +965,7 @@ class ArrivalsWidgetRenderer {
                 || !isLine && !(isCell && (width < 250 || isArrivalTime)))
                 && (!hasErrorSign || getSideWidth() >= getIconAndLineWidth(lines))
                 && (isTile || isLine || areNumbersWhole(true));
-        boolean hasTime = isBothTimes;
+        boolean hasTime = isBothTimes && !arrival.isMissing();
         float lineSize = LINE_TEXT_SIZE;
         if (isLine) {
             // They are on the same row. Without its last digit the number would be of another line, so
@@ -916,8 +986,9 @@ class ArrivalsWidgetRenderer {
                             : createLayoutPaint(LINE_TEXT_SIZE).getTextSize()).measureText(arrival.line));
         }
         // In a cell there is a space after the next time
+        String time = hasTime ? getTime(arrival.time).substring(2) : "";
         float timeWidth = (float) Math.ceil(createStrongPaint(createLayoutPaint(12).getTextSize())
-                .measureText(getTime(arrival.time).substring(2))) + (isCell ? toWholePixels(3) : 0);
+                .measureText(time)) + (isCell ? toWholePixels(3) : 0);
         hasTime &= isTile || timeWidth <= space;
         if (hasTime && isCell) {
             space -= timeWidth;
@@ -941,7 +1012,7 @@ class ArrivalsWidgetRenderer {
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
         int colorId = getColorId(arrival.type);
         setColor(views, R.id.arrivals_widget_background, "setColorFilter",
-                isFirst ? getTintId(arrival.type) : R.color.arrivals_widget_tile);
+                isSoonest ? getTintId(arrival.type) : R.color.arrivals_widget_tile);
         setColor(views, R.id.arrivals_widget_line, "setTextColor", colorId);
         // The colors of the texts and of their background should always be from the same mode
         setColor(views, R.id.arrivals_widget_minutes, "setTextColor", R.color.arrivals_widget_text);
@@ -960,10 +1031,9 @@ class ArrivalsWidgetRenderer {
             setColor(views, R.id.arrivals_widget_icon, "setColorFilter", colorId);
         }
 
-        views.setTextViewText(R.id.arrivals_widget_minutes, isArrivalTime
-                ? getTime(arrival.time) : String.valueOf(minutes));
+        views.setTextViewText(R.id.arrivals_widget_minutes, getMinutesText(arrival));
         views.setTextViewTextSize(R.id.arrivals_widget_minutes, TypedValue.COMPLEX_UNIT_DIP, size);
-        views.setTextViewText(R.id.arrivals_widget_time, getTime(arrival.time).substring(2));
+        views.setTextViewText(R.id.arrivals_widget_time, time);
         views.setViewVisibility(R.id.arrivals_widget_time,
                 hasTime ? View.VISIBLE : View.GONE);
         views.setTextViewText(R.id.arrivals_widget_later, later);
@@ -975,6 +1045,10 @@ class ArrivalsWidgetRenderer {
                 // The letters of a smaller text are higher, so the minutes are not moved down
                 setPadding(views, R.id.arrivals_widget_minutes, 3, 0, 3, 0);
             }
+        }
+        if (arrival.isMissing() && (isCell || isLine)) {
+            int fieldSpace = getMinutesWidth(arrival) - measureMinutes(arrival, NO_MINUTES);
+            views.setViewPadding(R.id.arrivals_widget_minutes, fieldSpace / 2, 0, fieldSpace - fieldSpace / 2, 0);
         }
         if (isTile) {
             if (fontScale > 1) {
@@ -993,18 +1067,19 @@ class ArrivalsWidgetRenderer {
             }
         }
         // The next vehicles are more important, so the direction is only in the space after the line
-        boolean hasSpace = isMetro(arrival) ? !isCell || laterWidth >= MIN_METRO_DIRECTION_WIDTH
-                : !isLine && laterWidth >= MIN_DIRECTION_WIDTH && hasSameDirection(vehicles);
+        boolean hasSpace = !arrival.isMissing() && (isMetro(arrival)
+                ? !isCell || laterWidth >= MIN_METRO_DIRECTION_WIDTH
+                : !isLine && laterWidth >= MIN_DIRECTION_WIDTH && hasSameDirection(vehicles));
         views.setTextViewText(R.id.arrivals_widget_direction, arrival.direction);
         views.setViewVisibility(R.id.arrivals_widget_direction,
                 hasSpace ? View.VISIBLE : View.GONE);
         views.setContentDescription(R.id.arrivals_widget_item,
-                getDescription(vehicles, hasSpace || isMetro(arrival)));
+                getDescription(vehicles, hasSpace || isMetro(arrival), isSoonest && getShownCount() > 1));
         if (isCell || isTimeTile) {
             views.setViewVisibility(R.id.arrivals_widget_later,
                     later.isEmpty() ? View.GONE : View.VISIBLE);
         }
-        showLiveDot(views, isFirst);
+        showLiveDot(views, isSoonest);
 
         return views;
     }
@@ -1047,8 +1122,8 @@ class ArrivalsWidgetRenderer {
      * Get the width in pixels of the field of the minutes, or of their text in a tile without a field for them
      */
     private int getMinutesWidth(Arrival arrival) {
-        String text = isArrivalTime ? getTime(arrival.time) : String.valueOf(getMinutes(arrival));
-        int textWidth = (int) Math.ceil(createStrongPaint(toPixels(getMinutesSize(arrival))).measureText(text));
+        // The field of a dash is as wide as the ones of the hours, so the numbers of the lines are in a column
+        int textWidth = measureMinutes(arrival, arrival.isMissing() && isArrivalTime ? "00:00" : getMinutesText(arrival));
         if (layoutId == R.layout.arrivals_widget_time_tile) {
             return textWidth;
         }
@@ -1056,6 +1131,10 @@ class ArrivalsWidgetRenderer {
         // The field has a padding around the text and a smallest width. In the low rows it is wider, so
         // the dot of the live mode does not touch the digits.
         return Math.max(toWholePixels(layoutId == R.layout.arrivals_widget_line ? 34 : 32), textWidth + 2 * toWholePixels(3));
+    }
+
+    private int measureMinutes(Arrival arrival, String text) {
+        return (int) Math.ceil(createStrongPaint(toPixels(getMinutesSize(arrival))).measureText(text));
     }
 
     /**
@@ -1117,10 +1196,15 @@ class ArrivalsWidgetRenderer {
 
     /**
      * Get what a screen reader says for a line. The type of the vehicle is only an icon or a color
-     * on the screen.
+     * on the screen, and the soonest line is only in another color.
      */
-    private String getDescription(List<Arrival> vehicles, boolean hasDirection) {
+    private String getDescription(List<Arrival> vehicles, boolean hasDirection, boolean isSoonest) {
         Arrival arrival = vehicles.get(0);
+        if (arrival.isMissing()) {
+            return context.getString(getNameId(arrival.type)) + " " + arrival.line + ": "
+                    + context.getString(R.string.arrivals_widget_no_arrivals_short);
+        }
+
         List<Integer> minutes = new ArrayList<>();
         List<String> times = new ArrayList<>();
         for (Arrival vehicle : vehicles.subList(0, Math.min(3, vehicles.size()))) {
@@ -1140,7 +1224,7 @@ class ArrivalsWidgetRenderer {
             description += " " + context.getString(R.string.arrivals_widget_at, TextUtils.join(", ", times));
         }
 
-        return description;
+        return isSoonest ? description + ", " + context.getString(R.string.arrivals_widget_soonest) : description;
     }
 
     /**
@@ -1174,7 +1258,15 @@ class ArrivalsWidgetRenderer {
     }
 
     private int getMinutes(Arrival arrival) {
-        return (int) Math.max(0, Math.ceil((arrival.time - now) / 60000.0));
+        return arrival.isMissing() ? 0 : (int) Math.max(0, Math.ceil((arrival.time - now) / 60000.0));
+    }
+
+    /**
+     * Get the large text of a line: the minutes, the hour or a dash if it has no expected vehicles
+     */
+    private String getMinutesText(Arrival arrival) {
+        return arrival.isMissing() ? NO_MINUTES
+                : isArrivalTime ? getTime(arrival.time) : String.valueOf(getMinutes(arrival));
     }
 
     /**
@@ -1279,7 +1371,7 @@ class ArrivalsWidgetRenderer {
     }
 
     /**
-     * Get the background of the first line
+     * Get the background of the soonest line
      */
     static int getTintId(VehicleTypeEnum type) {
         switch (type) {

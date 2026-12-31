@@ -158,6 +158,39 @@
                     android:layout_height="wrap_content"
                     android:columnCount="4" />
 
+                <LinearLayout
+                    android:id="@+id/arrivals_widget_setup_order"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:text="@string/arrivals_widget_order"
+                        android:textColor="@color/arrivals_widget_text"
+                        android:textSize="16sp" />
+
+                    <RadioGroup
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <RadioButton
+                            android:id="@+id/arrivals_widget_setup_by_number"
+                            style="@style/ArrivalsWidgetRadioButton" />
+
+                        <RadioButton
+                            android:id="@+id/arrivals_widget_setup_by_time"
+                            style="@style/ArrivalsWidgetRadioButton" />
+                    </RadioGroup>
+                </LinearLayout>
+
                 <!-- A screen reader says both of its rows together with its state -->
                 <Switch
                     android:id="@+id/arrivals_widget_setup_live"

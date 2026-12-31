@@ -86,6 +86,11 @@ class ArrivalsWidgetData {
      * always expected.
      */
     boolean hasSameNumbers;
+    /**
+     * If the lines are in the order in which they come. Otherwise, also in a widget that is saved before
+     * this could be chosen, they are in the order of the application: by type and number.
+     */
+    boolean isByTime;
 
     /**
      * The time of the last update or 0 if there isn't one
@@ -223,8 +228,7 @@ class ArrivalsWidgetData {
 
     private boolean isChosen(VehicleEntity vehicle) {
         for (Line line : lines) {
-            if (line.type == vehicle.getType() && Utils.getNumberWithLatinX(line.number)
-                    .equals(Utils.getNumberWithLatinX(vehicle.getNumber()))) {
+            if (line.isSame(vehicle.getNumber(), vehicle.getType())) {
                 return true;
             }
         }
@@ -379,12 +383,22 @@ class ArrivalsWidgetData {
             this.type = type;
         }
 
+        boolean isSame(String number, VehicleTypeEnum type) {
+            return this.type == type
+                    && Utils.getNumberWithLatinX(this.number).equals(Utils.getNumberWithLatinX(number));
+        }
+
     }
 
     /**
      * A single vehicle that is expected at the station
      */
     static class Arrival {
+
+        /**
+         * The time of a chosen line without expected vehicles. It is only drawn and never saved.
+         */
+        private static final long NO_TIME = Long.MAX_VALUE;
 
         final String line;
         final VehicleTypeEnum type;
@@ -396,6 +410,20 @@ class ArrivalsWidgetData {
             this.type = vehicle.getType();
             this.direction = Direction.getLastStation(vehicle.getDirection());
             this.time = time;
+        }
+
+        /**
+         * Create the place of a chosen line without expected vehicles
+         */
+        Arrival(Line line) {
+            this.line = line.number;
+            this.type = line.type;
+            this.direction = "";
+            this.time = NO_TIME;
+        }
+
+        boolean isMissing() {
+            return time == NO_TIME;
         }
 
     }
