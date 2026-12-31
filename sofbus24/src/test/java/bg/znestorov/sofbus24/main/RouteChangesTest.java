@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.Parcel;
 import android.view.View;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -36,6 +37,7 @@ import java.util.Collections;
 
 import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.entity.RouteChangesEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.virtualboards.FakeTransportSite;
 
 /**
@@ -133,9 +135,10 @@ public class RouteChangesTest {
         state.putString("LOAD TIME", "01.12.2026, 10:00");
 
         RouteChanges activity = Robolectric.buildActivity(RouteChanges.class, new Intent())
-                .setup(state).get();
+                .setup(copy(state)).get();
 
         assertEquals("Автобус 9", ((RouteChangesEntity) activity.getListAdapter().getItem(0)).getTitle());
+        assertEquals(VehicleTypeEnum.TRAM, ((RouteChangesEntity) activity.getListAdapter().getItem(0)).getType());
         assertEquals("01.12.2026, 10:00", activity.getActionBar().getSubtitle().toString());
     }
 
@@ -196,6 +199,23 @@ public class RouteChangesTest {
         return shadowOf(activity).getNextStartedActivity();
     }
 
+    /**
+     * Write and read the state, as Android does it when the process is stopped
+     */
+    private static Bundle copy(Bundle state) {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(state);
+        byte[] bytes = parcel.marshall();
+        parcel.recycle();
+
+        parcel = Parcel.obtain();
+        parcel.unmarshall(bytes, 0, bytes.length);
+        parcel.setDataPosition(0);
+        Bundle copy = parcel.readBundle(RouteChangesTest.class.getClassLoader());
+        parcel.recycle();
+        return copy;
+    }
+
     private static void refresh(RouteChanges activity) {
         activity.onOptionsItemSelected(new RoboMenuItem(R.id.action_route_changes_refresh));
         shadowOf(Looper.getMainLooper()).idle();
@@ -214,7 +234,8 @@ public class RouteChangesTest {
     }
 
     private static RouteChangesEntity notice(String title, String date) {
-        return new RouteChangesEntity(title, date, "<p>Спирка А &lt; Б</p>");
+        return new RouteChangesEntity(title, date, "<p>Спирка А &lt; Б</p>",
+                VehicleTypeEnum.TRAM);
     }
 
     private static String getText(Activity activity, int id) {

@@ -325,7 +325,7 @@
     <string name="sch_item_tram" formatted="false" tools:ignore="StringFormatInvalid">Трамвай %s</string>
     <string name="sch_item_metro" formatted="false" tools:ignore="StringFormatInvalid">Метролиния %s</string>
     <string name="sch_item_empty_list" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Няма намерени резултати за <b>%s</b> в секция <b>%s</b>. Моля, опитайте с други критерии за търсене.]]></string>
-    <string name="sch_item_direction_choice">Изберете направление</string>
+    <string name="sch_item_direction_choice" formatted="false" tools:ignore="StringFormatInvalid">%s: Изберете посока</string>
 
     <!-- Public Transport -->
     <string name="pt_title">Разписание</string>

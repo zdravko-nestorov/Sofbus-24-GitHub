@@ -89,8 +89,9 @@ class ProcessRouteChanges {
 
         ArrayList<RouteChangesEntity> routeChangesList = new ArrayList<>();
         for (Notice notice : sortedNotices) {
-            routeChangesList.add(new RouteChangesEntity(getTitle(notice.lines),
-                    getDate(notice.start), notice.text));
+            Map<VehicleTypeEnum, String> numbers = getNumbers(notice.lines);
+            routeChangesList.add(new RouteChangesEntity(getTitle(numbers), getDate(notice.start), notice.text,
+                    numbers.size() == 1 ? numbers.keySet().iterator().next() : VehicleTypeEnum.BTT));
         }
 
         return routeChangesList;
@@ -128,9 +129,9 @@ class ProcessRouteChanges {
     }
 
     /**
-     * Make a title from the lines, because the notices have none. For example "Автобус 72, 75, 213"
+     * Get the numbers of the lines, for example "72, 75, 213", for every type of vehicle
      */
-    private String getTitle(Set<String> lines) {
+    private Map<VehicleTypeEnum, String> getNumbers(Set<String> lines) {
         Map<VehicleTypeEnum, String> numbers = new LinkedHashMap<>();
         for (VehicleEntity vehicle : vehicles) {
             if (lines.contains(vehicle.getSkgtExtId())) {
@@ -142,6 +143,13 @@ class ProcessRouteChanges {
             }
         }
 
+        return numbers;
+    }
+
+    /**
+     * Make a title from the lines, because the notices have none. For example "Автобус 72, 75, 213"
+     */
+    private String getTitle(Map<VehicleTypeEnum, String> numbers) {
         StringBuilder title = new StringBuilder();
         for (Map.Entry<VehicleTypeEnum, String> entry : numbers.entrySet()) {
             title.append(title.length() == 0 ? "" : "; ").append(ActivityUtils.getVehicleTitle(

@@ -46,9 +46,10 @@ public class ChooseDirectionDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         context = getActivity();
 
-        String title = getString(R.string.sch_item_direction_choice);
         ptDirectionsEntity = (DirectionsEntity) getArguments().getSerializable(
                 BUNDLE_PT_DIRECTION_ENTITY);
+        String title = getString(R.string.sch_item_direction_choice,
+                ActivityUtils.getVehicleTitle(context, ptDirectionsEntity.getVehicle()));
 
         ArrayAdapter<String> ptDirectionsAdapter = new ArrayAdapter<String>(
                 context, R.layout.activity_public_transport_directions_item,

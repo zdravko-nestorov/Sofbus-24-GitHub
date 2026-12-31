@@ -254,7 +254,7 @@ public final class ThemeScreens {
         add("line-stops-empty", stops, line, activity -> search(activity, R.id.pt_search, NOT_FOUND));
 
         RouteChangesEntity change = new RouteChangesEntity("Автобус 94", "01.12.2026",
-                "Автобусна линия <b>94</b> се движи по друг маршрут.");
+                "Автобусна линия <b>94</b> се движи по друг маршрут.", VehicleTypeEnum.BUS);
         Class<? extends Activity> changes = isPhone ? RouteChanges.class : RouteChangesDialog.class;
         add("route-changes", changes, new Intent().putExtra(RouteChanges.BUNDLE_ROUTE_CHANGES_NEWS_LIST,
                 new ArrayList<>(Arrays.asList(change, change))), ThemeScreens::setTime);

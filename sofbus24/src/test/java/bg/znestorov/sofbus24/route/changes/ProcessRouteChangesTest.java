@@ -25,6 +25,7 @@ import bg.znestorov.sofbus24.TestSupport;
 import bg.znestorov.sofbus24.databases.VehiclesDataSource;
 import bg.znestorov.sofbus24.entity.RouteChangesEntity;
 import bg.znestorov.sofbus24.entity.VehicleEntity;
+import bg.znestorov.sofbus24.entity.VehicleTypeEnum;
 import bg.znestorov.sofbus24.utils.Constants;
 
 /**
@@ -72,6 +73,36 @@ public class ProcessRouteChangesTest {
 
         assertTrue(titles.toString(), titles.stream().anyMatch(
                 title -> title.startsWith("Автобус ") && title.contains("; Трамвай 3, 4, 12, 27")));
+    }
+
+    /**
+     * The row has the icon of the lines, or the one of all when they are of several types or not known
+     */
+    @Test
+    public void type_isTheOneOfAllLines() throws IOException {
+        String tram = getLine(VehicleTypeEnum.TRAM);
+        String metro = getLine(VehicleTypeEnum.METRO1);
+
+        assertEquals(VehicleTypeEnum.BUS, getType("A2"));
+        assertEquals(VehicleTypeEnum.BUS, getType("A2", "A9"));
+        assertEquals(VehicleTypeEnum.TRAM, getType(tram));
+        assertEquals(VehicleTypeEnum.TROLLEY, getType(getLine(VehicleTypeEnum.TROLLEY)));
+        assertEquals(VehicleTypeEnum.METRO, getType(metro));
+        assertEquals(VehicleTypeEnum.METRO, getType(metro, getLine(VehicleTypeEnum.METRO2)));
+        assertEquals(VehicleTypeEnum.BTT, getType("A2", tram));
+        assertEquals(VehicleTypeEnum.BTT, getType("A2", metro));
+        assertEquals(VehicleTypeEnum.BTT, getType("NEW1"));
+        assertEquals(VehicleTypeEnum.BUS, getType("A2", "NEW1"));
+        assertEquals(VehicleTypeEnum.BTT, getType(""));
+    }
+
+    @Test
+    public void realAnswer_types() throws IOException {
+        for (RouteChangesEntity notice : process(readFile())) {
+            String title = notice.getTitle();
+            assertEquals(title, title.equals("Градски транспорт") || title.contains(";")
+                    ? VehicleTypeEnum.BTT : VehicleTypeEnum.BUS, notice.getType());
+        }
     }
 
     @Test
@@ -149,6 +180,28 @@ public class ProcessRouteChangesTest {
                 }
             }
         }
+    }
+
+    private String getLine(VehicleTypeEnum type) {
+        for (VehicleEntity vehicle : vehicles) {
+            if (vehicle.getType() == type) {
+                return vehicle.getSkgtExtId();
+            }
+        }
+        throw new IllegalArgumentException(type.toString());
+    }
+
+    /**
+     * Get the type of a notice that the site sends once for every line
+     */
+    private VehicleTypeEnum getType(String... lines) throws IOException {
+        byte[][] alerts = new byte[lines.length][];
+        for (int i = 0; i < lines.length; i++) {
+            alerts[i] = alert(1, 2, "text", "bg", lines[i]);
+        }
+        List<RouteChangesEntity> notices = process(feed(alerts));
+        assertEquals(1, notices.size());
+        return notices.get(0).getType();
     }
 
     private void assertDamaged(byte[] answer) {

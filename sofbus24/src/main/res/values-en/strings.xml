@@ -318,7 +318,7 @@
     <string name="sch_item_tram" formatted="false">Tram %s</string>
     <string name="sch_item_metro" formatted="false">Metro line %s</string>
     <string name="sch_item_empty_list" formatted="false"><![CDATA[No results are found for <b>%s</b> in section <b>%s</b>. Please try again with another name or number.]]></string>
-    <string name="sch_item_direction_choice">Choose a direction</string>
+    <string name="sch_item_direction_choice" formatted="false">%s: Choose a direction</string>
 
     <!-- Public Transport -->
     <string name="pt_title">Schedule</string>

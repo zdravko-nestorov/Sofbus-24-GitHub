@@ -97,6 +97,28 @@ public class AmoledContrastTest {
     }
 
     /**
+     * The icons of the lines are black images, so on the black theme they have to be light
+     */
+    @Test
+    public void iconsOfTheRouteChanges_areAsBrightAsInTheHistory() {
+        ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+        for (String density : TestSupport.DENSITIES) {
+            double change = getContrastOfIcon("route-changes", density, R.id.route_changes_item_image);
+            double history = getContrastOfIcon("history", density, R.id.history_item_favourite);
+            System.out.printf("MEASURE icon %s route changes %.2f history %.2f%n", density, change, history);
+            assertSeen(density, change);
+            assertTrue(density + ": " + change + " is less than " + history, change > 0.9 * history);
+        }
+    }
+
+    private double getContrastOfIcon(String screen, String density, int iconId) {
+        View window = open(screen, density);
+        // The rows are drawn a frame after they are loaded
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        return getContrast(window, window.findViewById(iconId));
+    }
+
+    /**
      * The action-bar favourite star has no bright white outline on black, both filled and empty
      */
     @Test

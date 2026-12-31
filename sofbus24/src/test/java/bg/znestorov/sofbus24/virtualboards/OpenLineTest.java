@@ -248,7 +248,7 @@ public class OpenLineTest {
         openQuestion();
         assertNull(shadowOf(controller.get()).getNextStartedActivity());
         AlertDialog question = (AlertDialog) ShadowDialog.getLatestDialog();
-        assertEquals("Изберете направление", shadowOf(question).getTitle().toString());
+        assertEquals("Автобус 204: Изберете посока", shadowOf(question).getTitle().toString());
         assertEquals(2, question.getListView().getCount());
 
         shadowOf(question).clickOnItem(1);
