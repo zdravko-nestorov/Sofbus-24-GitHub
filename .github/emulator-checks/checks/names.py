@@ -9,7 +9,7 @@ import re
 import time
 
 from app import TAB_FAVOURITES, TAB_SCHEDULE, TAB_SEARCH, preferences
-from daily import MENU_CLOSEST
+from daily import MENU_CLOSEST, STOP
 from device import Fail, Skip
 from fakesite import with_site
 from look import LONGEST_STOP, SMALL_PHONE, SMALL_TABLET, covers, nodes, screen_size, show_lines
@@ -290,6 +290,61 @@ def keyboard_last(app, site):
     return seen == good, f"(the keyboard is open, it stays open, all results are seen, the last one opens): {good}", seen
 
 
+def keyboard_back(app, site):
+    """The user writes in a search field and taps a result while the keyboard is open. After "back" the keyboard stays closed, and the text and the
+    results are the same. The keyboard comes again with a tap on the field."""
+    from lines import BUS_76, answer, give, open_closest, stand_at_stop  # lines.py needs this file too
+    device, seen = app.device, {}
+    stand_at_stop(app, site)
+    give(app, site, STOP, answer(app, BUS_76))
+    app.start()
+    app.set_favourites([(STOP, "ПЛ. ОРЛОВ МОСТ"), ("0640", "TEST")])
+
+    def look(name, field, text, row, search=False):
+        if search:
+            app.search(text)
+            device.tap(id=field)
+        else:
+            device.tap(id=field)
+            device.type(text)
+        time.sleep(2)
+        start, results, opened = device.screen(), device.texts(row), keyboard(device)[1]
+        device.screenshot(f"keyboard-back-{name}-step-1-before")
+        device.tap(id=row, text=f".*{text}.*" if name != "schedule" else None)
+        if name == "schedule":
+            device.tap(id="android:id/text1", limit=15)
+        away = device.wait(lambda: device.screen() not in (start, "no window") and not device.screen().startswith("Popup"), 20)
+        time.sleep(2)
+        next_screen = device.screen(), keyboard(device)[1]
+        device.shell("input keyevent KEYCODE_BACK")
+        device.wait(lambda: device.screen() == start, 15)
+        time.sleep(3)
+        closed = not keyboard(device)[1]
+        same = device.texts(field, limit=5) == [text], device.texts(row) == results
+        device.screenshot(f"keyboard-back-{name}-step-2-after")
+        device.tap(id=field)
+        again = device.wait(lambda: keyboard(device)[1], 8)
+        seen[name] = opened, bool(away), closed, *same, bool(again)
+        print(f"NOTE  {name}: {seen[name]}, the other screen and its keyboard {next_screen}", flush=True)
+        if again:
+            device.shell("input keyevent KEYCODE_BACK")
+    for name, text, row in (("favourites", STOP, "favourites_item_station_number"), ("search", STOP, "vb_item_station_number"),
+                            ("schedule", "76", "schedule_item_vehicle_caption")):
+        app.start()
+        app.open_tab(FIELDS[name][0])
+        look(name, FIELDS[name][1], text, row, name == "search")
+    app.start()
+    app.open_tab(TAB_SCHEDULE)
+    open_line_of(app, "76")
+    device.wait_screen("PublicTransport")
+    look("stops", "pt_search", STOP, "pt_item_station_number")
+    app.start()
+    open_closest(app)
+    look("closest", "cs_list_search", STOP, "cs_list_item_station_distance")
+    good = dict.fromkeys(seen, (True,) * 6)
+    return seen == good and len(seen) == 5, f"(the keyboard is open, a result opens, the keyboard is closed after back, the same text, the same results, a tap opens the keyboard): {good}", seen
+
+
 def open_line_of(app, line):
     device = app.device
     device.tap(id="schedule_vehicle_search")
@@ -313,4 +368,4 @@ def names(picture, size, font):
 
 ALL = {"names-phone": names("phone", SMALL_PHONE, "1.0"), "names-phone-font": names("phone-font", SMALL_PHONE, LARGEST),
        "names-tablet": names("tablet", SMALL_TABLET, "1.0"), "names-tablet-font": names("tablet-font", SMALL_TABLET, LARGEST),
-       "names-keyboard": names_keyboard, "names-keyway": keyboard_way, "names-last-result": with_site(keyboard_last)}
+       "names-keyboard": names_keyboard, "names-keyway": keyboard_way, "names-last-result": with_site(keyboard_last), "keyboard-back": with_site(keyboard_back)}

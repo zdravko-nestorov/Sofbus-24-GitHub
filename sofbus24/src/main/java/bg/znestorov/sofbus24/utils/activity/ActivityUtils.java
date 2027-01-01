@@ -203,7 +203,8 @@ public class ActivityUtils {
     }
 
     /**
-     * Request the focus and hide the keyboard
+     * Request the focus and hide the keyboard. A tap on a result of a search has to do it before the next
+     * screen opens, because otherwise Android shows the keyboard again when the user comes back
      *
      * @param context Context of the current activity
      */

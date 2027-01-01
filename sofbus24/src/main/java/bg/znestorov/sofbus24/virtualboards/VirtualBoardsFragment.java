@@ -121,6 +121,7 @@ public class VirtualBoardsFragment extends ListFragment implements
      * @param station selected station
      */
     private void onListItemClick(StationEntity station) {
+        ActivityUtils.hideKeyboard(context);
         RetrieveVirtualBoardsApi retrieveVirtualBoards = new RetrieveVirtualBoardsApi(
                 context, this, station, null, HtmlRequestCodesEnum.SINGLE_RESULT);
         retrieveVirtualBoards.getSumcInformation();

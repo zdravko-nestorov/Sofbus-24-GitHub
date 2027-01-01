@@ -600,6 +600,7 @@ class FavouritesStationAdapter extends ArrayAdapter<StationEntity> {
      * @param station the station on the current row
      */
     private void onChooseStation(StationEntity station) {
+        ActivityUtils.hideKeyboard(context);
         String stationCustomField = station.getCustomField();
         String metroCustomField = String.format(Constants.METRO_STATION_URL,
                 station.getNumber());

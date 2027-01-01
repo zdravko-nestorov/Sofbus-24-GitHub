@@ -21,6 +21,7 @@ import bg.znestorov.sofbus24.publictransport.ChooseDirectionDialog;
 import bg.znestorov.sofbus24.publictransport.RetrievePublicTransportDirectionApi;
 import bg.znestorov.sofbus24.utils.LanguageChange;
 import bg.znestorov.sofbus24.utils.TranslatorCyrillicToLatin;
+import bg.znestorov.sofbus24.utils.activity.ActivityUtils;
 
 /**
  * Class used to retrieve info for a SKGT vehicle (used in Schedule tab (home
@@ -54,6 +55,7 @@ public class ScheduleVehicleInfo {
      */
     public void onListItemClick(VehicleEntity vehicle, String vehicleTitle) {
 
+        ActivityUtils.hideKeyboard(context);
         proceedStandardCase(vehicle, vehicleTitle);
 
         /* Disable the special processing of the vehicles numbers. Using the API,

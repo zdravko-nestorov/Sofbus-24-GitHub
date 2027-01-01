@@ -144,6 +144,7 @@ public class PublicTransportFragment extends ListFragment {
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
 
+        ActivityUtils.hideKeyboard(context);
         PublicTransportStationEntity ptStation;
         Object itemObject = getListAdapter().getItem(position);
 

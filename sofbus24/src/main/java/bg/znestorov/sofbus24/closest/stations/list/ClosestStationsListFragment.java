@@ -241,6 +241,7 @@ public class ClosestStationsListFragment extends ListFragment implements
 
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
+        ActivityUtils.hideKeyboard(context);
         StationEntity station = (StationEntity) getListAdapter().getItem(
                 position);
 
