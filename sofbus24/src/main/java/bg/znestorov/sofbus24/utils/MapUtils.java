@@ -30,6 +30,9 @@ import com.google.android.gms.maps.model.MapColorScheme;
 import com.google.android.gms.maps.model.MapStyleOptions;
 
 import java.math.BigDecimal;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
@@ -50,6 +53,7 @@ public class MapUtils {
      * The first location from the device may be an old one, that is only saved
      */
     private static final long JUST_FOUND_LOCATION_NANOS = TimeUnit.SECONDS.toNanos(30);
+    private static final long OLD_LOCATION_NANOS = TimeUnit.MINUTES.toNanos(10);
     /**
      * The closest stations may be wrong, if the location is less accurate (in meters)
      */
@@ -144,6 +148,31 @@ public class MapUtils {
      */
     public static boolean isJustFound(Location location) {
         return getAge(location) < JUST_FOUND_LOCATION_NANOS;
+    }
+
+    /**
+     * Check if the user can be far away from a location already
+     *
+     * @param location the location
+     * @return if the location is found more than 10 minutes ago
+     */
+    public static boolean isOld(Location location) {
+        return getAge(location) > OLD_LOCATION_NANOS;
+    }
+
+    /**
+     * Get the time when a location was found. It is counted from the age of the location, because the clock of
+     * the GPS can differ from the clock of the phone
+     *
+     * @param location the location
+     * @param now      the time now in milliseconds
+     * @return the hour, and the day before it, if it is not today
+     */
+    public static String getTimeOfLocation(Location location, long now) {
+        Date time = new Date(now - TimeUnit.NANOSECONDS.toMillis(getAge(location)));
+        SimpleDateFormat day = new SimpleDateFormat("dd.MM.yyyy", Locale.ENGLISH);
+        boolean isToday = day.format(time).equals(day.format(new Date(now)));
+        return new SimpleDateFormat(isToday ? "HH:mm" : "dd.MM., HH:mm", Locale.ENGLISH).format(time);
     }
 
     public static boolean isAccurate(Location location) {

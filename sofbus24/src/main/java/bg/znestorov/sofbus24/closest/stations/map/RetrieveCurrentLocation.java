@@ -511,6 +511,11 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             }
 
             actionsOnLocationFound();
+
+            if (lastKnownLocation != foundLocation && MapUtils.isOld(lastKnownLocation)) {
+                showLongToast(String.format(context.getString(R.string.app_location_old),
+                        MapUtils.getTimeOfLocation(lastKnownLocation, System.currentTimeMillis())));
+            }
         }
     }
 

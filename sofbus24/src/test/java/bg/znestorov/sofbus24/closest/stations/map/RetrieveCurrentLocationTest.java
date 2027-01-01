@@ -45,6 +45,8 @@ import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
 
 import java.time.Duration;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
@@ -54,6 +56,7 @@ import bg.znestorov.sofbus24.main.DroidTrans;
 import bg.znestorov.sofbus24.main.HomeScreenSelect;
 import bg.znestorov.sofbus24.main.R;
 import bg.znestorov.sofbus24.utils.Constants;
+import bg.znestorov.sofbus24.utils.MapUtils;
 
 @RunWith(RobolectricTestRunner.class)
 public class RetrieveCurrentLocationTest {
@@ -296,6 +299,74 @@ public class RetrieveCurrentLocationTest {
     }
 
     /**
+     * The user can be far away from a place that the device found long ago, so the application says it
+     */
+    @Test
+    public void lastKnownLocation_theUserSeesThatItIsOld() throws Exception {
+        for (RetrieveCurrentLocationTypeEnum type : new RetrieveCurrentLocationTypeEnum[]{
+                RetrieveCurrentLocationTypeEnum.CS_LIST_INIT, RetrieveCurrentLocationTypeEnum.CS_LIST_REFRESH,
+                RetrieveCurrentLocationTypeEnum.DT_INIT, RetrieveCurrentLocationTypeEnum.DT_REFRESH}) {
+            assertNull(getMessage(type, Duration.ofMinutes(9)));
+
+            String message = getMessage(type, Duration.ofMinutes(11));
+            assertTrue(type + ": " + message, message != null && message.matches("Новото ви местоположение не беше"
+                    + " намерено\\. Използвано е последното известно от (\\d\\d\\.\\d\\d\\., )?\\d\\d:\\d\\d\\."));
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    public void lastKnownLocation_theUserSeesThatItIsOldInEnglish() throws Exception {
+        String message = getMessage(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT, Duration.ofDays(1));
+
+        assertTrue(message, message != null && message.matches("Your new location was not found\\."
+                + " The last known one from \\d\\d\\.\\d\\d\\., \\d\\d:\\d\\d is used\\."));
+    }
+
+    /**
+     * The approximate location is always some minutes old. A message is needed only when the device gave no answer
+     */
+    @Test
+    public void approximateLocation_noMessageWhenItIsAnAnswer() throws Exception {
+        shadowOf((Application) globalContext).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(12), 2000);
+        assertNotNull(getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+        assertNull(ShadowToast.getTextOfLatestToast());
+
+        assertNotNull(getMessage(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT, Duration.ofMinutes(12)));
+    }
+
+    @Test
+    public void timeOfLocation_hasTheDayOnlyWhenItIsNotToday() {
+        long now = new GregorianCalendar(2027, Calendar.JANUARY, 1, 14, 20).getTimeInMillis();
+        assertEquals("14:09", getTimeOfLocation(Duration.ofMinutes(11), now));
+        assertEquals("00:00", getTimeOfLocation(Duration.ofMinutes(14 * 60 + 20), now));
+        assertEquals("31.12., 23:59", getTimeOfLocation(Duration.ofMinutes(14 * 60 + 21), now));
+        assertEquals("31.12., 14:20", getTimeOfLocation(Duration.ofDays(1), now));
+    }
+
+    private String getTimeOfLocation(Duration age, long now) {
+        Location location = createLocation(LocationManager.GPS_PROVIDER, ORLOV_MOST, age, 20);
+        // The clock of the GPS is wrong
+        location.setTime(0);
+        return MapUtils.getTimeOfLocation(location, now);
+    }
+
+    /**
+     * Get the message when nothing new is found and the last known location has this age
+     */
+    private String getMessage(RetrieveCurrentLocationTypeEnum type, Duration age) throws Exception {
+        ShadowToast.reset();
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, age);
+        cancelRetrieve(type == RetrieveCurrentLocationTypeEnum.DT_REFRESH ? createActivity(TestDroidTrans.class)
+                : type == RetrieveCurrentLocationTypeEnum.CS_LIST_REFRESH ? createActivity(TestClosestStationsList.class)
+                : createActivity(FragmentActivity.class), type);
+        return ShadowToast.getTextOfLatestToast();
+    }
+
+    /**
      * Some devices refuse the GPS, if the user allowed only the approximate location
      */
     @Test
@@ -504,6 +575,16 @@ public class RetrieveCurrentLocationTest {
                 throw new SecurityException("The provider is not allowed: " + provider);
             }
             return super.getLastKnownLocation(provider);
+        }
+    }
+
+    /**
+     * Has no list to refresh
+     */
+    public static class TestClosestStationsList extends ClosestStationsList {
+
+        @Override
+        public void refreshClosestStationsListFragment(LatLng currentLocation) {
         }
     }
 

@@ -42,6 +42,7 @@
     <string name="app_location_access_error" formatted="false"><![CDATA[Моля, активирайте опцията <b><i>\"Достъп до местоположението ми\"</i></b>, за да може <b><i>Софбус 24</i></b> да използва вашето местоположение.]]></string>
     <string name="app_location_permission_error" formatted="false"><![CDATA[<b><i>Софбус 24</i></b> няма разрешение да използва вашето местоположение. Моля, отворете настройките на приложението и разрешете достъпа до <b><i>\"Местоположение\"</i></b>.]]></string>
     <string name="app_location_modules_error">Моля, включете поне едно от устройствата (Network, WiFi или GPS), за да бъде засечено текущото ви местоположение.</string>
+    <string name="app_location_old" formatted="false">Новото ви местоположение не беше намерено. Използвано е последното известно от %s.</string>
     <string name="app_location_timeout_error">Намирането на текущото местоположение продължи твърде дълго. Моля, опитайте отново.</string>
     <string name="app_location_modules_timeout_error">Намирането на текущото местоположение продължи твърде дълго или всички локализиращи модули са изключени (Network, WiFi или GPS). Моля, включете някой от тях и опитайте отново.</string>
     <string name="app_nearest_station_init_error">Намирането на най-близката до вас спирка беше неуспешно. По подразбиране ще бъде използвана най-близката до центъра на София.</string>
