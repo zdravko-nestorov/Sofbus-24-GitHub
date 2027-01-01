@@ -233,17 +233,16 @@
 
     <!-- About -->
     <string name="about_subtitle" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Версия %s]]></string>
+    <!-- CC BY 4.0 asks for the source and the licence of the data, so both must stay in about_information -->
     <string name="about_information" formatted="false" tools:ignore="StringFormatInvalid">
-<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Приложението показва след колко минути идва вашият транспорт в София: автобусите, трамваите и тролеите на живо, метрото по разписание. Показва и спирките и маршрута на всяка линия, и най-близките до вас спирки.<br><br>
-		<font color="#FF0000"><i><b>Важно: Софбус 24 няма реклами и не изисква регистрация, а любимите спирки и историята се пазят на телефона ви. Ако архивирането на Android е включено, копие има и в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално
-		свързано с Центъра за градска мобилност (ЦГМ), Столична община или друга държавна институция. Всички данни за градския транспорт се извличат
-		автоматично от публично достъпната информация, публикувана на официалния сайт на ЦГМ:
-		<a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a></b></i></font><br><br>
-		<small>Маршрутни промени: Отворени данни на Център за градска мобилност и Столична община, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a></small><br><br>
-		Картата в приложението е Google Maps. За нея важат <a href="https://maps.google.com/help/terms_maps/">условията за ползване на Google Maps</a> и
-		<a href="https://policies.google.com/privacy">декларацията за поверителност на Google</a>.<br><br>
-		<a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Политика за поверителност на Софбус 24</a>]]>
+<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Приложението показва след колко минути идва вашият транспорт в София, маршрута на всяка линия и най-близките спирки. Метрото е по разписание.<br><br>
+		<font color="#FF0000"><i><b>Важно: Софбус 24 няма реклами и регистрация. Любимите спирки и историята се пазят на телефона ви и, ако е включен, в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално
+		свързано с ЦГМ, Столична община или друга държавна институция. Данните са от ЦГМ и Столична община:
+		<a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a>. Маршрутните промени са с лиценз <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>.</b></i></font>]]>
     </string>
+    <string name="about_terms_maps"><![CDATA[<a href="https://maps.google.com/help/terms_maps/">Условия на Google Maps</a>]]></string>
+    <string name="about_privacy_google"><![CDATA[<a href="https://policies.google.com/privacy">Поверителност на Google</a>]]></string>
+    <string name="about_privacy"><![CDATA[<a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Поверителност на Софбус 24</a>]]></string>
     <string name="about_update_app" formatted="false"><![CDATA[Проверка за нова версия на приложението…]]></string>
     <string name="about_update_app_last" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[В момента използвате последната версия на приложението - <b>Софбус 24 - версия %s</b>. Моля, опитайте по-късно.]]></string>
     <string name="about_update_app_new" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Налична е нова версия - <b>Софбус 24 - версия %s</b>. Бихте ли желали да обновите приложението?]]></string>

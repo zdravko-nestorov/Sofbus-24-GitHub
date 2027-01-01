@@ -226,17 +226,16 @@
 
     <!-- About -->
     <string name="about_subtitle" formatted="false"><![CDATA[Version %s]]></string>
+    <!-- CC BY 4.0 asks for the source and the licence of the data, so both must stay in about_information -->
     <string name="about_information" formatted="false">
-<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>The app shows how many minutes are left until your transport in Sofia comes: buses, trams and trolleybuses live, the metro by its timetable. It also shows the stops and the route of each line, and the stops near you.<br><br>
-        <font color="#FF0000"><i><b>Important: Sofbus 24 has no ads and no accounts, and your favourite stops and history are kept on your phone. If the Android backup is on, a copy is also in the backup of your Google account. The author does not receive them. The app is not officially
-        affiliated with the Sofia Urban Mobility Centre (CGM), Sofia Municipality, or any other government institution. All public transport data
-        is automatically retrieved from publicly available information published on the official CGM website:
-        <a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a></b></i></font><br><br>
-        <small>Route changes: Open data of the Sofia Urban Mobility Centre and Sofia Municipality, <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a></small><br><br>
-        The map in the app is Google Maps. The <a href="https://maps.google.com/help/terms_maps/">Google Maps terms of use</a> and the
-        <a href="https://policies.google.com/privacy">Google privacy policy</a> apply to it.<br><br>
-        <a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Sofbus 24 privacy policy</a>]]>
+<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>The application shows how many minutes are left until your transport in Sofia arrives, the route of every line and the closest stops. The metro times are from the timetable.<br><br>
+        <font color="#FF0000"><i><b>Important: Sofbus 24 has no ads and no registration. Your favourite stops and history are kept on your phone and, if it is turned on, in the backup of your Google account. The author does not receive them. The application is not officially
+        affiliated with the Sofia Urban Mobility Centre (CGM), Sofia Municipality or any other government institution. The data is from CGM and Sofia Municipality:
+        <a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a>. The route changes are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>.</b></i></font>]]>
     </string>
+    <string name="about_terms_maps"><![CDATA[<a href="https://maps.google.com/help/terms_maps/">Google Maps terms</a>]]></string>
+    <string name="about_privacy_google"><![CDATA[<a href="https://policies.google.com/privacy">Google privacy</a>]]></string>
+    <string name="about_privacy"><![CDATA[<a href="https://zdravko-nestorov.github.io/Sofbus-24/privacy/">Sofbus 24 privacy</a>]]></string>
     <string name="about_update_app" formatted="false"><![CDATA[Checking for a new version of the application…]]></string>
     <string name="about_update_app_last" formatted="false"><![CDATA[You are using the latest version of the application - <b>Sofbus 24 - version %s</b>. Please try again later.]]></string>
     <string name="about_update_app_new" formatted="false"><![CDATA[A new version is available - <b>Sofbus 24 - version %s</b>. Would you like to update the application?]]></string>

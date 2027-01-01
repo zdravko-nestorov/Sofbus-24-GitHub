@@ -16,6 +16,8 @@ import android.text.Layout;
 import android.text.Spanned;
 import android.text.style.URLSpan;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import org.junit.Test;
@@ -79,17 +81,17 @@ public class AboutTest {
 
     @Test
     public void text_whatStaysOnThePhone() {
-        String bulgarian = open("bg").getText().toString();
+        String bulgarian = read(open("bg"));
         assertFalse(bulgarian, bulgarian.contains("не събира"));
-        assertTrue(bulgarian, bulgarian.contains("няма реклами"));
+        assertTrue(bulgarian, bulgarian.contains("няма реклами и регистрация"));
         assertTrue(bulgarian, bulgarian.contains("се пазят на телефона ви"));
-        assertTrue(bulgarian, bulgarian.contains("не е официално"));
+        assertTrue(bulgarian, bulgarian.contains("не е официално свързано"));
 
-        String english = open("en").getText().toString();
+        String english = read(open("en"));
         assertFalse(english, english.contains("does not collect"));
-        assertTrue(english, english.contains("no ads"));
+        assertTrue(english, english.contains("no ads and no registration"));
         assertTrue(english, english.contains("are kept on your phone"));
-        assertTrue(english, english.contains("not officially"));
+        assertTrue(english, english.contains("not officially affiliated"));
     }
 
     /**
@@ -97,15 +99,45 @@ public class AboutTest {
      */
     @Test
     public void text_whereTheRouteChangesAreFrom() {
-        String bulgarian = open("bg").getText().toString().replace('\u00a0', ' ');
-        assertTrue(bulgarian, bulgarian.contains("Маршрутни промени: Отворени данни на "
-                + "Център за градска мобилност и Столична община, CC BY 4.0"));
+        String bulgarian = read(open("bg"));
+        assertTrue(bulgarian, bulgarian.contains("Данните са от ЦГМ и Столична община: https://www.sofiatraffic.bg. "
+                + "Маршрутните промени са с лиценз CC BY 4.0."));
 
-        String english = open("en").getText().toString().replace('\u00a0', ' ');
-        assertTrue(english, english.contains("Route changes: Open data of "
-                + "the Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"));
+        String english = read(open("en"));
+        assertTrue(english, english.contains("The data is from CGM and Sofia Municipality: https://www.sofiatraffic.bg. "
+                + "The route changes are licensed under CC BY 4.0."));
     }
 
+    /**
+     * Under the name and the version there are only these two paragraphs
+     */
+    @Test
+    public void text_isShort() throws Exception {
+        String version = RuntimeEnvironment.getApplication().getPackageManager()
+                .getPackageInfo(RuntimeEnvironment.getApplication().getPackageName(), 0).versionName;
+        String copyright = "\n© 2012 by Zdravko Nestorov. All rights reserved\n\n";
+
+        assertEquals("Софбус 24 версия " + version + copyright
+                + "Приложението показва след колко минути идва вашият транспорт в София, маршрута на всяка линия и "
+                + "най-близките спирки. Метрото е по разписание.\n\n"
+                + "Важно: Софбус 24 няма реклами и регистрация. Любимите спирки и историята се пазят на телефона ви и, "
+                + "ако е включен, в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално "
+                + "свързано с ЦГМ, Столична община или друга държавна институция. Данните са от ЦГМ и Столична община: "
+                + "https://www.sofiatraffic.bg. Маршрутните промени са с лиценз CC BY 4.0.", read(open("bg")));
+
+        assertEquals("Sofbus 24 version " + version + copyright
+                + "The application shows how many minutes are left until your transport in Sofia arrives, the route of "
+                + "every line and the closest stops. The metro times are from the timetable.\n\n"
+                + "Important: Sofbus 24 has no ads and no registration. Your favourite stops and history are kept on your "
+                + "phone and, if it is turned on, in the backup of your Google account. The author does not receive them. "
+                + "The application is not officially affiliated with the Sofia Urban Mobility Centre (CGM), Sofia "
+                + "Municipality or any other government institution. The data is from CGM and Sofia Municipality: "
+                + "https://www.sofiatraffic.bg. The route changes are licensed under CC BY 4.0.", read(open("en")));
+    }
+
+    /**
+     * Two links are in the text. The others are rows of their own, which open from their corner too
+     */
     @Test
     @Config(qualifiers = PORTRAIT)
     public void links_openTheRightAddress() {
@@ -116,8 +148,43 @@ public class AboutTest {
                 "https://policies.google.com/privacy",
                 "https://zdravko-nestorov.github.io/Sofbus-24/privacy/");
 
-        assertEquals(addresses, touchAllLinks(open("bg")));
-        assertEquals(addresses, touchAllLinks(open("en")));
+        for (String language : Arrays.asList("bg", "en")) {
+            TextView text = open(language);
+            List<String> opened = touchAllLinks(text);
+            for (TextView row : getRows(text, language)) {
+                touch(row, 1, 1);
+                opened.add(getOpenedAddress(text, row.getText().toString()));
+            }
+            assertEquals(language, addresses, opened);
+        }
+    }
+
+    @Test
+    @Config(qualifiers = PORTRAIT)
+    public void portrait_eachLinkIsARowForAFinger() {
+        assertRowsForAFinger();
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    public void landscape_eachLinkIsARowForAFinger() {
+        assertRowsForAFinger();
+    }
+
+    private static void assertRowsForAFinger() {
+        for (String language : Arrays.asList("bg", "en")) {
+            TextView text = open(language);
+            float density = text.getResources().getDisplayMetrics().density;
+
+            View above = text;
+            for (TextView row : getRows(text, language)) {
+                assertTrue(language + ", " + row.getText() + ": " + row.getHeight() + " px",
+                        row.getHeight() >= 48 * density);
+                assertTrue(language + ", " + row.getText() + " is under the one before it",
+                        getTop(row) >= getTop(above) + above.getHeight());
+                above = row;
+            }
+        }
     }
 
     private static void assertWholeTextCanBeRead() {
@@ -128,14 +195,62 @@ public class AboutTest {
             for (int line : new int[]{0, layout.getLineCount() - 1}) {
                 Rect bounds = new Rect();
                 text.getLineBounds(line, bounds);
-                text.requestRectangleOnScreen(new Rect(bounds), true);
-                shadowOf(Looper.getMainLooper()).idle();
+                assertCanBeSeen(language + ", line " + line, text, bounds);
+            }
 
-                Rect visible = new Rect();
-                assertTrue(text.getLocalVisibleRect(visible));
-                assertTrue(language + ", line " + line + ": " + bounds + " is in " + visible, visible.contains(bounds));
+            for (TextView row : getRows(text, language)) {
+                assertCanBeSeen(language + ", " + row.getText(), row, new Rect(0, 0, row.getWidth(), row.getHeight()));
             }
         }
+    }
+
+    private static void assertCanBeSeen(String what, View view, Rect bounds) {
+        view.requestRectangleOnScreen(new Rect(bounds), true);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        Rect visible = new Rect();
+        assertTrue(what, view.getLocalVisibleRect(visible));
+        assertTrue(what + ": " + bounds + " is in " + visible, visible.contains(bounds));
+    }
+
+    private static int getTop(View view) {
+        int[] place = new int[2];
+        view.getLocationOnScreen(place);
+        return place[1];
+    }
+
+    private static List<TextView> getRows(TextView text, String language) {
+        List<String> labels = "bg".equals(language)
+                ? Arrays.asList("Условия на Google Maps", "Поверителност на Google", "Поверителност на Софбус 24")
+                : Arrays.asList("Google Maps terms", "Google privacy", "Sofbus 24 privacy");
+
+        List<TextView> rows = new ArrayList<>();
+        for (String label : labels) {
+            TextView row = findText(text.getRootView(), label);
+            assertNotNull("No row " + label, row);
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static TextView findText(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) {
+            return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findText(group.getChildAt(i), text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String read(TextView text) {
+        return text.getText().toString().replace('\u00a0', ' ').trim();
     }
 
     private static List<String> touchAllLinks(TextView text) {
@@ -148,12 +263,16 @@ public class AboutTest {
             touch(text, layout.getPrimaryHorizontal(start) + 5 + text.getTotalPaddingLeft(),
                     (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f + text.getTotalPaddingTop());
 
-            Intent intent = shadowOf((Activity) text.getContext()).getNextStartedActivity();
-            assertNotNull(link.getURL(), intent);
-            assertEquals(Intent.ACTION_VIEW, intent.getAction());
-            addresses.add(intent.getDataString());
+            addresses.add(getOpenedAddress(text, link.getURL()));
         }
         return addresses;
+    }
+
+    private static String getOpenedAddress(TextView text, String link) {
+        Intent intent = shadowOf((Activity) text.getContext()).getNextStartedActivity();
+        assertNotNull(link, intent);
+        assertEquals(Intent.ACTION_VIEW, intent.getAction());
+        return intent.getDataString();
     }
 
     private static void touch(TextView text, float x, float y) {

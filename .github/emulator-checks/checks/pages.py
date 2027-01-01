@@ -20,8 +20,9 @@ HISTORY = "shared_prefs/search_history.xml"
 MENU_HISTORY = "История"
 MENU_INFORMATION = {"bg": "Информация", "en": "Information"}
 LINKS = {"https://zdravko-nestorov.github.io/Sofbus-24/privacy/", "https://policies.google.com/privacy", "https://maps.google.com/help/terms_maps/",
-         "https://creativecommons.org/licenses/by/4.0/"}
-UNDERLINE = re.compile(rb"(?s)(?:\x33\xb5\xe5.){100,}")  # 100 pixels or more in the colour of the links
+         "https://creativecommons.org/licenses/by/4.0/", "https://www.sofiatraffic.bg"}
+# 100 pixels or more in the colour of the links, or in the red of the important text, which its links have too
+UNDERLINE = re.compile(rb"(?s)(?:\x33\xb5\xe5.){100,}|(?:\xff\x00\x00.){100,}")
 BUTTONS = "com.android.internal.systemui.navbar.threebutton"
 STATE_LIMIT = 120_000  # bytes: 100 KB for the page and a little for the views. Android closes the app at several hundred KB
 
@@ -253,9 +254,9 @@ def information(language, rotation):
         found = set()
         with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
             turn(device, rotation)
-            scroll_to_end(device, device.find(id="about_information"))
+            scroll_to_end(device, device.find(id="about_text"))
             for screen in range(4):  # with the largest font the links can be on more than one screen
-                box = device.find(id="about_information")
+                box = device.find(id="about_text")  # the text and the rows with the other links
                 places = links_on_screen(device, box)
                 # A link can have some lines. The first and the last line are most often two different links
                 for x, y in places[-1:] + places[:1] + places[1:-1]:

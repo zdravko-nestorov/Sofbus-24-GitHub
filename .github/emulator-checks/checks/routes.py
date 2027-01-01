@@ -13,8 +13,8 @@ MENU = "Маршрутни промени|Route changes"
 MESSAGES = {SITE_ERROR: "не отговаря", NO_INTERNET: "проверете вашата интернет връзка", "no notices": "няма обявени промени"}
 TITLES = {"bg": ["Градски транспорт", "Автобус 72, 75, 213"], "en": ["Public transport", "Bus 72, 75, 213"]}
 MENU_INFO = "Информация|Information"
-CREDIT = {"bg": "Маршрутни промени: Отворени данни на Център за градска мобилност и Столична община, CC BY 4.0",
-          "en": "Route changes: Open data of the Sofia Urban Mobility Centre and Sofia Municipality, CC BY 4.0"}
+CREDIT = {"bg": "Данните са от ЦГМ и Столична община: https://www.sofiatraffic.bg. Маршрутните промени са с лиценз CC BY 4.0",
+          "en": "The data is from CGM and Sofia Municipality: https://www.sofiatraffic.bg. The route changes are licensed under CC BY 4.0"}
 FIRST_WORDS = {"bg": "Организация на градския транспорт", "en": "Public transport arrangements"}
 
 
