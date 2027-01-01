@@ -154,7 +154,8 @@ public class OpenLineTest {
                                     errors.append(type).append(' ').append(line).append(" asks at ").append(stop)
                                             .append(" to ").append(lastStop).append('\n');
                                 }
-                            } else if (!isPartOf(run, numbersInTabs.get(direction))) {
+                            } else if (!isPartOf(run, numbersInTabs.get(direction))
+                                    && !isSameDirection(run, numbersInTabs.get(direction))) {
                                 errors.append(type).append(' ').append(line).append(" at ").append(stop)
                                         .append(" to ").append(lastStop).append('\n');
                             } else if (directions.findDirection(stop, null) != -1) {
@@ -549,6 +550,15 @@ public class OpenLineTest {
             numbers.add(station.getNumber());
         }
         return numbers;
+    }
+
+    /**
+     * The city gives bus 63 twice to one end, only with the places of two stops changed. It is shown in one tab
+     */
+    private static boolean isSameDirection(List<String> run, List<String> tab) {
+        return run.size() == tab.size() && run.get(0).equals(tab.get(0))
+                && run.get(run.size() - 1).equals(tab.get(tab.size() - 1))
+                && new HashSet<>(run).equals(new HashSet<>(tab));
     }
 
     private static boolean isPartOf(List<String> run, List<String> tab) {
