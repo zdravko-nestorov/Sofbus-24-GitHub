@@ -75,8 +75,8 @@ public class ClosestStationsMapTest {
     private static final String[] METHODS = {"visualizeClosestStations", "visualizeFavouritesStations"};
     private static final StationEntity LONGEST_NAME = createStation("2696",
             "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ");
-    private static final String[] LONGEST_ROWS = {"РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "Спирка номер: 2696 · по желание",
-            "Автобуси"};
+    private static final String[] LONGEST_ROWS = {"РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)",
+            "Автобуси · по желание"};
     // The last window over a marker
     private static ViewGroup window;
 
@@ -145,7 +145,7 @@ public class ClosestStationsMapTest {
         ReflectionHelpers.callInstanceMethod(map, "visualizeFavouritesStations",
                 ReflectionHelpers.ClassParameter.from(List.class, stations));
 
-        assertEquals(Arrays.asList("100% ПАРК", "100% ПАРК"), FakeGoogleMap.TITLES);
+        assertEquals(Arrays.asList("100% ПАРК (2696)", "100% ПАРК (2696)"), FakeGoogleMap.TITLES);
     }
 
     @Test
@@ -156,11 +156,9 @@ public class ClosestStationsMapTest {
                 createStation("2696", "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ"),
                 createStation("0682", "ПАРК"));
 
-        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "ПАРК"), FakeGoogleMap.TITLES);
-        String type = "\n" + map.getString(R.string.cs_map_type_bus);
-        assertEquals("Спирка номер: 2696 · по желание" + type, getSnippet(0));
-        assertEquals("Спирка номер: 0682" + type, getSnippet(1).replace(map.getString(
-                R.string.cs_map_type_bus_trolley), map.getString(R.string.cs_map_type_bus)));
+        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)", "ПАРК (0682)"), FakeGoogleMap.TITLES);
+        assertEquals(map.getString(R.string.cs_map_type_bus) + " · по желание", getSnippet(0));
+        assertTrue(getSnippet(1), getSnippet(1).matches("Автобуси( и тролеи)?"));
     }
 
     @Test
@@ -172,22 +170,36 @@ public class ClosestStationsMapTest {
                 createStation("2697", "МОЯТА - ПО ЖЕЛАНИЕ"));
 
         // A name that the user wrote is shown as it is written
-        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "МОЯТА - ПО ЖЕЛАНИЕ"),
+        assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР (2696)", "МОЯТА - ПО ЖЕЛАНИЕ (2697)"),
                 FakeGoogleMap.TITLES);
-        assertTrue(getSnippet(0), getSnippet(0).matches("Спирка номер: 2696 · по желание\n.+"));
-        assertTrue(getSnippet(1), getSnippet(1).matches("Спирка номер: 2697\n.+"));
+        assertTrue(getSnippet(0), getSnippet(0).matches("[^·\n]+ · по желание"));
+        assertTrue(getSnippet(1), getSnippet(1).matches("[^·\n]+"));
         assertFalse(getSnippet(1), getSnippet(1).contains("по желание"));
     }
 
     @Test
     @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
             FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
-    public void metro_hasItsOwnWordForTheNumber() {
+    public void onRequest_englishApplication() {
+        for (String method : METHODS) {
+            ClosestStationsMap map = openMapInLanguage("en", method, LONGEST_NAME);
+            assertRows("RAZKLONA ZA DRAGALEVSKI MANASTIR (2696)", "Buses · on request");
+
+            findLocation(map, 42.7);
+            FakeGoogleMap.markerClickListener.onMarkerClick(FakeGoogleMap.MARKERS.get(0));
+            assertTrue(getSnippet(0), getSnippet(0).matches("Buses · on request\nDistance: ~\\S.*"));
+        }
+    }
+
+    @Test
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class})
+    public void metro_hasItsNumberToo() {
         openMapWithStations("visualizeClosestStations", new StationEntity("", "100001", "СЛИВНИЦА", "42.72",
                 "23.26", VehicleTypeEnum.METRO1, ""));
 
-        assertEquals("СЛИВНИЦА", FakeGoogleMap.TITLES.get(0));
-        assertTrue(getSnippet(0), getSnippet(0).matches("Метростанция номер: 100001\n.+"));
+        assertEquals("СЛИВНИЦА (100001)", FakeGoogleMap.TITLES.get(0));
+        assertTrue(getSnippet(0), getSnippet(0).matches("[^·\n]+"));
     }
 
     @Test
@@ -237,7 +249,25 @@ public class ClosestStationsMapTest {
     }
 
     /**
-     * A small phone in landscape has a place for three rows
+     * A small phone in landscape has a place for all rows with the normal font
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w640dp-h360dp-land-xhdpi")
+    public void window_lowScreen() {
+        for (String method : METHODS) {
+            ClosestStationsMap map = openMapWithStations(method, LONGEST_NAME);
+            StationMapTest.setBars(map, 72, 20);
+            assertAllRows(map);
+            window.measure(0, 0);
+            assertTrue("" + window.getMeasuredHeight(), window.getMeasuredHeight() <= 71 * 2);
+        }
+    }
+
+    /**
+     * With the largest font the distance is left out there, and "on request" stays
      */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -266,14 +296,14 @@ public class ClosestStationsMapTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
             FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
-            qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 1.15f)
+            qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 1.5f)
     public void window_theDistanceIsLeftOutBeforeTheTextIsSmaller() {
-        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        ClosestStationsMap map = openMapWithStations(METHODS[0], createStation("2696", "ПАРК - ПО ЖЕЛАНИЕ"));
         StationMapTest.setBars(map, 72, 20);
         findLocation(map, 42.7);
 
-        assertRows(LONGEST_ROWS);
-        assertEquals(getTextSize(map, 1.15f), getRow(0).getTextSize(), 0);
+        assertRows("ПАРК (2696)", LONGEST_ROWS[1]);
+        assertEquals(getTextSize(map, 1.5f), getRow(0).getTextSize(), 0);
     }
 
     /**
@@ -352,8 +382,8 @@ public class ClosestStationsMapTest {
         findLocation(map, 42.7);
         assertRows(withDistance(map, 42.7));
         StationMapTest.assertWholeWindow(withDistance(map, 42.7));
-        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", FakeGoogleMap.MARKERS.get(0).getTitle());
-        assertEquals("Спирка номер: 2696 · по желание\nАвтобуси\n" + getDistanceInTheList(map, 42.7), getSnippet(0));
+        assertEquals(LONGEST_ROWS[0], FakeGoogleMap.MARKERS.get(0).getTitle());
+        assertEquals("Автобуси · по желание\n" + getDistanceInTheList(map, 42.7), getSnippet(0));
     }
 
     /**
@@ -404,9 +434,13 @@ public class ClosestStationsMapTest {
     }
 
     private static ClosestStationsMap openMapWithStations(String method, StationEntity... stations) {
+        return openMapInLanguage("bg", method, stations);
+    }
+
+    private static ClosestStationsMap openMapInLanguage(String language, String method, StationEntity... stations) {
         Activity activity = TestSupport.createActivityWithStationsDb();
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "bg").commit();
+                .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, language).commit();
         ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
         map.onMapReady(FakeGoogleMap.create());
 

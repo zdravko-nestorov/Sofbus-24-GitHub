@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import bg.znestorov.sofbus24.databases.FavouritesDataSource;
-import bg.znestorov.sofbus24.entity.MetroStationEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
 import bg.znestorov.sofbus24.main.R;
 
@@ -68,16 +67,10 @@ public class StopName {
     }
 
     /**
-     * The rows under the name of a marker on a map: the number with, for a stop on request, "on request",
-     * and the other text of the marker
+     * The title of a marker on a map: the name with the number of the stop after it
      */
-    public static String getMarkerText(Context context, StationEntity station, String originalName,
-                                       String otherText) {
-        int number = station.isMetroStationByType() || station instanceof MetroStationEntity
-                ? R.string.vb_item_metro_station_number_text
-                : R.string.vb_item_station_number_text;
-        return getSmallLine(context, originalName,
-                String.format(context.getString(number), station.getNumber())) + "\n" + otherText;
+    public static String getMarkerTitle(Context context, StationEntity station, String originalName) {
+        return String.format("%s (%s)", getName(context, originalName, station.getName()), station.getNumber());
     }
 
     /**

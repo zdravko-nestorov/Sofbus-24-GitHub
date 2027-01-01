@@ -408,7 +408,7 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
     }
 
     /**
-     * The name of the station is the title of the marker. The number and the distance are under it
+     * The name of the station and its number are the title of the marker. The distance is under it
      */
     private void setMarkerTexts(MarkerOptions options, StationEntity station, Location currentLocation) {
         String distance = currentLocation != null
@@ -417,8 +417,8 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                 : context.getString(R.string.app_distance_none);
         String nameOfStop = StopName.getNameOfStop(context, station);
 
-        options.title(StopName.getName(context, nameOfStop, station.getName()))
-                .snippet(StopName.getMarkerText(context, station, nameOfStop, distance));
+        options.title(StopName.getMarkerTitle(context, station, nameOfStop))
+                .snippet(StopName.getSmallLine(context, nameOfStop, distance));
     }
 
     /**

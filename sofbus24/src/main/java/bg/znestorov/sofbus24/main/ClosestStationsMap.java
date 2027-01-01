@@ -908,8 +908,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(StopName.getName(context, station.getOriginalName(), station.getName()))
-                        .snippet(StopName.getMarkerText(context, station, station.getOriginalName(),
+                        .title(StopName.getMarkerTitle(context, station, station.getOriginalName()))
+                        .snippet(StopName.getSmallLine(context, station.getOriginalName(),
                                 getStationTypeText(station)));
 
                 // Assign an icon to the marker (according to the user choice)
@@ -959,8 +959,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(StopName.getName(context, nameOfStop, station.getName()))
-                        .snippet(StopName.getMarkerText(context, station, nameOfStop,
+                        .title(StopName.getMarkerTitle(context, station, nameOfStop))
+                        .snippet(StopName.getSmallLine(context, nameOfStop,
                                 getStationTypeText(station)));
 
                 // Assign an icon to the marker (according to the user choice)

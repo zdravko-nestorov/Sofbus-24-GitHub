@@ -27,7 +27,7 @@ public class StopWindow implements GoogleMap.InfoWindowAdapter {
     private static final int TEXT_SIZE = 14;
 
     // Only the map of the closest stops has one more row, the distance
-    private static final int ROWS_WITHOUT_DISTANCE = 3;
+    private static final int ROWS_WITHOUT_DISTANCE = 2;
 
     // In dp: the bars over and under a map that is not drawn yet, and the marker with the frame of the window.
     // The marker is in the middle of the map, so the window has the upper half without them

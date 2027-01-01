@@ -371,7 +371,7 @@ def rows_over(device, x, y):
 
 def from_map(app, site):
     """The user taps the sign of the stop on the map and then the small window over it. Then the map of the stop and the map of the line are opened too.
-    The window has the name, the number, what stops there and the distance, and without what stops there on the map of the stop.
+    The window has the name with the number, what stops there and the distance, and without what stops there on the map of the stop.
     The window on the map of a line is left out, its rows are in StationMapTest."""
     device = app.device
     stand_at_stop(app, site)
@@ -409,7 +409,7 @@ def from_map(app, site):
     device.screenshot("line-map-one-stop")
     device.back(ARRIVALS)
     seen["the stops"] = open_line(app, BUS_76, ends(app, BUS_76))
-    expected = {"closest": 4, "one stop": 3, "the stops": "right"}
+    expected = {"closest": 3, "one stop": 2, "the stops": "right"}
     return seen == expected, expected, seen
 
 
