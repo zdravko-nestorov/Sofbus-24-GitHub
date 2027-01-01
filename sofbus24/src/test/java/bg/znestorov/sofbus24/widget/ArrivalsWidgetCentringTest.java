@@ -193,7 +193,8 @@ public class ArrivalsWidgetCentringTest {
         }
 
         TextView refresh = (TextView) find(widget, R.id.arrivals_widget_refresh);
-        RectF arrow = inkOfColumns(widget, refresh, refresh.getWidth() - 16, refresh.getWidth());
+        int arrowEnd = refresh.getWidth() - refresh.getPaddingRight();
+        RectF arrow = inkOfColumns(widget, refresh, arrowEnd - 16, arrowEnd);
         middles.put("arrow", (double) arrow.centerY());
         if (refresh.length() > 0) {
             middles.put("hour", (double) ink(widget, refresh, 0, refresh.length()).centerY());

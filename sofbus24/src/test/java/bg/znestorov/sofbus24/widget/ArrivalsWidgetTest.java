@@ -1367,6 +1367,10 @@ public class ArrivalsWidgetTest {
 
             assertTrue(message + " " + sign, Math.min(sign.right, arrow.left) - sign.left >= 48);
             assertTrue(message + " " + arrow, arrow.width() >= 48);
+            // They reach the top and the side of the widget, so nothing there opens the application by mistake
+            assertEquals(message + " " + sign, 0, sign.top);
+            assertEquals(message + " " + arrow, 0, arrow.top);
+            assertEquals(message + " " + arrow, size[0], arrow.right);
             assertTrue(message + " " + sign, sign.height() >= 32);
             assertTrue(message + " " + arrow, arrow.height() >= 32);
             assertTrue(message + " " + sign + " " + rows, sign.bottom <= rows.top);

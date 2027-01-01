@@ -399,15 +399,14 @@ class ArrivalsWidgetRenderer {
         int end = hasErrorSign ? getErrorPadding() : layoutId == R.layout.arrivals_widget_cell
                 ? sideSpace - CELL_PADDING : start;
         if (hasHeader) {
-            // The two rows of the head of a narrow widget are closer to its top
-            // A larger font takes a part of the space above the letters
-            int top = (isNarrow ? 8 : 2) + Math.round(3 * Math.max(0, fontScale - 1));
+            int top = getHeadTop();
             // The lowest widgets need the whole space for their rows or their message
             int headerHeight = isNarrow ? 35 : 32;
             int rowsHeight = isEmpty() ? 36 : rows * 32;
             int bottom = Math.max(2, Math.min(layoutId == R.layout.arrivals_widget_cell ? 12 : 10,
                     height - top - headerHeight - rowsHeight));
-            setPadding(views, android.R.id.background, 0, top, 0, bottom);
+            // The space above the head and after the arrow is a part of the buttons, so a tap there is for them
+            setPadding(views, android.R.id.background, 0, 0, 0, bottom);
             setPadding(views, R.id.arrivals_widget_rows, start, 0, end, 0);
             int textSide = sideSpace;
             if (isEmpty()) {
@@ -418,7 +417,7 @@ class ArrivalsWidgetRenderer {
             }
             setPadding(views, R.id.arrivals_widget_text, textSide, 0, textSide, 0);
             // The letters and the drawing of the arrow have some empty space around them
-            setPadding(views, R.id.arrivals_widget_header, sideSpace - 1, 0, sideSpace - 3, 0);
+            setPadding(views, R.id.arrivals_widget_header, sideSpace - 1, 0, 0, 0);
         } else {
             int vertical = isNarrow && !isEmpty()
                     ? Math.max(6, Math.min(11, (height - rows * 32) / 2)) : isSmall ? 6 : 5;
@@ -432,6 +431,14 @@ class ArrivalsWidgetRenderer {
                 setPadding(views, android.R.id.background, side, vertical, side, vertical);
             }
         }
+    }
+
+    /**
+     * The two rows of the head of a narrow widget are closer to its top. A larger font takes a part of the
+     * space above the letters
+     */
+    private int getHeadTop() {
+        return (isNarrow ? 8 : 2) + Math.round(3 * Math.max(0, fontScale - 1));
     }
 
     /**
@@ -690,16 +697,19 @@ class ArrivalsWidgetRenderer {
                     width < 200 || hasSign && !isNumberFitting(number, updatedAt, hasWords) ? View.GONE : View.VISIBLE);
             views.setTextViewText(R.id.arrivals_widget_refresh, updatedAt);
         }
+        // The space before the hour. The sign without words has its own space
+        int refreshStart = hasSign ? hasWords ? 8 : 0 : isNarrow ? 0 : 4;
         if (hasSign) {
             views.addView(R.id.arrivals_widget_live_place, createLiveSign(widgetId, hasWords));
-            if (hasWords) {
-                // The button must not touch the hour
-                setPadding(views, R.id.arrivals_widget_refresh, 8, 1, 0, 0);
-            }
-        } else if (!isNarrow) {
-            // The sign has its own space. Without it the name must not touch the hour
-            setPadding(views, R.id.arrivals_widget_refresh, 4, 1, 0, 0);
         }
+        // Each part is rounded alone, so the parts of the head stay on the same pixels
+        int top = toWholePixels(getHeadTop());
+        int end = toWholePixels(sideSpace - 3);
+        views.setViewPadding(R.id.arrivals_widget_title_block, 0, top, 0, 0);
+        views.setViewPadding(R.id.arrivals_widget_refresh, toWholePixels(refreshStart),
+                top + (isNarrow ? 0 : toWholePixels(1)), end, 0);
+        views.setInt(R.id.arrivals_widget_refresh, "setMinWidth", toWholePixels(TOUCH_WIDTH) + end);
+        views.setInt(R.id.arrivals_widget_refresh, "setMinHeight", toWholePixels(isNarrow ? 35 : 32) + top);
         views.setContentDescription(R.id.arrivals_widget_refresh,
                 context.getString(isSavingBattery ? R.string.vb_time_title : R.string.action_vb_time_refresh)
                         + (updatedAt.isEmpty() ? "" : ", " + updatedAt));
@@ -809,7 +819,7 @@ class ArrivalsWidgetRenderer {
             }
             // The same as in the layout of the words, so both have one middle line
             setPadding(views, R.id.arrivals_widget_live_sign, 0, 1, 0, 0);
-            setPadding(views, R.id.arrivals_widget_live, LIVE_WORDS_SPACE, 0, 0, 0);
+            setPadding(views, R.id.arrivals_widget_live, LIVE_WORDS_SPACE, getHeadTop(), 0, 0);
         } else {
             views.setImageViewResource(R.id.arrivals_widget_live_sign, isLive
                     ? R.drawable.arrivals_widget_live_on : R.drawable.arrivals_widget_live_off);
@@ -818,7 +828,7 @@ class ArrivalsWidgetRenderer {
             int start = toWholePixels(LIVE_SIGN_SPACE);
             int end = toWholePixels(isNarrow ? 2 * TOUCH_WIDTH - NARROW_ARROW_WIDTH : TOUCH_WIDTH)
                     - start - 2 * toWholePixels(LIVE_FIELD_PADDING) - toWholePixels(LIVE_SIGN_WIDTH);
-            views.setViewPadding(R.id.arrivals_widget_live, start, 0, end, 0);
+            views.setViewPadding(R.id.arrivals_widget_live, start, toWholePixels(getHeadTop()), end, 0);
         }
         views.setContentDescription(R.id.arrivals_widget_live, isLive
                 ? context.getString(R.string.arrivals_widget_live_on_description, until)
