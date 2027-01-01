@@ -632,8 +632,9 @@ public class HomeScreenSelect extends FragmentActivity implements
                 return;
             }
 
-            // The system may not open a screen while the user is away
-            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+            // The system may not open a screen while the user is away. And when another screen is already over
+            // this one (the arrivals from the widget), the home screen must not cover it
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
                 startHomeScreen();
             } else {
                 isHomeScreenPostponed = true;

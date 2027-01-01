@@ -374,6 +374,28 @@ public class HomeScreenSelectTest {
         }
     }
 
+    /**
+     * Another screen of the application is already over the start screen, which is not stopped yet. A home
+     * screen would cover it
+     */
+    @Test
+    public void loadedUnderAnotherScreen_opensOneHomeScreenOnReturn() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            controller.pause();
+            assertEquals(homeScreens(), finishStart(controller));
+
+            controller.resume();
+            runDelayed();
+            assertEquals(1, finishStart(controller).size());
+
+            leave(controller);
+            comeBack(controller);
+            assertTrue(openedHomeScreens(controller.get()).size() <= 1);
+        }
+    }
+
     @Test
     public void finishedWhileLoading_opensNothing() {
         chooseHomeScreen(STANDARD);
