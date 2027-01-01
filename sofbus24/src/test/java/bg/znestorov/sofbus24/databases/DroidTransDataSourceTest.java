@@ -188,6 +188,25 @@ public class DroidTransDataSourceTest {
         }
     }
 
+    /**
+     * The city gives some routes twice. The places of two stations can be changed in the second one
+     */
+    @Test
+    public void routes_withTheSameStationsAndEndsAreShownOnce() {
+        List<Integer> routes = droidTrans.getVehicleRoutes(VehicleTypeEnum.BUS, "204");
+        String copy = "INSERT INTO SOF_VEST (FK_VEST_VEHI_ID, FK_VEST_STAT_ID, VEST_DIRECTION, VEST_SKGT_ROUTE_ID,"
+                + " VEST_SKGT_LINE_ID, VEST_SKGT_NAME, VEST_SKGT_ROUTE_REF) SELECT FK_VEST_VEHI_ID, FK_VEST_STAT_ID, %s,"
+                + " 0, 0, 'А - Б', 0 FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY PK_VEST_ID) AS PLACE FROM SOF_VEST"
+                + " WHERE VEST_DIRECTION = 1 AND FK_VEST_VEHI_ID = (SELECT PK_VEHI_ID FROM SOF_VEHI"
+                + " WHERE VEHI_TYPE = 'BUS' AND VEHI_NUMBER = '204')) ORDER BY %s";
+        TestSupport.execute(activity, String.format(copy, 90, "CASE PLACE WHEN 5 THEN 6 WHEN 6 THEN 5 ELSE PLACE END"));
+        assertEquals(routes, droidTrans.getVehicleRoutes(VehicleTypeEnum.BUS, "204"));
+
+        // The way back is another route, also if it has the same stations
+        TestSupport.execute(activity, String.format(copy, 91, "PLACE DESC"));
+        assertEquals(routes.size() + 1, droidTrans.getVehicleRoutes(VehicleTypeEnum.BUS, "204").size());
+    }
+
     @Test
     public void directionOfARoute() {
         assertEquals("Ж.К. ГОЦЕ ДЕЛЧЕВ - Ж.К. ДРУЖБА-2", droidTrans.getVehicleDirectionViaVehicleRoute(getRoute(1)));

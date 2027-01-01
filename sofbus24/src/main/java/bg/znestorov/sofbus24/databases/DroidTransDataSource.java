@@ -244,7 +244,7 @@ public class DroidTransDataSource {
 
     /**
      * Get the numbers of the different routes of a vehicle. A route is skipped when another one has all
-     * of its stations in the same order.
+     * of its stations in the same order, or the same stations with only some of them in another order.
      *
      * @param vehicleType   the type of the vehicle
      * @param vehicleNumber the number of the vehicle
@@ -297,7 +297,9 @@ public class DroidTransDataSource {
     }
 
     /**
-     * Check if all stations of a route are in another one, in the same order
+     * Check if all stations of a route are in another one, in the same order. The city sometimes gives a
+     * route twice and only changes the places of two stations between its ends, so this is the same route
+     * too. The two directions of the metro have the same stations, but other ends
      *
      * @param stations      the stations of the route
      * @param otherStations the stations of the other route
@@ -311,7 +313,11 @@ public class DroidTransDataSource {
             }
         }
 
-        return position == stations.size();
+        return position == stations.size()
+                || stations.size() == otherStations.size()
+                && stations.get(0).equals(otherStations.get(0))
+                && stations.get(stations.size() - 1).equals(otherStations.get(stations.size() - 1))
+                && new HashSet<String>(stations).equals(new HashSet<String>(otherStations));
     }
 
     /**
