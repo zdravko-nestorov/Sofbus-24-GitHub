@@ -254,9 +254,9 @@ def information(language, rotation):
         found = set()
         with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
             turn(device, rotation)
-            scroll_to_end(device, device.find(id="about_text"))
+            scroll_to_end(device, device.find(id="about_information"))
             for screen in range(4):  # with the largest font the links can be on more than one screen
-                box = device.find(id="about_text")  # the text and the rows with the other links
+                box = device.find(id="about_information")
                 places = links_on_screen(device, box)
                 # A link can have some lines. The first and the last line are most often two different links
                 for x, y in places[-1:] + places[:1] + places[1:-1]:

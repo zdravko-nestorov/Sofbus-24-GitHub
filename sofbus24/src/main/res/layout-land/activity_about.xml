@@ -25,60 +25,18 @@
             android:textStyle="bold"
             app:drawableBottomCompat="@drawable/ic_about" />
 
-        <LinearLayout
-            android:id="@+id/about_text"
+        <TextView
+            android:id="@+id/about_information"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:orientation="vertical"
             android:paddingLeft="20dp"
             android:paddingTop="10dp"
             android:paddingRight="20dp"
-            android:paddingBottom="10dp">
-
-            <TextView
-                android:id="@+id/about_information"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:gravity="center"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/about_terms_maps"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/about_privacy_google"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/about_privacy"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:textAppearance="?android:attr/textAppearanceSmall"
-                android:textSize="14sp" />
-        </LinearLayout>
+            android:paddingBottom="10dp"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textSize="14sp" />
 
     </LinearLayout>
 

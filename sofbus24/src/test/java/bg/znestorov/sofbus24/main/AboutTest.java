@@ -17,7 +17,6 @@ import android.text.Spanned;
 import android.text.style.URLSpan;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.TextView;
 
 import org.junit.Test;
@@ -109,7 +108,8 @@ public class AboutTest {
     }
 
     /**
-     * Under the name and the version there are only these two paragraphs
+     * Under the name and the version there are only these two paragraphs and two lines with links. The name of the
+     * application stays on one line
      */
     @Test
     public void text_isShort() throws Exception {
@@ -123,7 +123,9 @@ public class AboutTest {
                 + "Важно: Софбус 24 няма реклами и регистрация. Любимите спирки и историята се пазят на телефона ви и, "
                 + "ако е включен, в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално "
                 + "свързано с ЦГМ, Столична община или друга държавна институция. Данните са от ЦГМ и Столична община: "
-                + "https://www.sofiatraffic.bg. Маршрутните промени са с лиценз CC BY 4.0.", read(open("bg")));
+                + "https://www.sofiatraffic.bg. Маршрутните промени са с лиценз CC BY 4.0.\n\n"
+                + "Условия на Google Maps\nПоверителност: Google · Софбус 24", read(open("bg")));
+        assertTrue(open("bg").getText().toString().contains("Google · Софбус\u00a024"));
 
         assertEquals("Sofbus 24 version " + version + copyright
                 + "The application shows how many minutes are left until your transport in Sofia arrives, the route of "
@@ -132,12 +134,11 @@ public class AboutTest {
                 + "phone and, if it is turned on, in the backup of your Google account. The author does not receive them. "
                 + "The application is not officially affiliated with the Sofia Urban Mobility Centre (CGM), Sofia "
                 + "Municipality or any other government institution. The data is from CGM and Sofia Municipality: "
-                + "https://www.sofiatraffic.bg. The route changes are licensed under CC BY 4.0.", read(open("en")));
+                + "https://www.sofiatraffic.bg. The route changes are licensed under CC BY 4.0.\n\n"
+                + "Google Maps terms\nPrivacy: Google · Sofbus 24", read(open("en")));
+        assertTrue(open("en").getText().toString().contains("Google · Sofbus\u00a024"));
     }
 
-    /**
-     * Two links are in the text. The others are rows of their own, which open from their corner too
-     */
     @Test
     @Config(qualifiers = PORTRAIT)
     public void links_openTheRightAddress() {
@@ -148,43 +149,8 @@ public class AboutTest {
                 "https://policies.google.com/privacy",
                 "https://zdravko-nestorov.github.io/Sofbus-24/privacy/");
 
-        for (String language : Arrays.asList("bg", "en")) {
-            TextView text = open(language);
-            List<String> opened = touchAllLinks(text);
-            for (TextView row : getRows(text, language)) {
-                touch(row, 1, 1);
-                opened.add(getOpenedAddress(text, row.getText().toString()));
-            }
-            assertEquals(language, addresses, opened);
-        }
-    }
-
-    @Test
-    @Config(qualifiers = PORTRAIT)
-    public void portrait_eachLinkIsARowForAFinger() {
-        assertRowsForAFinger();
-    }
-
-    @Test
-    @Config(qualifiers = LANDSCAPE)
-    public void landscape_eachLinkIsARowForAFinger() {
-        assertRowsForAFinger();
-    }
-
-    private static void assertRowsForAFinger() {
-        for (String language : Arrays.asList("bg", "en")) {
-            TextView text = open(language);
-            float density = text.getResources().getDisplayMetrics().density;
-
-            View above = text;
-            for (TextView row : getRows(text, language)) {
-                assertTrue(language + ", " + row.getText() + ": " + row.getHeight() + " px",
-                        row.getHeight() >= 48 * density);
-                assertTrue(language + ", " + row.getText() + " is under the one before it",
-                        getTop(row) >= getTop(above) + above.getHeight());
-                above = row;
-            }
-        }
+        assertEquals(addresses, touchAllLinks(open("bg")));
+        assertEquals(addresses, touchAllLinks(open("en")));
     }
 
     private static void assertWholeTextCanBeRead() {
@@ -197,10 +163,6 @@ public class AboutTest {
                 text.getLineBounds(line, bounds);
                 assertCanBeSeen(language + ", line " + line, text, bounds);
             }
-
-            for (TextView row : getRows(text, language)) {
-                assertCanBeSeen(language + ", " + row.getText(), row, new Rect(0, 0, row.getWidth(), row.getHeight()));
-            }
         }
     }
 
@@ -211,42 +173,6 @@ public class AboutTest {
         Rect visible = new Rect();
         assertTrue(what, view.getLocalVisibleRect(visible));
         assertTrue(what + ": " + bounds + " is in " + visible, visible.contains(bounds));
-    }
-
-    private static int getTop(View view) {
-        int[] place = new int[2];
-        view.getLocationOnScreen(place);
-        return place[1];
-    }
-
-    private static List<TextView> getRows(TextView text, String language) {
-        List<String> labels = "bg".equals(language)
-                ? Arrays.asList("Условия на Google Maps", "Поверителност на Google", "Поверителност на Софбус 24")
-                : Arrays.asList("Google Maps terms", "Google privacy", "Sofbus 24 privacy");
-
-        List<TextView> rows = new ArrayList<>();
-        for (String label : labels) {
-            TextView row = findText(text.getRootView(), label);
-            assertNotNull("No row " + label, row);
-            rows.add(row);
-        }
-        return rows;
-    }
-
-    private static TextView findText(View view, String text) {
-        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) {
-            return (TextView) view;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findText(group.getChildAt(i), text);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 
     private static String read(TextView text) {

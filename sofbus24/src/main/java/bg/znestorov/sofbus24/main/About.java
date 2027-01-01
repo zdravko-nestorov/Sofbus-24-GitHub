@@ -5,9 +5,7 @@ import android.app.ProgressDialog;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Bundle;
 import android.text.Html;
-import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
-import android.text.style.URLSpan;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.TextView;
@@ -52,11 +50,6 @@ public class About extends FragmentActivity {
         // The links in the text open when they are touched
         aboutInformation.setMovementMethod(LinkMovementMethod.getInstance());
 
-        // The other links are rows of their own, so a finger can touch them easily
-        setLinkRow(R.id.about_terms_maps, R.string.about_terms_maps);
-        setLinkRow(R.id.about_privacy_google, R.string.about_privacy_google);
-        setLinkRow(R.id.about_privacy, R.string.about_privacy);
-
         // Set up the action bar
         ActionBar actionBar = getActionBar();
         actionBar.setDisplayHomeAsUpEnabled(true);
@@ -66,21 +59,6 @@ public class About extends FragmentActivity {
 
         // Resolve the issue of the action bar overlapping on Android 16+
         EdgeToEdgeUtils.fixActionBar(context);
-    }
-
-    /**
-     * Show a link in a row of its own. The whole row opens it, not only its letters
-     *
-     * @param rowId  the id of the row
-     * @param textId the id of the string with the link
-     */
-    private void setLinkRow(int rowId, int textId) {
-        Spanned text = Html.fromHtml(getString(textId));
-        URLSpan link = text.getSpans(0, text.length(), URLSpan.class)[0];
-
-        TextView row = (TextView) findViewById(rowId);
-        row.setText(text);
-        row.setOnClickListener(link::onClick);
     }
 
     @Override
