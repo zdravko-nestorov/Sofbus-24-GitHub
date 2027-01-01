@@ -415,10 +415,8 @@ public class StationMap extends FragmentActivity implements OnMapReadyCallback {
                 ? String.format(context.getString(R.string.app_distance),
                 MapUtils.getMapDistance(context, currentLocation, station))
                 : context.getString(R.string.app_distance_none);
-        String nameOfStop = StopName.getNameOfStop(context, station);
 
-        options.title(StopName.getMarkerTitle(context, station, nameOfStop))
-                .snippet(StopName.getSmallLine(context, nameOfStop, distance));
+        options.title(StopName.getMarkerTitle(station)).snippet(distance);
     }
 
     /**

@@ -67,10 +67,10 @@ public class StopName {
     }
 
     /**
-     * The title of a marker on a map: the name with the number of the stop after it
+     * The title of a marker on a map: the whole name, also with the ending, and the number of the stop after it
      */
-    public static String getMarkerTitle(Context context, StationEntity station, String originalName) {
-        return String.format("%s (%s)", getName(context, originalName, station.getName()), station.getNumber());
+    public static String getMarkerTitle(StationEntity station) {
+        return String.format("%s (%s)", station.getName(), station.getNumber());
     }
 
     /**

@@ -908,9 +908,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(StopName.getMarkerTitle(context, station, station.getOriginalName()))
-                        .snippet(StopName.getSmallLine(context, station.getOriginalName(),
-                                getStationTypeText(station)));
+                        .title(StopName.getMarkerTitle(station))
+                        .snippet(getStationTypeText(station));
 
                 // Assign an icon to the marker (according to the user choice)
                 if (Constants.PREFERENCE_DEFAULT_VALUE_MARKER_TYPE
@@ -953,15 +952,11 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 LatLng stationLocation = new LatLng(Double.parseDouble(station
                         .getLat()), Double.parseDouble(station.getLon()));
 
-                // A favourite can have a name that the user wrote
-                String nameOfStop = StopName.getNameOfStop(context, station);
-
                 // Create a marker on the station location and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(stationLocation)
-                        .title(StopName.getMarkerTitle(context, station, nameOfStop))
-                        .snippet(StopName.getSmallLine(context, nameOfStop,
-                                getStationTypeText(station)));
+                        .title(StopName.getMarkerTitle(station))
+                        .snippet(getStationTypeText(station));
 
                 // Assign an icon to the marker (according to the user choice)
                 if (!Constants.PREFERENCE_DEFAULT_VALUE_MARKER_TYPE

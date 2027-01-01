@@ -65,7 +65,7 @@ public class StationMapTest {
     // The longest name in the database with the stops, it is only on request
     private static final String ON_REQUEST_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ";
     private static final String SHORT_NAME = "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР";
-    private static final String SHORT_NAME_WITH_NUMBER = SHORT_NAME + " (2696)";
+    private static final String NAME_WITH_NUMBER = ON_REQUEST_NAME + " (2696)";
     private static final String NO_DISTANCE = "Разстояние: ∞ (изчислява се\u2026)";
 
     private GlobalEntity application;
@@ -163,7 +163,7 @@ public class StationMapTest {
             StationMap map = openStation(station);
             map.onMapReady(FakeGoogleMap.create());
 
-            assertMarker(SHORT_NAME_WITH_NUMBER, NO_DISTANCE + " · по желание");
+            assertMarker(NAME_WITH_NUMBER, NO_DISTANCE);
             assertEquals(SHORT_NAME, map.getActionBar().getSubtitle());
             // The station keeps the whole name
             assertEquals(ON_REQUEST_NAME, station.getName());
@@ -185,8 +185,8 @@ public class StationMapTest {
                 ClassParameter.from(StationEntity.class, station), ClassParameter.from(Location.class, location));
 
         String snippet = FakeGoogleMap.MARKERS.get(0).getSnippet();
-        assertTrue(snippet, snippet.matches("Разстояние: ~\\S.* · по желание"));
-        assertEquals(SHORT_NAME_WITH_NUMBER, FakeGoogleMap.MARKERS.get(0).getTitle());
+        assertTrue(snippet, snippet.matches("Разстояние: ~[^·]+"));
+        assertEquals(NAME_WITH_NUMBER, FakeGoogleMap.MARKERS.get(0).getTitle());
     }
 
     @Test
@@ -200,8 +200,8 @@ public class StationMapTest {
 
         openStation(station).onMapReady(FakeGoogleMap.create());
 
-        assertMarker("RAZKLONA ZA DRAGALEVSKI MANASTIR (2696)",
-                "Distance: ∞ (calculating\u2026) · on request");
+        assertMarker("RAZKLONA ZA DRAGALEVSKI MANASTIR - PO ZHELANIE (2696)",
+                "Distance: ∞ (calculating\u2026)");
     }
 
     /**
@@ -221,7 +221,7 @@ public class StationMapTest {
         StationRouteMap map = openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS);
         map.onMapReady(FakeGoogleMap.create());
 
-        assertMarker(SHORT_NAME_WITH_NUMBER, NO_DISTANCE + " · по желание");
+        assertMarker(NAME_WITH_NUMBER, NO_DISTANCE);
     }
 
     @Test
@@ -412,7 +412,7 @@ public class StationMapTest {
     }
 
     private void assertWholeWindows() {
-        String[] rows = {SHORT_NAME_WITH_NUMBER, NO_DISTANCE + " · по желание"};
+        String[] rows = {NAME_WITH_NUMBER, NO_DISTANCE};
         for (StationEntity station : createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)) {
             openStation(station).onMapReady(FakeGoogleMap.create());
             assertWholeWindow(rows);

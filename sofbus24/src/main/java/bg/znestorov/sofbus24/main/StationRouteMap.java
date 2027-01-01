@@ -488,7 +488,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(msLocation)
-                        .title(StopName.getMarkerTitle(context, ms, ms.getOriginalName()))
+                        .title(StopName.getMarkerTitle(ms))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(ms.getType())));
 
@@ -497,7 +497,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                         ? String.format(context.getString(R.string.app_distance),
                         MapUtils.getMapDistance(context, currentLocation, station))
                         : context.getString(R.string.app_distance_none);
-                stationMarkerOptions.snippet(StopName.getSmallLine(context, ms.getOriginalName(), distance));
+                stationMarkerOptions.snippet(distance);
 
                 // The number is used when the marker is tapped
                 stationMap.addMarker(stationMarkerOptions).setTag(ms.getNumber());
@@ -593,7 +593,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                 // Create a marker on the msLocation and set some options
                 MarkerOptions stationMarkerOptions = new MarkerOptions()
                         .position(ptLocation)
-                        .title(StopName.getMarkerTitle(context, station, station.getOriginalName()))
+                        .title(StopName.getMarkerTitle(station))
                         .icon(BitmapDescriptorFactory
                                 .fromResource(getMarkerIcon(station.getType())));
 
@@ -602,7 +602,7 @@ public class StationRouteMap extends FragmentActivity implements OnMapReadyCallb
                         ? String.format(context.getString(R.string.app_distance),
                         MapUtils.getMapDistance(context, currentLocation, station))
                         : context.getString(R.string.app_distance_none);
-                stationMarkerOptions.snippet(StopName.getSmallLine(context, station.getOriginalName(), distance));
+                stationMarkerOptions.snippet(distance);
 
                 Marker marker = stationMap.addMarker(stationMarkerOptions);
                 // The number is used when the marker is tapped
