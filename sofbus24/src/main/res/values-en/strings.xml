@@ -228,7 +228,7 @@
     <string name="about_subtitle" formatted="false"><![CDATA[Version %s]]></string>
     <!-- CC BY 4.0 asks for the source and the licence of the data, so both must stay in about_information -->
     <string name="about_information" formatted="false">
-<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>The application shows how many minutes are left until your transport in Sofia arrives, the route of every line and the closest stops. The metro times are from the timetable.<br><br>
+<![CDATA[<b>%s version %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>The application shows how many minutes are left until your transport in Sofia arrives: buses, trams and trolleybuses live, and the metro by its timetable. It also has the route of every line, the closest stops, favourite stops, route changes and a home screen widget.<br><br>
         <font color="#FF0000"><i><b>Important: Sofbus 24 has no ads and no registration. Your favourite stops and history are kept on your phone and, if it is turned on, in the backup of your Google account. The author does not receive them. The application is not officially
         affiliated with the Sofia Urban Mobility Centre (CGM), Sofia Municipality or any other government institution. The data is from CGM and Sofia Municipality:
         <a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a>. The route changes are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>.</b></i></font><br><br>

@@ -118,8 +118,9 @@ public class AboutTest {
         String copyright = "\n© 2012 by Zdravko Nestorov. All rights reserved\n\n";
 
         assertEquals("Софбус 24 версия " + version + copyright
-                + "Приложението показва след колко минути идва вашият транспорт в София, маршрута на всяка линия и "
-                + "най-близките спирки. Метрото е по разписание.\n\n"
+                + "Приложението показва след колко минути идва вашият транспорт в София: автобусите, трамваите и "
+                + "тролеите на живо, а метрото по разписание. Има още маршрута на всяка линия, най-близките спирки, "
+                + "любими спирки, маршрутните промени и widget за началния екран.\n\n"
                 + "Важно: Софбус 24 няма реклами и регистрация. Любимите спирки и историята се пазят на телефона ви и, "
                 + "ако е включен, в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално "
                 + "свързано с ЦГМ, Столична община или друга държавна институция. Данните са от ЦГМ и Столична община: "
@@ -128,8 +129,9 @@ public class AboutTest {
         assertTrue(open("bg").getText().toString().contains("Google · Софбус\u00a024"));
 
         assertEquals("Sofbus 24 version " + version + copyright
-                + "The application shows how many minutes are left until your transport in Sofia arrives, the route of "
-                + "every line and the closest stops. The metro times are from the timetable.\n\n"
+                + "The application shows how many minutes are left until your transport in Sofia arrives: buses, trams "
+                + "and trolleybuses live, and the metro by its timetable. It also has the route of every line, the "
+                + "closest stops, favourite stops, route changes and a home screen widget.\n\n"
                 + "Important: Sofbus 24 has no ads and no registration. Your favourite stops and history are kept on your "
                 + "phone and, if it is turned on, in the backup of your Google account. The author does not receive them. "
                 + "The application is not officially affiliated with the Sofia Urban Mobility Centre (CGM), Sofia "
