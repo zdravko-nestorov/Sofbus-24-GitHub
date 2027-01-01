@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.preference.PreferenceManager;
@@ -51,6 +52,8 @@ import java.util.Map.Entry;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.TimeZone;
+
+import javax.net.ssl.HttpsURLConnection;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.StationEntity;
@@ -1521,6 +1524,13 @@ public class Utils {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setConnectTimeout(CONNECT_TIMEOUT);
         connection.setReadTimeout(READ_TIMEOUT);
+
+        // Android 7.0 does not accept the ECDSA certificate of the city, only its RSA certificate
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.N && connection instanceof HttpsURLConnection
+                && ("." + connection.getURL().getHost().toLowerCase(Locale.ROOT)).endsWith(".sofiatraffic.bg")) {
+            HttpsURLConnection secure = (HttpsURLConnection) connection;
+            secure.setSSLSocketFactory(new RsaSocketFactory(secure.getSSLSocketFactory()));
+        }
 
         return connection;
     }

@@ -57,6 +57,11 @@ public final class FakeTransportSite extends HttpURLConnection {
     private static boolean isInstalled;
     private static int cookiesRequests;
 
+    /**
+     * Return the connection of Java, for a test that looks at it and sends nothing
+     */
+    public static boolean isUsualConnection;
+
     private final boolean isForCookies;
     private Object[] answer;
 
@@ -83,7 +88,7 @@ public final class FakeTransportSite extends HttpURLConnection {
         URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null : new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) throws IOException {
-                if (maven.getHost().equals(url.getHost())) {
+                if (isUsualConnection || maven.getHost().equals(url.getHost())) {
                     return new URL(maven, url.toString()).openConnection();
                 }
                 if (!"www.sofiatraffic.bg".equals(url.getHost())
