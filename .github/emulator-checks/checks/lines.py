@@ -349,16 +349,30 @@ def open_closest(app):
         raise Fail(f"stop {STOP} is in the closest stops", device.texts("cs_list_item_station_distance"))
 
 
-def says(device, *rows):
-    """Does a sign on the map have these rows for TalkBack? The window over the sign has the same texts, but it is only a picture, so adb cannot read
-    which of them are drawn in it. The point was between the rows before, so it is not good here."""
-    wanted = r"[^\w·]+".join(rows)
-    return device.wait(lambda: any(re.search(wanted, view["description"]) for view in device.views()), 20)
+def rows_over(device, x, y):
+    """How many rows of text has the white window over the sign of a stop at this place? The map is one picture for adb, so the rows are counted in the
+    screenshot, upwards from the lower end of the window, which is 44dp over the place. Two rows have only white pixels between them."""
+    dp = int(re.findall(r"\d+", device.shell("wm density"))[-1]) / 160
+    half = round(150 * dp)
+    shown = [[min(row[at:at + 3]) for at in range(0, len(row), 4)]
+             for row in reversed(device.pixels([x - half, round(y - 220 * dp), x + half, round(y - 47 * dp)], 0))]
+    side = half
+    while side > 0 and shown[0][side - 1] > 250:
+        side -= 1
+    found, in_row = 0, False
+    for row in shown:
+        if row[side + round(dp)] <= 250:  # a place without text, at the side of the window: here the window ends
+            break
+        has_text = min(row[side + round(dp):2 * half - side - round(dp)]) < 140
+        found += has_text and not in_row
+        in_row = has_text
+    return found
 
 
 def from_map(app, site):
     """The user taps the sign of the stop on the map and then the small window over it. Then the map of the stop and the map of the line are opened too.
-    The signs of all three maps have the number, the kind of the stop (only the first map) and the distance, without a point between them."""
+    The window has the name, the number, what stops there and the distance, and without what stops there on the map of the stop.
+    The window on the map of a line is left out, its rows are in StationMapTest."""
     device = app.device
     stand_at_stop(app, site)
     app.start()
@@ -378,7 +392,7 @@ def from_map(app, site):
     device.shell(f"input tap {x} {y - 12 * dp:.0f}")  # the sign of the stop stands on the position
     time.sleep(3)
     device.screenshot("line-map-sign")
-    seen = {"closest": says(device, f"Спирка номер: 0*{STOP}", r"Автобуси[\w ,]*", r"Разстояние: ~\d+м")}  # the user is at the stop
+    seen = {"closest": rows_over(device, x, y)}
     device.shell(f"input tap {x} {y - 65 * dp:.0f}")  # the small window over it
     if not device.wait(lambda: device.screen() == ARRIVALS, 20):
         if "Authorization failure" in device.shell(f"logcat -d --pid=$(pidof {PACKAGE}) | grep -m 1 'Authorization failure'"):
@@ -386,15 +400,16 @@ def from_map(app, site):
         raise Fail(f"the arrivals of stop {STOP} open from the map", f"the screen is {device.screen()}")
     device.tap(id="action_vb_time_map")
     device.wait_screen("StationMap")
-    seen["one stop"] = says(device, f"Спирка номер: 0*{STOP}", "Разстояние: .+")
+    time.sleep(6)
+    left, top, right, bottom = device.box(description=MAP_VIEW)
+    x, y = (left + right) // 2, (top + bottom) // 2
+    device.shell(f"input tap {x} {y - 12 * dp:.0f}")  # the window is not always open by itself
+    time.sleep(3)
+    seen["one stop"] = rows_over(device, x, y)
     device.screenshot("line-map-one-stop")
     device.back(ARRIVALS)
     seen["the stops"] = open_line(app, BUS_76, ends(app, BUS_76))
-    device.tap(id="action_pt_route_map")
-    device.wait_screen("StationRouteMap")
-    seen["route"] = says(device, r"Спирка номер: \d+( · по желание)?", "Разстояние: .+")
-    device.screenshot("line-map-route")
-    expected = {"closest": True, "one stop": True, "the stops": "right", "route": True}
+    expected = {"closest": 4, "one stop": 3, "the stops": "right"}
     return seen == expected, expected, seen
 
 
