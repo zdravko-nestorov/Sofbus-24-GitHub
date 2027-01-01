@@ -54,13 +54,14 @@ public final class FakeTransportSite extends HttpURLConnection {
      */
     private static volatile Runnable beforeAnswer;
 
+    /**
+     * A property of Java and not a field: the tests load this class again for each Android version,
+     * and the fake site is installed by only one of them
+     */
+    private static final String USUAL_CONNECTION = "sofbus24.tests.usualConnection";
+
     private static boolean isInstalled;
     private static int cookiesRequests;
-
-    /**
-     * Return the connection of Java, for a test that looks at it and sends nothing
-     */
-    public static boolean isUsualConnection;
 
     private final boolean isForCookies;
     private Object[] answer;
@@ -88,7 +89,7 @@ public final class FakeTransportSite extends HttpURLConnection {
         URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null : new URLStreamHandler() {
             @Override
             protected URLConnection openConnection(URL url) throws IOException {
-                if (isUsualConnection || maven.getHost().equals(url.getHost())) {
+                if (Boolean.getBoolean(USUAL_CONNECTION) || maven.getHost().equals(url.getHost())) {
                     return new URL(maven, url.toString()).openConnection();
                 }
                 if (!"www.sofiatraffic.bg".equals(url.getHost())
@@ -99,6 +100,13 @@ public final class FakeTransportSite extends HttpURLConnection {
                 return new FakeTransportSite(url);
             }
         });
+    }
+
+    /**
+     * Return the connection of Java, for a test that looks at it and sends nothing
+     */
+    public static void setUsualConnection(boolean isUsual) {
+        System.setProperty(USUAL_CONNECTION, String.valueOf(isUsual));
     }
 
     public static void reset() {

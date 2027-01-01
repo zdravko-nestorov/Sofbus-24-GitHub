@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.os.Build;
@@ -16,6 +17,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.io.IOException;
 import java.util.Arrays;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -38,12 +40,12 @@ public class RsaSocketFactoryTest {
 
     @Before
     public void setUp() {
-        FakeTransportSite.isUsualConnection = true;
+        FakeTransportSite.setUsualConnection(true);
     }
 
     @After
     public void tearDown() {
-        FakeTransportSite.isUsualConnection = false;
+        FakeTransportSite.setUsualConnection(false);
     }
 
     private static HttpsURLConnection open(String url) throws Exception {
@@ -101,6 +103,16 @@ public class RsaSocketFactoryTest {
     public void newerAndroid_goesTheOldWay() throws Exception {
         assertOldWay(CITY_URLS);
         assertOldWay(OTHER_URLS);
+    }
+
+    /**
+     * The other tests have no network, also after the tests here
+     */
+    @Test
+    public void afterTheseTests_networkIsStopped() {
+        FakeTransportSite.install();
+        FakeTransportSite.setUsualConnection(false);
+        assertThrows(IOException.class, () -> Utils.openConnection(Constants.CONFIGURATION_URL));
     }
 
     private static void assertNoEcdsa(String[] ciphers) {
