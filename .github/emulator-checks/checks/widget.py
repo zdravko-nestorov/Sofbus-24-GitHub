@@ -806,7 +806,8 @@ def choose_later(app, site):
 
 
 def refresh_button(app, site):
-    """The button loads new arrivals. Five quick taps make one load, and a tap after that works again."""
+    """The button loads new arrivals. Five quick taps make one load, and a tap after that works again. A tap a little beside the arrow, or on the edge of
+    the widget over the two buttons, is for them too and does not open the app."""
     serve(site, STOP, answer(*LINES))
     add(app)
     expect_minutes(app, SHOWN, "when it is new")
@@ -822,8 +823,23 @@ def refresh_button(app, site):
     serve(site, STOP, answer(("213", BUS, 8)))
     refresh(app)
     again, last = wait_minutes(app, [("213", 8)])
-    show = "new arrivals {}, loads after 5 quick taps {}, after one more tap {}".format
-    return good and again and quick == 1, show([("84", 3), ("5", 7)], 1, [("213", 8)]), show(seen, quick, last)
+    edge = {}
+    for name in ("right of the arrow", "over the arrow", "over the live button"):
+        time.sleep(4)
+        frame = views(app)[0]["box"]
+        box = app.device.find(id="arrivals_widget_live" if "live" in name else "arrivals_widget_refresh")
+        asked, before = len(questions(site)), live(app)
+        # 1dp is 2 to 4 pixels. The corners of the widget are round, so the tap on the side is at the middle of the arrow
+        x, y = (frame[2] - 4, (box[1] + box[3]) // 2) if "right" in name else ((box[0] + box[2]) // 2, frame[1] + 2)
+        app.device.shell(f"input tap {x} {y}")
+        app.device.wait(lambda: len(questions(site)) > asked, 15)
+        time.sleep(3)
+        edge[name] = "the app" if PACKAGE in app.device.focus() else "a load" if len(questions(site)) > asked and live(app) == before \
+            else "another mode" if live(app) != before else "nothing"
+        app.device.shell("input keyevent KEYCODE_HOME")
+    edges = {"right of the arrow": "a load", "over the arrow": "a load", "over the live button": "another mode"}
+    show = "new arrivals {}, loads after 5 quick taps {}, after one more tap {}, taps on the edge {}".format
+    return good and again and quick == 1 and edge == edges, show([("84", 3), ("5", 7)], 1, [("213", 8)], edges), show(seen, quick, last, edge)
 
 
 def countdown(app, site):
@@ -2400,7 +2416,8 @@ ARRIVALS = "ArrivalsWidgetStationActivity"  # the arrivals that are opened from 
 
 
 def open_stop(app, site):
-    """A tap on the widget opens the arrivals of its stop. "Back" and a tap on the icon of the app lead to a home screen, never to an empty one.
+    """A tap on the widget opens the arrivals of its stop, also the next one a moment after the first. "Back" and a tap on the icon of the app lead to a
+    home screen, never to an empty one.
 
     The icon opens the home screen, and not the arrivals that the user opened from the widget before.
     """
@@ -2435,8 +2452,20 @@ def open_stop(app, site):
     tap_widget()
     device.shell("input keyevent KEYCODE_BACK")
     seen["back when the app was open"] = where()
+    # The first tap starts the app and the screen under the arrivals. Its loading may not open a home screen over the arrivals of the second tap
+    seen["the next tap"] = {}
+    for pause in (0, 0.3, 0.6, 1, 1.5, 2.5, 4, 6):
+        to_home(app)
+        forget_task(app)
+        device.tap(id="arrivals_widget_line")
+        time.sleep(pause)
+        device.shell("input keyevent KEYCODE_HOME")
+        device.tap(id="arrivals_widget_line")
+        device.wait(lambda: device.screen() == ARRIVALS, 20)
+        time.sleep(4)  # a home screen would come over them in this time
+        seen["the next tap"][pause] = device.screen()
     expected = {"the stop": True, "its vehicles": 4, "back": "Sofbus24", "the icon after the widget": "Sofbus24",
-                "back when the app was open": "Sofbus24"}
+                "back when the app was open": "Sofbus24", "the next tap": dict.fromkeys(seen["the next tap"], ARRIVALS)}
     return seen == expected, expected, seen
 
 

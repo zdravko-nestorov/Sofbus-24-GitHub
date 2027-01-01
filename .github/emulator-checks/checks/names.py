@@ -337,7 +337,9 @@ def keyboard_back(app, site):
     app.open_tab(TAB_SCHEDULE)
     open_line_of(app, "76")
     device.wait_screen("PublicTransport")
-    look("stops", "pt_search", STOP, "pt_item_station_number")
+    number = re.search(r"\d{4}", device.texts("pt_item_station_number")[2])[0]
+    give(app, site, number, answer(app, BUS_76))
+    look("stops", "pt_search", number, "pt_item_station_number")
     app.start()
     open_closest(app)
     look("closest", "cs_list_search", STOP, "cs_list_item_station_distance")
