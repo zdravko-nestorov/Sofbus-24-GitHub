@@ -68,8 +68,8 @@ public class StopName {
     }
 
     /**
-     * The text under the name of a marker on a map: the number, the other text of the marker and, for a
-     * stop on request, "on request"
+     * The rows under the name of a marker on a map: the number with, for a stop on request, "on request",
+     * and the other text of the marker
      */
     public static String getMarkerText(Context context, StationEntity station, String originalName,
                                        String otherText) {
@@ -77,7 +77,7 @@ public class StopName {
                 ? R.string.vb_item_metro_station_number_text
                 : R.string.vb_item_station_number_text;
         return getSmallLine(context, originalName,
-                String.format(context.getString(number), station.getNumber()), otherText);
+                String.format(context.getString(number), station.getNumber())) + "\n" + otherText;
     }
 
     /**

@@ -126,6 +126,10 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
     private FusedLocationProviderClient locationProviderClient;
     private LocationCallback locationCallback;
     private Location previousLocation;
+    /**
+     * The last place of the user that the device has found. It is never a tapped place or the center of Sofia
+     */
+    private Location userLocation;
     private DrawerLayout mDrawerLayout;
     private ListView mDrawerList;
     private ActionBarDrawerToggle mDrawerToggle;
@@ -176,6 +180,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                     selectedMarkerLatLng = new LatLng(
                             Double.parseDouble(station.getLat()),
                             Double.parseDouble(station.getLon()));
+                    addDistance(marker, station);
                 } else {
                     selectedMarkerLatLng = null;
                 }
@@ -350,6 +355,10 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // Register for location updates
         locationProviderClient = MapUtils.getLocationProviderClient(context);
         locationCallback = MapUtils.getLocationCallback((currentLocation) -> {
+            if (currentLocation != null) {
+                userLocation = currentLocation;
+            }
+
             // Check if there is any found location and if the
             // distance between it and previous one (if exists)
             // is more than 20 meters
@@ -396,6 +405,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                             if (location != null) {
                                 // Assign a value to the previous location
                                 previousLocation = location;
+                                userLocation = location;
 
                                 // Showing the current location and zoom it
                                 // in the map
@@ -911,6 +921,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 Marker marker = csMap.addMarker(stationMarkerOptions);
+                marker.setTag(marker.getSnippet());
 
                 // Associate the marker and the station
                 markersAndStations.put(marker.getId(), station);
@@ -965,6 +976,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
 
                 Marker marker = csMap.addMarker(stationMarkerOptions);
+                marker.setTag(marker.getSnippet());
 
                 // Associate the marker and the station
                 markersAndStations.put(marker.getId(), station);
@@ -974,6 +986,17 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         // Set a listeners over the markers
         csMap.setOnMarkerClickListener(onMarkerClickListener);
         csMap.setOnInfoWindowClickListener(onInfoWindowClickListener);
+    }
+
+    /**
+     * Add the distance from the user as the last row of the window. It is counted when the window opens,
+     * because the markers stay when the user moves
+     */
+    private void addDistance(Marker marker, StationEntity station) {
+        if (userLocation != null) {
+            marker.setSnippet(marker.getTag() + "\n" + getString(R.string.app_distance,
+                    MapUtils.getMapDistance(context, userLocation, station)));
+        }
     }
 
     /**

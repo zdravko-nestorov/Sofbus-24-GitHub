@@ -13,18 +13,24 @@ import android.widget.TextView;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.model.Marker;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
- * The window over a marker of a map. The one of Google has a single row for the name and a single row for
- * the text under it, so with a large font their ends are not seen
+ * The window over a marker of a map. It looks like the one of Google, which has a single row for the name and a
+ * single row for the text under it, and cuts their ends. Here each row of the text is seen whole
  */
 public class StopWindow implements GoogleMap.InfoWindowAdapter {
 
-    private static final float NORMAL_FONT = 1f;
     private static final float MAX_PART_OF_THE_SCREEN = 0.8f;
     private static final int TEXT_SIZE = 14;
 
-    // In dp: the bars over and under the map, and the marker with the frame of the window. The marker is in
-    // the middle of the map, so the window has the upper half without them
+    // Only the map of the closest stops has one more row, the distance
+    private static final int ROWS_WITHOUT_DISTANCE = 3;
+
+    // In dp: the bars over and under a map that is not drawn yet, and the marker with the frame of the window.
+    // The marker is in the middle of the map, so the window has the upper half without them
     private static final int BARS_HEIGHT = 92;
     private static final int MARKER_HEIGHT = 63;
 
@@ -34,13 +40,8 @@ public class StopWindow implements GoogleMap.InfoWindowAdapter {
         this.context = context;
     }
 
-    /**
-     * Use this window only with a larger font. With the normal one the window of Google shows everything
-     */
     public static void setWindow(Activity context, GoogleMap map) {
-        if (context.getResources().getConfiguration().fontScale > NORMAL_FONT) {
-            map.setInfoWindowAdapter(new StopWindow(context));
-        }
+        map.setInfoWindowAdapter(new StopWindow(context));
     }
 
     @Override
@@ -50,30 +51,47 @@ public class StopWindow implements GoogleMap.InfoWindowAdapter {
     }
 
     /**
-     * On a low screen (a small phone in landscape) the text gets smaller until the window fits over the marker,
-     * but never smaller than the normal font
+     * On a low screen (a small phone in landscape) the map of the closest stops leaves the distance out. If this is
+     * not enough, the text gets smaller until the window fits over the marker, but never smaller than the normal font
      */
     @Override
     public View getInfoContents(Marker marker) {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int screenHeight = context.getResources().getConfiguration().screenHeightDp;
-        float maxHeight = ((screenHeight - BARS_HEIGHT) / 2f - MARKER_HEIGHT) * metrics.density;
+        float maxHeight = getMapHeight(metrics) / 2 - MARKER_HEIGHT * metrics.density;
         float minTextSize = TEXT_SIZE * metrics.density;
         float textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE, metrics);
 
-        View window = createWindow(marker, textSize);
+        List<String> texts = new ArrayList<>();
+        texts.add(marker.getTitle());
+        Collections.addAll(texts, marker.getSnippet().split("\n"));
+
+        View window = createWindow(texts, textSize);
+        if (window.getMeasuredHeight() > maxHeight && texts.size() > ROWS_WITHOUT_DISTANCE) {
+            texts.remove(ROWS_WITHOUT_DISTANCE);
+            window = createWindow(texts, textSize);
+        }
         while (window.getMeasuredHeight() > maxHeight && textSize > minTextSize) {
             textSize = Math.max(textSize - metrics.density, minTextSize);
-            window = createWindow(marker, textSize);
+            window = createWindow(texts, textSize);
         }
         return window;
     }
 
-    private View createWindow(Marker marker, float textSize) {
+    private float getMapHeight(DisplayMetrics metrics) {
+        // It has the bars of Android as its padding
+        View content = context.findViewById(android.R.id.content);
+        return content.getHeight() > 0
+                ? content.getHeight() - content.getPaddingTop() - content.getPaddingBottom()
+                : (context.getResources().getConfiguration().screenHeightDp - BARS_HEIGHT) * metrics.density;
+    }
+
+    private View createWindow(List<String> texts, float textSize) {
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
-        addRow(rows, marker.getTitle(), textSize, Color.BLACK, Typeface.BOLD);
-        addRow(rows, marker.getSnippet(), textSize, Color.DKGRAY, Typeface.NORMAL);
+        addRow(rows, texts.get(0), textSize, Color.BLACK, Typeface.BOLD);
+        for (String text : texts.subList(1, texts.size())) {
+            addRow(rows, text, textSize, Color.DKGRAY, Typeface.NORMAL);
+        }
         rows.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         return rows;
     }

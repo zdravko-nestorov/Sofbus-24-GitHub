@@ -5,6 +5,8 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.UiSettings;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
+import com.google.android.gms.maps.model.CameraPosition;
+import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 
@@ -75,6 +77,11 @@ public class FakeGoogleMap {
     }
 
     @Implementation
+    protected CameraPosition getCameraPosition() {
+        return new CameraPosition.Builder().target(new LatLng(42.7, 23.3)).zoom(16).build();
+    }
+
+    @Implementation
     protected UiSettings getUiSettings() {
         return Shadow.newInstanceOf(UiSettings.class);
     }
@@ -100,6 +107,11 @@ public class FakeGoogleMap {
         @Implementation
         protected String getSnippet() {
             return snippet;
+        }
+
+        @Implementation
+        protected void setSnippet(String snippet) {
+            this.snippet = snippet;
         }
 
         @Implementation

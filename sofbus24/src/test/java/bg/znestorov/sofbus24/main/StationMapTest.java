@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.location.Location;
 import android.preference.PreferenceManager;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -144,7 +145,7 @@ public class StationMapTest {
 
             String number = station instanceof MetroStationEntity ? "Метростанция номер: 2696"
                     : "Спирка номер: 2696";
-            assertMarker("100% ПАРК", number + " · " + NO_DISTANCE);
+            assertMarker("100% ПАРК", number + "\n" + NO_DISTANCE);
         }
     }
 
@@ -154,7 +155,7 @@ public class StationMapTest {
             openRoute("100% ПАРК", type).onMapReady(FakeGoogleMap.create());
 
             String number = type == VehicleTypeEnum.METRO1 ? "Метростанция номер: 2696" : "Спирка номер: 2696";
-            assertMarker("100% ПАРК", number + " · " + NO_DISTANCE);
+            assertMarker("100% ПАРК", number + "\n" + NO_DISTANCE);
         }
     }
 
@@ -164,7 +165,7 @@ public class StationMapTest {
             StationMap map = openStation(station);
             map.onMapReady(FakeGoogleMap.create());
 
-            assertMarker(SHORT_NAME, "Спирка номер: 2696 · " + NO_DISTANCE + " · по желание");
+            assertMarker(SHORT_NAME, "Спирка номер: 2696 · по желание\n" + NO_DISTANCE);
             assertEquals(SHORT_NAME, map.getActionBar().getSubtitle());
             // The station keeps the whole name
             assertEquals(ON_REQUEST_NAME, station.getName());
@@ -186,7 +187,7 @@ public class StationMapTest {
                 ClassParameter.from(StationEntity.class, station), ClassParameter.from(Location.class, location));
 
         String snippet = FakeGoogleMap.MARKERS.get(0).getSnippet();
-        assertTrue(snippet, snippet.matches("Спирка номер: 2696 · Разстояние: ~.+ · по желание"));
+        assertTrue(snippet, snippet.matches("Спирка номер: 2696 · по желание\nРазстояние: ~.+"));
     }
 
     @Test
@@ -201,7 +202,7 @@ public class StationMapTest {
         openStation(station).onMapReady(FakeGoogleMap.create());
 
         assertMarker("RAZKLONA ZA DRAGALEVSKI MANASTIR",
-                "Stop number: 2696 · Distance: ∞ (calculating\u2026) · on request");
+                "Stop number: 2696 · on request\nDistance: ∞ (calculating\u2026)");
     }
 
     /**
@@ -212,7 +213,7 @@ public class StationMapTest {
         for (StationEntity station : createStations("МОЯТА - ПО ЖЕЛАНИЕ", VehicleTypeEnum.BTT)) {
             openStation(station).onMapReady(FakeGoogleMap.create());
 
-            assertMarker("МОЯТА - ПО ЖЕЛАНИЕ", "Спирка номер: 2696 · " + NO_DISTANCE);
+            assertMarker("МОЯТА - ПО ЖЕЛАНИЕ", "Спирка номер: 2696\n" + NO_DISTANCE);
         }
     }
 
@@ -221,7 +222,7 @@ public class StationMapTest {
         StationRouteMap map = openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS);
         map.onMapReady(FakeGoogleMap.create());
 
-        assertMarker(SHORT_NAME, "Спирка номер: 2696 · " + NO_DISTANCE + " · по желание");
+        assertMarker(SHORT_NAME, "Спирка номер: 2696 · по желание\n" + NO_DISTANCE);
     }
 
     @Test
@@ -238,7 +239,7 @@ public class StationMapTest {
     @Test
     public void metroRoute_aTapOnAMarkerIsForItsStop() {
         openRoute("СЛИВНИЦА", "100001", VehicleTypeEnum.METRO1).onMapReady(FakeGoogleMap.create());
-        assertMarker("СЛИВНИЦА", "Метростанция номер: 100001 · " + NO_DISTANCE);
+        assertMarker("СЛИВНИЦА", "Метростанция номер: 100001\n" + NO_DISTANCE);
         Marker marker = FakeGoogleMap.MARKERS.get(0);
 
         FakeGoogleMap.infoWindowClickListener.onInfoWindowClick(marker);
@@ -392,22 +393,35 @@ public class StationMapTest {
         for (StationEntity station : createStations("ПАРК", VehicleTypeEnum.BUS)) {
             openStation(station).onMapReady(FakeGoogleMap.create());
 
-            assertMarker("ПАРК", "Спирка номер: 2696 \u00b7 " + NO_DISTANCE);
+            assertMarker("ПАРК", "Спирка номер: 2696\n" + NO_DISTANCE);
         }
     }
 
     /**
-     * The window of Google cuts the longest name and the distance, when the font is the largest one
+     * The window of Google has one row under the name and cuts its end
      */
+    @Test
+    @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi")
+    public void normalFont_theWindowShowsTheWholeText() {
+        assertWholeWindows();
+    }
+
     @Test
     @Config(qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 2f)
     public void largestFont_theWindowShowsTheWholeText() {
+        assertWholeWindows();
+    }
+
+    private void assertWholeWindows() {
+        String[] rows = {SHORT_NAME, "Спирка номер: 2696 · по желание", NO_DISTANCE};
         for (StationEntity station : createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)) {
             openStation(station).onMapReady(FakeGoogleMap.create());
-            assertWholeWindow();
+            assertWholeWindow(rows);
         }
         openRoute(ON_REQUEST_NAME, VehicleTypeEnum.BUS).onMapReady(FakeGoogleMap.create());
-        assertWholeWindow();
+        assertWholeWindow(rows);
+        openRoute("СЛИВНИЦА", "100001", VehicleTypeEnum.METRO1).onMapReady(FakeGoogleMap.create());
+        assertWholeWindow("СЛИВНИЦА", "Метростанция номер: 100001", NO_DISTANCE);
     }
 
     /**
@@ -418,30 +432,54 @@ public class StationMapTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 2f)
     public void largestFontOnALowScreen_theWindowIsNotHigherThanTheMap() {
-        openStation(createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)[0]).onMapReady(FakeGoogleMap.create());
+        StationMap map = openStation(createStations(ON_REQUEST_NAME, VehicleTypeEnum.BUS)[0]);
+        map.onMapReady(FakeGoogleMap.create());
+        setBars(map, 72, 20);
 
-        View window = FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
+        ViewGroup window = (ViewGroup) FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
         window.measure(0, 0);
         assertTrue("" + window.getMeasuredHeight(), window.getMeasuredHeight() <= 71 * 2);
-        assertTrue(((TextView) ((ViewGroup) window).getChildAt(0)).getTextSize() >= 14 * 2);
+        assertTrue(((TextView) window.getChildAt(0)).getTextSize() >= 14 * 2);
+        // Only the map of the closest stops can be without the distance
+        assertEquals(3, window.getChildCount());
     }
 
+    /**
+     * The sizes and the colours are measured in a picture of the window of Google
+     */
     @Test
-    public void normalFont_theWindowIsTheOneOfGoogle() {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void normalFont_theWindowLooksLikeTheOneOfGoogle() {
         openStation(createStations("ПАРК", VehicleTypeEnum.BUS)[0]).onMapReady(FakeGoogleMap.create());
+        ViewGroup window = (ViewGroup) FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
 
-        assertNull(FakeGoogleMap.infoWindowAdapter);
+        for (int i = 0; i < window.getChildCount(); i++) {
+            TextView row = (TextView) window.getChildAt(i);
+            assertEquals(14 * activity.getResources().getDisplayMetrics().scaledDensity, row.getTextSize(), 0);
+            assertEquals(i == 0 ? 0xFF000000 : 0xFF444444, row.getCurrentTextColor());
+            assertEquals(i == 0, row.getTypeface() != null && row.getTypeface().isBold());
+            assertEquals(Gravity.CENTER_HORIZONTAL, row.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
+        }
     }
 
-    private static void assertWholeWindow() {
+    /**
+     * All bars over and under the map, as they are on a phone. Robolectric has only the action bar
+     */
+    static void setBars(Activity map, int top, int bottom) {
+        float density = map.getResources().getDisplayMetrics().density;
+        map.findViewById(android.R.id.content).setPadding(0, (int) (top * density), 0, (int) (bottom * density));
+    }
+
+    static void assertWholeWindow(String... texts) {
         assertNotNull(FakeGoogleMap.infoWindowAdapter);
         assertNull(FakeGoogleMap.infoWindowAdapter.getInfoWindow(FakeGoogleMap.MARKERS.get(0)));
         ViewGroup window = (ViewGroup) FakeGoogleMap.infoWindowAdapter.getInfoContents(FakeGoogleMap.MARKERS.get(0));
         window.measure(0, 0);
         window.layout(0, 0, window.getMeasuredWidth(), window.getMeasuredHeight());
 
-        assertTrue("" + window.getWidth(), window.getWidth() <= 720 * 0.8);
-        String[] texts = {SHORT_NAME, "Спирка номер: 2696 \u00b7 " + NO_DISTANCE + " \u00b7 по желание"};
+        int screenWidth = window.getResources().getDisplayMetrics().widthPixels;
+        assertTrue("" + window.getWidth(), window.getWidth() <= screenWidth * 0.8);
+        assertEquals(texts.length, window.getChildCount());
         for (int i = 0; i < texts.length; i++) {
             TextView row = (TextView) window.getChildAt(i);
             assertEquals(texts[i], row.getText().toString());

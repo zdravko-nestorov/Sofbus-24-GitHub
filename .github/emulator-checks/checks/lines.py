@@ -349,8 +349,16 @@ def open_closest(app):
         raise Fail(f"stop {STOP} is in the closest stops", device.texts("cs_list_item_station_distance"))
 
 
+def says(device, *rows):
+    """Does a sign on the map have these rows for TalkBack? The window over the sign has the same texts, but it is only a picture, so adb cannot read
+    which of them are drawn in it. The point was between the rows before, so it is not good here."""
+    wanted = r"[^\w·]+".join(rows)
+    return device.wait(lambda: any(re.search(wanted, view["description"]) for view in device.views()), 20)
+
+
 def from_map(app, site):
-    """The user taps the sign of the stop on the map and then the small window over it."""
+    """The user taps the sign of the stop on the map and then the small window over it. Then the map of the stop and the map of the line are opened too.
+    The signs of all three maps have the number, the kind of the stop (only the first map) and the distance, without a point between them."""
     device = app.device
     stand_at_stop(app, site)
     app.start()
@@ -370,12 +378,24 @@ def from_map(app, site):
     device.shell(f"input tap {x} {y - 12 * dp:.0f}")  # the sign of the stop stands on the position
     time.sleep(3)
     device.screenshot("line-map-sign")
+    seen = {"closest": says(device, f"Спирка номер: 0*{STOP}", r"Автобуси[\w ,]*", r"Разстояние: ~\d+м")}  # the user is at the stop
     device.shell(f"input tap {x} {y - 65 * dp:.0f}")  # the small window over it
     if not device.wait(lambda: device.screen() == ARRIVALS, 20):
         if "Authorization failure" in device.shell(f"logcat -d --pid=$(pidof {PACKAGE}) | grep -m 1 'Authorization failure'"):
             raise Skip("the map has no picture and no signs without a map key, so it is checked only on the Mac")
         raise Fail(f"the arrivals of stop {STOP} open from the map", f"the screen is {device.screen()}")
-    return open_line(app, BUS_76, ends(app, BUS_76)) == "right", "right", "right"
+    device.tap(id="action_vb_time_map")
+    device.wait_screen("StationMap")
+    seen["one stop"] = says(device, f"Спирка номер: 0*{STOP}", "Разстояние: .+")
+    device.screenshot("line-map-one-stop")
+    device.back(ARRIVALS)
+    seen["the stops"] = open_line(app, BUS_76, ends(app, BUS_76))
+    device.tap(id="action_pt_route_map")
+    device.wait_screen("StationRouteMap")
+    seen["route"] = says(device, r"Спирка номер: \d+( · по желание)?", "Разстояние: .+")
+    device.screenshot("line-map-route")
+    expected = {"closest": True, "one stop": True, "the stops": "right", "route": True}
+    return seen == expected, expected, seen
 
 
 def from_widget(app, site):

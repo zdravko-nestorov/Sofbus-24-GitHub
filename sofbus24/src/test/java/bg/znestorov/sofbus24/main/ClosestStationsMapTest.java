@@ -2,6 +2,7 @@ package bg.znestorov.sofbus24.main;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -11,6 +12,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.ProgressDialog;
 import android.preference.PreferenceManager;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ListAdapter;
 import android.widget.TextView;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -19,11 +23,14 @@ import android.location.LocationManager;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Html;
+import android.util.TypedValue;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationResult;
+import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.Marker;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -33,6 +40,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
@@ -63,6 +71,14 @@ import bg.znestorov.sofbus24.utils.MapUtils;
  */
 @RunWith(RobolectricTestRunner.class)
 public class ClosestStationsMapTest {
+
+    private static final String[] METHODS = {"visualizeClosestStations", "visualizeFavouritesStations"};
+    private static final StationEntity LONGEST_NAME = createStation("2696",
+            "РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР - ПО ЖЕЛАНИЕ");
+    private static final String[] LONGEST_ROWS = {"РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "Спирка номер: 2696 · по желание",
+            "Автобуси"};
+    // The last window over a marker
+    private static ViewGroup window;
 
     // The background tasks wait here and are not run
     private final List<Runnable> tasks = new ArrayList<>();
@@ -141,8 +157,8 @@ public class ClosestStationsMapTest {
                 createStation("0682", "ПАРК"));
 
         assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "ПАРК"), FakeGoogleMap.TITLES);
-        String type = " · " + map.getString(R.string.cs_map_type_bus);
-        assertEquals("Спирка номер: 2696" + type + " · по желание", getSnippet(0));
+        String type = "\n" + map.getString(R.string.cs_map_type_bus);
+        assertEquals("Спирка номер: 2696 · по желание" + type, getSnippet(0));
         assertEquals("Спирка номер: 0682" + type, getSnippet(1).replace(map.getString(
                 R.string.cs_map_type_bus_trolley), map.getString(R.string.cs_map_type_bus)));
     }
@@ -158,9 +174,8 @@ public class ClosestStationsMapTest {
         // A name that the user wrote is shown as it is written
         assertEquals(Arrays.asList("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", "МОЯТА - ПО ЖЕЛАНИЕ"),
                 FakeGoogleMap.TITLES);
-        assertTrue(getSnippet(0), getSnippet(0).startsWith("Спирка номер: 2696 · "));
-        assertTrue(getSnippet(0), getSnippet(0).endsWith(" · по желание"));
-        assertTrue(getSnippet(1), getSnippet(1).startsWith("Спирка номер: 2697 · "));
+        assertTrue(getSnippet(0), getSnippet(0).matches("Спирка номер: 2696 · по желание\n.+"));
+        assertTrue(getSnippet(1), getSnippet(1).matches("Спирка номер: 2697\n.+"));
         assertFalse(getSnippet(1), getSnippet(1).contains("по желание"));
     }
 
@@ -172,7 +187,7 @@ public class ClosestStationsMapTest {
                 "23.26", VehicleTypeEnum.METRO1, ""));
 
         assertEquals("СЛИВНИЦА", FakeGoogleMap.TITLES.get(0));
-        assertTrue(getSnippet(0), getSnippet(0).startsWith("Метростанция номер: 100001 · "));
+        assertTrue(getSnippet(0), getSnippet(0).matches("Метростанция номер: 100001\n.+"));
     }
 
     @Test
@@ -193,6 +208,197 @@ public class ClosestStationsMapTest {
         }
     }
 
+    /**
+     * The rows with the longest name. The distance is the one from the list of the closest stops
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w411dp-h891dp-port-420dpi")
+    public void window_normalPhone() {
+        for (String method : METHODS) {
+            assertAllRows(openMapWithStations(method, LONGEST_NAME));
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w411dp-h891dp-port-420dpi", fontScale = 2f)
+    public void window_normalPhoneWithTheLargestFont() {
+        for (String method : METHODS) {
+            ClosestStationsMap map = openMapWithStations(method, LONGEST_NAME);
+            StationMapTest.setBars(map, 98, 72);
+            assertAllRows(map);
+            assertEquals(getTextSize(map, 2f), getRow(0).getTextSize(), 0);
+        }
+    }
+
+    /**
+     * A small phone in landscape has a place for three rows
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 2f)
+    public void window_lowScreenWithTheLargestFont_noDistance() {
+        for (String method : METHODS) {
+            ClosestStationsMap map = openMapWithStations(method, LONGEST_NAME);
+            StationMapTest.setBars(map, 72, 20);
+            findLocation(map, 42.7);
+            assertRows(LONGEST_ROWS);
+
+            window.measure(0, 0);
+            assertTrue("" + window.getMeasuredHeight(), window.getMeasuredHeight() <= 71 * 2);
+            assertTrue(getRow(0).getTextSize() >= 14 * 2);
+            // TalkBack still says it
+            assertTrue(getSnippet(0), getSnippet(0).endsWith("\n" + getDistanceInTheList(map, 42.7)));
+        }
+    }
+
+    /**
+     * The text stays as large as the user wants, when the window has a place for it without the distance
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w640dp-h360dp-land-xhdpi", fontScale = 1.15f)
+    public void window_theDistanceIsLeftOutBeforeTheTextIsSmaller() {
+        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        StationMapTest.setBars(map, 72, 20);
+        findLocation(map, 42.7);
+
+        assertRows(LONGEST_ROWS);
+        assertEquals(getTextSize(map, 1.15f), getRow(0).getTextSize(), 0);
+    }
+
+    /**
+     * In portrait this map has one more bar under it, so its bars are higher than in landscape
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w360dp-h640dp-port-xhdpi", fontScale = 2f)
+    public void window_smallPhoneWithTheLargestFont_isNotHigherThanTheMap() {
+        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        StationMapTest.setBars(map, 98, 72);
+        findLocation(map, 42.7);
+
+        assertRows(LONGEST_ROWS);
+        window.measure(0, 0);
+        assertTrue("" + window.getMeasuredHeight(), window.getMeasuredHeight() <= ((640 - 98 - 72) / 2 - 63) * 2);
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w411dp-h891dp-port-420dpi")
+    public void window_theDistanceIsFromTheUserAndNotFromATappedPlace() {
+        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        findLocation(map, 42.7);
+        ReflectionHelpers.<GoogleMap.OnMapClickListener>getField(map, "onMapClickListener")
+                .onMapClick(new LatLng(42.63, 23.3));
+        ReflectionHelpers.<GoogleMap.OnMapLongClickListener>getField(map, "onMapLongClickListener")
+                .onMapLongClick(new LatLng(42.64, 23.3));
+
+        assertRows(withDistance(map, 42.7));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w411dp-h891dp-port-420dpi")
+    public void window_noLocation_noDistance() {
+        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        assertRows(LONGEST_ROWS);
+
+        // The center of Sofia is shown and a place is tapped
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(Constants.GLOBAL_PARAM_SOFIA_CENTER_LATITUDE, getShownLatitude(map), 0);
+        ReflectionHelpers.<GoogleMap.OnMapClickListener>getField(map, "onMapClickListener")
+                .onMapClick(new LatLng(42.63, 23.3));
+        assertRows(LONGEST_ROWS);
+    }
+
+    /**
+     * The markers stay when the user moves. A short way does not load the stops again, but the distance is another
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(shadows = {FakeGoogleMap.class, FakeGoogleMap.FakeMarker.class, FakeGoogleMap.FakeUiSettings.class,
+            FakeGoogleMap.FakeIcons.class, FakeGoogleMap.FakeCamera.class},
+            qualifiers = "bg-w411dp-h891dp-port-420dpi")
+    public void window_theDistanceIsCountedWhenItOpens() {
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, 42.7, Duration.ofMinutes(4));
+        ClosestStationsMap map = openMapWithStations(METHODS[0], LONGEST_NAME);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertRows(withDistance(map, 42.7));
+
+        for (double latitude : new double[]{42.65, 42.6501}) {
+            findLocation(map, latitude);
+            assertRows(withDistance(map, latitude));
+        }
+        assertNotEquals(getDistanceInTheList(map, 42.65), getDistanceInTheList(map, 42.6501));
+    }
+
+    private static void assertAllRows(ClosestStationsMap map) {
+        findLocation(map, 42.7);
+        assertRows(withDistance(map, 42.7));
+        StationMapTest.assertWholeWindow(withDistance(map, 42.7));
+        assertEquals("РАЗКЛОНА ЗА ДРАГАЛЕВСКИ МАНАСТИР", FakeGoogleMap.MARKERS.get(0).getTitle());
+        assertEquals("Спирка номер: 2696 · по желание\nАвтобуси\n" + getDistanceInTheList(map, 42.7), getSnippet(0));
+    }
+
+    /**
+     * Tap the sign of the stop and read the window over it
+     */
+    private static void assertRows(String... rows) {
+        Marker marker = FakeGoogleMap.MARKERS.get(0);
+        assertFalse(FakeGoogleMap.markerClickListener.onMarkerClick(marker));
+        window = (ViewGroup) FakeGoogleMap.infoWindowAdapter.getInfoContents(marker);
+
+        List<String> shown = new ArrayList<>();
+        for (int i = 0; i < window.getChildCount(); i++) {
+            shown.add(getRow(i).getText().toString());
+        }
+        assertEquals(Arrays.asList(rows), shown);
+    }
+
+    private static TextView getRow(int row) {
+        return (TextView) window.getChildAt(row);
+    }
+
+    private static float getTextSize(Activity map, float fontScale) {
+        assertEquals(fontScale, map.getResources().getConfiguration().fontScale, 0);
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14, map.getResources().getDisplayMetrics());
+    }
+
+    private static String[] withDistance(Activity map, double latitude) {
+        List<String> rows = new ArrayList<>(Arrays.asList(LONGEST_ROWS));
+        rows.add(getDistanceInTheList(map, latitude));
+        return rows.toArray(new String[0]);
+    }
+
+    private static String getDistanceInTheList(Activity map, double latitude) {
+        ListAdapter list = (ListAdapter) ReflectionHelpers.callConstructor(
+                ReflectionHelpers.loadClass(ClosestStationsMapTest.class.getClassLoader(),
+                        "bg.znestorov.sofbus24.closest.stations.list.ClosestStationsListAdapter"),
+                ReflectionHelpers.ClassParameter.from(Activity.class, map),
+                ReflectionHelpers.ClassParameter.from(LatLng.class, new LatLng(latitude, 23.3)),
+                ReflectionHelpers.ClassParameter.from(List.class, Collections.singletonList(LONGEST_NAME)));
+        View row = list.getView(0, null, null);
+        String text = ((TextView) row.findViewById(R.id.cs_list_item_station_distance)).getText().toString();
+        assertTrue(text, text.matches("Спирка номер: 2696 · ~\\S.* · по желание"));
+        return "Разстояние: " + text.split(" · ")[1];
+    }
+
     private static StationEntity createStation(String number, String name) {
         return new StationEntity("", number, name, "42.62", "23.297", VehicleTypeEnum.BTT, "");
     }
@@ -202,7 +408,7 @@ public class ClosestStationsMapTest {
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putString(Constants.PREFERENCE_KEY_APP_LANGUAGE, "bg").commit();
         ClosestStationsMap map = Robolectric.buildActivity(ClosestStationsMap.class).setup().get();
-        ReflectionHelpers.setField(map, "csMap", FakeGoogleMap.create());
+        map.onMapReady(FakeGoogleMap.create());
 
         List<ReflectionHelpers.ClassParameter<?>> parameters = new ArrayList<>();
         if ("visualizeClosestStations".equals(method)) {
