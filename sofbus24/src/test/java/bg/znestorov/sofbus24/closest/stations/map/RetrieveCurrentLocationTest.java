@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.closest.stations.map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -17,6 +18,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -27,6 +29,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.google.android.gms.maps.model.LatLng;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -38,7 +41,10 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowLocationManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
+
+import java.time.Duration;
 
 import bg.znestorov.sofbus24.entity.GlobalEntity;
 import bg.znestorov.sofbus24.entity.RetrieveCurrentLocationTypeEnum;
@@ -54,9 +60,12 @@ public class RetrieveCurrentLocationTest {
 
     // The coordinates of stop 1287
     private static final LatLng ORLOV_MOST = new LatLng(42.689337378, 23.3389001392);
+    // The coordinates of stop 682
+    private static final LatLng OVCHA_KUPEL = new LatLng(42.6826621079, 23.2436037379);
 
     private GlobalEntity globalContext;
     private LocationManager locationManager;
+    private RetrieveCurrentLocation search;
 
     @Before
     public void setUp() {
@@ -64,11 +73,24 @@ public class RetrieveCurrentLocationTest {
         globalContext.setPhoneDevice(true);
         locationManager = globalContext.getSystemService(LocationManager.class);
 
+        // The clock of the tests starts from zero, so nothing can be old there
+        ShadowSystemClock.advanceBy(Duration.ofDays(2));
+
         // The network can give a location, the GPS is off
         shadowOf((Application) globalContext).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION);
         shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, false);
         shadowOf(locationManager).setProviderEnabled(LocationManager.NETWORK_PROVIDER, true);
+    }
+
+    /**
+     * Only one background task runs at a time, so a search without an end would stop the next tests
+     */
+    @After
+    public void stopSearch() {
+        if (search != null) {
+            search.cancel(true);
+        }
     }
 
     @Test
@@ -146,6 +168,143 @@ public class RetrieveCurrentLocationTest {
         assertNotNull(activity.refreshLocation);
         assertEquals(ORLOV_MOST.latitude, activity.refreshLocation.getLatitude(), 0);
         assertEquals(ORLOV_MOST.longitude, activity.refreshLocation.getLongitude(), 0);
+    }
+
+    /**
+     * A user who stands still gets no second location, so the first one must be enough
+     */
+    @Test
+    public void firstNetworkLocation_isUsedAtOnce() throws Exception {
+        assertFoundAtOnce(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT, Constants.BUNDLE_CLOSEST_STATIONS_LIST);
+        assertFoundAtOnce(RetrieveCurrentLocationTypeEnum.DT_INIT, Constants.BUNDLE_DROID_TRANS);
+    }
+
+    @Test
+    public void firstGpsLocation_isUsedAtOnce() throws Exception {
+        shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.NETWORK_PROVIDER, false);
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+
+        find(LocationManager.GPS_PROVIDER, ORLOV_MOST, Duration.ZERO, 5);
+
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+    }
+
+    /**
+     * The device can give a saved location first. The new one is used, also if it is at the same place
+     */
+    @Test
+    public void savedLocation_isNotUsed() throws Exception {
+        for (LatLng saved : new LatLng[]{OVCHA_KUPEL, ORLOV_MOST}) {
+            FragmentActivity activity = createActivity(FragmentActivity.class);
+            start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+
+            find(LocationManager.NETWORK_PROVIDER, saved, Duration.ofMinutes(3), 20);
+            find(LocationManager.NETWORK_PROVIDER, saved, Duration.ofMinutes(2), 20);
+            assertNull(getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+
+            find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ZERO, 20);
+            assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+        }
+    }
+
+    /**
+     * The mobile network alone can be wrong with some kilometers, so the GPS has time to find a better location
+     */
+    @Test
+    public void inaccurateLocation_waitsForABetterOne() throws Exception {
+        shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+
+        find(LocationManager.NETWORK_PROVIDER, OVCHA_KUPEL, Duration.ZERO, 1500);
+        assertNull(getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+
+        find(LocationManager.GPS_PROVIDER, ORLOV_MOST, Duration.ZERO, 5);
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+    }
+
+    /**
+     * The stops are often 200 meters apart. A better location can come a second later
+     */
+    @Test
+    public void lessAccurateLocation_waitsAShortTimeForABetterOne() throws Exception {
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+        find(LocationManager.NETWORK_PROVIDER, OVCHA_KUPEL, Duration.ZERO, 400);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertNull(getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ZERO, 20);
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+
+        // No better one comes, and a worse one is not used
+        activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ZERO, 300);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(2500));
+        find(LocationManager.NETWORK_PROVIDER, OVCHA_KUPEL, Duration.ZERO, 400);
+        assertNull(getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500));
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+    }
+
+    /**
+     * The loading window ends before a better location comes
+     */
+    @Test
+    public void lessAccurateLocation_isBetterThanTheLastKnownOne() throws Exception {
+        setLastKnownLocation(LocationManager.GPS_PROVIDER, OVCHA_KUPEL, Duration.ZERO);
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofSeconds(5), 400);
+
+        search.cancel(true);
+
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+    }
+
+    /**
+     * Android gives the approximate location only once in 10 minutes, so the application does not wait for another one
+     */
+    @Test
+    public void approximateLocation_isUsedAtOnce() throws Exception {
+        shadowOf((Application) globalContext).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+        shadowOf(locationManager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+
+        // Both providers answer at the same time and the newer location is used
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(4), 2000);
+        find(LocationManager.GPS_PROVIDER, OVCHA_KUPEL, Duration.ofMinutes(9), 2000);
+
+        LatLng found = getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST);
+        assertNotNull(found);
+        assertEquals(ORLOV_MOST.longitude, found.longitude, 0.03);
+    }
+
+    @Test
+    public void lastKnownLocation_theNewestOneIsUsed() throws Exception {
+        setLastKnownLocation(LocationManager.GPS_PROVIDER, OVCHA_KUPEL, Duration.ofHours(3));
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(1));
+        assertEquals(ORLOV_MOST, cancelAndGetStartedIntent(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT)
+                .getParcelableExtra(Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+
+        setLastKnownLocation(LocationManager.GPS_PROVIDER, OVCHA_KUPEL, Duration.ofSeconds(40));
+        assertEquals(OVCHA_KUPEL, cancelAndGetStartedIntent(RetrieveCurrentLocationTypeEnum.DT_INIT)
+                .getParcelableExtra(Constants.BUNDLE_DROID_TRANS));
+    }
+
+    /**
+     * Some devices refuse the GPS, if the user allowed only the approximate location
+     */
+    @Test
+    @Config(shadows = OnlyNetworkLocationManager.class)
+    public void lastKnownLocation_refusedProvidersAreSkipped() throws Exception {
+        setLastKnownLocation();
+
+        assertEquals(ORLOV_MOST, cancelAndGetStartedIntent(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT)
+                .getParcelableExtra(Constants.BUNDLE_CLOSEST_STATIONS_LIST));
     }
 
     @Test
@@ -230,10 +389,62 @@ public class RetrieveCurrentLocationTest {
     }
 
     private void setLastKnownLocation() {
-        Location location = new Location(LocationManager.NETWORK_PROVIDER);
-        location.setLatitude(ORLOV_MOST.latitude);
-        location.setLongitude(ORLOV_MOST.longitude);
-        shadowOf(locationManager).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, location);
+        setLastKnownLocation(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(1));
+    }
+
+    private void setLastKnownLocation(String provider, LatLng place, Duration age) {
+        shadowOf(locationManager).setLastKnownLocation(provider, createLocation(provider, place, age, 20));
+    }
+
+    /**
+     * The device gives a location to the application
+     */
+    private void find(String provider, LatLng place, Duration age, float accuracy) {
+        shadowOf(locationManager).simulateLocation(createLocation(provider, place, age, accuracy));
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static Location createLocation(String provider, LatLng place, Duration age, float accuracy) {
+        Location location = new Location(provider);
+        location.setLatitude(place.latitude);
+        location.setLongitude(place.longitude);
+        location.setAccuracy(accuracy);
+        location.setTime(System.currentTimeMillis() - age.toMillis());
+        location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos() - age.toNanos());
+        return location;
+    }
+
+    private void assertFoundAtOnce(RetrieveCurrentLocationTypeEnum type, String key) throws Exception {
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, type);
+
+        find(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ZERO, 20);
+
+        assertEquals(ORLOV_MOST, getFoundLocation(activity, key));
+        assertFalse(isWaitingForLocation());
+    }
+
+    private void start(FragmentActivity activity, RetrieveCurrentLocationTypeEnum type) {
+        search = new RetrieveCurrentLocation(activity, activity.getSupportFragmentManager(),
+                new ProgressDialog(activity), type);
+        search.execute();
+    }
+
+    /**
+     * Wait a little for the next screen. Nobody cancels the search here
+     *
+     * @return the location for the next screen or null if the application still looks for it
+     */
+    private LatLng getFoundLocation(FragmentActivity activity, String key) throws Exception {
+        for (int i = 0; i < 20; i++) {
+            Thread.sleep(50);
+            shadowOf(Looper.getMainLooper()).idle();
+            Intent intent = shadowOf(activity).getNextStartedActivity();
+            if (intent != null) {
+                return intent.getParcelableExtra(key);
+            }
+        }
+        return null;
     }
 
     private <T extends FragmentActivity> T createActivity(Class<T> activityClass) {
@@ -277,6 +488,22 @@ public class RetrieveCurrentLocationTest {
         protected void requestLocationUpdates(String provider, long minTime, float minDistance,
                                               LocationListener listener) {
             throw new SecurityException("The location is not allowed");
+        }
+    }
+
+    /**
+     * Refuses the last location of the GPS
+     */
+    @Implements(LocationManager.class)
+    public static class OnlyNetworkLocationManager extends ShadowLocationManager {
+
+        @Implementation
+        @Override
+        protected Location getLastKnownLocation(String provider) {
+            if (LocationManager.GPS_PROVIDER.equals(provider)) {
+                throw new SecurityException("The provider is not allowed: " + provider);
+            }
+            return super.getLastKnownLocation(provider);
         }
     }
 

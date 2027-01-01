@@ -10,6 +10,7 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.os.Handler;
 
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -40,11 +41,16 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     // Different location providers
     private static final String GPS_PROVIDER = LocationManager.GPS_PROVIDER;
     private static final String NETWORK_PROVIDER = LocationManager.NETWORK_PROVIDER;
-    // The minimum distance and time to for the location updates
-    private static final long MIN_DISTANCE_CHANGE_FOR_UPDATES = 10;
-    private static final long MIN_TIME_BETWEEN_UPDATES = 1000 * 2;
+    // The minimum distance and time to for the location updates. A user who stands still also needs
+    // the next location, because the first one may be an old one
+    private static final long MIN_DISTANCE_CHANGE_FOR_UPDATES = 0;
+    private static final long MIN_TIME_BETWEEN_UPDATES = 1000;
     // The pause between two checks for a found location
     private static final long CHECK_INTERVAL = 100;
+    // The stops are often 200 meters apart, so their order can be wrong if the location is less accurate (in
+    // meters). Then wait some time for a better one
+    private static final float VERY_GOOD_ACCURACY = 100;
+    private static final long BETTER_LOCATION_TIME = 1000 * 3;
     private final FragmentActivity context;
     private final GlobalEntity globalContext;
     private final FragmentManager fragmentManager;
@@ -54,6 +60,9 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
     // background)
     private volatile double latitude = 0.0;
     private volatile double longitude = 0.0;
+    // The best location until now (used only on the main thread)
+    private Location foundLocation;
+    private final Handler handler = new Handler();
     // Location Managers responsible for the current location
     private LocationManager locationManager;
     private MyLocationListener myNetworkLocationListener;
@@ -177,6 +186,8 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
      * Dismiss the loading view and unlock the screen
      */
     private void dismissLoadingView() {
+        handler.removeCallbacksAndMessages(null);
+
         try {
             if (progressDialog != null) {
                 progressDialog.dismiss();
@@ -240,7 +251,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             if (isAnyProviderEnabled) {
                 if (isNetworkEnabled) {
                     if (myNetworkLocationListener == null) {
-                        myNetworkLocationListener = new MyLocationListener(NETWORK_PROVIDER);
+                        myNetworkLocationListener = new MyLocationListener();
 
                         locationManager.requestLocationUpdates(
                                 NETWORK_PROVIDER, MIN_TIME_BETWEEN_UPDATES,
@@ -257,7 +268,7 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
 
                 if (isGPSEnabled) {
                     if (myGPSLocationListener == null) {
-                        myGPSLocationListener = new MyLocationListener(GPS_PROVIDER);
+                        myGPSLocationListener = new MyLocationListener();
 
                         locationManager.requestLocationUpdates(GPS_PROVIDER,
                                 MIN_TIME_BETWEEN_UPDATES,
@@ -413,20 +424,14 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
 
     /**
      * Actions on cancelled the async task.
-     * <p>
-     * N.B. Permission is handled via <code>ActivityResultLauncher</code> in calling activities.
      */
-    @SuppressLint("MissingPermission")
     private void actionsOnCancelled() {
 
-        Location lastKnownLocation = null;
-        if (locationManager != null) {
+        // A location that is found now goes before the last known one, also if it is not very accurate
+        Location lastKnownLocation = foundLocation;
+        if (lastKnownLocation == null && locationManager != null) {
             try {
-                lastKnownLocation = locationManager
-                        .getLastKnownLocation(GPS_PROVIDER) == null ? locationManager
-                        .getLastKnownLocation(NETWORK_PROVIDER) == null ? null
-                        : locationManager.getLastKnownLocation(NETWORK_PROVIDER)
-                        : locationManager.getLastKnownLocation(GPS_PROVIDER);
+                lastKnownLocation = MapUtils.getLastKnownLocation(context);
             } catch (Exception e) {
                 // Do nothing - unknown problem with location permissions (happens only on cancelled)
             }
@@ -537,14 +542,12 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
         }
     }
 
+    private void useFoundLocation() {
+        latitude = foundLocation.getLatitude();
+        longitude = foundLocation.getLongitude();
+    }
+
     private class MyLocationListener implements LocationListener {
-
-        private final String provider;
-        private boolean isValidLocation;
-
-        public MyLocationListener(String provider) {
-            this.provider = provider;
-        }
 
         @Override
         public void onLocationChanged(Location location) {
@@ -552,16 +555,28 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                 return;
             }
 
-            // Ignore the first network location and use the second one
-            // https://stackoverflow.com/a/36071894
-            if (NETWORK_PROVIDER.equals(provider) && !isValidLocation) {
-                this.isValidLocation = true;
+            // The device may give first an old location, that is only saved, or an inaccurate one. Wait for
+            // a better one (https://stackoverflow.com/a/36071894). Android gives the approximate location
+            // only once in 10 minutes, so there is nothing to wait for
+            boolean isAccurateLocationAllowed = MapUtils.isAccurateLocationAllowed(context);
+            if (isAccurateLocationAllowed
+                    && (!MapUtils.isJustFound(location) || !MapUtils.isAccurate(location))) {
                 return;
             }
 
-            this.isValidLocation = true;
-            latitude = location.getLatitude();
-            longitude = location.getLongitude();
+            // Both providers can answer at the same time
+            if (foundLocation != null && (isAccurateLocationAllowed
+                    ? foundLocation.getAccuracy() < location.getAccuracy()
+                    : MapUtils.getAge(foundLocation) < MapUtils.getAge(location))) {
+                return;
+            }
+
+            foundLocation = location;
+            if (!isAccurateLocationAllowed || location.getAccuracy() <= VERY_GOOD_ACCURACY) {
+                useFoundLocation();
+            } else {
+                handler.postDelayed(RetrieveCurrentLocation.this::useFoundLocation, BETTER_LOCATION_TIME);
+            }
         }
 
         @Override

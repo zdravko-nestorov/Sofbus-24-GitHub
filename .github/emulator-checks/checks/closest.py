@@ -11,6 +11,7 @@ from device import Fail, Skip
 
 ORLOV, OVCHA = "42.689337378,23.3389001392", "42.6826621079,23.2436037379"  # the places of the stops 1287 and 682
 PROVIDERS = "gps", "network"
+STANDING_LIMIT = 4  # seconds. The shortest loading without an answer takes 6
 REFUSED = {"bg": "няма разрешение", "en": "does not have a permission"}
 
 
@@ -45,15 +46,15 @@ def with_positions(check, silence=False):
     return run
 
 
-def put(app, place):
-    """Send one position of the GPS."""
+def put(app, place, provider="gps", accuracy=5):
+    """Send one position, from the GPS if nothing else is said. Below API 31 only the GPS can send one."""
     if app.device.api < 31:
         if getattr(app.device, "place", None) != place:
             app.device.run("emu", "geo", "fix", *reversed(place.split(",")))
             app.device.place = place
             time.sleep(8)  # the app takes a position from the last 6 seconds for the real one, and the old one must not be so new
         return
-    answer = app.device.shell(f"cmd location providers set-test-provider-location gps --location {place} --accuracy 5")
+    answer = app.device.shell(f"cmd location providers set-test-provider-location {provider} --location {place} --accuracy {accuracy}")
     if answer:
         raise Skip(f"the test provider takes no position: {answer[-200:]}")
 
@@ -127,6 +128,75 @@ def cancel(app):
     first = first_in_list(app) if opened else None
     show = "the list opens {}, first stop {}".format
     return (opened, first) == (True, 1287), show(True, 1287), show(opened, first)
+
+
+def seconds_to(app, start, ends, place=None, accuracy=20):
+    """The seconds from the tap to the end of the loading. The network gives the same position all the time, as for a user who stands still."""
+    start()
+    began = time.time()
+    if not app.device.wait(lambda: (place and put(app, place, "network", accuracy)) or ends(), 20):
+        raise Fail("the loading ends in 20 seconds", f"the screen is {app.device.screen()}")
+    return time.time() - began
+
+
+def standing(app):
+    """The user stands still in a building: only the network knows the position, and the GPS has one from another place before. The list, its
+    refresh and the lines take the position of the network, and they do not wait for the whole time of the loading (8 and 6 seconds).
+    The same with the approximate location only. Without a new position the newest one is used, also when it is not from the GPS."""
+    device, seen, wait = app.device, [], []
+
+    def loaded():
+        return not waits_for_position(app)
+
+    def measure(name, start, ends, place=ORLOV, accuracy=20):
+        wait.append((name, seconds_to(app, start, ends, place, accuracy)))
+    for precise in (True, False):
+        app.fresh(auto_update=False)
+        if not precise:
+            device.shell(f"pm revoke {PACKAGE} android.permission.ACCESS_FINE_LOCATION")
+            device.shell(f"pm set-permission-flags {PACKAGE} android.permission.ACCESS_FINE_LOCATION user-set user-fixed")  # else Android asks again
+        app.start()
+        put(app, OVCHA)
+        time.sleep(6)  # the app must not get it as a new one
+        accuracy = 20 if precise else 2000
+        measure("list", lambda: app.menu(MENU_CLOSEST), lambda: list_is_open(app), accuracy=accuracy)
+        if precise:
+            seen.append(first_in_list(app))
+        time.sleep(3)
+        measure("refresh", lambda: device.tap(id="action_cs_list_refresh"), loaded, accuracy=accuracy)
+        device.back("Sofbus24")
+        time.sleep(3)
+        measure("lines", lambda: device.tap(id="action_droidtrans"), lambda: device.screen() == "DroidTrans", accuracy=accuracy)
+        device.back("Sofbus24")
+    app.fresh(auto_update=False)
+    app.start()
+    put(app, OVCHA)
+    time.sleep(2)
+    put(app, ORLOV, "network", 20)
+    time.sleep(6)
+    last = seconds_to(app, lambda: app.menu(MENU_CLOSEST), lambda: list_is_open(app))
+    seen.append(first_in_list(app))
+    # A position with an error of 400 m, and a good one after a second. The list has the stops for the good one
+    app.fresh(auto_update=False)
+    app.start()
+    app.menu(MENU_CLOSEST)
+    put(app, OVCHA, "network", 400)
+    time.sleep(1.2)
+    put(app, ORLOV, "network", 20)
+    if not device.wait(lambda: list_is_open(app), 20):
+        raise Fail("the list with the closest stops opens", f"the screen is {device.screen()}")
+    seen.append(first_in_list(app))
+    # Only the bad one: the list opens after the short wait of 3 seconds
+    app.start()
+    app.menu(MENU_CLOSEST)
+    put(app, OVCHA, "network", 400)
+    short = seconds_to(app, lambda: None, lambda: list_is_open(app))
+    seen.append(first_in_list(app))
+    wait.append(("only a position with an error of 400 m", short))
+    print("NOTE  seconds: " + ", ".join(f"{name} {took:.1f}" for name, took in wait) + f", without a new position {last:.1f}", flush=True)
+    slow = [f"{name} {took:.1f} s" for name, took in wait if took > (STANDING_LIMIT + 2 if "error" in name else STANDING_LIMIT)]
+    show = "first stop {}, slower than {} s {}".format
+    return (seen, slow) == ([1287, 1287, 1287, 682], []), show([1287, 1287, 1287, 682], STANDING_LIMIT, []), show(seen, STANDING_LIMIT, slow)
 
 
 def turn(device, rotation):
@@ -280,5 +350,5 @@ def refused(app):
     return seen == [True] * 4 + [1287], show(*[True] * 4, 1287), show(*seen)
 
 
-ALL = {f"closest-{name}": with_positions(check, silence=name in ("refresh", "cancel")) for name, check in (
-    ("refresh", refresh), ("cancel", cancel), ("rotate", rotate), ("tablet", tablet), ("map", closed_map), ("map-moves", moving_map), ("refused", refused))}
+ALL = {f"closest-{name}": with_positions(check, silence=name in ("refresh", "cancel", "standing")) for name, check in (
+    ("refresh", refresh), ("cancel", cancel), ("standing", standing), ("rotate", rotate), ("tablet", tablet), ("map", closed_map), ("map-moves", moving_map), ("refused", refused))}

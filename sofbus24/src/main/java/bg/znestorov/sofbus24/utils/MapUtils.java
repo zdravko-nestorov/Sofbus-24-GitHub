@@ -9,6 +9,7 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Menu;
 import android.view.View;
 import android.widget.ImageButton;
@@ -29,6 +30,7 @@ import com.google.android.gms.maps.model.MapColorScheme;
 import com.google.android.gms.maps.model.MapStyleOptions;
 
 import java.math.BigDecimal;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 import bg.znestorov.sofbus24.closest.stations.map.LocationSourceDialog;
@@ -43,6 +45,15 @@ import bg.znestorov.sofbus24.main.R;
  */
 @SuppressWarnings("ConstantConditions")
 public class MapUtils {
+
+    /**
+     * The first location from the device may be an old one, that is only saved
+     */
+    private static final long JUST_FOUND_LOCATION_NANOS = TimeUnit.SECONDS.toNanos(30);
+    /**
+     * The closest stations may be wrong, if the location is less accurate (in meters)
+     */
+    private static final float GOOD_ACCURACY = 500;
 
     /**
      * Check if any of the location services is available.
@@ -83,6 +94,70 @@ public class MapUtils {
     public static boolean isLocationAllowed(Context context) {
         return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Check if the accurate location is allowed, and not only the approximate one
+     *
+     * @param context the current activity context
+     * @return if the accurate location is allowed
+     */
+    public static boolean isAccurateLocationAllowed(Context context) {
+        return context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Get the newest location that is already known to the device
+     *
+     * @param context the current activity context
+     * @return the last known location or null if there isn't one
+     */
+    @SuppressLint("MissingPermission")
+    public static Location getLastKnownLocation(Context context) {
+        Location lastLocation = null;
+        if (isLocationAllowed(context)) {
+            LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+            for (String provider : locationManager.getProviders(false)) {
+                Location location = null;
+                try {
+                    location = locationManager.getLastKnownLocation(provider);
+                } catch (SecurityException e) {
+                    // Some devices do not give the approximate location of all providers
+                }
+
+                if (location != null && (lastLocation == null
+                        || location.getElapsedRealtimeNanos() > lastLocation.getElapsedRealtimeNanos())) {
+                    lastLocation = location;
+                }
+            }
+        }
+
+        return lastLocation;
+    }
+
+    /**
+     * Check if the device has found the location now. It may also give an old one, that is only saved
+     *
+     * @param location the location
+     * @return if the location is found now
+     */
+    public static boolean isJustFound(Location location) {
+        return getAge(location) < JUST_FOUND_LOCATION_NANOS;
+    }
+
+    public static boolean isAccurate(Location location) {
+        return location.getAccuracy() <= GOOD_ACCURACY;
+    }
+
+    /**
+     * Get the age of a location
+     *
+     * @param location the location
+     * @return the age in nanoseconds
+     */
+    public static long getAge(Location location) {
+        return SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos();
     }
 
     /**

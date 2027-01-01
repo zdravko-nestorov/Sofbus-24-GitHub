@@ -10,12 +10,10 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
-import android.location.LocationManager;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.Html;
 import android.view.Menu;
@@ -96,14 +94,6 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
      * The user is still close to a location that is found in this time
      */
     private static final long NEW_LOCATION_NANOS = TimeUnit.MINUTES.toNanos(5);
-    /**
-     * The first location from the device may be an old one, that is only saved
-     */
-    private static final long JUST_FOUND_LOCATION_NANOS = TimeUnit.SECONDS.toNanos(30);
-    /**
-     * The closest stations may be wrong, if the location is less accurate (in meters)
-     */
-    private static final float GOOD_ACCURACY = 500;
     /**
      * Connect each point over the map with the appropriate station
      */
@@ -378,7 +368,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 // Proceed with all needed actions when a new
                 // location is found
                 onLocationChanged(currentLocation);
-            } else if (currentLocation != null && isJustFound(currentLocation)) {
+            } else if (currentLocation != null && MapUtils.isJustFound(currentLocation)) {
                 // The map is already over my location
                 isMyLocationAlreadyFocused = true;
             }
@@ -399,7 +389,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 public void run() {
                     try {
                         if (previousLocation == null && !isFinishing() && !isDestroyed()) {
-                            Location location = getLastKnownLocation();
+                            Location location = MapUtils.getLastKnownLocation(context);
 
                             // Check if any location is found. If no - just
                             // center the map over the center of Sofia
@@ -454,7 +444,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 }
             };
 
-            handler.postDelayed(myRunnable, isNewAndAccurate(getLastKnownLocation())
+            handler.postDelayed(myRunnable, isNewAndAccurate(MapUtils.getLastKnownLocation(context))
                     ? 0 : isCSMapHomeScreen ? 1000 : 3000);
         } catch (Exception e) {
             /*
@@ -472,45 +462,9 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
                 .execute();
     }
 
-    /**
-     * Get the newest location that is already known to the device
-     *
-     * @return the last known location or null if there isn't one
-     */
-    @SuppressLint("MissingPermission")
-    private Location getLastKnownLocation() {
-        Location lastLocation = null;
-        if (MapUtils.isLocationAllowed(context)) {
-            LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
-            for (String provider : locationManager.getProviders(false)) {
-                Location location = null;
-                try {
-                    location = locationManager.getLastKnownLocation(provider);
-                } catch (SecurityException e) {
-                    // Some devices do not give the approximate location of all providers
-                }
-
-                if (location != null && (lastLocation == null
-                        || location.getElapsedRealtimeNanos() > lastLocation.getElapsedRealtimeNanos())) {
-                    lastLocation = location;
-                }
-            }
-        }
-
-        return lastLocation;
-    }
-
     private static boolean isNewAndAccurate(Location location) {
-        return location != null && location.getAccuracy() <= GOOD_ACCURACY
-                && getAge(location) < NEW_LOCATION_NANOS;
-    }
-
-    private static boolean isJustFound(Location location) {
-        return getAge(location) < JUST_FOUND_LOCATION_NANOS;
-    }
-
-    private static long getAge(Location location) {
-        return SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos();
+        return location != null && MapUtils.isAccurate(location)
+                && MapUtils.getAge(location) < NEW_LOCATION_NANOS;
     }
 
     /**
@@ -842,7 +796,7 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
 
             // Check if the current location was already focused and not a map click. After an old
             // location the map still has to move to the real one
-            if (!isMyLocationAlreadyFocused && !isPressed && isJustFound(location)) {
+            if (!isMyLocationAlreadyFocused && !isPressed && MapUtils.isJustFound(location)) {
                 isMyLocationAlreadyFocused = true;
             }
 
