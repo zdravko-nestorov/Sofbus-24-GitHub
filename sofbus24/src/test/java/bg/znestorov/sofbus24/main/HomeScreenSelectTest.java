@@ -428,6 +428,78 @@ public class HomeScreenSelectTest {
     }
 
     /**
+     * The tap on the widget brings the start screen to the front for a moment. It is alone then, so it opens the home screen,
+     * and Android creates the arrivals just before it. The arrivals stay on top, and "back" opens the home screen
+     */
+    @Test
+    public void arrivalsOpenedJustBeforeTheHomeScreen_stayOnTop() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            assertEquals(1, finishStart(controller).size());
+
+            setScreensInTask(3);
+            shadowOf((Application) application).clearNextStartedActivities();
+            ActivityController<? extends Activity> covering = createHomeScreen();
+            assertTrue(covering.get().isFinishing());
+            // Nothing is drawn and nothing is loaded
+            assertEquals(0, ((ViewGroup) covering.get().findViewById(android.R.id.content)).getChildCount());
+            assertNull(shadowOf(covering.get()).getNextStartedActivity());
+            covering.destroy();
+            assertEquals(homeScreens(), finishStart(controller));
+
+            // The user closes the arrivals, and nothing is loaded again
+            setScreensInTask(1);
+            returnFromHomeScreen(controller, Activity.RESULT_CANCELED);
+            // Only the lines look for the location once more
+            assertEquals(homeScreen == DROIDTRANS ? 1 : 0, tasks.size());
+            assertEquals(1, finishStart(controller).size());
+            setScreensInTask(2);
+            assertFalse(createHomeScreen().get().isFinishing());
+
+            leave(controller);
+            comeBack(controller);
+            assertEquals(homeScreens(), finishStart(controller));
+        }
+    }
+
+    /**
+     * Only a home screen that is just opened looks for other screens. Later the user has them open over it, and Android can
+     * create it again under them
+     */
+    @Test
+    public void homeScreenUnderOtherScreens_staysOpen() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            assertEquals(1, finishStart(startScreen()).size());
+            setScreensInTask(2);
+            assertFalse(createHomeScreen().get().isFinishing());
+
+            setScreensInTask(3);
+            assertFalse(createHomeScreen().get().isFinishing());
+        }
+    }
+
+    /**
+     * Android says nothing about the task, or the start screen is missing after Android has stopped the application
+     */
+    @Test
+    public void homeScreenWithoutAnAnswerForTheTask_staysOpen() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(0);
+            assertEquals(1, finishStart(startScreen()).size());
+            assertFalse(createHomeScreen().get().isFinishing());
+
+            setScreensInTask(3);
+            application.setHssContext(null);
+            assertFalse(createHomeScreen().get().isFinishing());
+        }
+    }
+
+    /**
      * The lines wait for the location, and the user can open the arrivals from the widget meanwhile
      */
     @Test
@@ -973,6 +1045,19 @@ public class HomeScreenSelectTest {
         shadowOf((Activity) controller.get()).receiveResult(homeScreen, result, null);
         controller.resume();
         runDelayed();
+    }
+
+    /**
+     * Android creates the last home screen that was opened
+     */
+    @SuppressWarnings("unchecked")
+    private ActivityController<? extends Activity> createHomeScreen() {
+        try {
+            Class<? extends Activity> name = (Class<? extends Activity>) Class.forName(lastHomeScreen.getComponent().getClassName());
+            return Robolectric.buildActivity(name, lastHomeScreen).create();
+        } catch (ClassNotFoundException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void answerQuestion(ActivityController<HomeScreenSelect> controller, int homeScreenId) {

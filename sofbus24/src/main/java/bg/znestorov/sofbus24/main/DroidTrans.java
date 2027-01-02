@@ -112,6 +112,10 @@ public class DroidTrans extends FragmentActivity {
         ThemeChange.selectTheme(this);
         super.onCreate(savedInstanceState);
 
+        if (HomeScreenSelect.closeHomeScreenOverAnother(this)) {
+            return;
+        }
+
         LanguageChange.selectLocale(this);
         setContentView(R.layout.activity_droidtrans);
 
