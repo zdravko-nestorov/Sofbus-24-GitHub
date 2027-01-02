@@ -22,6 +22,7 @@ import run_part  # noqa: E402
 import checks  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
+import lines  # noqa: E402
 from app import App  # noqa: E402
 from device import Device, Fail, Skip, tap_without_screen  # noqa: E402
 
@@ -1035,6 +1036,42 @@ class TextsAndPictureOfOneMoment(unittest.TestCase):
             place += size + 12
         rows = zlib.decompress(pixels)
         self.assertEqual(screen[16:], b"".join(rows[start + 1:start + 121] for start in range(0, len(rows), 121)))
+
+
+
+class TheSignInTheCornerOfTheWidget(unittest.TestCase):
+    """The field of the refresh sign ends in the round corner of the widget. The picture behind the corner is no text that is cut."""
+
+    def rows(self, sign, corner=(12, 9, 7, 5, 4, 3, 2, 2, 1, 1)):
+        """A white field of 40 x 24. The corner has so many dark pixels in its first rows, and the sign is a black rectangle."""
+        rows = [[b"\xff\xff\xff\xff"] * 40 for _ in range(24)]
+        for row, behind in zip(rows, corner):
+            row[40 - behind:] = [b"\x10\x10\x18\xff"] * behind
+        left, top, right, bottom = sign
+        for row in rows[top:bottom]:
+            row[left:right] = [b"\0\0\0\xff"] * (right - left)
+        return [b"".join(row) for row in rows]
+
+    def test_a_whole_sign_beside_the_corner_is_whole(self):
+        self.assertFalse(widget.touches(self.rows([20, 7, 32, 17]), "refresh"))
+        self.assertFalse(widget.touches(self.rows([20, 7, 32, 17], corner=()), "refresh"))
+
+    def test_a_sign_that_is_cut_is_found_on_each_side(self):
+        for side, sign in {"right": [28, 7, 40, 17], "right, under the corner": [28, 11, 40, 17], "left": [0, 7, 12, 17], "up": [14, 0, 26, 8],
+                           "down": [20, 14, 32, 24]}.items():
+            self.assertTrue(widget.touches(self.rows(sign), "refresh"), side)
+
+    def test_only_the_corner_is_filled(self):
+        sign = [20, 7, 32, 17]
+        self.assertEqual(self.rows(sign, corner=()), widget.fill_corner(self.rows(sign)))
+
+
+class TheRoutesAsTheAppShowsThem(unittest.TestCase):
+    def test_which_route_is_left_out(self):
+        long = [1, 2, 3, 4, 5]
+        for route, same in {(1, 2, 3, 4, 5): True, (2, 3): True, (1, 3, 5): True, (1, 3, 2, 4, 5): True,
+                            (5, 4, 3, 2, 1): False, (1, 3, 2, 5): False, (1, 2, 6, 4, 5): False, (1, 2, 3, 5, 4): False}.items():
+            self.assertEqual(same, lines.is_same(list(route), long), route)
 
 
 class Picture(unittest.TestCase):

@@ -2087,9 +2087,29 @@ def without_corner(row):
     return b"".join(pixels[start:])
 
 
+def fill_corner(rows):
+    """The rows of a view that ends in the upper right corner of the widget, with the ground of the widget in place of the picture behind the round corner.
+
+    From the top down each row has less of that picture. So a row that has more of it than the one above it has something else too, for example a
+    sign that is cut by the edge. From there on nothing is filled.
+    """
+    ground, filled, before = Counter(row[start:start + 4] for row in rows for start in range(0, len(row), 4)).most_common(1)[0][0], list(rows), len(rows[0])
+    for place, row in enumerate(rows):
+        start = len(row)
+        while start and max(abs(one - two) for one, two in zip(row[start - 4:start], ground)) > 4:
+            start -= 4
+        behind = len(row) - start
+        if not behind or behind > before:
+            break
+        filled[place], before = row[:start] + ground * (behind // 4), behind
+    return filled
+
+
 def touches(rows, id):
     """Does something in the view touch its edge? Then it is not whole. The field of the refresh sign is higher than its text and ends in the round
     corner of the widget, so above and below it is looked at without the corner, and at the sides only in the middle of the height."""
+    if id == "refresh":
+        rows = fill_corner(rows)
     edges, middle = [rows[0], rows[-1]], rows
     if id in ("refresh", MESSAGE):
         edges, middle = [without_corner(row) for row in edges], rows[len(rows) // 4:len(rows) * 3 // 4]

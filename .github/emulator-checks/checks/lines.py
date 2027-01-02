@@ -32,7 +32,7 @@ ONE_WAY = {"bus": BUS_76, "trolleybus": TROLLEY_11, "tram": ("5", TRAM, 640, 172
 # The stop is in both directions, and the last stop decides. A metro station has one number for both, and here the end of bus 9 is also its start
 LAST_STOP = {"metro to the west": ("M1", METRO, 100008, 100001), "metro to the east": ("M1", METRO, 100008, 100016),
              "from the first stop": ("9", BUS, 1903, 2548), "at the last stop": ("9", BUS, 1903, 1903)}
-NOT_SURE = "63", BUS, 638, 2840  # two of its three routes go from this stop to this last stop
+NOT_SURE = "9", BUS, 1903, 1287  # its two routes have this stop, and the last stop is not on this line
 
 
 def answer(app, *lines):
@@ -53,7 +53,8 @@ def give(app, site, stop, text):
 
 
 def routes(app, name, kind):
-    """The routes of a line as the app shows them: without a route that is a part of another one. A route is a list of numbers of stops."""
+    """The routes of a line as the app shows them: without a route that is a part of another one, or that is another one with some stops in changed
+    places. A route is a list of numbers of stops."""
     found = {}
     for direction, number in app.query(app.bundled, f"""select v.VEST_DIRECTION, s.STAT_NUMBER from SOF_VEST v
             join SOF_VEHI h on h.PK_VEHI_ID = v.FK_VEST_VEHI_ID join SOF_STAT s on s.PK_STAT_ID = v.FK_VEST_STAT_ID
@@ -61,9 +62,15 @@ def routes(app, name, kind):
         found.setdefault(direction, []).append(number)
     shown = []
     for route in found.values():
-        if not any(is_part(route, other) for other in shown):
-            shown = [other for other in shown if not is_part(other, route)] + [route]
+        if not any(is_same(route, other) for other in shown):
+            shown = [other for other in shown if not is_same(other, route)] + [route]
     return shown
+
+
+def is_same(route, other):
+    """Does the app show only the other route, as in isPartOfRoute of DroidTransDataSource?"""
+    rest = iter(other)
+    return all(stop in rest for stop in route) or (route[0], route[-1], len(route), set(route)) == (other[0], other[-1], len(other), set(other))
 
 
 def is_part(short, long):
@@ -144,7 +151,7 @@ def kinds_of(cases):
 
 
 def ask(app, site):
-    """The site does not decide between two routes. The known question comes with the line in its title and with all routes. "Back" leaves the arrivals, and a choice opens its route."""
+    """The last stop that the site gives does not decide between two routes. The known question comes with the line in its title and with all routes. "Back" leaves the arrivals, and a choice opens its route."""
     device, line, seen = app.device, NOT_SURE, {}
     all_routes = routes(app, *line[:2])
     open_arrivals(app, site, line)
