@@ -1777,7 +1777,7 @@ def unlock_quickly(app, site):
             taken = end_pictures(device, taking, hour, by_phone, near)  # the hour in the head: what the user sees, and when
             shots = [(began, rows) for began, _, rows in taken]
             speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
-            drawings, home = drawings_and_home(device.shell("logcat -d -b main,system,events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
+            drawings, home = drawings_and_home(device.shell("logcat -d -b main -b system -b events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
             came_at, answered_at = loads_at(0) - unlocked, loads_at(1) - unlocked
             if written < answered_at - 0.2:  # a slow load, the file was still the old one
                 written = written_at() - by_phone
@@ -1801,7 +1801,7 @@ def unlock_quickly(app, site):
                 gaps = not_proved(moments[-1], [(began, "new" if same_picture(rows, shots[-1][1]) else "old" if same_picture(rows, old_hour) else "other") for began, rows in shots])
                 bad += f". The log does not prove an older picture of the home screen: {gaps}" if gaps else ". The log proves it: the home screen shows an older picture, repaired after 5 seconds"
                 (device.out / f"widget-unlock-log-{done + len(starts)}.txt").write_text(
-                    f"unlocked at {by_phone:.2f} by the clock of the phone\n" + device.shell("logcat -d -b main,system,crash,events -v epoch"))
+                    f"unlocked at {by_phone:.2f} by the clock of the phone\n" + device.shell("logcat -d -b main -b system -b crash -b events -v epoch"))
             if came is None:
                 raise Fail("a new hour in the head of the widget after the unlock", bad)
             shown_at.append(round(seen, 1))

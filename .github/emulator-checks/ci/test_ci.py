@@ -1087,6 +1087,13 @@ class TheNewestAddress(unittest.TestCase):
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
 
 
+class TheLogOfAndroid7(unittest.TestCase):
+    def test_each_log_has_a_b_of_its_own(self):
+        """logcat of Android 7 does not know "-b system,main". It gives no log then, and the check says that the links open nothing it knows."""
+        for file in sorted((Path(__file__).resolve().parent.parent / "checks").glob("*.py")):
+            self.assertEqual([], re.findall(r"logcat[^\n]*? -b \w+,\w+", file.read_text(encoding="utf-8")), file.name)
+
+
 class ThePlaceOnTheScreenshot(unittest.TestCase):
     """A tablet of 1200 x 1920 on a real screen of 1080 x 2280."""
 

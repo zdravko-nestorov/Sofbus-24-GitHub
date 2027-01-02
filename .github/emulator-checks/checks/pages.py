@@ -224,7 +224,7 @@ def opened_address(app, number):
         return "nothing opens"
     # The first screen of a new Chrome takes the place of the page. Then only the list of the intents has the address
     found = []
-    device.wait(lambda: found.extend(newest_address(device.shell("logcat -d -b system,main").rpartition(f"LinkTap : {number}")[2],
+    device.wait(lambda: found.extend(newest_address(device.shell("logcat -d -b system -b main").rpartition(f"LinkTap : {number}")[2],
                                                     device.shell("dumpsys activity activities; dumpsys activity intents"))) or found, 10)
     for package in set(re.findall(r"ActivityRecord\{\S+ u\d+ ([\w.]+)/", device.shell("dumpsys activity activities"))) - {PACKAGE}:
         if "launcher" not in package:
