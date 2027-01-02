@@ -1089,6 +1089,22 @@ class TheNewestAddress(unittest.TestCase):
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
 
 
+class TheNameOfTheStopComesLater(unittest.TestCase):
+    """The rows of the arrivals were there on Android 11 before the name of the stop, and the check read the screen too early."""
+
+    def test_it_waits_for_the_name(self):
+        device = mock.Mock()
+        device.find.return_value = {"id": "vb_time_current_time"}
+        with mock.patch.object(pages, "boxes", return_value="the boxes") as boxes:
+            self.assertEqual("the boxes", pages.boxes_with_name(device))
+            device.find.assert_called_once_with(id="vb_time_current_time", limit=40)
+            device.find.return_value = None
+            boxes.reset_mock()
+            with self.assertRaises(Fail):
+                pages.boxes_with_name(device)
+            boxes.assert_not_called()
+
+
 class TheTestProviderForOldVersions(unittest.TestCase):
     """Below Android 12 a small program of our own sends the positions."""
 
