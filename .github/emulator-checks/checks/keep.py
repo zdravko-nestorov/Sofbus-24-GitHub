@@ -62,6 +62,10 @@ def update(during):
             device.wait_screen("About")
             device.tap(id=button)
             seen[name] = good if device.find(id="android:id/button[13]", limit=15) else "works, but the next try has no answer"
+            # The user closes the message. Android 10 can hide the whole app when it is stopped by force while a message is open and started again at
+            # once, as the next round does it. See refuse() in closest.py, no way of a user gives it
+            device.shell("input keyevent KEYCODE_BACK")
+            time.sleep(1)
         expected = dict.fromkeys(UPDATES, good)
         return seen == expected, expected, seen
     return check
