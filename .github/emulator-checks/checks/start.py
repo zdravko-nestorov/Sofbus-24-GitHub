@@ -232,6 +232,16 @@ def tap_on_icon(device):
     return f"input tap {(left + right) // 2} {top + (bottom - top) // 3}"
 
 
+def icon_goes(log):
+    """What the log of Android says about the end of its icon: when its own animation starts, counted from the first drawing of the start screen, and how long
+    it takes. The screen of the app is drawn before it, so a slow animation keeps the screen empty while the app is ready. 39 is the number of this animation."""
+    def seconds(what):
+        found = re.search(rf" (\d+):(\d+):([\d.]+) .*{what}", log)
+        return found and int(found[1]) * 3600 + int(found[2]) * 60 + float(found[3])
+    drawn, begin, end = (seconds(what) for what in (rf"VRI\[{START}\].*reportDrawFinished", r"jank_cuj_events_begin_request: \[39,", r"jank_cuj_events_(?:end|cancel)_request: \[39,"))
+    return f"the animation of Android starts {begin - drawn:.2f} s after the app is drawn and takes {end - begin:.2f} s" if drawn and begin and end else "no times of the animation in the log"
+
+
 def picture(app, options, home):
     """The picture with the loading is there as soon as the start screen is drawn, and not an empty screen.
 
@@ -243,16 +253,20 @@ def picture(app, options, home):
     if not options.app_repo:
         raise Skip("it needs --app-repo, for the image of the start screen")
     image = options.app_repo / "sofbus24/src/main/res/drawable-xhdpi/bkg_home_screen_select.png"
-    before, found = device.shell("cmd uimode night").split()[-1], {}
+    before, found, goes = device.shell("cmd uimode night").split()[-1], {}, {}
     try:
         for mode in ("no", "yes"):
             device.shell(f"cmd uimode night {mode}")
             fresh(app, home)
             go = tap_on_icon(device) if device.api == 31 else ICON
+            device.shell("logcat -b events -c")
             device.shell(f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 12 {FILM} & sleep 2; {go}; wait")
             word = next(word for word, number in HOMES.items() if number == home)
             video = device.out / f"start-picture-{word}-step-{mode}.mp4"
             video.write_bytes(device.file(FILM))
+            log = device.shell("logcat -d -b events -v threadtime")
+            (device.out / f"start-picture-{word}-step-{mode}-log.txt").write_text(log, encoding="utf-8")
+            goes[mode] = icon_goes(log)
             seen = kinds(video, image, window(device))
             if device.screen() != HOME_SCREENS[home]:
                 raise Fail(f"the screen {HOME_SCREENS[home]} opens after the start screen", f"the screen is {device.screen()}")
@@ -279,7 +293,7 @@ def picture(app, options, home):
         return "icon" in names[:names.index("picture")] and empty(changes) <= NO_PICTURE
     show = "a picture right after the icon: light Android {}, dark Android {}".format
     actual = [good(changes) for changes in found.values()]
-    text = "; ".join(f"{mode}: " + ", ".join(f"{second:.2f} {kind}" for second, kind in changes[:14]) for mode, changes in found.items())
+    text = "; ".join(f"{mode}: " + ", ".join(f"{second:.2f} {kind}" for second, kind in changes[:14]) + f", {goes[mode]}" for mode, changes in found.items())
     return actual == [True, True], show(True, True), show(*actual) + f" (empty for {max(map(empty, found.values())):.2f} s, the limit is {NO_PICTURE}; {text})"
 
 

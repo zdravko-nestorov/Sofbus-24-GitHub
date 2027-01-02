@@ -1386,6 +1386,13 @@ class ThePictureInTheFilm(unittest.TestCase):
             for light in (1.0, 0.4):
                 self.assertTrue(start.shows(self.lower(down, light), self.MODEL), (down, light))
 
+    def test_when_android_takes_its_icon_away(self):
+        log = ("01-02 14:41:06.992 13108 13108 I viewroot_draw_event: [VRI[HomeScreenSelect]b8745fb,reportDrawFinished seqId=1]\n"
+               "01-02 14:41:07.033  1107  1216 I jank_cuj_events_begin_request: [39,1798893667033414000,543758717474,543758717605,]\n"
+               "01-02 14:41:07.464  1107  1216 I jank_cuj_events_end_request: [39,1798893667464254000,544189557990,544189558090]\n")
+        self.assertEqual(start.icon_goes(log), "the animation of Android starts 0.04 s after the app is drawn and takes 0.43 s")
+        self.assertEqual(start.icon_goes(log.replace("[39,", "[38,")), "no times of the animation in the log")
+
     def test_an_empty_screen_another_picture_or_a_far_place_is_not_the_picture(self):
         for film in (bytes([247]) * len(self.MODEL), bytes(len(self.MODEL)), self.MODEL[::-1], self.lower(start.LOWER + 8)):
             self.assertFalse(start.shows(film, self.MODEL))
