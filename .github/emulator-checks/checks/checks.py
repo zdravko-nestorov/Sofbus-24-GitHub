@@ -11,6 +11,7 @@ import cutout
 import daily
 import data
 import fakesite
+import hidden
 import keep
 import lines
 import look
@@ -271,4 +272,4 @@ ALL = {"location": location, "approximate": approximate, "stations": stations, "
        "settings-common": settings.part(settings.COMMON, settings.look), "settings-view": settings.part(settings.VIEW, settings.tab_names),
        "settings-stops": settings.part(settings.STOPS, None), "settings-map": settings.part(settings.MAP, settings.radius),
        "settings-markers": settings.part(settings.MARKERS, None), "settings-tabs": settings.tabs, "settings-reset": settings.reset, **closest.ALL, **start.ALL, **permission.ALL,
-       **pages.ALL, **data.ALL, **small.ALL, **keep.ALL, **look.ALL, **names.ALL, **cutout.ALL, **fakesite.ALL, **routes.ALL, **lines.ALL, **themes.ALL, **walk.ALL, **widget.ALL, **second.ALL}
+       **pages.ALL, **data.ALL, **small.ALL, **keep.ALL, **look.ALL, **names.ALL, **cutout.ALL, **fakesite.ALL, **routes.ALL, **lines.ALL, **themes.ALL, **walk.ALL, **widget.ALL, **second.ALL, **hidden.ALL}

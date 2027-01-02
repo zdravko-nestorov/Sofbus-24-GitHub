@@ -181,7 +181,13 @@
   "live-hour": 4200,
   "widget-unlock": 400,
   "widget-saver": 250,
-  "widget-slept": 660
+  "widget-slept": 660,
+  "hidden-force": 400,
+  "hidden-wait": 400,
+  "hidden-closed": 400,
+  "hidden-user": 400,
+  "hidden-kill": 400,
+  "hidden-killwait": 400
  },
  "36": {
   "location": 70,
