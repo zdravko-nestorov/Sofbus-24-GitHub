@@ -1310,6 +1310,10 @@ def pace_locked(app, site):
         loaded = device.wait(lambda: len(loads(site)) > before, 100)
         unlocked[name] = round(time.time() - began) if loaded else 100
         good, now = wait_minutes(app, [("4", fresh[name])], 10)
+        if not good:  # the picture, and how long it stays so
+            device.screenshot(f"widget-pace-locked-{name}-after-10-s")
+            late, later = wait_minutes(app, [("4", fresh[name])], 30)
+            now = f"{now} and not {fresh[name]} after 10 seconds, later {later}{'' if late else ', also after 40 seconds'}"
         fresh[name] = "fresh" if good else now
     with on_battery(device), lock_screen(device):
         count("screen off", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 95)
