@@ -13,6 +13,7 @@ from device import Fail, Skip
 ORLOV, OVCHA = "42.689337378,23.3389001392", "42.6826621079,23.2436037379"  # the places of the stops 1287 and 682
 PROVIDERS = "gps", "network"
 STANDING_LIMIT = 4  # seconds. The shortest loading without an answer takes 6
+APPROXIMATE_LIMIT = 4000  # metres. The other place of this check is 7800 away
 REFUSED = {"bg": "няма разрешение", "en": "does not have a permission"}
 PLACES = "/data/local/tmp/places.dex"  # from Places.java, which says how it is built
 
@@ -179,8 +180,11 @@ def seconds_to(app, start, ends, place=None, accuracy=20):
 def standing(app):
     """The user stands still in a building: only the network knows the position, and the GPS has one from another place before. The list, its
     refresh and the lines take the position of the network, and they do not wait for the whole time of the loading (8 and 6 seconds).
-    The same with the approximate location only. Without a new position the newest one is used, also when it is not from the GPS."""
-    device, seen, wait = app.device, [], []
+    The same with the approximate location only: Android moves it by up to 2 km, so the first stop is one of those around. Android 12.0 never answers
+    such an app, so the app takes the last known place at once. Without a new position the newest one is used, also when it is not from the GPS."""
+    device, seen, wait, far = app.device, [], [], []
+    here = tuple(map(float, ORLOV.split(",")))
+    places = {number: place for number, *place in app.query(app.bundled, "select STAT_NUMBER, STAT_LATITUDE, STAT_LONGITUDE from SOF_STAT")}
 
     def loaded():
         return not waits_for_position(app)
@@ -205,6 +209,10 @@ def standing(app):
         measure("list", lambda: app.menu(MENU_CLOSEST), lambda: list_is_open(app), accuracy=accuracy)
         if precise:
             seen.append(first_in_list(app))
+        else:
+            first = first_in_list(app)
+            far.append(round(metres(places[first], here)))
+            print(f"NOTE  with the approximate location the first stop is {first}, {far[0]} m from the right place", flush=True)
         time.sleep(3)
         measure("refresh", lambda: device.tap(id="action_cs_list_refresh"), loaded, accuracy=accuracy)
         device.back("Sofbus24")
@@ -238,8 +246,10 @@ def standing(app):
     wait.append(("only a position with an error of 400 m", short))
     print("NOTE  seconds: " + ", ".join(f"{name} {took:.1f}" for name, took in wait) + f", without a new position {last:.1f}", flush=True)
     slow = [f"{name} {took:.1f} s" for name, took in wait if took > (STANDING_LIMIT + 2 if "error" in name else STANDING_LIMIT)]
-    show = "first stop {}, slower than {} s {}".format
-    return (seen, slow) == ([1287, 1287, 1287, 682], []), show([1287, 1287, 1287, 682], STANDING_LIMIT, []), show(seen, STANDING_LIMIT, slow)
+    far = [metre for metre in far if metre > APPROXIMATE_LIMIT]
+    show = "first stop {}, slower than {} s {}, too far with the approximate location {}".format
+    return ((seen, slow, far) == ([1287, 1287, 1287, 682], [], []), show([1287, 1287, 1287, 682], STANDING_LIMIT, [], []),
+            show(seen, STANDING_LIMIT, slow, far))
 
 
 def turn(device, rotation):

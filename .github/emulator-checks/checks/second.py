@@ -1,0 +1,250 @@
+"""The checks of the start screen and of what is over it: a home screen of the app never comes over the arrivals that the user opened from the widget.
+
+Two things can open a home screen too late. A second start screen: another launcher, or "Open" after an installation, starts the app once more
+over the open app. And the first start screen, when the user taps the icon and then the widget while the app still loads.
+"""
+import re
+import shutil
+import subprocess
+import time
+from collections import Counter
+
+from app import HOME, HOME_MAP, HOME_SCREENS, HOME_STANDARD, HOME_VEHICLES, ICON, PACKAGE, TAB_SEARCH, preferences
+from closest import ORLOV, never_asks, put, refuse, with_positions
+from daily import has_content
+from device import Fail, Skip
+from fakesite import STOP as SEARCHED, result, with_site
+from settings import COMMON, change, open_settings
+from start import FILM, HIGH, HOMES, START, WIDE, fresh, opened, window
+from widget import ARRIVALS, LINES, SHOWN, STOP, add, answer, expect_minutes, forget_task, is_locked, lock_screen, serve, unlock_screen
+
+TAPS = 15  # with one second start screen in the same moment, the app before the repair failed 1 of 10 times on Android 15 and 2 of 6 on 16
+WATCH = 7  # seconds. An app that starts from zero on a slow machine opened its home screen 4 s after the arrivals
+BACK = 5  # seconds from "back" on the arrivals to the home screen below them
+FLASH = 0.2  # seconds of another picture that nobody sees as a flash
+LEAVE = "input keyevent KEYCODE_HOME; sleep 1.5"
+# The intent of the icon has the category of a launcher, this one has not. So Android does not only bring the app to the front, it makes one more start screen
+SECOND = f"am start -f 0x10000000 -n {PACKAGE}/{PACKAGE}.{START} > /dev/null 2>&1"
+AMOLED, LIGHT = ("sofbusThemeAmoled", r"AMOLED \((черна|black)\)"), COMMON[0][2]
+
+
+def stack(device):
+    """The open screens of the app, the top one first."""
+    found = re.findall(rf"Hist\s+#\d+: ActivityRecord\{{\S+ u0 {re.escape(PACKAGE)}/(\S+?)[ }}]", device.shell("dumpsys activity activities"))
+    return [name.split(".")[-1] for name in found]
+
+
+def open_from_icon(app):
+    """The user starts the app from its icon. A start with SECOND would then be the same one, and Android makes no second start screen for it."""
+    app.stop()
+    app.device.shell(ICON)
+    app.device.wait_screen("Sofbus24")
+    time.sleep(4)
+
+
+def as_it_was(app, site):
+    """A second start of the open app. The user sees the app as it was, and "back" leads to its home screen."""
+    device = app.device
+    serve(site, SEARCHED, answer(*LINES))
+    open_from_icon(app)
+    home = stack(device)
+    app.open_tab(TAB_SEARCH)
+    app.search(SEARCHED)
+    seen, expected = {}, {}
+
+    def second(name):
+        before = device.screen(), stack(device)
+        for way, leave in (("", ":"), (", from the home screen of Android", LEAVE)):
+            device.shell(f"logcat -b events -c; {leave}; {SECOND}")
+            time.sleep(6)
+            # The last number shows that Android really made a second start screen
+            seen[name + way], expected[name + way] = (device.screen(), stack(device), opened(app, START)), (*before, 1)
+    second("a tab")
+    seen["the searched stop is still there"], expected["the searched stop is still there"] = bool(device.find(text=f".*: {SEARCHED}", limit=5)), True
+    result(app)
+    second("the arrivals")
+    device.back("Sofbus24")
+    seen["the tabs"], expected["the tabs"] = len(app.tabs()) > 2, True
+    seen["the screens at the end"], expected["the screens at the end"] = stack(device), home
+    return seen == expected, expected, seen
+
+
+def no_flash(app, options):
+    """A film of a second start over the open app. The picture never changes, so the user sees no empty and no black screen."""
+    device = app.device
+    if not shutil.which("ffmpeg"):
+        raise Skip("ffmpeg is not on this computer, and the film needs it")
+    app.fresh(auto_update=False)
+    open_from_icon(app)
+    high, top = window(device)
+    try:
+        device.shell(f"logcat -b events -c; screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 8 {FILM} & sleep 3; {SECOND}; wait")
+        video = device.out / "second-start.mp4"
+        video.write_bytes(device.file(FILM))
+    finally:
+        device.shell(f"rm -f {FILM}")
+    times = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0",
+                            str(video)], capture_output=True, text=True, timeout=120).stdout.replace(",", " ").split()
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"crop=540:{high}:0:{top},scale={WIDE}:{HIGH}", "-fps_mode", "passthrough",
+                          "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, timeout=120).stdout
+    films = [raw[i:i + WIDE * HIGH] for i in range(0, len(raw) - WIDE * HIGH + 1, WIDE * HIGH)]
+    if not films:
+        raise Skip("Android made no film")
+    other = [sum(abs(a - b) for a, b in zip(film, films[0])) / len(film) > 8 for film in films]
+    seconds = [float(second) for second in times[:len(films)]] + [float(times[len(films) - 1])]
+    changed = sum(seconds[i + 1] - seconds[i] for i, is_other in enumerate(other) if is_other)
+    print(f"NOTE  {len(films)} pictures in the film, another picture for {changed:.2f} s", flush=True)
+    show = "start screens made {}, another picture for more than {} s: {}, at the end: {}, the screen is {}".format
+    made = opened(app, START)
+    return (made == 1 and changed <= FLASH and not other[-1] and device.screen() == "Sofbus24",
+            show(1, FLASH, False, False, "Sofbus24"), show(made, FLASH, changed > FLASH, other[-1], device.screen()))
+
+
+def watch(device):
+    """The screens on top after the tap, in their order. It ends earlier when the arrivals do not come."""
+    began, tops = time.time(), []
+    while time.time() - began < WATCH and (ARRIVALS in tops or time.time() - began < 4):
+        screen = device.screen()
+        if screen not in (*tops[-1:], "no window"):
+            tops.append(screen)
+        time.sleep(0.2)
+    return tops
+
+
+def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
+    """The widget is tapped in the same moment as the command "together". The arrivals stay on top, and "back" opens the home screen below them."""
+    below = HOME_SCREENS[home]
+
+    def check(app, site):
+        device, seen, waits = app.device, Counter(), []
+        serve(site, STOP, answer(*LINES))
+        add(app)
+        expect_minutes(app, SHOWN, "when it is new")
+        box = device.box(id="arrivals_widget_line")
+        tap = f"input tap {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}"
+        forget_task(app)
+        app.write(HOME, preferences(f'<int name="user_choice" value="{home}" />'))
+
+        def judge(number):
+            tops, screens = watch(device), stack(device)
+            story = f"{tops}, the screens are {screens}"
+            if ARRIVALS not in screens:  # the app can come over the widget before the tap. That is no result, so it is tried again
+                return "no arrivals"
+            if tops[-1:] != [ARRIVALS] or set(tops[tops.index(ARRIVALS):]) & set(HOME_SCREENS.values()):
+                device.screenshot(f"second-{number}")
+                return story
+            began = time.time()
+            device.shell("input keyevent KEYCODE_BACK")
+            came = device.wait(lambda: device.screen() == below, 20)
+            waits.append(round(time.time() - began, 1))
+            if not came or waits[-1] > BACK or not has_content(app, home):
+                device.screenshot(f"second-{number}-back")
+                return f"{story}, {waits[-1]} s after back: {device.screen()}, {stack(device)}"
+            return "good"
+        for number in range(1, taps * 4 + 1):
+            forget_task(app)
+            before(app, tap)
+            device.shell(f"logcat -b events -c; ({together}) & sleep {(0, 0.01)[number % 2]}; {tap}; wait")
+            word = judge(number)
+            seen[word] += 1
+            if word not in ("good", "no arrivals"):  # the events say who opened what, and when
+                (device.out / f"second-{number}-events.txt").write_text(device.shell(f"logcat -d -b events | grep {PACKAGE}"))
+            if seen.total() - seen["no arrivals"] == taps:
+                break
+        print(f"NOTE  seconds from back to the home screen: {waits}", flush=True)
+        if seen.total() - seen["no arrivals"] < taps:
+            raise Fail(f"{taps} taps that open the arrivals", dict(seen))
+        return (seen["good"] == taps, f"the arrivals stay on top for {WATCH} s, and {below} comes in {BACK} s after back, {taps} times", dict(seen))
+    return check
+
+
+def keys(text):
+    return lambda app, tap: app.device.shell(text)
+
+
+def open_arrivals(app, tap):
+    app.device.shell(tap)
+    app.device.wait_screen(ARRIVALS, 20)
+    time.sleep(3)
+
+
+def locked(start, seconds=8, stopped=False):
+    """The phone is locked over the app, and unlocked again. Then the user goes to the home screen of Android and taps the widget."""
+    def before(app, tap):
+        device = app.device
+        start(app, tap)
+        device.shell("input keyevent KEYCODE_SLEEP")
+        time.sleep(seconds)
+        if stopped:
+            device.shell(f"run-as {PACKAGE} kill -9 $(pidof {PACKAGE})")
+            if not app.is_stopped():
+                raise Skip("the app does not stop while the screen is off")
+        if not device.wait(lambda: is_locked(device), 10):
+            raise Skip("the emulator shows no lock screen")
+        unlock_screen(device)
+        app.leave()
+        time.sleep(1.5)
+    tapped = with_tap(before, taps=10)
+
+    def check(app, site):
+        with lock_screen(app.device):
+            return tapped(app, site)
+    return check
+
+
+def restart(home):
+    """The theme AMOLED on and off, with the restart that the app offers. The start screen makes itself again then, and it must not take itself for a second one."""
+    screen = HOME_SCREENS[home]
+
+    def check(app, options):
+        device, seen = app.device, {}
+        app.fresh(auto_update=False, home=home)
+        app.start()
+        for name, theme in (("on", AMOLED), ("off", LIGHT), ("on again", AMOLED)):
+            device.wait_screen(screen)
+            change(app, open_settings(app, COMMON[:1]), COMMON[0], theme)
+            device.shell("input keyevent KEYCODE_BACK")
+            device.tap(id="android:id/button1")
+            device.wait(lambda: device.screen() == screen, 20)
+            time.sleep(4)
+            seen[name] = device.screen(), stack(device), has_content(app, home)
+        expected = dict.fromkeys(seen, (screen, [screen, START], True))
+        return seen == expected, expected, seen
+    return check
+
+
+def approximate(app):
+    """The lines are the home screen and only the approximate location is allowed. The home screen opens one time, also after the user leaves and comes back."""
+    device = app.device
+    if device.api < 31:
+        raise Skip("before Android 12 the user cannot choose the approximate location only")
+    fresh(app, HOME_VEHICLES)
+    device.shell(f"pm revoke {PACKAGE} android.permission.ACCESS_FINE_LOCATION")
+    if not never_asks(app, "FINE"):
+        refuse(app)
+    put(app, ORLOV, "network", 2000)
+    app.stop()
+    device.shell(f"logcat -b events -c; {ICON}")
+    screen, seen = HOME_SCREENS[HOME_VEHICLES], []
+    for leave in (False, True):
+        if leave:
+            app.leave()
+            device.shell(f"sleep 2; {ICON}")
+        device.wait(lambda: device.screen() == screen, 20)
+        time.sleep(6)
+        seen.append((device.screen(), opened(app, screen), stack(device)))
+    expected = [(screen, 1, [screen, START])] * 2
+    return seen == expected and app.granted("COARSE") and not app.granted("FINE"), expected, seen
+
+
+# The app is left before it has loaded, so it starts from zero under the arrivals. Commit 8cb3b6e7 failed here 10 of 10 times
+LOADING = keys(f"{ICON}; sleep 0.3; {LEAVE}; sleep 1.5")
+OPEN = keys(f"{ICON}; sleep 5")
+ALL = {"widget-second-start": with_site(as_it_was), "widget-second-film": no_flash,
+       "widget-second-tap": with_site(with_tap(keys(f"{ICON}; sleep 5; {LEAVE}"), SECOND)),
+       "widget-first-tap": with_site(with_tap(LOADING, ICON)),
+       "widget-first-tap-map": with_site(with_tap(LOADING, ICON, 5, HOME_MAP)),
+       "widget-first-tap-vehicles": with_site(with_tap(LOADING, ICON, 5, HOME_VEHICLES)),
+       "widget-locked-open": with_site(locked(OPEN)), "widget-locked-loading": with_site(locked(keys(f"{ICON}; sleep 0.3"))),
+       "widget-locked-arrivals": with_site(locked(open_arrivals, 60)), "widget-locked-stopped": with_site(locked(OPEN, stopped=True)),
+       **{f"themes-restart-{word}": restart(home) for word, home in HOMES.items()}, "start-approximate": with_positions(approximate)}

@@ -21,7 +21,7 @@ import checks  # noqa: E402
 LIVE = ("arrivals", "favourites", "data-message", "walk-lines-", "walk-stops-", "pages-web-", "small-webpage", "stations-server", "routes-live", "themes-phone")
 # The order is the order of the start, the most useful first: GitHub runs only some parts at once
 FULL, WIDGET = ("36", "30", "24", "37"), ("34", "31", "29", "26")
-ON_REQUEST = ("33",)  # not in "all": Android 13 is needed only for the themed icons, and 16 has them too
+ON_REQUEST = ("33", "35")  # not in "all": Android 13 is needed only for the themed icons, and 16 has them too. 35 is for a fault that only its users see
 
 # They take 70 minutes and 3 times 9, and run only when they are asked for by name. The list of parts says so
 ONLY_BY_NAME = ("live-hour", "start-speed-standard", "start-speed-map", "start-speed-vehicles")
