@@ -724,6 +724,44 @@ class TheDarkThemeOfAndroid(unittest.TestCase):
             self.switched(36, lambda command: True)
 
 
+class AScreenThatShowsNothing(unittest.TestCase):
+    """Android can say that the app is in front, and hide it. The red check has to say so, and to keep the state of the windows."""
+    def device(self, folder, *points):
+        """A phone of 100 x 200 points. points: the colour of the whole screen each time it is looked at, None is a screen with two colours."""
+        device, left = object.__new__(Device), list(points)
+        device.out = Path(folder)
+        device.shell = lambda command: "Physical size: 100x200" if command == "wm size" else f"the answer of {command}"
+
+        def run(*words):
+            if words[-1] != "screencap":
+                return mock.Mock(stdout=b"bytes")
+            point = left.pop(0) if len(left) > 1 else left[0]
+            picture = bytes(point) * 20000 if point else (bytes(4) * 50 + bytes([255] * 4) * 50) * 200
+            return mock.Mock(stdout=(100).to_bytes(4, "little") + (200).to_bytes(4, "little") + bytes(8) + picture)
+        device.run = run
+        return device
+
+    def test_one_colour(self):
+        self.assertEqual("the screen has one colour, (0, 0, 0, 0), the picture is transparent", self.device(".", (0, 0, 0, 0)).one_colour())
+        self.assertEqual("the screen has one colour, (255, 255, 255, 255)", self.device(".", (255, 255, 255, 255)).one_colour())
+        self.assertEqual("", self.device(".", None).one_colour())
+
+    def kept(self, status, *points):
+        """What is said, and the files."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch("time.sleep"):
+            said = run_part.keep(self.device(folder, *points), "a-check", 1, status)
+            return said, sorted(file.name for file in Path(folder).iterdir())
+
+    def test_a_red_check_keeps_the_windows(self):
+        said, files = self.kept("FAIL", (0, 0, 0, 0), None)
+        self.assertEqual("the screen has one colour, (0, 0, 0, 0), the picture is transparent, 5 s later it shows something", said)
+        self.assertEqual([f"a-check-1{end}" for end in ("-events.txt", "-input.txt", "-later.png", "-surfaces.txt", "-window.txt", ".png")], files)
+
+    def test_a_drawn_screen_and_a_skip_say_nothing(self):
+        for status, point in (("FAIL", None), ("SKIP", (0, 0, 0, 0))):
+            self.assertEqual(("", ["a-check-1-events.txt", "a-check-1.png"]), self.kept(status, point))
+
+
 class FileOfTheApp(unittest.TestCase):
     """adb can give nothing for a file of the app that is there."""
     def app(self):

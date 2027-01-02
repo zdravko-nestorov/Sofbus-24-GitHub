@@ -363,6 +363,16 @@ class Device:
             raise Fail(f"the view is on the screen of {width} x {height}", f"its place is {box}")
         return rows
 
+    def one_colour(self):
+        """What is wrong with a screen that shows nothing, or "". Android can say that the app is in front and not show it. Then every point has the same
+        colour, and when all is 0 the picture is transparent: no window gives it anything, and a viewer can show it as white."""
+        width, height = map(int, re.findall(r"size: (\d+)x(\d+)", self.shell("wm size"))[-1])
+        seen = {bytes(row[i:i + 4]) for row in self.pixels((0, 0, min(width, height), min(width, height)), 0)[::20] for i in range(0, min(width, height) * 4, 80)}
+        if len(seen) > 1:
+            return ""
+        point = tuple(seen.pop())
+        return f"the screen has one colour, {point}" + (", the picture is transparent" if point == (0, 0, 0, 0) else "")
+
     def has_text_drawn(self, box):
         """True when a view has text on its background. It is for views that do not give their text to adb.
 

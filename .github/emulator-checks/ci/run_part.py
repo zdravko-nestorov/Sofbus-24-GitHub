@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "checks"))
 import run_checks  # noqa: E402
+from device import Fail  # noqa: E402
 
 rows, BEGAN = [], time.time()  # the emulator is ready just before
 REPEAT = int(os.environ.get("REPEAT") or 1)  # to find a check that fails only sometimes
@@ -104,8 +105,8 @@ def timed(name, app, options):
             app.device.shell("logcat -b main -c")
             status, second = hidden_need(*run(name, app, options))
             text = f"{second} (second time: in the first one Google Play services updated their maps and closed the app. It was {text[:200]})"
-        seen.append((status, text))
-        keep(app.device, name, number, status)
+        empty = keep(app.device, name, number, status)
+        seen.append((status, f"{text} || NOTE {empty}" if empty else text))
         if number < REPEAT:
             print(f"      {status} {name}, time {number} of {REPEAT}: {text[:300]}", flush=True)
             app.stop()
@@ -126,7 +127,10 @@ def together(seen):
 
 
 def keep(device, name, number, status):
-    """After a check that did not pass: what Android did in this time, and the pictures of its steps or the film of them (NAME-step-*)."""
+    """After a check that did not pass: what Android did in this time, and the pictures of its steps or the film of them (NAME-step-*).
+
+    Return what one_colour() says about the screen. A screen that shows nothing also gets the state of all windows, and a second picture after 5 s."""
+    empty = ""
     steps = sorted(device.out.glob(f"{name}-step-*"))
     for picture in steps:
         picture.unlink() if status == "PASS" else picture.replace(device.out / f"{name}-{number}{picture.name[len(name):]}")
@@ -134,8 +138,16 @@ def keep(device, name, number, status):
         try:
             device.screenshot(f"{name}-{number}")
             (device.out / f"{name}-{number}-events.txt").write_bytes(device.run("logcat", "-d", "-b", "events").stdout)
-        except subprocess.TimeoutExpired as error:
+            empty = device.one_colour() if status == "FAIL" else ""
+            if empty:
+                for what, command in {"window": "dumpsys window", "surfaces": "dumpsys SurfaceFlinger", "input": "dumpsys input"}.items():
+                    (device.out / f"{name}-{number}-{what}.txt").write_text(device.shell(command), encoding="utf-8")
+                time.sleep(5)
+                device.screenshot(f"{name}-{number}-later")
+                empty += ", 5 s later " + (device.one_colour() or "it shows something")
+        except (subprocess.TimeoutExpired, Fail) as error:
             print(f"      no picture or log of {name}: {error}", flush=True)
+    return empty
 
 
 def hidden_need(status, text):
