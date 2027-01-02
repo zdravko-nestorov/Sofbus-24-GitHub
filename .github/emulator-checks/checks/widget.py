@@ -1277,6 +1277,35 @@ def unlock_screen(device):
         pin_again(device, number)
 
 
+def after_unlock(app, site, before, wanted):
+    """Wait for the new minutes after a load. Return "fresh", or what the widget shows when they are not there in 10 seconds, and the whole story.
+
+    The story goes on for 60 seconds: what the widget shows, and if Android has a new drawing of it. So a late one is known from one that never comes.
+    """
+    device, began, story = app.device, time.time(), []
+    asked = loads(site)[before:]
+    if not asked:
+        return "no load", "the app did not ask the site"
+
+    def drawing():
+        return re.findall(r"RemoteViews@\w+", device.shell("dumpsys appwidget"))
+    first, fresh, looked = drawing(), False, 0
+    while not fresh and time.time() - began < 60:
+        looked = time.time() - began
+        shown = minutes(app)
+        fresh = len(shown) == 1 and shown[0][0] == "4" and isinstance(shown[0][1], int) and 0 <= wanted - shown[0][1] <= 1
+        now = shown, "a new drawing" if drawing() != first else "no new drawing since the first look"
+        if not story or story[-1][1] != now:
+            story.append((round(clock(time.strftime("%H:%M:%S")) - asked[0]), now))
+            if not fresh:
+                device.screenshot(f"widget-pace-locked-{len(story)}-not-{wanted}")
+    came, answered = map(float, (site.folder / "times.log").read_text().splitlines()[-1].split())
+    told = f"the site answered in {answered - came:.1f} s; " + "; ".join(f"{second} s after the question: {shown}, {drawn}" for second, (shown, drawn) in story)
+    if fresh and looked <= 10:
+        return "fresh", told
+    return f"{story[0][1][0]} and not {wanted} at first, then " + (f"{wanted} after {story[-1][0]} s" if fresh else "the same for 60 s"), told
+
+
 def pace_locked(app, site):
     """The arrivals get old while the screen is off, and then while the phone is locked: no load. After the unlock they load again.
 
@@ -1309,12 +1338,8 @@ def pace_locked(app, site):
         began = time.time()
         loaded = device.wait(lambda: len(loads(site)) > before, 100)
         unlocked[name] = round(time.time() - began) if loaded else 100
-        good, now = wait_minutes(app, [("4", fresh[name])], 10)
-        if not good:  # the picture, and how long it stays so
-            device.screenshot(f"widget-pace-locked-{name}-after-10-s")
-            late, later = wait_minutes(app, [("4", fresh[name])], 30)
-            now = f"{now} and not {fresh[name]} after 10 seconds, later {later}{'' if late else ', also after 40 seconds'}"
-        fresh[name] = "fresh" if good else now
+        fresh[name], story = after_unlock(app, site, before, fresh[name])
+        print(f"NOTE  {name}: {story}", flush=True)
     with on_battery(device), lock_screen(device):
         count("screen off", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 95)
         count("an update by Android with the screen off", lambda: install_again(app), 10)
