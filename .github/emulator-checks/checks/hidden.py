@@ -48,7 +48,7 @@ def save(app, name):
     device = app.device
     device.screenshot(name)
     for what, command in {"window": "dumpsys window", "surfaces": "dumpsys SurfaceFlinger", "input": "dumpsys input", "activities": "dumpsys activity activities",
-                          "events": "logcat -d -b events -t 1500", "main": "logcat -d -b main,system -t 3000"}.items():
+                          "events": "logcat -d -b events -t 1500", "main": "logcat -d -b main -b system -t 3000"}.items():
         (device.out / f"{name}-{what}.txt").write_text(device.shell(command), encoding="utf-8")
 
 
@@ -73,7 +73,7 @@ def one(app, way, name):
     time.sleep(4)
     many, first = colours(device)
     device.shell(f"log -t HiddenTap {name}; input tap 99 132; sleep 1")
-    lost = device.shell("logcat -d -b system,main").rpartition(f"HiddenTap: {name}")[2].count("no touchable window")
+    lost = device.shell("logcat -d -b system -b main").rpartition(f"HiddenTap: {name}")[2].count("no touchable window")
     if many > 1 and not lost:
         return "good"
     save(app, name)
