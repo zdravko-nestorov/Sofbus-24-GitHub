@@ -170,10 +170,11 @@ class App:
         if not self.device.wait(lambda: self.device.focus() and PACKAGE not in self.device.focus(), 20):
             raise Fail("the app is in the background", f"the screen is {self.device.screen()}")
 
-    def is_stopped(self):
-        """No process of the app, said two times. On Android 7 one empty answer came while the process still worked."""
+    def is_stopped(self, process=None):
+        """No process of the app, or not this one any more, said two times. On Android 7 one empty answer came while the process still worked."""
         for pause in (0.5, 0):
-            if self.device.shell(f"pidof {PACKAGE}; echo end").split() != ["end"]:
+            said = self.device.shell(f"pidof {PACKAGE}; echo end").split()
+            if said[-1:] != ["end"] or (process in said if process else said != ["end"]):
                 return False
             time.sleep(pause)
         return True
@@ -193,7 +194,8 @@ class App:
         level = device.shell(f"run-as {PACKAGE} cat /proc/{process[0]}/oom_score_adj") if len(process) == 1 else ""
         if level.isdigit() and int(level) >= 500:
             device.shell(f"run-as {PACKAGE} kill -9 {process[0]}")
-            if device.wait(self.is_stopped, 5):
+            # The widget can start a new process at once, for its next minute. Once it came 0.16 s after the old one had ended
+            if device.wait(lambda: self.is_stopped(process[0]), 5):
                 return
         raise Skip(f"Android did not stop the app in the background, processes {process}, level {level or 'unknown'}")
 

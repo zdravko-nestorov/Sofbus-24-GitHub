@@ -188,8 +188,9 @@ def locked(start, seconds=8, stopped=False):
         device.shell("input keyevent KEYCODE_SLEEP")
         time.sleep(seconds)
         if stopped:
-            device.shell(f"run-as {PACKAGE} kill -9 $(pidof {PACKAGE})")
-            if not app.is_stopped():
+            process = device.shell(f"pidof {PACKAGE}").split()
+            device.shell(f"run-as {PACKAGE} kill -9 {' '.join(process)}")
+            if not device.wait(lambda: app.is_stopped(*process[:1]), 5):  # the widget can start a new process at once
                 raise Skip("the app does not stop while the screen is off")
         if not device.wait(lambda: is_locked(device), 10):
             raise Skip("the emulator shows no lock screen")
