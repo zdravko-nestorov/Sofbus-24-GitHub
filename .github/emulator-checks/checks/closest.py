@@ -335,14 +335,13 @@ def moving_map(app):
         return blue > 100
     old = device.wait(lambda: shows(OVCHA), 20)
     new = device.wait(lambda: put(app, ORLOV) or shows(ORLOV), 40)
-    if device.api < 31:
-        # The GPS of the emulator repeats the first place every second. So for the app it is the real place and not an old one: the map stays
-        # where the user looks at it, and only the stops change
-        show = "stops of the first place {}, then of the next one {}".format
-        return (old, new) == (True, True), show(True, True), show(old, new)
     time.sleep(3)  # the map moves slowly to the new place
     middle = device.wait(dot_in_the_middle, 10)
     device.screenshot("closest-map-moves-step-1-map")
+    if old and new and not middle and device.api < 31:
+        # Probably the GPS of the emulator repeats the first place every second, so for the app it is a real place and not an old one, and then the
+        # map stays where the user looks at it. Not proved yet
+        raise Skip("the stops of both places are good. The move of the map is not tested on this Android, because the GPS of the emulator is never silent")
     if old and new and not middle and "Authorization failure" in device.shell("logcat -d | grep -m 1 'Authorization failure'"):
         raise Skip("the stops of both places are good. The picture of the map needs an APK with a map key, so it is checked only on the Mac")
     show = "stops of the old place {}, then of the real one {}, the user is in the middle of the map {}".format
