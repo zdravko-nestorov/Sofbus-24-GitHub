@@ -976,6 +976,7 @@ class TextsAndPictureOfOneMoment(unittest.TestCase):
     def cut(self, screens, *readings, found=None):
         """Return what is cut, the number of readings and pictures, the notes, and the saved picture."""
         app = mock.Mock()
+        app.device.shell.return_value = "mDisplayFrozen=false"
         app.device.run.side_effect = [mock.Mock(stdout=raw) for raw in screens]
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(widget, "views", side_effect=readings) as read, \
                 mock.patch.object(widget, "is_narrow", return_value=False), contextlib.redirect_stdout(io.StringIO()) as said:
@@ -1092,6 +1093,27 @@ class TheLogOfAndroid7(unittest.TestCase):
         """logcat of Android 7 does not know "-b system,main". It gives no log then, and the check says that the links open nothing it knows."""
         for file in sorted((Path(__file__).resolve().parent.parent / "checks").glob("*.py")):
             self.assertEqual([], re.findall(r"logcat[^\n]*? -b \w+,\w+", file.read_text(encoding="utf-8")), file.name)
+
+
+class ThePictureAfterANewFont(unittest.TestCase):
+    """Android 7 held the old picture for 5.4 seconds, and the check took it after 3: the green dot of the widget seemed to touch the numbers."""
+
+    def done(self, *held):
+        device, done, answers = mock.Mock(), [], list(held)
+        device.shell.side_effect = lambda command: done.append("held" if answers[0] else "free") or f"mDisplayFrozen={str(answers.pop(0)).lower()} windows=1"
+        device.wait = lambda condition, limit: any(condition() for _ in range(3))
+        device.run.side_effect = lambda *words: done.append("picture") or mock.Mock(stdout=bytes(16))
+        with mock.patch.object(widget, "views", lambda app: []), mock.patch.object(widget, "is_whole", lambda raw: True), mock.patch("time.sleep"):
+            widget.one_moment(mock.Mock(device=device), "test")
+        return done
+
+    def test_no_picture_while_android_holds_the_old_one(self):
+        self.assertEqual(["held", "held", "free", "picture"], self.done(True, True, False))
+        self.assertEqual(["free", "picture"], self.done(False))
+
+    def test_the_old_picture_does_not_go_away(self):
+        with self.assertRaises(widget.Fail):
+            self.done(True, True, True, True)
 
 
 class ThePlaceOnTheScreenshot(unittest.TestCase):

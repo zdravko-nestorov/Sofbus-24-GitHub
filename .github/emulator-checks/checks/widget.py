@@ -2059,6 +2059,17 @@ def save_picture(path, raw):
                      + part(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 1)) + part(b"IEND", b""))
 
 
+def wait_new_picture(device):
+    """With a new font or a turned phone Android holds the old picture on the screen until the home screen is ready: 5 seconds on a slow Android 7.
+    The views are already the new ones then, so the picture would show other places."""
+    def is_held():
+        return "mDisplayFrozen=true" in device.shell("dumpsys window | grep mDisplayFrozen")
+    if is_held():
+        if not device.wait(lambda: not is_held(), 20):
+            raise Fail("Android shows the new picture of the home screen", "it holds the old one for 20 seconds")
+        time.sleep(1.5)  # the old picture goes away slowly
+
+
 def one_moment(app, name, found=None):
     """The views of the widget and a picture of the same moment. Return the views and the bytes of the picture.
 
@@ -2066,6 +2077,7 @@ def one_moment(app, name, found=None):
     read again after the picture. When they are not the same, all is taken again, 3 times in all.
     """
     for look in range(1, 4):
+        wait_new_picture(app.device)
         found, raw = found or views(app), whole_screen(app.device)
         before, after = ([f"{node['id']} {node['text']!r} {node['box']}" for node in reading] for reading in (found, views(app)))
         if before == after:
