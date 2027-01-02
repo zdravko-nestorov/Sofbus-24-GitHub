@@ -228,7 +228,8 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD, film=False, tu
             return NO_GAP if paused and not over else "good"
         # Seconds from the tap to the start by the check. Below 0 the app starts first. Android says what the order really was, and the next tap uses it
         later, missed, gaps = 0, 0, []
-        for number in range(1, taps * 4 + 1):
+        # On Android 11 only about 1 of 10 taps comes in the wanted order, so 20 tries are not enough for 5 taps
+        for number in range(1, (taps * 4 if paused else max(60, taps * 4)) + 1):
             forget_task(app)
             if paused:
                 app.write(PAUSE, b"")
@@ -374,7 +375,7 @@ ALL = {"widget-second-start": with_site(as_it_was), "widget-second-film": no_fla
        "widget-first-gap": with_site(with_pause()),
        "widget-first-gap-map": with_site(with_pause(taps=5, home=HOME_MAP)),
        "widget-first-gap-vehicles": with_site(with_pause(taps=5, home=HOME_VEHICLES)),
-       "widget-first-turn": with_site(turned(with_tap(LOADING, ICON, 5, turn_phone=True))),
+       "widget-first-turn": with_site(turned(with_pause(taps=5, turn_phone=True))),
        "widget-first-film": with_site(with_tap(LOADING, ICON, 5, film=True)),
        "widget-locked-open": with_site(locked(OPEN)), "widget-locked-loading": with_site(locked(keys(f"{ICON}; sleep 0.3"))),
        "widget-locked-arrivals": with_site(locked(open_arrivals, 60)), "widget-locked-stopped": with_site(locked(OPEN, stopped=True)),
