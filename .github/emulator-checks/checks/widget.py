@@ -2553,10 +2553,15 @@ def talkback(app, site):
 # The app
 
 def forget_task(app):
-    """The user closes the app in the list of the open apps."""
-    close(app)
+    """The user closes the app in the list of the open apps.
+
+    In this order: Android starts the app again for an update of its widget. When the task goes away 0.1 s after that, this new process ends before
+    it is ready, and Android 15 still waited 10 s for it: 2 of 15 taps on the widget opened nothing in that time
+    """
+    app.leave()
     for number in re.findall(rf"taskId=(\d+): {re.escape(PACKAGE)}/", app.device.shell("am stack list")):
         app.device.shell(f"am stack remove {number}")
+    app.stop_in_background()
 
 
 ARRIVALS = "ArrivalsWidgetStationActivity"  # the arrivals that are opened from the widget
