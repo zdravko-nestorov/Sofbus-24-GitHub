@@ -198,9 +198,18 @@ def save_live(app):
     if not "".join(device.texts("file_explorer_path")).endswith("/Download"):
         device.tap(text="Download")
     device.tap(text="Запази|Save")
-    if not device.wait(lambda: device.shell(f"stat -c %s {path}").strip("0").isdigit(), 10):
-        raise Fail(f"the backup is in {path}", "no such file, or it is empty")
-    time.sleep(1)
+    began, sizes = time.time(), []
+
+    def is_whole():
+        """The live version writes a ZIP file here first, then takes the stops out of it, and only then makes the backup from it, as text (Base64)."""
+        size, start = (device.shell(f"stat -c %s {path}; head -c 2 {path}").split("\n") + [""])[:2]
+        sizes.append((size, start))
+        time.sleep(1)
+        return start == "UE" and len(sizes) > 1 and sizes[-2] == sizes[-1]  # "UE" is "PK", the start of a ZIP file, in Base64
+    if not device.wait(is_whole, 40):
+        raise Fail(f"the whole backup is in {path}", f"its sizes and first letters, once in a second: {sizes}")
+    print(f"NOTE  the backup of the live version is whole after {time.time() - began:.0f} s: {sizes}", flush=True)
+    (device.out / BACKUP).write_bytes(device.file(path))
 
 
 def live(app, options):

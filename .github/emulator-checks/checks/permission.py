@@ -3,7 +3,7 @@ import re
 import time
 
 from app import MAP_VIEW, HOME, HOME_MAP, HOME_SCREENS, HOME_VEHICLES, PACKAGE, TAB_SCHEDULE
-from closest import turn
+from closest import switch_location, turn
 from daily import MAP, STOP, go_to_sofia
 from device import Fail, Skip
 from walk import see
@@ -154,6 +154,10 @@ def rotate(home):
         device = app.device
         fresh(app)
         app.write(HOME, f'<map><int name="user_choice" value="{home}" /></map>'.encode())
+        # Off and on: Android forgets the last known place. A new emulator is in California, and after a check that opened the map there
+        # Android 12 gives that old place again, where no stop is near
+        switch_location(device, False)
+        switch_location(device, True)
         go_to_sofia(app)
         with device.kept("system accelerometer_rotation", "system user_rotation"):
             start(app)
@@ -164,6 +168,9 @@ def rotate(home):
             expect_allowed(app, PRECISE)
             # The title of the map has the number of the stops around, so it found the location
             works = home != HOME_MAP or device.wait(lambda: re.search(r": [1-9]\d*$", "".join(device.texts("action_bar_subtitle"))), 30)
+            if not works:
+                places = re.findall(r"last location=Location\[(\w+ \S+)", device.shell("dumpsys location"))
+                print(f"NOTE  the title is {''.join(device.texts('action_bar_subtitle'))!r}, Android has the places {sorted(set(places))}", flush=True)
             questions = opened(app).count(QUESTION)
         # The question is made again for landscape, so it can be there two times
         show = f"{screen} works after the answer {{}}, not more than one question {{}}".format

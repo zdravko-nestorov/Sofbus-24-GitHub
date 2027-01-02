@@ -21,6 +21,8 @@ from widget import ARRIVALS, LINES, SHOWN, STOP, add, answer, expect_minutes, fo
 TAPS = 15  # with one second start screen in the same moment, the app before the repair failed 1 of 10 times on Android 15 and 2 of 6 on 16
 WATCH = 7  # seconds. An app that starts from zero on a slow machine opened its home screen 4 s after the arrivals
 BACK = 5  # seconds from "back" on the arrivals to the home screen below them
+MISSED = "the tap did not reach the widget"
+LATER = 0.05  # seconds: how much later the app starts after a tap that did not reach the widget
 FLASH = 0.2  # seconds of another picture that nobody sees as a flash
 LEAVE = "input keyevent KEYCODE_HOME; sleep 1.5"
 # The intent of the icon has the category of a launcher, this one has not. So Android does not only bring the app to the front, it makes one more start screen
@@ -111,6 +113,11 @@ def watch(device):
     return tops
 
 
+def asked_for(events):
+    """True when Android has made the screen with the arrivals, by the events since the tap."""
+    return bool(re.search(rf"[wa]m_create_activity\S*.*\.{ARRIVALS}\b", events))
+
+
 def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
     """The widget is tapped in the same moment as the command "together". The arrivals stay on top, and "back" opens the home screen below them."""
     below = HOME_SCREENS[home]
@@ -128,8 +135,10 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
         def judge(number):
             tops, screens = watch(device), stack(device)
             story = f"{tops}, the screens are {screens}"
-            if ARRIVALS not in screens:  # the app can come over the widget before the tap. That is no result, so it is tried again
-                return "no arrivals"
+            if ARRIVALS not in screens:
+                # The home screen of Android can be paused for the app before the tap. Then Android drops the touch and nobody asks for the arrivals:
+                # that is no result, so it is tried again. Arrivals that were asked for and are not there are a fault
+                return f"the arrivals were asked for and are not there: {story}" if asked_for(device.shell("logcat -d -b events -v brief")) else MISSED
             if tops[-1:] != [ARRIVALS] or set(tops[tops.index(ARRIVALS):]) & set(HOME_SCREENS.values()):
                 device.screenshot(f"second-{number}")
                 return story
@@ -141,18 +150,21 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
                 device.screenshot(f"second-{number}-back")
                 return f"{story}, {waits[-1]} s after back: {device.screen()}, {stack(device)}"
             return "good"
+        later = 0  # seconds from the tap to the start of the app. On Android 11 the app came first each time, 160 of 160, so no tap reached the widget
         for number in range(1, taps * 4 + 1):
             forget_task(app)
             before(app, tap)
-            device.shell(f"logcat -b events -c; ({together}) & sleep {(0, 0.01)[number % 2]}; {tap}; wait")
+            device.shell(f"logcat -b events -c; (sleep {later:.2f}; {together}) & sleep {(0, 0.01)[number % 2]}; {tap}; wait")
             word = judge(number)
             seen[word] += 1
-            if word not in ("good", "no arrivals"):  # the events say who opened what, and when
+            if word == MISSED:
+                later += LATER
+            if word not in ("good", MISSED):  # the events say who opened what, and when
                 (device.out / f"second-{number}-events.txt").write_text(device.shell(f"logcat -d -b events | grep {PACKAGE}"))
-            if seen.total() - seen["no arrivals"] == taps:
+            if seen.total() - seen[MISSED] == taps:
                 break
-        print(f"NOTE  seconds from back to the home screen: {waits}", flush=True)
-        if seen.total() - seen["no arrivals"] < taps:
+        print(f"NOTE  seconds from back to the home screen: {waits}, the app started {later:.2f} s after the tap at the end", flush=True)
+        if seen.total() - seen[MISSED] < taps:
             raise Fail(f"{taps} taps that open the arrivals", dict(seen))
         return (seen["good"] == taps, f"the arrivals stay on top for {WATCH} s, and {below} comes in {BACK} s after back, {taps} times", dict(seen))
     return check

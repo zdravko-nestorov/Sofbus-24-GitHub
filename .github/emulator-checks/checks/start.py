@@ -223,6 +223,15 @@ def correlation(one, two):
     return top / ((sum((x - a) ** 2 for x in one) * sum((y - b) ** 2 for y in two)) ** 0.5 or 1)
 
 
+def tap_on_icon(device):
+    """The tap of a user on the icon, in the list of all applications. Android 12.0 shows no icon at the start when adb starts the application."""
+    device.shell("input keyevent KEYCODE_HOME; sleep 2")
+    width, height = map(int, re.findall(r"size: (\d+)x(\d+)", device.shell("wm size"))[-1])
+    device.shell(f"input swipe {width // 2} {height * 5 // 6} {width // 2} {height // 5} 250; sleep 2")
+    left, top, right, bottom = device.box(text="Софбус 24|Sofbus 24")
+    return f"input tap {(left + right) // 2} {top + (bottom - top) // 3}"
+
+
 def picture(app, options, home):
     """The picture with the loading is there as soon as the start screen is drawn, and not an empty screen.
 
@@ -239,7 +248,8 @@ def picture(app, options, home):
         for mode in ("no", "yes"):
             device.shell(f"cmd uimode night {mode}")
             fresh(app, home)
-            device.shell(f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 12 {FILM} & sleep 2; {ICON}; wait")
+            go = tap_on_icon(device) if device.api == 31 else ICON
+            device.shell(f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 12 {FILM} & sleep 2; {go}; wait")
             word = next(word for word, number in HOMES.items() if number == home)
             video = device.out / f"start-picture-{word}-step-{mode}.mp4"
             video.write_bytes(device.file(FILM))
