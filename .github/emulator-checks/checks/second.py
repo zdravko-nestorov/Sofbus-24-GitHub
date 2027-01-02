@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import time
 from collections import Counter
+from pathlib import Path
 
 from app import HOME, HOME_MAP, HOME_SCREENS, HOME_STANDARD, HOME_VEHICLES, ICON, PACKAGE, TAB_SEARCH, preferences
 from closest import ORLOV, never_asks, put, refuse, turn, with_positions
@@ -29,6 +30,7 @@ AGAIN = MISSED, ICON_LAST, NO_GAP  # Android did not make the wanted order. It i
 LATER = 0.015  # seconds: how much later the app starts after a tap that did not reach the widget, and two times more after each next one
 AIM = 0.03  # seconds from the start by the icon to the arrivals of the widget. Then Android makes the home screen over them most often
 PAUSE = "files/pause-before-home"  # the test build waits just before it opens the home screen, one second for each letter in this file
+STILL = 4  # seconds of this wait. After 5 Android says that the app does not answer, and its window is over everything
 FLASH = 0.2  # seconds of another picture that nobody sees as a flash
 LEAVE = "input keyevent KEYCODE_HOME; sleep 1.5"
 # The intent of the icon has the category of a launcher, this one has not. So Android does not only bring the app to the front, it makes one more start screen
@@ -233,9 +235,11 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD, film=False, tu
             before(app, tap)
             record = f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 7 {FILM} & sleep 2; " if film else ""
             if paused:
-                # The lines open after the location is known or given up, 3.3 to 3.9 s. The start screen is asked only then
-                app.write(PAUSE, b"x" * 7)
-                device.shell(f"logcat -b events -c; {ICON}; sleep {5 if home == HOME_VEHICLES else 0.5}; input keyevent KEYCODE_HOME; sleep 2; {tap}")
+                app.write(PAUSE, b"x" * STILL)
+                device.shell(f"logcat -b events -c; {ICON}")
+                # The lines open only after the location is known or given up, 3.3 to 3.9 s. So the user leaves when the app stands still, not after fixed seconds
+                device.wait(lambda: Path(PAUSE).name in device.shell("logcat -d -b events -v brief"), 20)
+                device.shell(f"input keyevent KEYCODE_HOME; sleep 1.5; {tap}")
             else:
                 device.shell(f"logcat -b events -c; {record}(sleep {max(0, later):.3f}; {together}) & sleep {max(0, -later):.3f}; {tap}; wait")
             if film:

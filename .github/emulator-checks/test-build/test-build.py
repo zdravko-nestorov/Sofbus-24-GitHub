@@ -15,7 +15,8 @@ from pathlib import Path
 RES = "sofbus24/src/main/res"
 CONSTANTS = "sofbus24/src/main/java/bg/znestorov/sofbus24/utils/Constants.java"
 START_SCREEN = "sofbus24/src/main/java/bg/znestorov/sofbus24/main/HomeScreenSelect.java"
-PAUSE = '        android.os.SystemClock.sleep(1000 * new java.io.File(getFilesDir(), "pause-before-home").length());\n'
+PAUSE = ('        android.util.EventLog.writeEvent(24, "pause-before-home");\n'
+         '        android.os.SystemClock.sleep(1000 * new java.io.File(getFilesDir(), "pause-before-home").length());\n')
 
 
 def output(*command):
@@ -50,6 +51,7 @@ def use_fake_site(source, port):
 def pause_before_home(source):
     """The app waits just before it opens its home screen, one second for each letter in the file "pause-before-home".
 
+    The events of Android say when it begins.
     Android can create the arrivals of the widget in this moment. Without the pause it is 10 to 30 ms, and a tap comes there only by luck.
     An old commit has no such place, and there nothing is changed
     """
