@@ -578,7 +578,14 @@
   "widget-update": 79,
   "widget-next-update": 70,
   "widget-remove": 172,
-  "widget-early-alarm": 10
+  "widget-early-alarm": 10,
+  "icon-tap-loaded": 850,
+  "icon-tap-loading": 850,
+  "icon-tap-recent": 850,
+  "icon-tap-postponed": 850,
+  "icon-tap-second": 850,
+  "icon-tap-other": 850,
+  "icon-tap-other-loading": 850
  },
  "26": {
   "old-backup": 62,
