@@ -4,6 +4,7 @@ Test providers of Android take the place of the GPS and of the network, so a pos
 """
 import re
 import time
+from pathlib import Path
 
 from app import ICON, MAP_VIEW, PACKAGE, SETTINGS, preferences
 from daily import MENU_CLOSEST, RADIUS, first_in_list, metres
@@ -13,48 +14,61 @@ ORLOV, OVCHA = "42.689337378,23.3389001392", "42.6826621079,23.2436037379"  # th
 PROVIDERS = "gps", "network"
 STANDING_LIMIT = 4  # seconds. The shortest loading without an answer takes 6
 REFUSED = {"bg": "няма разрешение", "en": "does not have a permission"}
+PLACES = "/data/local/tmp/places.dex"  # from Places.java, which says how it is built
 
 
-def with_positions(check, silence=False):
-    """Make a check that sends its own positions. At the end the emulator has its real GPS again.
+def test_provider(device, action, provider, *words):
+    """Add, set or remove a test provider of Android. Return what went wrong. Android has a command for it from API 31 on. Before that our own small
+    program asks Android, as the user "shell", because only that user has the right."""
+    if device.api < 31:
+        command = f"CLASSPATH={PLACES} app_process / Places {' '.join((action, provider, *words))}"
+        said = device.shell(f"su shell sh -c '{command}'" if device.shell("id -u").strip() == "0" else command).strip()
+        return "" if said.endswith("done") else said or "no answer"
+    if action == "add":
+        return (device.shell(f"cmd location providers add-test-provider {provider}")
+                or device.shell(f"cmd location providers set-test-provider-enabled {provider} true"))
+    if action == "set":
+        return device.shell(f"cmd location providers set-test-provider-location {provider} --location {words[0]} --accuracy {words[1]}")
+    if action == "off":
+        return device.shell(f"cmd location providers set-test-provider-enabled {provider} false")
+    return device.shell(f"cmd location providers remove-test-provider {provider}")
 
-    Android has a command for it from API 31 on. Before that the GPS of the emulator gives the position, and it repeats the last one all the
-    time. So a check that needs silence, that is a time without a position, cannot run there.
-    """
+
+def switch_location(device, on):
+    if device.api < 31:
+        device.shell(f"settings put secure location_mode {3 if on else 0}")
+    else:
+        device.shell(f"cmd location set-location-enabled {str(on).lower()}")
+
+
+def with_positions(check):
+    """Make a check that sends its own positions. At the end the emulator has its real GPS again."""
     def run(app, options):
         device = app.device
-        if device.api < 31:
-            if silence:
-                raise Skip(f"API {device.api} takes no test positions from adb, and the GPS of the emulator is never silent")
-            device.shell("settings put secure location_mode 3")
-            return check(app)
-        location = device.shell("cmd location is-location-enabled")
+        before = device.shell("settings get secure location_mode").strip() != "0"
         try:
             device.shell("appops set com.android.shell android:mock_location allow")
+            if device.api < 31:
+                device.run("push", str(Path(__file__).with_name("places.dex")), PLACES)
             # Off and on: Android forgets the last known positions
-            device.shell("cmd location set-location-enabled false; cmd location set-location-enabled true")
+            switch_location(device, False)
+            switch_location(device, True)
             for provider in PROVIDERS:
-                answer = device.shell(f"cmd location providers add-test-provider {provider}")
+                answer = test_provider(device, "add", provider)
                 if answer:
                     raise Skip(f"Android makes no test provider {provider}: {answer[-200:]}")
-                device.shell(f"cmd location providers set-test-provider-enabled {provider} true")
             return check(app)
         finally:
             for provider in PROVIDERS:
-                device.shell(f"cmd location providers remove-test-provider {provider}")
-            device.shell(f"appops set com.android.shell android:mock_location default; cmd location set-location-enabled {location}")
+                test_provider(device, "remove", provider)
+            device.shell("appops set com.android.shell android:mock_location default")
+            switch_location(device, before)
     return run
 
 
 def put(app, place, provider="gps", accuracy=5):
-    """Send one position, from the GPS if nothing else is said. Below API 31 only the GPS can send one."""
-    if app.device.api < 31:
-        if getattr(app.device, "place", None) != place:
-            app.device.run("emu", "geo", "fix", *reversed(place.split(",")))
-            app.device.place = place
-            time.sleep(8)  # the app takes a position from the last 6 seconds for the real one, and the old one must not be so new
-        return
-    answer = app.device.shell(f"cmd location providers set-test-provider-location {provider} --location {place} --accuracy {accuracy}")
+    """Send one position, from the GPS if nothing else is said."""
+    answer = test_provider(app.device, "set", provider, place, str(accuracy))
     if answer:
         raise Skip(f"the test provider takes no position: {answer[-200:]}")
 
@@ -63,15 +77,8 @@ def list_is_open(app):
     return app.device.screen().startswith("ClosestStationsList")  # a tablet has ClosestStationsListDialog
 
 
-def before_request(app, place):
-    """Before Android 12 the GPS of the emulator answers at once, so it must have the new position before the app asks."""
-    if app.device.api < 31:
-        put(app, place)
-
-
 def open_list(app, place):
     """Open the list from the side menu and send the position while the app waits for it."""
-    before_request(app, place)
     app.menu(MENU_CLOSEST)
     if not app.device.wait(lambda: put(app, place) or list_is_open(app), 20):
         raise Fail("the list with the closest stops opens", f"the screen is {app.device.screen()}")
@@ -104,7 +111,7 @@ def refresh(app):
     app.fresh(auto_update=False)
     app.start()
     open_list(app, ORLOV)
-    app.device.shell("cmd location providers set-test-provider-enabled gps false")
+    test_provider(app.device, "off", "gps")
     app.device.tap(id="action_cs_list_refresh")
     waits, before = waits_for_position(app), processor_time(app)
     time.sleep(4)
@@ -183,7 +190,7 @@ def standing(app):
         if wait[-1][1] > STANDING_LIMIT:  # the events there say which positions Android gave to the app, and when
             (device.out / f"closest-standing-{len(wait)}-{name}-location.txt").write_text(
                 device.shell("date; cat /proc/uptime; dumpsys location") + "\n" + device.shell("logcat -d -b main -b system | grep -i 'location' | tail -60"))
-    for precise in (True, False):
+    for precise in (True, False) if device.api >= 31 else (True,):  # before Android 12 the user cannot choose the approximate location only
         app.fresh(auto_update=False)
         if not precise:
             device.shell(f"pm revoke {PACKAGE} android.permission.ACCESS_FINE_LOCATION")
@@ -269,7 +276,6 @@ def rotate(app):
     device.wait_screen("Sofbus24")
     open_list(app, ORLOV)
     seen = [first_in_list(app)]
-    before_request(app, OVCHA)
     device.tap(id="action_cs_list_refresh")
     device.wait(lambda: put(app, OVCHA) or first_in_list(app) == 682, 15)
     seen.append(first_in_list(app))
@@ -341,10 +347,6 @@ def moving_map(app):
     time.sleep(3)  # the map moves slowly to the new place
     middle = device.wait(dot_in_the_middle, 10)
     device.screenshot("closest-map-moves-step-1-map")
-    if old and new and not middle and device.api < 31:
-        # Probably the GPS of the emulator repeats the first place every second, so for the app it is a real place and not an old one, and then the
-        # map stays where the user looks at it. Not proved yet
-        raise Skip("the stops of both places are good. The move of the map is not tested on this Android, because the GPS of the emulator is never silent")
     if old and new and not middle and "Authorization failure" in device.shell("logcat -d | grep -m 1 'Authorization failure'"):
         raise Skip("the stops of both places are good. The picture of the map needs an APK with a map key, so it is checked only on the Mac")
     show = "stops of the old place {}, then of the real one {}, the user is in the middle of the map {}".format
@@ -381,5 +383,5 @@ def refused(app):
     return seen == [True] * 4 + [1287], show(*[True] * 4, 1287), show(*seen)
 
 
-ALL = {f"closest-{name}": with_positions(check, silence=name in ("refresh", "cancel", "standing")) for name, check in (
+ALL = {f"closest-{name}": with_positions(check) for name, check in (
     ("refresh", refresh), ("cancel", cancel), ("standing", standing), ("rotate", rotate), ("tablet", tablet), ("map", closed_map), ("map-moves", moving_map), ("refused", refused))}

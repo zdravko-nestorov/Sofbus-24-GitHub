@@ -20,6 +20,7 @@ import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
 import checks  # noqa: E402
+import closest  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 import lines  # noqa: E402
@@ -1086,6 +1087,29 @@ class TheNewestAddress(unittest.TestCase):
     def test_an_old_page_is_not_taken_for_the_new_one(self):
         self.assertEqual([], pages.newest_address("", self.INTENTS))
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
+
+
+class TheTestProviderForOldVersions(unittest.TestCase):
+    """Below Android 12 a small program of our own sends the positions."""
+
+    def test_it_is_made_from_this_source(self):
+        source = Path(__file__).resolve().parent.parent / "checks" / "Places.java"
+        self.assertEqual("4c4a6ce45e1dd6985990cc3d079aba8cfc024e7e4e8d6271c5f547c583cf035f", hashlib.sha256(source.read_bytes()).hexdigest(),
+                         "make places.dex again, the way is in Places.java")
+
+    def asked(self, api, user, said):
+        device, asked = mock.Mock(api=api), []
+        device.shell.side_effect = lambda command: asked.append(command) or (user if command == "id -u" else said)
+        return closest.test_provider(device, "set", "gps", "42.6,23.3", "5"), asked[-1]
+
+    def test_the_way_for_each_version(self):
+        self.assertEqual(("", "cmd location providers set-test-provider-location gps --location 42.6,23.3 --accuracy 5"), self.asked(31, "2000", ""))
+        self.assertEqual(("", "CLASSPATH=/data/local/tmp/places.dex app_process / Places set gps 42.6,23.3 5"), self.asked(30, "2000", "done"))
+        self.assertEqual(("", "su shell sh -c 'CLASSPATH=/data/local/tmp/places.dex app_process / Places set gps 42.6,23.3 5'"), self.asked(24, "0", "done"))
+
+    def test_a_place_that_android_refuses(self):
+        self.assertEqual("refused: no right", self.asked(30, "2000", "refused: no right")[0])
+        self.assertEqual("no answer", self.asked(30, "2000", "")[0])
 
 
 class TheLogOfAndroid7(unittest.TestCase):
