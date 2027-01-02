@@ -18,6 +18,7 @@ GET /alerts gives the route changes: FOLDER/alerts.pb, or the real answer of 29.
 hang, text, empty (0 bytes), cut (half of the answer), none (no notices) and 500 change this answer too.
 FOLDER/slow holds seconds to wait before each answer about cookies and arrivals, and the same again before its text.
 Every request is one line in FOLDER/requests.log. A question for arrivals ends with stop=NUMBER.
+In FOLDER/all-times.log each request has three exact times: the connection came, the request was read, and its answer was written.
 """
 import argparse
 import json
@@ -40,6 +41,22 @@ class Site(BaseHTTPRequestHandler):
     cookies = 0
     held = False
     stop = ""
+
+    def setup(self):
+        self.connected = time.time()
+        super().setup()
+
+    def handle_one_request(self):
+        """As in Python, and the times are written. So a late answer is known as one of this site or of the network."""
+        self.came = None
+        super().handle_one_request()
+        if self.came:
+            with open(self.folder / "all-times.log", "a") as log:
+                log.write(f"{self.connected:.3f} {self.came:.3f} {time.time():.3f} {self.command} {self.path}\n")
+
+    def parse_request(self):
+        self.came = time.time()
+        return super().parse_request()
 
     def mode(self):
         path = self.folder / "mode"

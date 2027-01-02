@@ -1114,6 +1114,38 @@ class TheWidgetAfterAnUnlock(unittest.TestCase):
                 result = widget.after_unlock(app, mock.Mock(folder=out), 0, 8)[0]
             return result, [file.read_text() for file in out.glob("*-late-*")]
 
+    PACKETS = """computer 100.000, phone 101.000
+tcpdump: verbose output suppressed
+104.100000 IP 10.0.2.16.54328 > 10.0.2.2.8300: Flags [S], seq 1, win 1, options [mss 1460], length 0
+104.200000 wlan0 In  IP 10.0.2.2.8300 > 10.0.2.16.54328: Flags [S.], seq 1, ack 2, win 1, length 0
+104.200100 IP 10.0.2.16.54328 > 10.0.2.2.8300: Flags [.], ack 1, win 1, length 0
+104.300000 IP 10.0.2.16.54328 > 10.0.2.2.8300: Flags [P.], seq 1:185, ack 1, win 1, length 184
+104.310000 IP 10.0.2.2.8300 > 10.0.2.16.54328: Flags [.], ack 185, win 1, length 0
+{first} IP 10.0.2.2.8300 > 10.0.2.16.54328: Flags [P.], seq 1:199, ack 185, win 1, length 198
+{last} IP 10.0.2.2.8300 > 10.0.2.16.54328: Flags [FP.], seq 199:299, ack 185, win 1, length 100
+
+The file of the app
+<string name="2">{{&quot;checkedAt&quot;:{saved},&quot;updatedAt&quot;:104000}}</string>"""
+
+    def late(self, first, last, saved):
+        parts = widget.parts_of_load(self.PACKETS.format(first=first, last=last, saved=saved), 102.0)
+        return widget.late_unlock("running", parts)
+
+    def test_late_unlock_because_of_the_network(self):
+        line, is_slow = self.late("114.900000", "115.000000", 115050)
+        self.assertIn("12.0 s to the new arrivals. 1.0 s before the load, 10.8 s in the network (the slowest answer 10.7 s), 0.25 s in the app", line)
+        self.assertFalse(is_slow)
+
+    def test_late_unlock_because_of_the_app(self):
+        line, is_slow = self.late("104.500000", "104.600000", 115050)
+        self.assertIn("10.65 s in the app: the APP is slow", line)
+        self.assertTrue(is_slow)
+
+    def test_unlock_in_time_and_one_without_packets(self):
+        self.assertEqual((None, False), self.late("104.500000", "104.600000", 104650))
+        self.assertIsNone(widget.parts_of_load("computer 1.0, phone 1.0\nsu: not found\n" + self.PACKETS.format(first="1.0", last="1.0", saved=9).split("\n\n")[1], 1.0))
+        self.assertEqual((None, False), widget.late_unlock("running", None))
+
     def test_new_minutes_in_time(self):
         self.assertEqual(("fresh", []), self.look([3, 3, 8]))
 

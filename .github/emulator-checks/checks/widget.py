@@ -1277,6 +1277,54 @@ def unlock_screen(device):
         pin_again(device, number)
 
 
+LATE, SLOW_APP = 10, 1  # seconds from the unlock to the new arrivals, and the part of the app in them
+
+
+def parts_of_load(text, unlocked):
+    """The seconds from the unlock to the new arrivals in the file of the app, in parts, from a file of "packets". None when it has no packets or no load.
+
+    "before" is from the unlock to the start of the load: Android wakes the app, and a stopped one waits for the alarm. "network" is from each question to
+    the last byte of its answer, in the phone, so the site is in it too. "app" is all the rest between the start of the load and the saved arrivals.
+    """
+    clocks = re.match(r"computer ([0-9.]+), phone ([0-9.]+)", text)
+    found = re.search(r'"?checkedAt&quot;:(\d+)|"checkedAt":(\d+)', text), re.search(r'"?updatedAt&quot;:(\d+)|"updatedAt":(\d+)', text)
+    lines = re.findall(r"^(\d+\.\d+) .*?IP (\S+) > (\S+): Flags \[([A-Z.]+)\].* length (\d+)", text, re.M)
+    if not (clocks and all(found) and lines):
+        return None
+    saved, started = (int(one[1] or one[2]) / 1000 for one in found)
+    unlocked += float(clocks[2]) - float(clocks[1])
+    waits, asked = [], {}
+    for at, source, target, flags, length in lines:
+        at, out = float(at), target.startswith("10.0.2.2.")
+        phone = source if out else target
+        if not started - 0.1 <= at <= saved + 0.1:
+            continue
+        if out and ("S" in flags or int(length)):
+            asked.setdefault(phone, at)
+        elif not out and ("S" in flags or int(length)):
+            if phone in asked:
+                waits.append([asked.pop(phone), at])
+            elif waits:
+                waits[-1][1] = at  # the next part of the same answer
+    if not waits:
+        return None
+    network, last = 0, 0
+    for begin, end in sorted(waits):
+        network += max(0, end - max(begin, last))
+        last = max(last, end)
+    return {"all": saved - unlocked, "before": max(0, started - unlocked), "network": network, "app": saved - started - network,
+            "slowest": max(end - begin for begin, end in waits)}
+
+
+def late_unlock(name, parts):
+    """The line for an unlock that was late, or nothing. And is the app slow in it?"""
+    if not parts or parts["all"] <= LATE:
+        return None, False
+    slow = parts["app"] > SLOW_APP
+    return (f"LATE unlock, {name}: {parts['all']:.1f} s to the new arrivals. {parts['before']:.1f} s before the load, {parts['network']:.1f} s in the network "
+            f"(the slowest answer {parts['slowest']:.1f} s), {parts['app']:.2f} s in the app: {'the APP is slow' if slow else 'the app is not slow'}"), slow
+
+
 @contextlib.contextmanager
 def packets(app, site, name):
     """Save when the packets of the fake site come into the phone, the times of the site, and the last arrivals in the file of the app.
@@ -1293,15 +1341,15 @@ def packets(app, site, name):
         listener = subprocess.Popen([device.adb, "-s", device.serial, "shell", "su 0 timeout 240 tcpdump -i any -n -tt -l 'tcp and host 10.0.2.2'"],
                                     stdout=file, stderr=subprocess.STDOUT)
         try:
-            yield
+            yield text
         finally:
             device.shell("su 0 pkill tcpdump")
             with contextlib.suppress(subprocess.TimeoutExpired):
                 listener.wait(10)
             listener.kill()
     with open(text, "a") as file:
-        times = site.folder / "times.log"
-        file.write("\nThe site, the last questions: came, answered\n" + ("\n".join(times.read_text().splitlines()[-4:]) if times.exists() else "nothing"))
+        times = site.folder / "all-times.log"
+        file.write("\nThe site, the last requests: connected, came, answered\n" + ("\n".join(times.read_text().splitlines()[-8:]) if times.exists() else "nothing"))
         file.write("\n\nThe file of the app\n" + app.read(WIDGETS).decode("utf-8", "replace"))
 
 
@@ -1349,7 +1397,7 @@ def pace_locked(app, site):
     serve(site, STOP, PACE["one line, near"][2])
     add(app, STOP, "Тролейбус 4")
     expect_minutes(app, [("4", 6)], "when it is new")
-    seen, unlocked, fresh, limits = {}, {}, {"running": 8, "stopped": 5}, {"running": 75, "stopped": 75}
+    seen, unlocked, fresh, limits, slow = {}, {}, {"running": 8, "stopped": 5}, {"running": 75, "stopped": 75}, []
 
     def count(name, during, seconds):
         before = len(loads(site))
@@ -1367,13 +1415,17 @@ def pace_locked(app, site):
             raise Skip(f"the app is not {name} before the unlock")
         before = len(loads(site))
         serve(site, STOP, answer(("4", TROLLEY, fresh[name])))
-        with packets(app, site, f"widget-pace-locked-packets-{name}"):
+        with packets(app, site, f"widget-pace-locked-packets-{name}") as text:
             unlock_screen(device)
             began = time.time()
             loaded = device.wait(lambda: len(loads(site)) > before, 100)
             unlocked[name] = round(time.time() - began) if loaded else 100
             fresh[name], story = after_unlock(app, site, before, fresh[name])
         print(f"NOTE  {name}: {story}", flush=True)
+        parts = parts_of_load(text.read_text(errors="replace"), began)
+        line, is_slow = late_unlock(name, parts)
+        slow.extend([name] * is_slow)
+        print(f"NOTE  {line or name + ': ' + (str({key: round(value, 2) for key, value in parts.items()}) if parts else 'no packets, so no times of the parts')}", flush=True)
     with on_battery(device), lock_screen(device):
         count("screen off", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 95)
         count("an update by Android with the screen off", lambda: install_again(app), 10)
@@ -1382,9 +1434,9 @@ def pace_locked(app, site):
         count("screen off again", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 40)
         count("locked again", lambda: device.shell("input keyevent KEYCODE_WAKEUP"), 40)
         unlock("stopped")
-    good = not any(seen.values()) and all(unlocked[name] <= limits[name] for name in limits) and set(fresh.values()) == {"fresh"}
-    return (good, f"loads {dict.fromkeys(seen, 0)}, the most seconds from the unlock to a load {limits}, and fresh minutes",
-            f"loads {seen}, seconds from the unlock to a load {unlocked}, the minutes {fresh}")
+    good = not any(seen.values()) and all(unlocked[name] <= limits[name] for name in limits) and set(fresh.values()) == {"fresh"} and not slow
+    return (good, f"loads {dict.fromkeys(seen, 0)}, the most seconds from the unlock to a load {limits}, fresh minutes, and in a late unlock less than {SLOW_APP} s in the app",
+            f"loads {seen}, seconds from the unlock to a load {unlocked}, the minutes {fresh}, late because of the app: {slow or 'none'}")
 
 
 def unlock_keys(device):
