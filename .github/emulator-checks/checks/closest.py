@@ -180,6 +180,9 @@ def standing(app):
 
     def measure(name, start, ends, place=ORLOV, accuracy=20):
         wait.append((name, seconds_to(app, start, ends, place, accuracy)))
+        if wait[-1][1] > STANDING_LIMIT:  # the events there say which positions Android gave to the app, and when
+            (device.out / f"closest-standing-{len(wait)}-{name}-location.txt").write_text(
+                device.shell("date; cat /proc/uptime; dumpsys location") + "\n" + device.shell("logcat -d -b main -b system | grep -i 'location' | tail -60"))
     for precise in (True, False):
         app.fresh(auto_update=False)
         if not precise:
