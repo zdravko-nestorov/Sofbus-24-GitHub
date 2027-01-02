@@ -17,6 +17,7 @@ import android.content.Intent;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -43,6 +44,7 @@ import org.robolectric.shadows.ShadowLocationManager;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
 import java.util.Calendar;
@@ -338,6 +340,63 @@ public class RetrieveCurrentLocationTest {
         assertNotNull(getMessage(RetrieveCurrentLocationTypeEnum.CS_LIST_INIT, Duration.ofMinutes(12)));
     }
 
+    /**
+     * Android 12.0 never answers an application that has only the approximate location, so there is nothing to wait for
+     */
+    @Test
+    public void approximateLocationOnAndroid12_doesNotWait() throws Exception {
+        shadowOf((Application) globalContext).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+        int sdk = Build.VERSION.SDK_INT;
+        try {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", Build.VERSION_CODES.S);
+
+            // There is no known location
+            assertNull(startAndGetLocation());
+            assertEquals(globalContext.getString(R.string.app_location_timeout_error),
+                    ShadowToast.getTextOfLatestToast());
+            assertFalse(isWaitingForLocation());
+
+            ShadowToast.reset();
+            setLastKnownLocation(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(9));
+            assertEquals(ORLOV_MOST, startAndGetLocation());
+            assertNull(ShadowToast.getTextOfLatestToast());
+
+            setLastKnownLocation(LocationManager.NETWORK_PROVIDER, ORLOV_MOST, Duration.ofMinutes(11));
+            assertEquals(ORLOV_MOST, startAndGetLocation());
+            assertNotNull(ShadowToast.getTextOfLatestToast());
+
+            // The accurate location has an answer there
+            shadowOf((Application) globalContext).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+            assertNull(startAndGetLocation());
+            assertTrue(isWaitingForLocation());
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", sdk);
+        }
+    }
+
+    @Test
+    public void approximateLocationOnOtherVersions_waits() throws Exception {
+        shadowOf((Application) globalContext).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION);
+        setLastKnownLocation();
+        int sdk = Build.VERSION.SDK_INT;
+        try {
+            for (int version : new int[]{Build.VERSION_CODES.R, Build.VERSION_CODES.S_V2, sdk}) {
+                ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", version);
+
+                FragmentActivity activity = createActivity(FragmentActivity.class);
+                start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+                assertNull("API " + version, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+                assertTrue(isWaitingForLocation());
+
+                // The time for an answer is over
+                stopSearch();
+                assertEquals(ORLOV_MOST, getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST));
+            }
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", sdk);
+        }
+    }
+
     @Test
     public void timeOfLocation_hasTheDayOnlyWhenItIsNotToday() {
         long now = new GregorianCalendar(2027, Calendar.JANUARY, 1, 14, 20).getTimeInMillis();
@@ -499,6 +558,12 @@ public class RetrieveCurrentLocationTest {
         search = new RetrieveCurrentLocation(activity, activity.getSupportFragmentManager(),
                 new ProgressDialog(activity), type);
         search.execute();
+    }
+
+    private LatLng startAndGetLocation() throws Exception {
+        FragmentActivity activity = createActivity(FragmentActivity.class);
+        start(activity, RetrieveCurrentLocationTypeEnum.CS_LIST_INIT);
+        return getFoundLocation(activity, Constants.BUNDLE_CLOSEST_STATIONS_LIST);
     }
 
     /**

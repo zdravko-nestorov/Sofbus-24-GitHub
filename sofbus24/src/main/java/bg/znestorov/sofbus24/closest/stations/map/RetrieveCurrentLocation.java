@@ -9,6 +9,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 
@@ -98,6 +99,12 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
             }
         } catch (Exception e) {
             isAnyProviderEnabled = false;
+        }
+
+        // Android 12.0 has a fault: it never answers an application that has only the approximate location. So
+        // there is nothing to wait for and the last known location is used at once
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.S && !MapUtils.isAccurateLocationAllowed(context)) {
+            cancel(true);
         }
     }
 
