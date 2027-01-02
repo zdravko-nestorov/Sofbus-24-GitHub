@@ -235,7 +235,7 @@
     <string name="about_subtitle" formatted="false" tools:ignore="StringFormatInvalid"><![CDATA[Версия %s]]></string>
     <!-- CC BY 4.0 asks for the source and the licence of the data, so both must stay in about_information -->
     <string name="about_information" formatted="false" tools:ignore="StringFormatInvalid">
-<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Приложението показва след колко минути идва вашият транспорт в София: автобусите, трамваите и тролеите на живо, а метрото по разписание. Има още маршрута на всяка линия, най-близките спирки, любими спирки, маршрутните промени и widget за началния екран.<br><br>
+<![CDATA[<b>%s версия %s<br>© 2012 by Zdravko Nestorov. All rights reserved</b><br><br>Приложението показва след колко минути идва вашият транспорт в София: автобусите, трамваите и тролеите на живо, а метрото по разписание. Има още маршрута на всяка линия, най-близките спирки, любими спирки, маршрутните промени и уиджет за началния екран.<br><br>
 		<font color="#FF0000"><i><b>Важно: Софбус 24 няма реклами и регистрация. Любимите спирки и историята се пазят на телефона ви и, ако е включен, в архива на вашия Google профил. Авторът не ги получава. Приложението не е официално
 		свързано с ЦГМ, Столична община или друга държавна институция. Данните са от ЦГМ и Столична община:
 		<a href="https://www.sofiatraffic.bg">https://www.sofiatraffic.bg</a>. Маршрутните промени са с лиценз <a href="https://creativecommons.org/licenses/by/4.0/">CC&#160;BY&#160;4.0</a>.</b></i></font><br><br>
