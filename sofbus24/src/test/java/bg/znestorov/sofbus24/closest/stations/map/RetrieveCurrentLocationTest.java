@@ -609,6 +609,11 @@ public class RetrieveCurrentLocationTest {
         private Intent startedIntent;
 
         @Override
+        public boolean isReadyForHomeScreen() {
+            return true;
+        }
+
+        @Override
         public ActivityResultLauncher<Intent> getHomeScreenLauncher() {
             return new ActivityResultLauncher<Intent>() {
                 @Override

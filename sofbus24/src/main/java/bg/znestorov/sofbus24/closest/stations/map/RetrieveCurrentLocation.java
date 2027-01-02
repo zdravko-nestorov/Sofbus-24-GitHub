@@ -373,6 +373,9 @@ public class RetrieveCurrentLocation extends AsyncTask<Void, Void, Void> {
                 if (hssContext == null || hssContext.isDestroyed() || context.isDestroyed()) {
                     return;
                 }
+                if (!hssContext.isReadyForHomeScreen()) {
+                    return;
+                }
 
                 droidTransIntent.putExtra(
                         DroidTrans.BUNDLE_IS_DROID_TRANS_HOME_SCREEN, true);

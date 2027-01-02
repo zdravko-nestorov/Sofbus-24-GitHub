@@ -46,7 +46,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.fakes.RoboSplashScreen;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowActivity;
+import org.robolectric.shadows.ShadowAppTask;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.nio.file.Files;
@@ -79,6 +81,9 @@ public class HomeScreenSelectTest {
     private static final int STANDARD = 0;
     private static final int MAP = 1;
     private static final int DROIDTRANS = 2;
+    // Every screen has this number of its task in the tests
+    private static final int TASK = 0;
+    private static final int OTHER_TASK = 7;
     // More tasks than any start needs
     private static final int MAX_TASKS = 30;
 
@@ -394,6 +399,146 @@ public class HomeScreenSelectTest {
             comeBack(controller);
             assertTrue(openedHomeScreens(controller.get()).size() <= 1);
         }
+    }
+
+    /**
+     * Android has already opened the arrivals from the widget, but this screen gets the message about it later. When the
+     * loading ends meanwhile, this screen still seems to be in front, and a home screen would cover the arrivals
+     */
+    @Test
+    public void loadedBeforeThePause_opensOneHomeScreenOnReturn() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            setScreensInTask(2);
+            assertEquals(homeScreens(), finishStart(controller));
+
+            // Android brings the start screen to the front only for a moment, the arrivals are still over it
+            leave(controller);
+            comeBack(controller);
+            assertEquals(homeScreens(), finishStart(controller));
+
+            // The user closes the arrivals
+            leave(controller);
+            setScreensInTask(1);
+            comeBack(controller);
+            assertEquals(1, finishStart(controller).size());
+        }
+    }
+
+    /**
+     * The lines wait for the location, and the user can open the arrivals from the widget meanwhile
+     */
+    @Test
+    public void leftWhileLookingForTheLocation_opensOneHomeScreenOnReturn() {
+        chooseHomeScreen(DROIDTRANS);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+        runNextTask();
+        leave(controller);
+        assertEquals(homeScreens(), finishStart(controller));
+
+        comeBack(controller);
+        assertEquals(homeScreens(DroidTrans.class), finishStart(controller));
+
+        leave(controller);
+        comeBack(controller);
+        assertTrue(openedHomeScreens(controller.get()).isEmpty());
+    }
+
+    /**
+     * Another launcher, or "Open" after an installation, starts this screen once more over the open application
+     */
+    @Test
+    public void secondStartScreen_closesItselfAndLoadsNothing() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            ActivityController<HomeScreenSelect> first = startScreen();
+            assertEquals(1, finishStart(first).size());
+
+            setScreensInTask(3);
+            for (Bundle state : new Bundle[]{null, new Bundle()}) {
+                ActivityController<HomeScreenSelect> second = Robolectric.buildActivity(HomeScreenSelect.class);
+                shadowOf((Activity) second.get()).setIsTaskRoot(false);
+                second.create(state);
+
+                assertTrue(second.get().isFinishing());
+                assertEquals(homeScreens(), finishStart(second));
+                // The open home screen still gives its result to the first one
+                assertEquals(first.get(), application.getHssContext());
+                second.destroy();
+            }
+
+            // The first one works as before
+            setScreensInTask(1);
+            returnFromHomeScreen(first, HomeScreenSelect.RESULT_CODE_ACTIVITY_RESTART);
+            assertEquals(1, finishStart(first).size());
+        }
+    }
+
+    /**
+     * A screen of another application opens this one in its own task. Then there is no home screen under it
+     */
+    @Test
+    public void startScreenOverAnotherApplication_opensTheHomeScreen() {
+        chooseHomeScreen(STANDARD);
+        setScreensInTask(0);
+        ActivityController<HomeScreenSelect> controller = Robolectric.buildActivity(HomeScreenSelect.class);
+        shadowOf((Activity) controller.get()).setIsTaskRoot(false);
+        controller.setup();
+
+        assertFalse(controller.get().isFinishing());
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+    }
+
+    /**
+     * Android can close the task between the two questions for it
+     */
+    @Test
+    @Config(shadows = ClosedTask.class)
+    public void noAnswerForTheTask_opensTheHomeScreen() {
+        chooseHomeScreen(STANDARD);
+        shadowOf(application.getSystemService(ActivityManager.class))
+                .setAppTasks(Collections.singletonList(ShadowAppTask.newInstance()));
+
+        for (boolean isRoot : new boolean[]{true, false}) {
+            ActivityController<HomeScreenSelect> controller = Robolectric.buildActivity(HomeScreenSelect.class);
+            shadowOf((Activity) controller.get()).setIsTaskRoot(isRoot);
+            controller.setup();
+
+            assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
+        }
+    }
+
+    /**
+     * Another task of the application is closed in this moment. Android still has the answer for the task of this screen
+     */
+    @Test
+    @Config(shadows = ClosedTask.class)
+    public void noAnswerForAnotherTask_opensNothingOverTheArrivals() {
+        chooseHomeScreen(STANDARD);
+        setScreensInTask(2);
+        ActivityManager manager = application.getSystemService(ActivityManager.class);
+        List<ActivityManager.AppTask> appTasks = new ArrayList<>(manager.getAppTasks());
+        appTasks.add(0, ShadowAppTask.newInstance());
+        shadowOf(manager).setAppTasks(appTasks);
+
+        assertEquals(homeScreens(), finishStart(startScreen()));
+    }
+
+    @Test
+    public void recreatedWhileLoading_isNotASecondStartScreen() {
+        chooseHomeScreen(STANDARD);
+        setScreensInTask(1);
+        ActivityController<HomeScreenSelect> controller = startScreen();
+        runNextTask();
+
+        controller.recreate();
+
+        assertFalse(controller.get().isFinishing());
+        assertEquals(homeScreens(Sofbus24.class), finishStart(controller));
     }
 
     @Test
@@ -788,6 +933,23 @@ public class HomeScreenSelectTest {
         NavDrawerHomeScreenPreferences.setUserChoice(TestSupport.createActivity(), homeScreen);
     }
 
+    /**
+     * What Android says about the task of the application: how many open screens it has. With 0 there is no such task
+     */
+    private void setScreensInTask(int count) {
+        List<ActivityManager.AppTask> appTasks = new ArrayList<>();
+        // The task of the settings of the widget is always another one
+        for (int id : count == 0 ? new int[]{OTHER_TASK} : new int[]{OTHER_TASK, TASK}) {
+            ActivityManager.RecentTaskInfo info = new ActivityManager.RecentTaskInfo();
+            info.id = id;
+            info.numActivities = id == TASK ? count : 5;
+            ActivityManager.AppTask task = ShadowAppTask.newInstance();
+            ((ShadowAppTask) Shadow.extract(task)).setTaskInfo(info);
+            appTasks.add(task);
+        }
+        shadowOf(application.getSystemService(ActivityManager.class)).setAppTasks(appTasks);
+    }
+
     private ActivityController<HomeScreenSelect> startScreen() {
         return Robolectric.buildActivity(HomeScreenSelect.class).setup();
     }
@@ -920,6 +1082,23 @@ public class HomeScreenSelectTest {
 
     private static void runDelayed() {
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * A task without information is closed meanwhile
+     */
+    @Implements(ActivityManager.AppTask.class)
+    public static class ClosedTask extends ShadowAppTask {
+
+        @Implementation
+        @Override
+        protected ActivityManager.RecentTaskInfo getTaskInfo() {
+            ActivityManager.RecentTaskInfo taskInfo = super.getTaskInfo();
+            if (taskInfo == null) {
+                throw new IllegalArgumentException("Unable to find task ID 1");
+            }
+            return taskInfo;
+        }
     }
 
     /**

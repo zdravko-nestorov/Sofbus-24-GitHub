@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import android.annotation.SuppressLint;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.os.AsyncTask;
@@ -20,6 +21,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Lifecycle;
+
+import java.util.List;
 
 import bg.znestorov.sofbus24.about.Configuration;
 import bg.znestorov.sofbus24.databases.Sofbus24DatabaseUtils;
@@ -117,6 +120,13 @@ public class HomeScreenSelect extends FragmentActivity implements
         isAmoledTheme = ThemeChange.isAmoledTheme(this);
         ThemeChange.selectAmoledTheme(this, R.style.AppThemeLauncherAmoled);
         super.onCreate(savedInstanceState);
+
+        // Another launcher, or "Open" after an installation, can start this screen once more over the open
+        // application. It would open a second home screen, and the arrivals from the widget can be under it
+        if (!isTaskRoot() && getTaskInfo() != null) {
+            finish();
+            return;
+        }
         initApplicationHssContext();
 
         LanguageChange.selectLocale(this);
@@ -165,7 +175,10 @@ public class HomeScreenSelect extends FragmentActivity implements
         initApplicationHssContext();
 
         if (isHomeScreenPostponed) {
-            startHomeScreen();
+            // When another screen is still over this one, the home screen waits for the next return
+            if (isOnlyScreen()) {
+                startHomeScreen();
+            }
         } else if (!shouldExecuteOnResume) {
             shouldExecuteOnResume = true;
         } else if (!isStartDataLoading
@@ -200,6 +213,53 @@ public class HomeScreenSelect extends FragmentActivity implements
         // recreated before that
         isStartDataLoading = false;
         return homeScreenLauncher;
+    }
+
+    /**
+     * Check if a home screen may be opened now. The system may not open a screen while the user is away, and when
+     * another screen is over this one (the arrivals from the widget), the home screen must not cover it
+     *
+     * @return if it may be opened now. If not, it is opened in "onResume"
+     */
+    public boolean isReadyForHomeScreen() {
+        isHomeScreenPostponed = !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED) || !isOnlyScreen();
+        return !isHomeScreenPostponed;
+    }
+
+    /**
+     * Check if there is no other screen in the task. Android knows about a new screen before this one is paused
+     */
+    private boolean isOnlyScreen() {
+        ActivityManager.RecentTaskInfo taskInfo = getTaskInfo();
+        return taskInfo == null || taskInfo.numActivities <= 1;
+    }
+
+    /**
+     * Get what Android knows about the task of this screen
+     *
+     * @return the information, or null if there is none, for example when another application has opened this
+     * screen in its own task
+     */
+    private ActivityManager.RecentTaskInfo getTaskInfo() {
+        List<ActivityManager.AppTask> tasks;
+        try {
+            tasks = getSystemService(ActivityManager.class).getAppTasks();
+        } catch (RuntimeException e) {
+            // Android gives no answer. The application has to start anyway
+            return null;
+        }
+
+        for (ActivityManager.AppTask task : tasks) {
+            try {
+                ActivityManager.RecentTaskInfo taskInfo = task.getTaskInfo();
+                if (taskInfo != null && taskInfo.id == getTaskId()) {
+                    return taskInfo;
+                }
+            } catch (RuntimeException e) {
+                // This task is closed meanwhile, the next one can be the right one
+            }
+        }
+        return null;
     }
 
     /**
@@ -632,12 +692,8 @@ public class HomeScreenSelect extends FragmentActivity implements
                 return;
             }
 
-            // The system may not open a screen while the user is away. And when another screen is already over
-            // this one (the arrivals from the widget), the home screen must not cover it
-            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+            if (isReadyForHomeScreen()) {
                 startHomeScreen();
-            } else {
-                isHomeScreenPostponed = true;
             }
         }
 
