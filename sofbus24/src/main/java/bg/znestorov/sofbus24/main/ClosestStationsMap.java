@@ -210,6 +210,10 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         ThemeChange.selectTheme(this);
         super.onCreate(savedInstanceState);
 
+        if (HomeScreenSelect.closeHomeScreenOverAnother(this)) {
+            return;
+        }
+
         LanguageChange.selectLocale(this);
         setContentView(R.layout.activity_closest_stations_map);
 

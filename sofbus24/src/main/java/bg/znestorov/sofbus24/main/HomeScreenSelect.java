@@ -1,6 +1,7 @@
 package bg.znestorov.sofbus24.main;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Intent;
 import android.content.res.Resources;
@@ -79,6 +80,8 @@ public class HomeScreenSelect extends FragmentActivity implements
     // Indicates if the start data is loaded while the user is away, or the map can't be opened (the home
     // screen is opened in "onResume")
     private boolean isHomeScreenPostponed;
+    // Indicates if a home screen is opened, and Android has not created it yet
+    private boolean isHomeScreenNew;
     private boolean isAmoledTheme;
 
     /**
@@ -212,6 +215,7 @@ public class HomeScreenSelect extends FragmentActivity implements
         // The start ends here. The vehicles first wait for the location, and this screen can be
         // recreated before that
         isStartDataLoading = false;
+        isHomeScreenNew = true;
         return homeScreenLauncher;
     }
 
@@ -232,6 +236,31 @@ public class HomeScreenSelect extends FragmentActivity implements
     private boolean isOnlyScreen() {
         ActivityManager.RecentTaskInfo taskInfo = getTaskInfo();
         return taskInfo == null || taskInfo.numActivities <= 1;
+    }
+
+    /**
+     * Close a new home screen, when it is over another one. The tap on the widget can bring the start screen to the front
+     * for a moment, and Android creates the arrivals after the start screen has seen that it is alone, and before the home
+     * screen. Only when the home screen is created, their order is sure
+     *
+     * @param homeScreen the home screen, which has not loaded anything yet
+     * @return if it is closed. Then it is opened again in "onResume" of the start screen
+     */
+    static boolean closeHomeScreenOverAnother(Activity homeScreen) {
+        HomeScreenSelect hssContext = ActivityUtils.getGlobalContext(homeScreen).getHssContext();
+        if (hssContext == null || !hssContext.isHomeScreenNew) {
+            return false;
+        }
+        hssContext.isHomeScreenNew = false;
+
+        // The start screen and the home screen are two
+        ActivityManager.RecentTaskInfo taskInfo = hssContext.getTaskInfo();
+        if (taskInfo == null || taskInfo.numActivities <= 2) {
+            return false;
+        }
+        hssContext.isHomeScreenPostponed = true;
+        homeScreen.finish();
+        return true;
     }
 
     /**
