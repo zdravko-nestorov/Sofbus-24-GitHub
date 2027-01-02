@@ -1129,6 +1129,24 @@ class TheWidgetAfterAnUnlock(unittest.TestCase):
         self.assertEqual(1, len(files))
 
 
+class TheDeveloperOptions(unittest.TestCase):
+    """Android 7 and 8 show them only after 7 taps on the build number. Android 8 without the taps left adb waiting for 60 seconds."""
+
+    def taps(self, api):
+        device = mock.Mock(api=api)
+        device.find.return_value = (10, 20, 30, 40)
+        device.kept.return_value = mock.MagicMock()
+        said = {"settings get global always_finish_activities": iter(["0", "1", "0"])}
+        device.shell.side_effect = lambda command: next(said[command]) if command in said else ""
+        device.wait.side_effect = lambda ready, limit: ready()
+        with mock.patch.object(start, "find_option", return_value=(0, 0, 1, 1)), start.no_kept_activities(device):
+            pass
+        return [call.args[0] for call in device.shell.call_args_list if "input tap 20 30" in call.args[0]]
+
+    def test_the_taps(self):
+        self.assertEqual([2, 2, 0, 0], [len(self.taps(api)) for api in (24, 26, 29, 36)])
+
+
 class TheNameOfTheStopComesLater(unittest.TestCase):
     """The rows of the arrivals were there on Android 11 before the name of the stop, and the check read the screen too early."""
 

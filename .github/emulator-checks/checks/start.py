@@ -123,7 +123,7 @@ def no_kept_activities(device):
     def tap_option(value):
         # Android 11 shows the developer options only after another page of the settings has seen that they are on
         device.shell("am force-stop com.android.settings; am start -W -a android.settings.DEVICE_INFO_SETTINGS; sleep 2")
-        if device.api < 26:  # the page is there only after 7 taps on the build number
+        if device.api <= 26:  # the page is there only after 7 taps on the build number. Before them Android 8 opens a page that closes itself, and adb waits for it
             for _ in range(8):
                 if device.find(text="Build number", limit=2):
                     break
