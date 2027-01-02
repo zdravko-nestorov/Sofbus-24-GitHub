@@ -112,7 +112,8 @@ public class DroidTrans extends FragmentActivity {
         ThemeChange.selectTheme(this);
         super.onCreate(savedInstanceState);
 
-        if (HomeScreenSelect.closeHomeScreenOverAnother(this)) {
+        if (getIntent().getBooleanExtra(BUNDLE_IS_DROID_TRANS_HOME_SCREEN, false)
+                && HomeScreenSelect.closeHomeScreenOverAnother(this)) {
             return;
         }
 

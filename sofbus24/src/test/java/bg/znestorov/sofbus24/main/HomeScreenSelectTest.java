@@ -50,6 +50,7 @@ import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowAppTask;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,6 +92,7 @@ public class HomeScreenSelectTest {
     private final Deque<Runnable> tasks = new ArrayDeque<>();
     private GlobalEntity application;
     private Intent lastHomeScreen;
+    private int lastRequestCode;
     // The start screen with a message in the place of the map
     private ActivityController<HomeScreenSelect> messageController;
 
@@ -479,6 +481,63 @@ public class HomeScreenSelectTest {
 
             setScreensInTask(3);
             assertFalse(createHomeScreen().get().isFinishing());
+        }
+    }
+
+    /**
+     * The home screen waits under the arrivals, so it is not created yet. From there the user opens the map or the lines, and
+     * they are not a home screen
+     */
+    @Test
+    public void mapAndLinesFromTheArrivals_stayOpen() {
+        for (int homeScreen : new int[]{MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            assertEquals(1, finishStart(startScreen()).size());
+            Intent waiting = lastHomeScreen;
+
+            setScreensInTask(4);
+            lastHomeScreen = new Intent().setComponent(waiting.getComponent());
+            assertFalse(createHomeScreen().get().isFinishing());
+
+            // The user closes them and the arrivals, and the home screen is created
+            setScreensInTask(2);
+            lastHomeScreen = waiting;
+            assertFalse(createHomeScreen().get().isFinishing());
+        }
+    }
+
+    /**
+     * The home screen has closed itself over the arrivals, and the user turns the phone there
+     */
+    @Test
+    public void turnedUnderTheArrivals_opensOneHomeScreenOnReturn() {
+        for (int homeScreen : new int[]{STANDARD, MAP, DROIDTRANS}) {
+            chooseHomeScreen(homeScreen);
+            setScreensInTask(1);
+            ActivityController<HomeScreenSelect> controller = startScreen();
+            assertEquals(1, finishStart(controller).size());
+            setScreensInTask(3);
+            assertTrue(createHomeScreen().get().isFinishing());
+
+            // Android makes the start screen again on "back", and then it gives the result of the closed home screen
+            leave(controller);
+            Bundle state = new Bundle();
+            controller.saveInstanceState(state).destroy();
+            setScreensInTask(1);
+            ActivityController<HomeScreenSelect> again = Robolectric.buildActivity(HomeScreenSelect.class)
+                    .create(state).start().restoreInstanceState(state);
+            ReflectionHelpers.callInstanceMethod(Activity.class, again.get(), "onActivityResult",
+                    ReflectionHelpers.ClassParameter.from(int.class, lastRequestCode),
+                    ReflectionHelpers.ClassParameter.from(int.class, Activity.RESULT_CANCELED),
+                    ReflectionHelpers.ClassParameter.from(Intent.class, null));
+            again.resume();
+            runDelayed();
+
+            assertEquals(1, finishStart(again).size());
+            leave(again);
+            comeBack(again);
+            assertEquals(homeScreens(), finishStart(again));
         }
     }
 
@@ -1138,6 +1197,7 @@ public class HomeScreenSelectTest {
             // The question for the permissions is another application, so it has no class here
             if (started.intent.getComponent() != null) {
                 lastHomeScreen = started.intent;
+                lastRequestCode = started.requestCode;
                 opened.add(started.intent.getComponent().getClassName());
             }
         }
