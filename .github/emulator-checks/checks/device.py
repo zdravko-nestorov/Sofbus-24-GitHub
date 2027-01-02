@@ -96,6 +96,8 @@ class Device:
         # adb can give an empty answer for a moment. Only a clear "1" is an emulator, everything else is refused at the end
         if not self.wait(lambda: "1" in (self.shell("getprop ro.boot.qemu"), self.shell("getprop ro.kernel.qemu")), 30):
             raise SystemExit(f"{serial} is not an emulator. The checks delete the app data, so a real phone is refused.")
+        if not self.wait(lambda: self.shell("getprop ro.build.version.sdk").isdigit(), 30):
+            raise SystemExit(f"{serial} does not say which Android it has")
         self.api = int(self.shell("getprop ro.build.version.sdk"))
 
     def wait_started(self, limit=90):
