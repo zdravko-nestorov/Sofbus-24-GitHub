@@ -21,6 +21,7 @@ import report  # noqa: E402
 import run_part  # noqa: E402
 import checks  # noqa: E402
 import closest  # noqa: E402
+import data  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 import lines  # noqa: E402
@@ -1145,6 +1146,21 @@ class TheDeveloperOptions(unittest.TestCase):
 
     def test_the_taps(self):
         self.assertEqual([2, 2, 0, 0], [len(self.taps(api)) for api in (24, 26, 29, 36)])
+
+
+class TheProcessOfTheApp(unittest.TestCase):
+    """On Android 8 pidof gave a wrong answer once, and the process lived the whole time. So the events of Android say it."""
+    START = "I/am_proc_start( 1698): [0,10432,10083,bg.znestorov.sofbus24.main,activity,bg.znestorov.sofbus24.main/.HomeScreenSelect]"
+
+    def test_a_process_that_lives(self):
+        other = "I/am_proc_died( 1698): [0,5557,com.android.mtp,906,19]"
+        self.assertEqual([], data.ends_of_process(f"{self.START}\n{other}"))
+
+    def test_a_process_that_ends(self):
+        for line in ("I/am_proc_died( 1698): [0,10432,bg.znestorov.sofbus24.main,900,16]", "I/am_kill ( 1698): [0,10432,bg.znestorov.sofbus24.main,900,kill background]",
+                     "I/am_crash( 1698): [10432,0,bg.znestorov.sofbus24.main,948452932,java.lang.RuntimeException,x,y,1]", self.START.replace("10432", "10877")):
+            with self.subTest(line):
+                self.assertEqual([line], data.ends_of_process(f"{self.START}\n{line}"))
 
 
 class TheNameOfTheStopComesLater(unittest.TestCase):
