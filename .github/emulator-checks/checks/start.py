@@ -17,6 +17,7 @@ QUESTION = "sofbus24_home_screen_select"
 LOADING = ("timeout 20 logcat -b events -m 1 -s wm_on_resume_called am_on_resume_called > /dev/null; "
            f"run-as {PACKAGE} kill -STOP $(pidof {PACKAGE})")
 WIDE, HIGH = 108, 240  # a picture of the film, made small
+LOWER = 6  # lines of such a picture: the height of the status bar of Android
 # Seconds. Android takes its icon away a moment before it uncovers the screen of the app: up to 0.08 in 18 films of the good app. The app of
 # commit 8f52d31d, which was really empty at the start, had 0.38 or more in all of its 12 films
 NO_PICTURE = 0.2
@@ -183,7 +184,7 @@ def kinds(video, image, place=(1200, 0)):
     """[(second, kind)] for every picture of the film. The kinds are icon, empty, picture and other. The place is the answer of window().
 
     The film and the image of the start screen are made small and gray. The picture is known by its correlation with the image, outside the
-    box in the middle: the dark layer over it and the size of the screen change nothing there.
+    box in the middle: the dark layer over it and the size of the screen change nothing there. See shows().
     """
     if not shutil.which("ffmpeg"):
         raise Skip("ffmpeg is not on this computer, and the film of the start needs it")
@@ -196,17 +197,24 @@ def kinds(video, image, place=(1200, 0)):
     films = gray(video, ["-vf", f"crop=540:{place[0]}:0:{place[1]},scale={WIDE}:{HIGH}", "-fps_mode", "passthrough"])
     size = f"540:{place[0]}"
     model = gray(image, ["-vf", f"scale={size}:force_original_aspect_ratio=increase,crop={size},scale={WIDE}:{HIGH}"])[0]
-    outside = [i for i in range(WIDE * HIGH) if HIGH * 0.08 < i // WIDE < HIGH * 0.36 or HIGH * 0.62 < i // WIDE < HIGH * 0.92]
 
     def kind(film):
-        like = correlation([film[i] for i in outside], [model[i] for i in outside])
-        if like > 0.8:
+        if shows(film, model):
             return "picture"
         middle = sorted(film[WIDE * HIGH // 12:-WIDE * HIGH // 12])
         half = middle[len(middle) // 2]
         flat = sum(abs(one - half) <= 6 for one in middle) / len(middle)
         return "empty" if flat > 0.995 else "icon" if flat > 0.8 else "other"
     return [(float(second), kind(film)) for second, film in zip(times, films)]
+
+
+def shows(film, model):
+    """True when the film has the picture at this moment.
+
+    In the first moment of a slow start the picture stands lower by the status bar, under a thin black bar, and then it goes to its place.
+    """
+    outside = [i for i in range(WIDE * HIGH) if HIGH * 0.08 < i // WIDE < HIGH * 0.36 or HIGH * 0.62 < i // WIDE < HIGH * 0.92]
+    return any(correlation([film[i + lower * WIDE] for i in outside], [model[i] for i in outside]) > 0.8 for lower in range(LOWER + 1))
 
 
 def correlation(one, two):

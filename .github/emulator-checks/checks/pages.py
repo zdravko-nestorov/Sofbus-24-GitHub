@@ -241,6 +241,13 @@ def scroll_to_end(device, box):
     raise Fail("the information has an end", "it scrolls for ever")
 
 
+def swipe_down(device, box):
+    """Go back by half of the text on the screen."""
+    middle, step = (box[0] + box[2]) // 2, (box[3] - box[1]) // 4
+    device.shell(f"input swipe {middle} {box[1] + step} {middle} {box[3] - step} 400")
+    time.sleep(1)
+
+
 def links_on_screen(device, box):
     """The places of the links, from top to bottom. The line under a link has its colour from one end to the other."""
     found, last = [], -1
@@ -263,9 +270,16 @@ def information(language, rotation):
         device.wait_screen("About")
         device.find(id="about_information")
         found, taps = set(), 0
-        with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
+
+        def show(screen):
+            """Turn the phone and scroll to this screen of links, counted from the end of the text."""
             turn(device, rotation)
             scroll_to_end(device, device.find(id="about_information"))
+            for _ in range(screen):
+                swipe_down(device, device.find(id="about_information"))
+
+        with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
+            show(0)
             for screen in range(4):  # with the largest font the links can be on more than one screen
                 box = device.find(id="about_information")
                 places = links_on_screen(device, box)
@@ -276,11 +290,11 @@ def information(language, rotation):
                     found.add(opened_address(app, taps))
                     if found >= LINKS:
                         break
+                    if device.shell("settings get system user_rotation") != str(rotation):
+                        show(screen)  # the home screen of Android 10 stands only upright, and the phone stays so after it
                 if found >= LINKS:
                     break
-                middle, step = (box[0] + box[2]) // 2, (box[3] - box[1]) // 4
-                device.shell(f"input swipe {middle} {box[1] + step} {middle} {box[3] - step} 400")
-                time.sleep(1)
+                swipe_down(device, box)
         return found == LINKS, f"the end of the text has {len(LINKS)} links: {sorted(LINKS)}", f"{len(found)} links: {sorted(found)}"
     return check
 

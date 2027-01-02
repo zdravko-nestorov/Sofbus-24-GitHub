@@ -143,12 +143,21 @@ def refuse(app):
         if device.screen() != "GrantPermissionsActivity":
             app.menu(MENU_CLOSEST)
             time.sleep(3)
-        if device.screen() != "GrantPermissionsActivity":
+        asked = device.screen() == "GrantPermissionsActivity"
+        if asked:
+            if device.find(id="do_not_ask_checkbox", limit=1):
+                device.tap(id="do_not_ask_checkbox")
+            # Android 10 has both buttons in its second question, and the plain one lets it ask again
+            for_ever = device.find(id="permission_deny_and_dont_ask_again_button", limit=1)
+            device.tap(id="permission_deny_and_dont_ask_again_button" if for_ever else "permission_deny_button")
+            time.sleep(2)
+        # The app shows its message, and the user closes it. Android 10 can hide the whole app when it is stopped by force while a message is open
+        # and started again at once: 4 of 30 such starts on GitHub, with the version before this one too. In all other cases 0 of 120
+        if device.find(id="message", limit=3):
+            device.shell("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+        if not asked:
             return
-        if device.find(id="do_not_ask_checkbox", limit=1):
-            device.tap(id="do_not_ask_checkbox")
-        device.tap(id="permission_deny_(and_dont_ask_again_)?button")
-        time.sleep(2)
 
 
 def seconds_to(app, start, ends, place=None, accuracy=20):
@@ -326,6 +335,11 @@ def moving_map(app):
         return blue > 100
     old = device.wait(lambda: shows(OVCHA), 20)
     new = device.wait(lambda: put(app, ORLOV) or shows(ORLOV), 40)
+    if device.api < 31:
+        # The GPS of the emulator repeats the first place every second. So for the app it is the real place and not an old one: the map stays
+        # where the user looks at it, and only the stops change
+        show = "stops of the first place {}, then of the next one {}".format
+        return (old, new) == (True, True), show(True, True), show(old, new)
     time.sleep(3)  # the map moves slowly to the new place
     middle = device.wait(dot_in_the_middle, 10)
     device.screenshot("closest-map-moves-step-1-map")

@@ -1137,5 +1137,22 @@ class Picture(unittest.TestCase):
                 self.pixels(self.WHOLE, box=box)
 
 
+class ThePictureInTheFilm(unittest.TestCase):
+    MODEL = bytes((line // 9 * 53 + column // 12 * 31) % 200 for line in range(start.HIGH) for column in range(start.WIDE))
+
+    def lower(self, lines_down, light=1.0):
+        """The film with the picture this many lines lower, under a black bar, and with a dark layer over it."""
+        return bytes(lines_down * start.WIDE) + bytes(int(one * light) for one in self.MODEL[:len(self.MODEL) - lines_down * start.WIDE])
+
+    def test_the_picture_in_its_place_or_lower_by_the_status_bar(self):
+        for down in (0, 3, start.LOWER):
+            for light in (1.0, 0.4):
+                self.assertTrue(start.shows(self.lower(down, light), self.MODEL), (down, light))
+
+    def test_an_empty_screen_another_picture_or_a_far_place_is_not_the_picture(self):
+        for film in (bytes([247]) * len(self.MODEL), bytes(len(self.MODEL)), self.MODEL[::-1], self.lower(start.LOWER + 8)):
+            self.assertFalse(start.shows(film, self.MODEL))
+
+
 if __name__ == "__main__":
     unittest.main()
