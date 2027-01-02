@@ -396,6 +396,8 @@
   "widget-second-film": 40,
   "widget-second-tap": 480,
   "widget-first-film": 260,
+  "widget-first-gap": 480,
+  "widget-first-gap-map": 220,
   "widget-first-tap": 480,
   "widget-first-tap-map": 220,
   "widget-first-tap-vehicles": 220,

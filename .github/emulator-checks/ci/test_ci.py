@@ -27,6 +27,7 @@ import widget  # noqa: E402
 import lines  # noqa: E402
 import look  # noqa: E402
 import pages  # noqa: E402
+import second  # noqa: E402
 from app import App  # noqa: E402
 from device import Device, Fail, Skip, tap_without_screen  # noqa: E402
 
@@ -1088,6 +1089,61 @@ class TheNewestAddress(unittest.TestCase):
     def test_an_old_page_is_not_taken_for_the_new_one(self):
         self.assertEqual([], pages.newest_address("", self.INTENTS))
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
+
+
+class TheTapOnTheWidget(unittest.TestCase):
+    """What Android did after a tap on the widget while the app starts. The events are from 41 taps on Android 14."""
+    TAPS = json.loads(Path(__file__).with_name("taps-android-14.json").read_text())
+
+    def test_the_icon_came_last(self):
+        taps = [tap for tap in self.TAPS if tap["kind"] == "icon last"]
+        self.assertEqual(34, len(taps))
+        for tap in taps:
+            self.assertTrue(second.icon_last("\n".join(tap["events"])), tap)
+
+    def test_the_home_screen_was_over_the_arrivals(self):
+        taps = [tap for tap in self.TAPS if tap["kind"] == "over and shown"]
+        self.assertEqual(7, len(taps))
+        for tap in taps:
+            events = "\n".join(tap["events"])
+            self.assertFalse(second.icon_last(events), tap)
+            self.assertEqual((True, True), second.came_over(events, tap["home"]), tap)
+
+    def test_the_home_screen_closed_itself_or_is_under_the_arrivals(self):
+        arrivals, home, created, shown = (line.format("bg.znestorov.sofbus24.main") for line in (
+            "wm_create_activity: [0,1,20,{}/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL]", "wm_create_activity: [0,2,20,{}/.Sofbus24,NULL]",
+            "wm_on_create_called: [2,{}.Sofbus24,performCreate,3]", "wm_on_resume_called: [2,{}.Sofbus24,RESUME_ACTIVITY,1]"))
+        for events, wanted in (((arrivals, home, created), (True, False)), ((home, arrivals, shown), (False, False)), ((arrivals, home, created, shown), (True, True))):
+            self.assertEqual(wanted, second.came_over("\n".join(events), "Sofbus24"))
+
+    def test_arrivals_that_go_away_without_the_icon_are_a_fault(self):
+        events = "wm_create_activity: [0,1,20,a/b.ArrivalsWidgetStationActivity,NULL]\nwm_finish_activity: [0,1,20,a/b.ArrivalsWidgetStationActivity,app-request]"
+        self.assertTrue(second.asked_for(events))
+        self.assertFalse(second.icon_last(events))
+
+    ICON = "01-02 12:45:09.523   549  3019 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN flg=0x10200000 cmp=a/.HomeScreenSelect} with X from uid 2000 (Y) result code=2\n"
+    PAIR = ("01-02 12:45:09.{} 549 562 I ActivityTaskManager: START u0 {{act=android.intent.action.MAIN flg=0x10000000 cmp=a/.HomeScreenSelect}} from uid 10193\n"
+            "01-02 12:45:09.{} 549 562 I ActivityTaskManager: START u0 {{flg=0x14000000 cmp=a/b.ArrivalsWidgetStationActivity (has extras)}} from uid 10193\n")
+
+    def test_the_order_of_the_two_starts(self):
+        self.assertAlmostEqual(0.041, second.ahead(self.ICON + self.PAIR.format("561", "564")))
+        self.assertAlmostEqual(-0.123, second.ahead(self.PAIR.format("398", "400") + self.ICON))
+        self.assertIsNone(second.ahead(self.ICON))
+
+    def test_the_next_tap_comes_closer_to_the_wanted_order(self):
+        later = gap = 0.2
+        for _ in range(8):  # an emulator where the icon needs 0.17 s more than the tap
+            gap = -0.17 - later
+            later = second.next_start(later, 0, gap)
+        self.assertAlmostEqual(second.AIM, -0.17 - later, 3)
+        self.assertEqual([0.015, 0.03, 0.06], [round(second.next_start(0, missed, None), 3) for missed in (1, 2, 3)])
+
+    def test_closed_screens_are_not_open(self):
+        device = mock.Mock()
+        device.shell.return_value = ("    * Hist  #2: ActivityRecord{1 u0 bg.znestorov.sofbus24.main/.Sofbus24 t10}\n"
+                                     "    * Hist  #1: ActivityRecord{2 u0 bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity t10 f}\n"
+                                     "    * Hist #0: ActivityRecord{3 u0 bg.znestorov.sofbus24.main/.HomeScreenSelect t10}}\n")
+        self.assertEqual(["Sofbus24", "HomeScreenSelect"], second.stack(device))
 
 
 class TheWidgetAfterAnUnlock(unittest.TestCase):

@@ -1,0 +1,429 @@
+[
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:40:45.152 wm_create_activity: [0,179417431,9,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:40:45.188 wm_finish_activity: [0,179417431,9,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:40:46.051 wm_create_activity: [0,142522910,9,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:40:46.056 wm_on_resume_called: [255235065,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,19]",
+   "12:40:47.135 wm_on_resume_called: [142522910,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:47:04.620 wm_create_activity: [0,252590998,35,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:47:04.657 wm_finish_activity: [0,252590998,35,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:47:06.622 wm_create_activity: [0,47514064,35,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:47:06.625 wm_on_resume_called: [222951067,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,14]",
+   "12:47:07.719 wm_on_resume_called: [47514064,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:47:16.223 wm_create_activity: [0,35004038,36,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:47:16.338 wm_finish_activity: [0,35004038,36,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:47:18.105 wm_create_activity: [0,77663346,36,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:47:18.108 wm_on_resume_called: [153413939,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,10]",
+   "12:47:19.231 wm_on_resume_called: [77663346,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,1]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:47:27.877 wm_create_activity: [0,108612285,37,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:47:27.883 wm_finish_activity: [0,108612285,37,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:47:27.919 wm_create_activity: [0,9339633,37,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:47:27.922 wm_on_resume_called: [171100650,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,20]",
+   "12:47:29.032 wm_on_resume_called: [9339633,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:47:38.810 wm_create_activity: [0,235274861,38,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:47:38.953 wm_finish_activity: [0,235274861,38,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:47:40.745 wm_create_activity: [0,36129384,38,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:47:40.748 wm_on_resume_called: [245818624,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,9]",
+   "12:47:41.868 wm_on_resume_called: [36129384,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,1]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:47:50.648 wm_create_activity: [0,222848765,39,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:47:50.780 wm_finish_activity: [0,222848765,39,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:47:52.550 wm_create_activity: [0,26846890,39,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:47:52.558 wm_on_resume_called: [28488475,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,20]",
+   "12:47:53.647 wm_on_resume_called: [26846890,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:48:04.880 wm_create_activity: [0,151450075,40,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:48:04.959 wm_finish_activity: [0,151450075,40,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:48:06.506 wm_create_activity: [0,50516208,40,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:48:06.520 wm_on_resume_called: [197845574,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,29]",
+   "12:48:07.673 wm_on_resume_called: [50516208,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:48:16.385 wm_create_activity: [0,28813962,41,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:48:16.488 wm_finish_activity: [0,28813962,41,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:48:18.319 wm_create_activity: [0,200613971,41,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:48:18.323 wm_on_resume_called: [151627595,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,17]",
+   "12:48:19.941 wm_on_resume_called: [200613971,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:40:57.261 wm_create_activity: [0,144842752,10,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:40:57.280 wm_finish_activity: [0,144842752,10,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:40:57.305 wm_create_activity: [0,123574102,10,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:40:57.309 wm_on_resume_called: [90165815,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,12]",
+   "12:40:58.471 wm_on_resume_called: [123574102,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:45:55.222 wm_create_activity: [0,119787947,29,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:45:55.353 wm_finish_activity: [0,119787947,29,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:45:57.170 wm_create_activity: [0,152435634,29,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:45:57.178 wm_on_resume_called: [244493182,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,29]",
+   "12:45:58.559 wm_on_resume_called: [152435634,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,1]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:46:06.668 wm_create_activity: [0,219013962,30,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:06.793 wm_finish_activity: [0,219013962,30,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:08.483 wm_create_activity: [0,89989651,30,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:46:08.487 wm_on_resume_called: [177345720,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,25]",
+   "12:46:09.720 wm_on_resume_called: [89989651,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:46:18.124 wm_create_activity: [0,4510610,31,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:18.249 wm_finish_activity: [0,4510610,31,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:20.155 wm_create_activity: [0,240896561,31,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:46:20.161 wm_on_resume_called: [158023536,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,13]",
+   "12:46:21.317 wm_on_resume_called: [240896561,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,1]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:46:29.743 wm_create_activity: [0,152068652,32,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:29.811 wm_finish_activity: [0,152068652,32,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:31.623 wm_create_activity: [0,253367949,32,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:46:31.624 wm_on_resume_called: [197961754,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,14]",
+   "12:46:32.512 wm_on_resume_called: [253367949,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:46:41.524 wm_create_activity: [0,195057553,33,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:41.588 wm_finish_activity: [0,195057553,33,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:43.709 wm_create_activity: [0,7975887,33,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:46:43.716 wm_on_resume_called: [86158964,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,26]",
+   "12:46:44.724 wm_on_resume_called: [7975887,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "Sofbus24",
+  "events": [
+   "12:46:53.160 wm_create_activity: [0,135273139,34,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:53.299 wm_finish_activity: [0,135273139,34,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:54.994 wm_create_activity: [0,75973798,34,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:46:55.000 wm_on_resume_called: [176894593,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,24]",
+   "12:46:56.335 wm_on_resume_called: [75973798,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:43:30.833 wm_create_activity: [0,72299792,16,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:30.967 wm_finish_activity: [0,72299792,16,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:32.200 wm_create_activity: [0,6757419,16,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:43:32.206 wm_on_resume_called: [221787638,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,34]",
+   "12:43:33.786 wm_on_resume_called: [6757419,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:43:42.133 wm_create_activity: [0,182806437,17,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:42.220 wm_finish_activity: [0,182806437,17,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:43.479 wm_create_activity: [0,85420850,17,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:43:43.481 wm_on_resume_called: [203885947,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,14]",
+   "12:43:44.970 wm_on_resume_called: [85420850,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:43:53.426 wm_create_activity: [0,143536003,18,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:53.541 wm_finish_activity: [0,143536003,18,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:54.666 wm_create_activity: [0,135648490,18,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:43:54.675 wm_on_resume_called: [50856915,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,27]",
+   "12:43:56.093 wm_on_resume_called: [135648490,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:44:04.727 wm_create_activity: [0,93823057,19,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:44:04.840 wm_finish_activity: [0,93823057,19,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:44:06.128 wm_create_activity: [0,262781293,19,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:44:06.133 wm_on_resume_called: [122980129,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,42]",
+   "12:44:07.386 wm_on_resume_called: [262781293,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:44:16.195 wm_create_activity: [0,115669588,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:44:16.354 wm_finish_activity: [0,115669588,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:44:17.432 wm_create_activity: [0,90645580,20,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:44:17.436 wm_on_resume_called: [204994963,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,12]",
+   "12:44:18.797 wm_on_resume_called: [90645580,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:40:25.697 wm_create_activity: [0,10367081,9,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:40:25.701 wm_finish_activity: [0,10367081,9,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:40:25.788 wm_on_resume_called: [159551345,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,50]",
+   "12:40:28.802 wm_create_activity: [0,257878830,9,bg.znestorov.sofbus24.main/.DroidTrans,NULL,NULL,NULL,0]",
+   "12:40:28.980 wm_on_resume_called: [257878830,bg.znestorov.sofbus24.main.DroidTrans,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:43:23.037 wm_create_activity: [0,266216480,16,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:23.112 wm_finish_activity: [0,266216480,16,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:24.467 wm_on_resume_called: [120701488,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,18]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:43:33.925 wm_create_activity: [0,65890983,17,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:34.035 wm_finish_activity: [0,65890983,17,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:35.054 wm_on_resume_called: [235365069,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,30]",
+   "12:43:38.064 wm_create_activity: [0,178869690,17,bg.znestorov.sofbus24.main/.DroidTrans,NULL,NULL,NULL,0]",
+   "12:43:38.254 wm_on_resume_called: [178869690,bg.znestorov.sofbus24.main.DroidTrans,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:43:45.114 wm_create_activity: [0,48439182,18,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:45.210 wm_finish_activity: [0,48439182,18,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:46.422 wm_on_resume_called: [16622681,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,20]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:43:56.102 wm_create_activity: [0,28635251,19,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:43:56.197 wm_finish_activity: [0,28635251,19,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:43:57.490 wm_on_resume_called: [67975363,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,36]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:44:07.239 wm_create_activity: [0,232449280,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:44:07.351 wm_finish_activity: [0,232449280,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:44:08.519 wm_on_resume_called: [138211669,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,21]",
+   "12:44:11.550 wm_create_activity: [0,11064046,20,bg.znestorov.sofbus24.main/.DroidTrans,NULL,NULL,NULL,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:42:43.514 wm_create_activity: [0,106043184,12,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:42:43.614 wm_finish_activity: [0,106043184,12,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:42:44.781 wm_create_activity: [0,7659176,12,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:42:44.791 wm_on_resume_called: [102710228,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,28]",
+   "12:42:46.012 wm_on_resume_called: [7659176,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:42:55.223 wm_create_activity: [0,61321640,13,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:42:55.282 wm_finish_activity: [0,61321640,13,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:42:56.654 wm_create_activity: [0,263565091,13,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:42:56.657 wm_on_resume_called: [21880409,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,17]",
+   "12:42:58.010 wm_on_resume_called: [263565091,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:46:00.184 wm_create_activity: [0,38130398,21,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:46:00.284 wm_finish_activity: [0,38130398,21,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:46:01.360 wm_create_activity: [0,119110218,21,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:46:01.367 wm_on_resume_called: [217111674,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,25]",
+   "12:46:02.642 wm_on_resume_called: [119110218,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:41:18.724 wm_create_activity: [0,167124085,10,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:41:18.852 wm_finish_activity: [0,167124085,10,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:41:20.260 wm_on_resume_called: [43134533,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,36]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:41:29.699 wm_create_activity: [0,238188151,11,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:41:29.819 wm_finish_activity: [0,238188151,11,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:41:31.343 wm_on_resume_called: [27121437,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,23]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:41:40.676 wm_create_activity: [0,222110472,12,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:41:40.751 wm_finish_activity: [0,222110472,12,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:41:42.180 wm_on_resume_called: [38754470,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,22]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:41:51.707 wm_create_activity: [0,12366734,13,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:41:51.790 wm_finish_activity: [0,12366734,13,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:41:53.291 wm_on_resume_called: [241372415,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,13]"
+  ]
+ },
+ {
+  "kind": "icon last",
+  "home": "DroidTrans",
+  "events": [
+   "12:44:59.983 wm_create_activity: [0,235095711,21,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:45:00.127 wm_finish_activity: [0,235095711,21,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,reset-task]",
+   "12:45:01.632 wm_on_resume_called: [259709692,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,22]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "12:00:16.485 wm_create_activity: [0,77378375,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:00:16.492 wm_create_activity: [0,101992160,20,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:00:16.502 wm_on_resume_called: [140258747,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,24]",
+   "12:00:16.784 wm_on_resume_called: [101992160,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "11:58:19.343 wm_create_activity: [0,86340955,10,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "11:58:19.353 wm_create_activity: [0,222039095,10,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "11:58:19.354 wm_on_resume_called: [243601871,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,21]",
+   "11:58:20.594 wm_on_resume_called: [222039095,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "12:02:53.690 wm_create_activity: [0,27399196,32,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:02:53.695 wm_create_activity: [0,181032456,32,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:02:53.706 wm_on_resume_called: [256179964,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,25]",
+   "12:02:54.637 wm_on_resume_called: [181032456,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "12:05:52.431 wm_create_activity: [0,246084107,46,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:05:52.454 wm_create_activity: [0,68461543,46,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "12:05:52.456 wm_on_resume_called: [246240,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,50]",
+   "12:05:53.215 wm_on_resume_called: [68461543,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "11:59:04.443 wm_create_activity: [0,229168997,14,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "11:59:04.452 wm_create_activity: [0,64259297,14,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "11:59:04.457 wm_on_resume_called: [71535210,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,38]",
+   "11:59:05.495 wm_on_resume_called: [64259297,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "Sofbus24",
+  "events": [
+   "11:59:26.479 wm_create_activity: [0,247671605,16,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "11:59:26.485 wm_create_activity: [0,218645937,16,bg.znestorov.sofbus24.main/.Sofbus24,NULL,NULL,NULL,0]",
+   "11:59:26.489 wm_on_resume_called: [106391158,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,38]",
+   "11:59:27.662 wm_on_resume_called: [218645937,bg.znestorov.sofbus24.main.Sofbus24,RESUME_ACTIVITY,0]"
+  ]
+ },
+ {
+  "kind": "over and shown",
+  "home": "ClosestStationsMap",
+  "events": [
+   "12:00:58.328 wm_create_activity: [0,61555569,20,bg.znestorov.sofbus24.main/bg.znestorov.sofbus24.widget.ArrivalsWidgetStationActivity,NULL,NULL,NULL,335544320]",
+   "12:00:58.355 wm_create_activity: [0,263920755,20,bg.znestorov.sofbus24.main/.ClosestStationsMap,NULL,NULL,NULL,0]",
+   "12:00:58.356 wm_on_resume_called: [248756279,bg.znestorov.sofbus24.main.HomeScreenSelect,RESUME_ACTIVITY,38]",
+   "12:00:59.562 wm_on_resume_called: [263920755,bg.znestorov.sofbus24.main.ClosestStationsMap,RESUME_ACTIVITY,1]"
+  ]
+ }
+]

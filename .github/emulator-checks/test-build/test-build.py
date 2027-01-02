@@ -14,6 +14,11 @@ from pathlib import Path
 
 RES = "sofbus24/src/main/res"
 CONSTANTS = "sofbus24/src/main/java/bg/znestorov/sofbus24/utils/Constants.java"
+START_SCREEN = "sofbus24/src/main/java/bg/znestorov/sofbus24/main/HomeScreenSelect.java"
+PAUSE = """        if (new java.io.File(getFilesDir(), "pause-before-home").length() > 0) {
+            android.os.SystemClock.sleep(400);
+        }
+"""
 
 
 def output(*command):
@@ -45,6 +50,17 @@ def use_fake_site(source, port):
         '    <base-config cleartextTrafficPermitted="true" />\n</network-security-config>\n')
 
 
+def pause_before_home(source):
+    """When the file "pause-before-home" has a text, the app waits for a moment just before it opens its home screen.
+
+    Android can create the arrivals of the widget in this moment. Without the pause it is 10 to 30 ms, and a tap comes there only by luck.
+    An old commit has no such place, and there nothing is changed
+    """
+    screen = source / START_SCREEN
+    text = screen.read_text(encoding="utf-8")
+    screen.write_text(text.replace("        return homeScreenLauncher;\n", PAUSE + "        return homeScreenLauncher;\n"), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build a test APK of Sofbus 24.")
     parser.add_argument("checkout", type=Path)
@@ -65,6 +81,7 @@ def main():
 
     if options.fake_site:
         use_fake_site(source, options.fake_site)
+        pause_before_home(source)
     env = {**os.environ, "ANDROID_HOME": os.environ.get("ANDROID_HOME", str(Path.home() / "Library/Android/sdk"))}
     with open(options.work / f"build-{name}.log", "w") as log:
         code = subprocess.run(["bash", "./gradlew", ":sofbus24:assembleDebug", "--max-workers=4", "--console=plain"],
