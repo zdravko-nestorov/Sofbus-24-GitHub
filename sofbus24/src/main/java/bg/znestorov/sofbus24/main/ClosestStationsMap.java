@@ -210,7 +210,8 @@ public class ClosestStationsMap extends FragmentActivity implements OnMapReadyCa
         ThemeChange.selectTheme(this);
         super.onCreate(savedInstanceState);
 
-        if (HomeScreenSelect.closeHomeScreenOverAnother(this)) {
+        if (getIntent().getBooleanExtra(BUNDLE_IS_CS_MAP_HOME_SCREEN, false)
+                && HomeScreenSelect.closeHomeScreenOverAnother(this)) {
             return;
         }
 
