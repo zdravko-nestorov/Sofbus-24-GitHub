@@ -1289,7 +1289,7 @@ def after_unlock(app, site, before, wanted):
 
     def drawing():
         return re.findall(r"RemoteViews@\w+", device.shell("dumpsys appwidget"))
-    first, fresh, looked = drawing(), False, 0
+    first, fresh, looked, saved = drawing(), False, 0, None
     while not fresh and time.time() - began < 60:
         looked = time.time() - began
         shown = minutes(app)
@@ -1299,6 +1299,11 @@ def after_unlock(app, site, before, wanted):
             story.append((round(clock(time.strftime("%H:%M:%S")) - asked[0]), now))
             if not fresh:
                 device.screenshot(f"widget-pace-locked-{len(story)}-not-{wanted}")
+        if not fresh and looked > 10 and not saved:
+            # Who is late? The app saves the new arrivals before it draws them. So with new ones in its file the home screen shows an old picture
+            saved = device.out / f"widget-pace-locked-late-{time.strftime('%H-%M-%S')}.txt"
+            saved.write_text("\n\n".join((device.shell("date; cat /proc/uptime"), app.read(WIDGETS).decode("utf-8", "replace"), device.shell("dumpsys appwidget"),
+                                         device.shell(f"dumpsys activity broadcasts | grep -B 2 -A 12 {PACKAGE} | head -80"), device.shell("logcat -d -t 400"))))
     came, answered = map(float, (site.folder / "times.log").read_text().splitlines()[-1].split())
     told = f"the site answered in {answered - came:.1f} s; " + "; ".join(f"{second} s after the question: {shown}, {drawn}" for second, (shown, drawn) in story)
     if fresh and looked <= 10:
