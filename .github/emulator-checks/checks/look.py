@@ -414,11 +414,21 @@ def font_arrivals(app, site):
 
 # Long names
 
+def picture_size(device):
+    """The width and the height of a screenshot."""
+    for _ in range(3):  # now and then Android gives nothing
+        raw = device.run("exec-out", "screencap").stdout[:8]
+        if len(raw) == 8 and any(raw):
+            return int.from_bytes(raw[:4], "little"), int.from_bytes(raw[4:], "little")
+        time.sleep(1)
+    raise Fail("a picture of the screen", f"{len(raw)} bytes")
+
+
 def on_picture(device, box):
-    """The place of a view on the screenshot. Android 7 draws a changed screen in the middle of the real one, as large as it fits, and the screenshot
-    has the size of the real one. Also returns how much smaller it is."""
+    """The place of a view on the screenshot. Android 7 and 8 draw a changed screen in the middle of the real one, as large as it fits, and the
+    screenshot has the size of the real one. Also returns how much smaller it is."""
     sizes = [tuple(map(int, size)) for size in re.findall(r"size: (\d+)x(\d+)", device.shell("wm size"))]
-    if device.api >= 26 or len(sizes) < 2:
+    if len(sizes) < 2 or sorted(picture_size(device)) != sorted(sizes[0]):
         return box, 1
     (width, height), (wide, high) = sizes
     scale = min(width / wide, height / high)

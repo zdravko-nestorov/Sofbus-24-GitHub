@@ -130,6 +130,27 @@ def cancel(app):
     return (opened, first) == (True, 1287), show(True, 1287), show(opened, first)
 
 
+def never_asks(app, *names):
+    """The user refused these permissions for ever. Return False when this Android has no command for it. Then the command says something."""
+    return not any([app.device.shell(f"pm set-permission-flags {PACKAGE} android.permission.ACCESS_{name}_LOCATION user-set user-fixed") for name in names])
+
+
+def refuse(app, button):
+    """The user gives this answer until Android does not ask any more: "deny" is no location, "no_upgrade" is to keep the approximate one."""
+    device = app.device
+    for _ in range(4):
+        app.start()
+        if device.screen() != "GrantPermissionsActivity":
+            app.menu(MENU_CLOSEST)
+            time.sleep(3)
+        if device.screen() != "GrantPermissionsActivity":
+            return
+        if device.find(id="do_not_ask_checkbox", limit=1):
+            device.tap(id="do_not_ask_checkbox")
+        device.tap(id=f"permission_{button}_(and_dont_ask_again_)?button")
+        time.sleep(2)
+
+
 def seconds_to(app, start, ends, place=None, accuracy=20):
     """The seconds from the tap to the end of the loading. The network gives the same position all the time, as for a user who stands still."""
     start()
@@ -154,7 +175,10 @@ def standing(app):
         app.fresh(auto_update=False)
         if not precise:
             device.shell(f"pm revoke {PACKAGE} android.permission.ACCESS_FINE_LOCATION")
-            device.shell(f"pm set-permission-flags {PACKAGE} android.permission.ACCESS_FINE_LOCATION user-set user-fixed")  # else Android asks again
+            if not never_asks(app, "FINE"):
+                refuse(app, "no_upgrade")
+            if app.granted("FINE") or not app.granted("COARSE"):
+                raise Fail("only the approximate location is allowed", f"precise {app.granted('FINE')}, approximate {app.granted('COARSE')}")
         app.start()
         put(app, OVCHA)
         time.sleep(6)  # the app must not get it as a new one
@@ -269,6 +293,9 @@ def closed_map(app):
     during = device.wait(lambda: map_requests(app), 30)
     device.back("ClosestStationsList")
     after = not device.wait(lambda: not map_requests(app), 15)
+    if not during:  # an old Google Play services can write its requests in another way
+        text = device.shell("dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService")
+        print("NOTE  the map is closed again, and these lines name the app:", [line.strip()[:200] for line in text.splitlines() if PACKAGE in line][-6:], flush=True)
     show = "the map asks for the position: before {}, open {}, closed {}".format
     return (before, during, after) == (False, True, False), show(False, True, False), show(before, during, after)
 
@@ -312,20 +339,8 @@ def refused(app):
     """The user refused the location for ever. The app names the reason and opens its own page in the settings of Android."""
     device = app.device
     app.fresh(auto_update=False, location=False)
-    if device.api < 31:  # no command for it, so the user answers "no" until Android does not ask any more
-        for _ in range(4):
-            app.start()
-            if device.screen() != "GrantPermissionsActivity":
-                app.menu(MENU_CLOSEST)
-                time.sleep(3)
-            if device.screen() != "GrantPermissionsActivity":
-                break
-            if device.find(id="do_not_ask_checkbox", limit=1):
-                device.tap(id="do_not_ask_checkbox")
-            device.tap(id="permission_deny_(and_dont_ask_again_)?button")
-            time.sleep(2)
-    for name in ("FINE", "COARSE") if device.api >= 31 else ():  # without the question, because the app can ask at different moments
-        device.shell(f"pm set-permission-flags {PACKAGE} android.permission.ACCESS_{name}_LOCATION user-set user-fixed")
+    if not never_asks(app, "FINE", "COARSE"):  # the command is better, because the app can ask at different moments
+        refuse(app, "deny")
     seen = []
     for language, text in REFUSED.items():
         app.write(SETTINGS, preferences(f'<boolean name="automaticUpdate" value="false" /><string name="appLanguage">{language}</string>'))

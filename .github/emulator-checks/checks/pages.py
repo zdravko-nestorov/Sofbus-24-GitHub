@@ -202,18 +202,29 @@ def buttons(app, options):
 
 # The screen "Information"
 
-def opened_address(app):
-    """The address that a tap opened in another app. Then close that app and wait for the information."""
+def newest_address(log, intents):
+    """The address of the last page in the lists of Android. They also have the pages from before, and only the log knows which one is the last. From
+    Android 12 on the log has no more than the name of the site."""
+    opened = re.findall(r"START u0 \{act=android\.intent\.action\.VIEW \S*\s*dat=(https?://[^/\s]+)", log)
+    return [address for address in re.findall(r"act=android\.intent\.action\.VIEW \S*\s*dat=(https?://\S+)", intents)
+            if opened and re.match(r"https?://[^/\s]+", address)[0] == opened[-1]]
+
+
+def opened_address(app, number):
+    """The address that the tap with this number opened in another app. Then close that app and wait for the information."""
     device = app.device
     if not device.wait(lambda: device.focus() and PACKAGE not in device.focus(), 5):
         return "nothing opens"
     # The first screen of a new Chrome takes the place of the page. Then only the list of the intents has the address
     found = []
-    device.wait(lambda: found.extend(re.findall(r"act=android\.intent\.action\.VIEW \S*\s*dat=(https?://\S+)",
-                                               device.shell("dumpsys activity activities; dumpsys activity intents"))) or found, 10)
+    device.wait(lambda: found.extend(newest_address(device.shell("logcat -d -b system,main").rpartition(f"LinkTap : {number}")[2],
+                                                    device.shell("dumpsys activity activities; dumpsys activity intents"))) or found, 10)
     for package in set(re.findall(r"ActivityRecord\{\S+ u\d+ ([\w.]+)/", device.shell("dumpsys activity activities"))) - {PACKAGE}:
         if "launcher" not in package:
             device.shell(f"am force-stop {package}")
+    if not device.wait(lambda: device.screen() == "About", 5):
+        # The first screen of a new Chrome is a task of its own on Android 10, and after it comes the home screen. So the user goes back to the app
+        device.shell(f"am start -n {PACKAGE}/{PACKAGE}.HomeScreenSelect")
     device.wait_screen("About", 10)
     time.sleep(1.5)  # Android loses a tap on a window that still moves
     return found[0] if found else "unknown"
@@ -251,7 +262,7 @@ def information(language, rotation):
         app.menu(MENU_INFORMATION[language])
         device.wait_screen("About")
         device.find(id="about_information")
-        found = set()
+        found, taps = set(), 0
         with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
             turn(device, rotation)
             scroll_to_end(device, device.find(id="about_information"))
@@ -260,8 +271,9 @@ def information(language, rotation):
                 places = links_on_screen(device, box)
                 # A link can have some lines. The first and the last line are most often two different links
                 for x, y in places[-1:] + places[:1] + places[1:-1]:
-                    device.shell(f"input tap {x} {y - 20}")
-                    found.add(opened_address(app))
+                    taps += 1
+                    device.shell(f"log -t LinkTap {taps}; input tap {x} {y - 20}")
+                    found.add(opened_address(app, taps))
                     if found >= LINKS:
                         break
                 if found >= LINKS:

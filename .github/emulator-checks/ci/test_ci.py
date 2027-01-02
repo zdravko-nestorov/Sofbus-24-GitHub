@@ -23,6 +23,8 @@ import checks  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 import lines  # noqa: E402
+import look  # noqa: E402
+import pages  # noqa: E402
 from app import App  # noqa: E402
 from device import Device, Fail, Skip, tap_without_screen  # noqa: E402
 
@@ -1064,6 +1066,42 @@ class TheSignInTheCornerOfTheWidget(unittest.TestCase):
     def test_only_the_corner_is_filled(self):
         sign = [20, 7, 32, 17]
         self.assertEqual(self.rows(sign, corner=()), widget.fill_corner(self.rows(sign)))
+
+
+class TheNewestAddress(unittest.TestCase):
+    """The lists of Android also have the pages that were opened before, and in any order."""
+    INTENTS = "".join(f"act=android.intent.action.VIEW cat=[x] dat={address} cmp=chrome\n" for address in
+                      ("https://maps.google.com/help/terms_maps/", "https://policies.google.com/privacy", "https://www.sofiatraffic.bg"))
+
+    def log(self, *addresses):
+        return "".join(f"I ActivityTaskManager: START u0 {{act=android.intent.action.VIEW dat={address} cmp=chrome}} from uid 1\n" for address in addresses)
+
+    def test_the_log_knows_which_one_is_new(self):
+        self.assertEqual(["https://policies.google.com/privacy"], pages.newest_address(self.log("https://policies.google.com/..."), self.INTENTS))
+        self.assertEqual(["https://www.sofiatraffic.bg"], pages.newest_address(self.log("https://www.sofiatraffic.bg"), self.INTENTS))
+        self.assertEqual(["https://maps.google.com/help/terms_maps/"],
+                         pages.newest_address(self.log("https://www.sofiatraffic.bg/...", "https://maps.google.com/help/terms_maps/"), self.INTENTS))
+
+    def test_an_old_page_is_not_taken_for_the_new_one(self):
+        self.assertEqual([], pages.newest_address("", self.INTENTS))
+        self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
+
+
+class ThePlaceOnTheScreenshot(unittest.TestCase):
+    """A tablet of 1200 x 1920 on a real screen of 1080 x 2280."""
+
+    def place(self, width, height, sizes="Physical size: 1080x2280\nOverride size: 1200x1920"):
+        device = mock.Mock()
+        device.shell.return_value = sizes
+        device.run.return_value = mock.Mock(stdout=width.to_bytes(4, "little") + height.to_bytes(4, "little") + bytes(20))
+        return look.on_picture(device, [100, 200, 300, 400])
+
+    def test_a_smaller_screen_in_the_middle_of_the_real_one(self):
+        self.assertEqual(([90, 456, 270, 636], 0.9), self.place(1080, 2280))
+
+    def test_a_screenshot_of_the_changed_screen(self):
+        self.assertEqual(([100, 200, 300, 400], 1), self.place(1200, 1920))
+        self.assertEqual(([100, 200, 300, 400], 1), self.place(1080, 2280, "Physical size: 1080x2280"))
 
 
 class TheRoutesAsTheAppShowsThem(unittest.TestCase):
