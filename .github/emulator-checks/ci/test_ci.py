@@ -1089,6 +1089,46 @@ class TheNewestAddress(unittest.TestCase):
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
 
 
+class TheWidgetAfterAnUnlock(unittest.TestCase):
+    """One time on Android 11 the widget kept the old minutes for 10 seconds, and nothing that was saved could say why."""
+
+    def look(self, shown):
+        """What after_unlock says when the widget shows these minutes, one look each 2 seconds and the last one again and again, and the files it leaves."""
+        now, looks = [1000.0], iter(shown)
+        last = [None]
+
+        def minutes(app):
+            now[0] += 2
+            last[0] = next(looks, last[0])
+            return [("4", last[0])]
+        with tempfile.TemporaryDirectory() as place:
+            out = Path(place)
+            (out / "times.log").write_text("100.0 100.2\n")
+            device = mock.Mock(out=out)
+            device.shell.side_effect = lambda command: f"said: {command}"
+            app = mock.Mock(device=device)
+            app.read.return_value = b"<map>the saved arrivals</map>"
+            with (mock.patch.object(widget, "minutes", minutes), mock.patch.object(widget.time, "time", lambda: now[0]),
+                  mock.patch.object(widget, "loads", return_value=[0]), mock.patch.object(widget, "clock", return_value=3)):
+                result = widget.after_unlock(app, mock.Mock(folder=out), 0, 8)[0]
+            return result, [file.read_text() for file in out.glob("*-late-*")]
+
+    def test_new_minutes_in_time(self):
+        self.assertEqual(("fresh", []), self.look([3, 3, 8]))
+
+    def test_late_minutes_are_not_fresh_and_say_who_was_late(self):
+        result, files = self.look([3] * 7 + [8])
+        self.assertIn("and not 8 at first, then 8 after", result)
+        self.assertEqual(1, len(files))
+        for word in ("the saved arrivals", "said: dumpsys appwidget", "said: dumpsys activity broadcasts", "said: logcat"):
+            self.assertIn(word, files[0])
+
+    def test_minutes_that_never_come(self):
+        result, files = self.look([3])
+        self.assertTrue(result.endswith("the same for 60 s"), result)
+        self.assertEqual(1, len(files))
+
+
 class TheNameOfTheStopComesLater(unittest.TestCase):
     """The rows of the arrivals were there on Android 11 before the name of the stop, and the check read the screen too early."""
 
