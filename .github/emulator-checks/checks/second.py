@@ -10,7 +10,7 @@ import time
 from collections import Counter
 
 from app import HOME, HOME_MAP, HOME_SCREENS, HOME_STANDARD, HOME_VEHICLES, ICON, PACKAGE, TAB_SEARCH, preferences
-from closest import ORLOV, never_asks, put, refuse, with_positions
+from closest import ORLOV, never_asks, put, refuse, turn, with_positions
 from daily import has_content
 from device import Fail, Skip
 from fakesite import STOP as SEARCHED, result, with_site
@@ -118,12 +118,25 @@ def asked_for(events):
     return bool(re.search(rf"[wa]m_create_activity\S*.*\.{ARRIVALS}\b", events))
 
 
-def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
-    """The widget is tapped in the same moment as the command "together". The arrivals stay on top, and "back" opens the home screen below them."""
+def came_over(events, home):
+    """Did Android make the home screen over the arrivals, and was it shown there? A screen has no picture before its "onResume".
+
+    The start screen is alone when it opens the home screen, and the arrivals can come just before it. On Android 14 that were 6 of 15 taps with 3a9a0822
+    """
+    after = re.split(rf"[wa]m_create_activity\S*.*\.{ARRIVALS}\b", events, maxsplit=1)[-1]
+    made = re.split(rf"[wa]m_create_activity\S*.*\.{home}\b", after, maxsplit=1)
+    return len(made) == 2, len(made) == 2 and bool(re.search(rf"[wa]m_on_resume_called\S*.*\.{home}\b", made[1]))
+
+
+def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD, film=False, turn_phone=False):
+    """The widget is tapped in the same moment as the command "together". The arrivals stay on top, and "back" opens the home screen below them.
+
+    "turn_phone": the user turns the phone over the arrivals, so Android makes every screen again. The home screen still opens only one time
+    """
     below = HOME_SCREENS[home]
 
     def check(app, site):
-        device, seen, waits = app.device, Counter(), []
+        device, seen, waits, covered, under = app.device, Counter(), [], [], []
         serve(site, STOP, answer(*LINES))
         add(app)
         expect_minutes(app, SHOWN, "when it is new")
@@ -135,13 +148,22 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
         def judge(number):
             tops, screens = watch(device), stack(device)
             story = f"{tops}, the screens are {screens}"
+            events = device.shell("logcat -d -b events -v brief")
             if ARRIVALS not in screens:
                 # The home screen of Android can be paused for the app before the tap. Then Android drops the touch and nobody asks for the arrivals:
                 # that is no result, so it is tried again. Arrivals that were asked for and are not there are a fault
-                return f"the arrivals were asked for and are not there: {story}" if asked_for(device.shell("logcat -d -b events -v brief")) else MISSED
+                return f"the arrivals were asked for and are not there: {story}" if asked_for(events) else MISSED
             if tops[-1:] != [ARRIVALS] or set(tops[tops.index(ARRIVALS):]) & set(HOME_SCREENS.values()):
                 device.screenshot(f"second-{number}")
                 return story
+            over, shown = came_over(events, below)
+            covered.extend([number] * over)
+            under.extend([number] * (not over and below in screens))
+            if shown:
+                return f"{below} was shown over the arrivals for a moment: {story}"
+            if turn_phone:
+                turn(device, 1)
+                device.shell("logcat -b events -c")
             began = time.time()
             device.shell("input keyevent KEYCODE_BACK")
             came = device.wait(lambda: device.screen() == below, 20)
@@ -149,12 +171,21 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
             if not came or waits[-1] > BACK or not has_content(app, home):
                 device.screenshot(f"second-{number}-back")
                 return f"{story}, {waits[-1]} s after back: {device.screen()}, {stack(device)}"
+            if turn_phone:
+                time.sleep(4)
+                times, after = opened(app, below), stack(device)
+                if times != (below not in screens) or after != [below, START]:  # a home screen that waits under the arrivals is not opened again
+                    return f"{story}, after the turn and back {below} came {times} times: {after}"
+                turn(device, 0)
             return "good"
         later = 0  # seconds from the tap to the start of the app. On Android 11 the app came first each time, 160 of 160, so no tap reached the widget
         for number in range(1, taps * 4 + 1):
             forget_task(app)
             before(app, tap)
-            device.shell(f"logcat -b events -c; (sleep {later:.2f}; {together}) & sleep {(0, 0.01)[number % 2]}; {tap}; wait")
+            record = f"screenrecord --size 540x{HIGH * 5} --bit-rate 8000000 --time-limit 7 {FILM} & sleep 2; " if film else ""
+            device.shell(f"logcat -b events -c; {record}(sleep {later:.2f}; {together}) & sleep {(0, 0.01)[number % 2]}; {tap}; wait")
+            if film:
+                (device.out / f"second-{number}.mp4").write_bytes(device.file(FILM))
             word = judge(number)
             seen[word] += 1
             if word == MISSED:
@@ -163,11 +194,20 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD):
                 (device.out / f"second-{number}-events.txt").write_text(device.shell(f"logcat -d -b events | grep {PACKAGE}"))
             if seen.total() - seen[MISSED] == taps:
                 break
-        print(f"NOTE  seconds from back to the home screen: {waits}, the app started {later:.2f} s after the tap at the end", flush=True)
+        print(f"NOTE  seconds from back to the home screen: {waits}, the app started {later:.2f} s after the tap at the end. "
+              f"The order of Android: the home screen over the arrivals at the taps {covered}, under them at the taps {under}", flush=True)
         if seen.total() - seen[MISSED] < taps:
             raise Fail(f"{taps} taps that open the arrivals", dict(seen))
         return (seen["good"] == taps, f"the arrivals stay on top for {WATCH} s, and {below} comes in {BACK} s after back, {taps} times", dict(seen))
     return check
+
+
+def turned(check):
+    """Android has its own setting for the rotation again at the end."""
+    def run(app, site):
+        with app.device.kept("system accelerometer_rotation", "system user_rotation"):
+            return check(app, site)
+    return run
 
 
 def keys(text):
@@ -258,6 +298,8 @@ ALL = {"widget-second-start": with_site(as_it_was), "widget-second-film": no_fla
        "widget-first-tap": with_site(with_tap(LOADING, ICON)),
        "widget-first-tap-map": with_site(with_tap(LOADING, ICON, 5, HOME_MAP)),
        "widget-first-tap-vehicles": with_site(with_tap(LOADING, ICON, 5, HOME_VEHICLES)),
+       "widget-first-turn": with_site(turned(with_tap(LOADING, ICON, 5, turn_phone=True))),
+       "widget-first-film": with_site(with_tap(LOADING, ICON, 5, film=True)),
        "widget-locked-open": with_site(locked(OPEN)), "widget-locked-loading": with_site(locked(keys(f"{ICON}; sleep 0.3"))),
        "widget-locked-arrivals": with_site(locked(open_arrivals, 60)), "widget-locked-stopped": with_site(locked(OPEN, stopped=True)),
        **{f"themes-restart-{word}": restart(home) for word, home in HOMES.items()}, "start-approximate": with_positions(approximate)}
