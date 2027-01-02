@@ -391,7 +391,21 @@
   "widget-update": 69,
   "widget-next-update": 69,
   "widget-remove": 164,
-  "widget-early-alarm": 557
+  "widget-early-alarm": 557,
+  "widget-second-start": 110,
+  "widget-second-film": 40,
+  "widget-second-tap": 480,
+  "widget-first-tap": 480,
+  "widget-first-tap-map": 220,
+  "widget-first-tap-vehicles": 220,
+  "widget-locked-open": 420,
+  "widget-locked-loading": 400,
+  "widget-locked-arrivals": 900,
+  "widget-locked-stopped": 450,
+  "themes-restart-standard": 90,
+  "themes-restart-map": 90,
+  "themes-restart-vehicles": 90,
+  "start-approximate": 70
  },
  "24": {
   "location": 43,

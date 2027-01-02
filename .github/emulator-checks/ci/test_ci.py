@@ -20,6 +20,8 @@ import plan  # noqa: E402
 import report  # noqa: E402
 import run_part  # noqa: E402
 import checks  # noqa: E402
+import closest  # noqa: E402
+import data  # noqa: E402
 import start  # noqa: E402
 import widget  # noqa: E402
 import lines  # noqa: E402
@@ -976,6 +978,7 @@ class TextsAndPictureOfOneMoment(unittest.TestCase):
     def cut(self, screens, *readings, found=None):
         """Return what is cut, the number of readings and pictures, the notes, and the saved picture."""
         app = mock.Mock()
+        app.device.shell.return_value = "mDisplayFrozen=false"
         app.device.run.side_effect = [mock.Mock(stdout=raw) for raw in screens]
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(widget, "views", side_effect=readings) as read, \
                 mock.patch.object(widget, "is_narrow", return_value=False), contextlib.redirect_stdout(io.StringIO()) as said:
@@ -1087,6 +1090,146 @@ class TheNewestAddress(unittest.TestCase):
         self.assertEqual([], pages.newest_address(self.log("https://creativecommons.org/..."), self.INTENTS))
 
 
+class TheWidgetAfterAnUnlock(unittest.TestCase):
+    """One time on Android 11 the widget kept the old minutes for 10 seconds, and nothing that was saved could say why."""
+
+    def look(self, shown):
+        """What after_unlock says when the widget shows these minutes, one look each 2 seconds and the last one again and again, and the files it leaves."""
+        now, looks = [1000.0], iter(shown)
+        last = [None]
+
+        def minutes(app):
+            now[0] += 2
+            last[0] = next(looks, last[0])
+            return [("4", last[0])]
+        with tempfile.TemporaryDirectory() as place:
+            out = Path(place)
+            (out / "times.log").write_text("100.0 100.2\n")
+            device = mock.Mock(out=out)
+            device.shell.side_effect = lambda command: f"said: {command}"
+            app = mock.Mock(device=device)
+            app.read.return_value = b"<map>the saved arrivals</map>"
+            with (mock.patch.object(widget, "minutes", minutes), mock.patch.object(widget.time, "time", lambda: now[0]),
+                  mock.patch.object(widget, "loads", return_value=[0]), mock.patch.object(widget, "clock", return_value=3)):
+                result = widget.after_unlock(app, mock.Mock(folder=out), 0, 8)[0]
+            return result, [file.read_text() for file in out.glob("*-late-*")]
+
+    def test_new_minutes_in_time(self):
+        self.assertEqual(("fresh", []), self.look([3, 3, 8]))
+
+    def test_late_minutes_are_not_fresh_and_say_who_was_late(self):
+        result, files = self.look([3] * 7 + [8])
+        self.assertIn("and not 8 at first, then 8 after", result)
+        self.assertEqual(1, len(files))
+        for word in ("the saved arrivals", "said: dumpsys appwidget", "said: dumpsys activity broadcasts", "said: logcat"):
+            self.assertIn(word, files[0])
+
+    def test_minutes_that_never_come(self):
+        result, files = self.look([3])
+        self.assertTrue(result.endswith("the same for 60 s"), result)
+        self.assertEqual(1, len(files))
+
+
+class TheDeveloperOptions(unittest.TestCase):
+    """Android 7 and 8 show them only after 7 taps on the build number. Android 8 without the taps left adb waiting for 60 seconds."""
+
+    def taps(self, api):
+        device = mock.Mock(api=api)
+        device.find.return_value = (10, 20, 30, 40)
+        device.kept.return_value = mock.MagicMock()
+        said = {"settings get global always_finish_activities": iter(["0", "1", "0"])}
+        device.shell.side_effect = lambda command: next(said[command]) if command in said else ""
+        device.wait.side_effect = lambda ready, limit: ready()
+        with mock.patch.object(start, "find_option", return_value=(0, 0, 1, 1)), start.no_kept_activities(device):
+            pass
+        return [call.args[0] for call in device.shell.call_args_list if "input tap 20 30" in call.args[0]]
+
+    def test_the_taps(self):
+        self.assertEqual([2, 2, 0, 0], [len(self.taps(api)) for api in (24, 26, 29, 36)])
+
+
+class TheProcessOfTheApp(unittest.TestCase):
+    """On Android 8 pidof gave a wrong answer once, and the process lived the whole time. So the events of Android say it."""
+    START = "I/am_proc_start( 1698): [0,10432,10083,bg.znestorov.sofbus24.main,activity,bg.znestorov.sofbus24.main/.HomeScreenSelect]"
+
+    def test_a_process_that_lives(self):
+        other = "I/am_proc_died( 1698): [0,5557,com.android.mtp,906,19]"
+        self.assertEqual([], data.ends_of_process(f"{self.START}\n{other}"))
+
+    def test_a_process_that_ends(self):
+        for line in ("I/am_proc_died( 1698): [0,10432,bg.znestorov.sofbus24.main,900,16]", "I/am_kill ( 1698): [0,10432,bg.znestorov.sofbus24.main,900,kill background]",
+                     "I/am_crash( 1698): [10432,0,bg.znestorov.sofbus24.main,948452932,java.lang.RuntimeException,x,y,1]", self.START.replace("10432", "10877")):
+            with self.subTest(line):
+                self.assertEqual([line], data.ends_of_process(f"{self.START}\n{line}"))
+
+
+class TheNameOfTheStopComesLater(unittest.TestCase):
+    """The rows of the arrivals were there on Android 11 before the name of the stop, and the check read the screen too early."""
+
+    def test_it_waits_for_the_name(self):
+        device = mock.Mock()
+        device.find.return_value = {"id": "vb_time_current_time"}
+        with mock.patch.object(pages, "boxes", return_value="the boxes") as boxes:
+            self.assertEqual("the boxes", pages.boxes_with_name(device))
+            device.find.assert_called_once_with(id="vb_time_current_time", limit=40)
+            device.find.return_value = None
+            boxes.reset_mock()
+            with self.assertRaises(Fail):
+                pages.boxes_with_name(device)
+            boxes.assert_not_called()
+
+
+class TheTestProviderForOldVersions(unittest.TestCase):
+    """Below Android 12 a small program of our own sends the positions."""
+
+    def test_it_is_made_from_this_source(self):
+        source = Path(__file__).resolve().parent.parent / "checks" / "Places.java"
+        self.assertEqual("4c4a6ce45e1dd6985990cc3d079aba8cfc024e7e4e8d6271c5f547c583cf035f", hashlib.sha256(source.read_bytes()).hexdigest(),
+                         "make places.dex again, the way is in Places.java")
+
+    def asked(self, api, user, said):
+        device, asked = mock.Mock(api=api), []
+        device.shell.side_effect = lambda command: asked.append(command) or (user if command == "id -u" else said)
+        return closest.test_provider(device, "set", "gps", "42.6,23.3", "5"), asked[-1]
+
+    def test_the_way_for_each_version(self):
+        self.assertEqual(("", "cmd location providers set-test-provider-location gps --location 42.6,23.3 --accuracy 5"), self.asked(31, "2000", ""))
+        self.assertEqual(("", "CLASSPATH=/data/local/tmp/places.dex app_process / Places set gps 42.6,23.3 5"), self.asked(30, "2000", "done"))
+        self.assertEqual(("", "su shell sh -c 'CLASSPATH=/data/local/tmp/places.dex app_process / Places set gps 42.6,23.3 5'"), self.asked(24, "0", "done"))
+
+    def test_a_place_that_android_refuses(self):
+        self.assertEqual("refused: no right", self.asked(30, "2000", "refused: no right")[0])
+        self.assertEqual("no answer", self.asked(30, "2000", "")[0])
+
+
+class TheLogOfAndroid7(unittest.TestCase):
+    def test_each_log_has_a_b_of_its_own(self):
+        """logcat of Android 7 does not know "-b system,main". It gives no log then, and the check says that the links open nothing it knows."""
+        for file in sorted((Path(__file__).resolve().parent.parent / "checks").glob("*.py")):
+            self.assertEqual([], re.findall(r"logcat[^\n]*? -b \w+,\w+", file.read_text(encoding="utf-8")), file.name)
+
+
+class ThePictureAfterANewFont(unittest.TestCase):
+    """Android 7 held the old picture for 5.4 seconds, and the check took it after 3: the green dot of the widget seemed to touch the numbers."""
+
+    def done(self, *held):
+        device, done, answers = mock.Mock(), [], list(held)
+        device.shell.side_effect = lambda command: done.append("held" if answers[0] else "free") or f"mDisplayFrozen={str(answers.pop(0)).lower()} windows=1"
+        device.wait = lambda condition, limit: any(condition() for _ in range(3))
+        device.run.side_effect = lambda *words: done.append("picture") or mock.Mock(stdout=bytes(16))
+        with mock.patch.object(widget, "views", lambda app: []), mock.patch.object(widget, "is_whole", lambda raw: True), mock.patch("time.sleep"):
+            widget.one_moment(mock.Mock(device=device), "test")
+        return done
+
+    def test_no_picture_while_android_holds_the_old_one(self):
+        self.assertEqual(["held", "held", "free", "picture"], self.done(True, True, False))
+        self.assertEqual(["free", "picture"], self.done(False))
+
+    def test_the_old_picture_does_not_go_away(self):
+        with self.assertRaises(widget.Fail):
+            self.done(True, True, True, True)
+
+
 class ThePlaceOnTheScreenshot(unittest.TestCase):
     """A tablet of 1200 x 1920 on a real screen of 1080 x 2280."""
 
@@ -1135,6 +1278,23 @@ class Picture(unittest.TestCase):
         for box in ((1, 1, 1, 2), (1, 2, 3, 9)):
             with self.assertRaises(Fail):
                 self.pixels(self.WHOLE, box=box)
+
+
+class ThePictureInTheFilm(unittest.TestCase):
+    MODEL = bytes((line // 9 * 53 + column // 12 * 31) % 200 for line in range(start.HIGH) for column in range(start.WIDE))
+
+    def lower(self, lines_down, light=1.0):
+        """The film with the picture this many lines lower, under a black bar, and with a dark layer over it."""
+        return bytes(lines_down * start.WIDE) + bytes(int(one * light) for one in self.MODEL[:len(self.MODEL) - lines_down * start.WIDE])
+
+    def test_the_picture_in_its_place_or_lower_by_the_status_bar(self):
+        for down in (0, 3, start.LOWER):
+            for light in (1.0, 0.4):
+                self.assertTrue(start.shows(self.lower(down, light), self.MODEL), (down, light))
+
+    def test_an_empty_screen_another_picture_or_a_far_place_is_not_the_picture(self):
+        for film in (bytes([247]) * len(self.MODEL), bytes(len(self.MODEL)), self.MODEL[::-1], self.lower(start.LOWER + 8)):
+            self.assertFalse(start.shows(film, self.MODEL))
 
 
 if __name__ == "__main__":

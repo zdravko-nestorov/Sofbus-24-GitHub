@@ -154,14 +154,21 @@ def blind(app, options):
     return seen == [True, False], show(True, False), show(*seen)
 
 
+def ends_of_process(events):
+    """What ended the process of the app, or started it once more. From the events of Android, because pidof gives an empty answer at times."""
+    lines = [line for line in events.splitlines() if PACKAGE in line]
+    ends = [line for line in lines if re.search(r"\bam_(proc_died|kill|crash)\b", line)]
+    return ends + [line for line in lines if re.search(r"\bam_proc_start\b", line)][1:]
+
+
 def closed(app):
     """The start waits for a position. The user leaves, and Android closes the start screen before the end of the wait."""
     device = app.device
     with no_kept_activities(device):
         app.fresh(auto_update=False, home=HOME_VEHICLES)
-        device.shell("logcat -b events -c")
         for _ in range(3):
             app.stop()
+            device.shell("logcat -b events -c")
             device.shell(ICON)
             if device.wait(lambda: waits_for_position(app), 20):
                 device.shell("input keyevent KEYCODE_HOME")
@@ -173,11 +180,15 @@ def closed(app):
                     break
         else:
             raise Skip("Android did not close the start screen during the wait in 3 tries")
-        alive = bool(process) and device.shell(f"pidof {PACKAGE}") == process
+        later = device.shell(f"pidof {PACKAGE}")
         device.shell(ICON)
         opened = device.wait(lambda: device.screen() == "DroidTrans", 20)
+        events = device.shell("logcat -d -b events -v brief | grep -E 'am_(proc_start|proc_died|kill|crash)'")
+        ends = ends_of_process(events)
+        if "am_proc_start" not in events:
+            raise Fail("the events of Android have the start of the app", "they do not have it, so nothing says if the app lived")
     show = "the app works after the wait {}, the user comes back and the vehicles open {}".format
-    return alive and opened, show(True, True), show(alive, opened)
+    return not ends and opened, show(True, True), show(not ends, opened) + f" || NOTE  pidof said {process!r} and after the wait {later!r}, the ends of the process: {ends}"
 
 
 ALL = {"data-names": names, "data-message": message, "data-order": order, "data-street-view": street_view,

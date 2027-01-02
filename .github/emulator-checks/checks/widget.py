@@ -1277,6 +1277,40 @@ def unlock_screen(device):
         pin_again(device, number)
 
 
+def after_unlock(app, site, before, wanted):
+    """Wait for the new minutes after a load. Return "fresh", or what the widget shows when they are not there in 10 seconds, and the whole story.
+
+    The story goes on for 60 seconds: what the widget shows, and if Android has a new drawing of it. So a late one is known from one that never comes.
+    """
+    device, began, story = app.device, time.time(), []
+    asked = loads(site)[before:]
+    if not asked:
+        return "no load", "the app did not ask the site"
+
+    def drawing():
+        return re.findall(r"RemoteViews@\w+", device.shell("dumpsys appwidget"))
+    first, fresh, looked, saved = drawing(), False, 0, None
+    while not fresh and time.time() - began < 60:
+        looked = time.time() - began
+        shown = minutes(app)
+        fresh = len(shown) == 1 and shown[0][0] == "4" and isinstance(shown[0][1], int) and 0 <= wanted - shown[0][1] <= 1
+        now = shown, "a new drawing" if drawing() != first else "no new drawing since the first look"
+        if not story or story[-1][1] != now:
+            story.append((round(clock(time.strftime("%H:%M:%S")) - asked[0]), now))
+            if not fresh:
+                device.screenshot(f"widget-pace-locked-{len(story)}-not-{wanted}")
+        if not fresh and looked > 10 and not saved:
+            # Who is late? The app saves the new arrivals before it draws them. So with new ones in its file the home screen shows an old picture
+            saved = device.out / f"widget-pace-locked-late-{time.strftime('%H-%M-%S')}.txt"
+            saved.write_text("\n\n".join((device.shell("date; cat /proc/uptime"), app.read(WIDGETS).decode("utf-8", "replace"), device.shell("dumpsys appwidget"),
+                                         device.shell(f"dumpsys activity broadcasts | grep -B 2 -A 12 {PACKAGE} | head -80"), device.shell("logcat -d -t 400"))))
+    came, answered = map(float, (site.folder / "times.log").read_text().splitlines()[-1].split())
+    told = f"the site answered in {answered - came:.1f} s; " + "; ".join(f"{second} s after the question: {shown}, {drawn}" for second, (shown, drawn) in story)
+    if fresh and looked <= 10:
+        return "fresh", told
+    return f"{story[0][1][0]} and not {wanted} at first, then " + (f"{wanted} after {story[-1][0]} s" if fresh else "the same for 60 s"), told
+
+
 def pace_locked(app, site):
     """The arrivals get old while the screen is off, and then while the phone is locked: no load. After the unlock they load again.
 
@@ -1309,8 +1343,8 @@ def pace_locked(app, site):
         began = time.time()
         loaded = device.wait(lambda: len(loads(site)) > before, 100)
         unlocked[name] = round(time.time() - began) if loaded else 100
-        good, now = wait_minutes(app, [("4", fresh[name])], 10)
-        fresh[name] = "fresh" if good else now
+        fresh[name], story = after_unlock(app, site, before, fresh[name])
+        print(f"NOTE  {name}: {story}", flush=True)
     with on_battery(device), lock_screen(device):
         count("screen off", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 95)
         count("an update by Android with the screen off", lambda: install_again(app), 10)
@@ -1748,7 +1782,7 @@ def unlock_quickly(app, site):
             taken = end_pictures(device, taking, hour, by_phone, near)  # the hour in the head: what the user sees, and when
             shots = [(began, rows) for began, _, rows in taken]
             speed.append((len(shots), longest_stop(device.shell("logcat -d -v epoch | grep 'Davey!'"), by_phone)))
-            drawings, home = drawings_and_home(device.shell("logcat -d -b main,system,events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
+            drawings, home = drawings_and_home(device.shell("logcat -d -b main -b system -b events -v epoch | grep -E 'notify widget update|m_on_start_called'"), by_phone)
             came_at, answered_at = loads_at(0) - unlocked, loads_at(1) - unlocked
             if written < answered_at - 0.2:  # a slow load, the file was still the old one
                 written = written_at() - by_phone
@@ -1772,7 +1806,7 @@ def unlock_quickly(app, site):
                 gaps = not_proved(moments[-1], [(began, "new" if same_picture(rows, shots[-1][1]) else "old" if same_picture(rows, old_hour) else "other") for began, rows in shots])
                 bad += f". The log does not prove an older picture of the home screen: {gaps}" if gaps else ". The log proves it: the home screen shows an older picture, repaired after 5 seconds"
                 (device.out / f"widget-unlock-log-{done + len(starts)}.txt").write_text(
-                    f"unlocked at {by_phone:.2f} by the clock of the phone\n" + device.shell("logcat -d -b main,system,crash,events -v epoch"))
+                    f"unlocked at {by_phone:.2f} by the clock of the phone\n" + device.shell("logcat -d -b main -b system -b crash -b events -v epoch"))
             if came is None:
                 raise Fail("a new hour in the head of the widget after the unlock", bad)
             shown_at.append(round(seen, 1))
@@ -2030,6 +2064,17 @@ def save_picture(path, raw):
                      + part(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 1)) + part(b"IEND", b""))
 
 
+def wait_new_picture(device):
+    """With a new font or a turned phone Android holds the old picture on the screen until the home screen is ready: 5 seconds on a slow Android 7.
+    The views are already the new ones then, so the picture would show other places."""
+    def is_held():
+        return "mDisplayFrozen=true" in device.shell("dumpsys window | grep mDisplayFrozen")
+    if is_held():
+        if not device.wait(lambda: not is_held(), 20):
+            raise Fail("Android shows the new picture of the home screen", "it holds the old one for 20 seconds")
+        time.sleep(1.5)  # the old picture goes away slowly
+
+
 def one_moment(app, name, found=None):
     """The views of the widget and a picture of the same moment. Return the views and the bytes of the picture.
 
@@ -2037,6 +2082,7 @@ def one_moment(app, name, found=None):
     read again after the picture. When they are not the same, all is taken again, 3 times in all.
     """
     for look in range(1, 4):
+        wait_new_picture(app.device)
         found, raw = found or views(app), whole_screen(app.device)
         before, after = ([f"{node['id']} {node['text']!r} {node['box']}" for node in reading] for reading in (found, views(app)))
         if before == after:

@@ -102,6 +102,13 @@ def name_is_shown(found, font, normal_line):
     return lines >= LINES[font] and picture[1] <= name[1] and name[3] <= picture[3] and not cross(name, button), lines
 
 
+def boxes_with_name(device):
+    """The boxes of the arrivals. The name of the stop comes together with its picture from the internet, so it can be later than the rows."""
+    if not device.find(id="vb_time_current_time", limit=40):
+        raise Fail("the name of the stop is above the arrivals", "after 40 seconds there are only the rows, and the circle that turns is in the place of the name")
+    return boxes(device)
+
+
 def font_arrivals(app, site):
     """The arrivals of the stop with the longest name, with the normal and with the largest font."""
     device = app.device
@@ -113,12 +120,12 @@ def font_arrivals(app, site):
     device.wait_screen("VirtualBoardsTime")
     if not device.find(id="cs_list_item_vehicle_time"):
         raise Fail("the arrivals are on the screen", f"no arrivals, the screen is {device.screen()}")
-    found = boxes(device)
+    found = boxes_with_name(device)
     normal_line = height(found["vb_time_current_time"][0])
     normal = name_is_shown(found, "1.0", normal_line)
     with largest_font(device, "vb_time_station_caption"):
         device.find(id="cs_list_item_vehicle_time")
-        found = boxes(device)
+        found = boxes_with_name(device)
         largest = name_is_shown(found, LARGEST, normal_line)
         times = covered(found, "vb_time_item_vehicle_direction", "cs_list_item_vehicle_time")
         shown = "vb_time_item_vehicle_direction" in found and "cs_list_item_vehicle_time" in found
@@ -217,7 +224,7 @@ def opened_address(app, number):
         return "nothing opens"
     # The first screen of a new Chrome takes the place of the page. Then only the list of the intents has the address
     found = []
-    device.wait(lambda: found.extend(newest_address(device.shell("logcat -d -b system,main").rpartition(f"LinkTap : {number}")[2],
+    device.wait(lambda: found.extend(newest_address(device.shell("logcat -d -b system -b main").rpartition(f"LinkTap : {number}")[2],
                                                     device.shell("dumpsys activity activities; dumpsys activity intents"))) or found, 10)
     for package in set(re.findall(r"ActivityRecord\{\S+ u\d+ ([\w.]+)/", device.shell("dumpsys activity activities"))) - {PACKAGE}:
         if "launcher" not in package:
@@ -239,6 +246,13 @@ def scroll_to_end(device, box):
         if device.pixels(box) == before:
             return
     raise Fail("the information has an end", "it scrolls for ever")
+
+
+def swipe_down(device, box):
+    """Go back by half of the text on the screen."""
+    middle, step = (box[0] + box[2]) // 2, (box[3] - box[1]) // 4
+    device.shell(f"input swipe {middle} {box[1] + step} {middle} {box[3] - step} 400")
+    time.sleep(1)
 
 
 def links_on_screen(device, box):
@@ -263,9 +277,16 @@ def information(language, rotation):
         device.wait_screen("About")
         device.find(id="about_information")
         found, taps = set(), 0
-        with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
+
+        def show(screen):
+            """Turn the phone and scroll to this screen of links, counted from the end of the text."""
             turn(device, rotation)
             scroll_to_end(device, device.find(id="about_information"))
+            for _ in range(screen):
+                swipe_down(device, device.find(id="about_information"))
+
+        with device.kept("system accelerometer_rotation", "system user_rotation"), largest_font(device, "about_information"):
+            show(0)
             for screen in range(4):  # with the largest font the links can be on more than one screen
                 box = device.find(id="about_information")
                 places = links_on_screen(device, box)
@@ -276,11 +297,11 @@ def information(language, rotation):
                     found.add(opened_address(app, taps))
                     if found >= LINKS:
                         break
+                    if device.shell("settings get system user_rotation") != str(rotation):
+                        show(screen)  # the home screen of Android 10 stands only upright, and the phone stays so after it
                 if found >= LINKS:
                     break
-                middle, step = (box[0] + box[2]) // 2, (box[3] - box[1]) // 4
-                device.shell(f"input swipe {middle} {box[1] + step} {middle} {box[3] - step} 400")
-                time.sleep(1)
+                swipe_down(device, box)
         return found == LINKS, f"the end of the text has {len(LINKS)} links: {sorted(LINKS)}", f"{len(found)} links: {sorted(found)}"
     return check
 
