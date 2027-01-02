@@ -52,8 +52,8 @@ def split(names, seconds, target):
 
 
 def is_meant(name, word):
-    """A word is a check or a group. With "=" at its end it is only the check with this name: "widget-first-tap=" without widget-first-tap-map."""
-    return name == word.rstrip("=") or not word.endswith("=") and name.startswith(f"{word}-")
+    """A word is a check or a group, as in run_checks.py. "=widget-first-tap" is only this check, without widget-first-tap-map."""
+    return name == word.lstrip("=") or name.startswith(f"{word}-")
 
 
 def plan(apis, words, target, measured, repeat=1):
@@ -73,7 +73,7 @@ def plan(apis, words, target, measured, repeat=1):
 def main():
     parser = argparse.ArgumentParser(description="Split the emulator checks into parts.")
     parser.add_argument("--apis", default="all", help="versions with commas, or all")
-    parser.add_argument("--checks", default="", help="names or groups, with commas, \"NAME=\" is one check and not its group. Empty: all")
+    parser.add_argument("--checks", default="", help="names or groups, with commas, \"=NAME\" is one check and not its group. Empty: all")
     parser.add_argument("--first-part", action="store_true", help="only the first part of the first version, for a trial")
     parser.add_argument("--target", type=float, default=900, help="seconds of one part. Fewer parts are fewer check runs on the commit")
     parser.add_argument("--repeat", type=int, default=1, help="how many times each check runs")

@@ -79,7 +79,7 @@ class Split(unittest.TestCase):
     def test_one_name_without_its_group(self):
         group, _ = plan.plan(["36"], ["widget-first-tap"], 600, MEASURED)
         self.assertEqual(sorted(self.names(group)), ["widget-first-tap", "widget-first-tap-map", "widget-first-tap-vehicles"])
-        one, _ = plan.plan(["36"], ["widget-first-tap="], 600, MEASURED)
+        one, _ = plan.plan(["36"], ["=widget-first-tap"], 600, MEASURED)
         self.assertEqual(self.names(one), ["widget-first-tap"])
 
 
