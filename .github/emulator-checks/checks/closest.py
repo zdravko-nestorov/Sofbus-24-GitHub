@@ -135,8 +135,8 @@ def never_asks(app, *names):
     return not any([app.device.shell(f"pm set-permission-flags {PACKAGE} android.permission.ACCESS_{name}_LOCATION user-set user-fixed") for name in names])
 
 
-def refuse(app, button):
-    """The user gives this answer until Android does not ask any more: "deny" is no location, "no_upgrade" is to keep the approximate one."""
+def refuse(app):
+    """The user says "no" until Android does not ask any more. With the approximate location allowed, the same button is to keep only that one."""
     device = app.device
     for _ in range(4):
         app.start()
@@ -147,7 +147,7 @@ def refuse(app, button):
             return
         if device.find(id="do_not_ask_checkbox", limit=1):
             device.tap(id="do_not_ask_checkbox")
-        device.tap(id=f"permission_{button}_(and_dont_ask_again_)?button")
+        device.tap(id="permission_deny_(and_dont_ask_again_)?button")
         time.sleep(2)
 
 
@@ -176,7 +176,7 @@ def standing(app):
         if not precise:
             device.shell(f"pm revoke {PACKAGE} android.permission.ACCESS_FINE_LOCATION")
             if not never_asks(app, "FINE"):
-                refuse(app, "no_upgrade")
+                refuse(app)
             if app.granted("FINE") or not app.granted("COARSE"):
                 raise Fail("only the approximate location is allowed", f"precise {app.granted('FINE')}, approximate {app.granted('COARSE')}")
         app.start()
@@ -340,7 +340,7 @@ def refused(app):
     device = app.device
     app.fresh(auto_update=False, location=False)
     if not never_asks(app, "FINE", "COARSE"):  # the command is better, because the app can ask at different moments
-        refuse(app, "deny")
+        refuse(app)
     seen = []
     for language, text in REFUSED.items():
         app.write(SETTINGS, preferences(f'<boolean name="automaticUpdate" value="false" /><string name="appLanguage">{language}</string>'))
