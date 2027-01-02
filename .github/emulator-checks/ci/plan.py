@@ -51,12 +51,17 @@ def split(names, seconds, target):
     return [sorted(part, key=order.index) for part in parts]
 
 
+def is_meant(name, word):
+    """A word is a check or a group. With "=" at its end it is only the check with this name: "widget-first-tap=" without widget-first-tap-map."""
+    return name == word.rstrip("=") or not word.endswith("=") and name.startswith(f"{word}-")
+
+
 def plan(apis, words, target, measured, repeat=1):
     """words are names or groups, as in run_checks.py. Without them: all checks, and only the widget on the versions in WIDGET."""
     parts, live = [], []
     for api in apis:
         wanted = words or (["widget"] if api in WIDGET else [name for name in checks.ALL if name not in ONLY_BY_NAME])
-        names = [name for name in checks.ALL if any(name == word or name.startswith(f"{word}-") for word in wanted)]
+        names = [name for name in checks.ALL if any(is_meant(name, word) for word in wanted)]
         seconds = {name: time * repeat for name, time in seconds_of(api, measured).items()}
         for table, chosen in ((parts, [n for n in names if not is_live(n)]), (live, [n for n in names if is_live(n)])):
             for number, part in enumerate(split(chosen, seconds, target if table is parts else float("inf")) if chosen else [], 1):
@@ -68,7 +73,7 @@ def plan(apis, words, target, measured, repeat=1):
 def main():
     parser = argparse.ArgumentParser(description="Split the emulator checks into parts.")
     parser.add_argument("--apis", default="all", help="versions with commas, or all")
-    parser.add_argument("--checks", default="", help="names or groups, with commas. Empty: all")
+    parser.add_argument("--checks", default="", help="names or groups, with commas, \"NAME=\" is one check and not its group. Empty: all")
     parser.add_argument("--first-part", action="store_true", help="only the first part of the first version, for a trial")
     parser.add_argument("--target", type=float, default=900, help="seconds of one part. Fewer parts are fewer check runs on the commit")
     parser.add_argument("--repeat", type=int, default=1, help="how many times each check runs")
@@ -80,7 +85,7 @@ def main():
     if set(apis) & set(ON_REQUEST) and not options.checks.strip():
         raise SystemExit(f"name the checks for {', '.join(ON_REQUEST)}")
     words = [word for word in options.checks.replace(" ", "").split(",") if word]
-    wrong = [word for word in words if not any(name == word or name.startswith(f"{word}-") for name in checks.ALL)]
+    wrong = [word for word in words if not any(is_meant(name, word) for name in checks.ALL)]
     if wrong:
         raise SystemExit(f"unknown checks: {', '.join(wrong)}")
     parts, live = plan(apis, words, options.target, json.loads((HERE / "seconds.json").read_text()), options.repeat)
