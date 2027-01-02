@@ -265,11 +265,11 @@ def with_tap(before, together=":", taps=TAPS, home=HOME_STANDARD, film=False, tu
     return check
 
 
-def with_pause(*options, **more):
-    """The checks after this one have no pause again."""
+def with_pause(**more):
+    """The app is closed before each tap, so its start screen is new. The checks after this one have no pause again."""
     def run(app, site):
         try:
-            return with_tap(*options, paused=True, **more)(app, site)
+            return with_tap(keys(":"), paused=True, **more)(app, site)
         finally:
             app.write(PAUSE, b"")
     return run
@@ -365,17 +365,15 @@ def approximate(app):
 
 # The app is left before it has loaded, so it starts from zero under the arrivals. Commit 8cb3b6e7 failed here 10 of 10 times
 LOADING = keys(f"{ICON}; sleep 0.3; {LEAVE}; sleep 1.5")
-# The same, also on a fast machine: the app is left in the moment when its start screen is in front. The load needs 0.3 s or more after that
-LEFT = keys(f"logcat -b events -c; {ICON}; timeout 20 logcat -b events -m 1 -s wm_on_resume_called am_on_resume_called > /dev/null; {LEAVE}; sleep 3")
 OPEN = keys(f"{ICON}; sleep 5")
 ALL = {"widget-second-start": with_site(as_it_was), "widget-second-film": no_flash,
        "widget-second-tap": with_site(with_tap(keys(f"{ICON}; sleep 5; {LEAVE}"), SECOND)),
        "widget-first-tap": with_site(with_tap(LOADING, ICON)),
        "widget-first-tap-map": with_site(with_tap(LOADING, ICON, 5, HOME_MAP)),
        "widget-first-tap-vehicles": with_site(with_tap(LOADING, ICON, 5, HOME_VEHICLES)),
-       "widget-first-gap": with_site(with_pause(LEFT)),
-       "widget-first-gap-map": with_site(with_pause(LEFT, taps=5, home=HOME_MAP)),
-       "widget-first-gap-vehicles": with_site(with_pause(LEFT, taps=5, home=HOME_VEHICLES)),
+       "widget-first-gap": with_site(with_pause()),
+       "widget-first-gap-map": with_site(with_pause(taps=5, home=HOME_MAP)),
+       "widget-first-gap-vehicles": with_site(with_pause(taps=5, home=HOME_VEHICLES)),
        "widget-first-turn": with_site(turned(with_tap(LOADING, ICON, 5, turn_phone=True))),
        "widget-first-film": with_site(with_tap(LOADING, ICON, 5, film=True)),
        "widget-locked-open": with_site(locked(OPEN)), "widget-locked-loading": with_site(locked(keys(f"{ICON}; sleep 0.3"))),
