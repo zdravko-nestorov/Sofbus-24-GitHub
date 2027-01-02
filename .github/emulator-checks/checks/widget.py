@@ -1277,6 +1277,34 @@ def unlock_screen(device):
         pin_again(device, number)
 
 
+@contextlib.contextmanager
+def packets(app, site, name):
+    """Save when the packets of the fake site come into the phone, the times of the site, and the last arrivals in the file of the app.
+
+    So a late drawing is known as one of the network of the emulator (the packet is late) or of the app (the packet is there, and the drawing is not).
+    Only an emulator without Google Play has "su". Without it the file says so, and the check goes on.
+    """
+    device = app.device
+    text = device.out / f"{name}-{time.strftime('%H-%M-%S')}.txt"
+    clocks = f"computer {time.time():.3f}, phone {device.shell('date +%s.%N')}"
+    with open(text, "wb") as file:
+        file.write(f"{clocks}\n".encode())
+        file.flush()
+        listener = subprocess.Popen([device.adb, "-s", device.serial, "shell", "su 0 timeout 240 tcpdump -i any -n -tt -l 'tcp and host 10.0.2.2'"],
+                                    stdout=file, stderr=subprocess.STDOUT)
+        try:
+            yield
+        finally:
+            device.shell("su 0 pkill tcpdump")
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                listener.wait(10)
+            listener.kill()
+    with open(text, "a") as file:
+        times = site.folder / "times.log"
+        file.write("\nThe site, the last questions: came, answered\n" + ("\n".join(times.read_text().splitlines()[-4:]) if times.exists() else "nothing"))
+        file.write("\n\nThe file of the app\n" + app.read(WIDGETS).decode("utf-8", "replace"))
+
+
 def after_unlock(app, site, before, wanted):
     """Wait for the new minutes after a load. Return "fresh", or what the widget shows when they are not there in 10 seconds, and the whole story.
 
@@ -1339,11 +1367,12 @@ def pace_locked(app, site):
             raise Skip(f"the app is not {name} before the unlock")
         before = len(loads(site))
         serve(site, STOP, answer(("4", TROLLEY, fresh[name])))
-        unlock_screen(device)
-        began = time.time()
-        loaded = device.wait(lambda: len(loads(site)) > before, 100)
-        unlocked[name] = round(time.time() - began) if loaded else 100
-        fresh[name], story = after_unlock(app, site, before, fresh[name])
+        with packets(app, site, f"widget-pace-locked-packets-{name}"):
+            unlock_screen(device)
+            began = time.time()
+            loaded = device.wait(lambda: len(loads(site)) > before, 100)
+            unlocked[name] = round(time.time() - began) if loaded else 100
+            fresh[name], story = after_unlock(app, site, before, fresh[name])
         print(f"NOTE  {name}: {story}", flush=True)
     with on_battery(device), lock_screen(device):
         count("screen off", lambda: device.shell("input keyevent KEYCODE_SLEEP"), 95)
