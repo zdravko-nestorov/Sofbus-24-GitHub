@@ -97,7 +97,15 @@ jobs:
         run: |
           git fetch --quiet --depth 1 origin "$LIVE_VERSION"
           mkdir -p "$RUNNER_TEMP/work" apk
-          build() { python3 "$TOOLS/test-build/test-build.py" . "$1" "$RUNNER_TEMP/work" "${@:3}" | tail -1 | xargs -I{} cp {} "apk/$2.apk"; test -f "apk/$2.apk"; }
+          # The site with the libraries can answer "too many requests" when many runs start together. What came stays, and the next try asks for the rest
+          build() {
+            for pause in 60 120 0; do
+              python3 "$TOOLS/test-build/test-build.py" . "$1" "$RUNNER_TEMP/work" "${@:3}" | tail -1 | xargs -I{} cp {} "apk/$2.apk" || true
+              if [ -f "apk/$2.apk" ]; then return 0; fi
+              echo "no $2.apk, the next try is after $pause s"; sleep "$pause"
+            done
+            return 1
+          }
           if [ -n "$OTHER" ]; then
             [[ $OTHER =~ ^[0-9a-f]{40}$ ]] || { echo "the commit needs all 40 characters" >&2; exit 1; }
             git fetch --quiet --depth 1 origin "$OTHER"
