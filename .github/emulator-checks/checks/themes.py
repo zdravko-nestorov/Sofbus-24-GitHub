@@ -86,7 +86,8 @@ def phone(app, options):
         return seen == expected, expected, seen
 
     def mode(night, wait=4):
-        device.shell(f"cmd uimode night {night}; sleep {wait}")
+        device.set_night(night)
+        time.sleep(wait)
     before = device.night()
     try:
         for theme, night, name in (("phone", "no", "light"), ("phone", "yes", "grey"), ("light", "yes", "light"), ("amoled", "no", "black"),
@@ -113,7 +114,7 @@ def phone(app, options):
         mode("no")
         device.shell(ICON)
         arrivals("back from the background, the phone is light", "light")
-        device.shell("for i in yes no yes; do cmd uimode night $i; sleep 0.2; done; sleep 5")
+        device.shell(f"for i in yes no yes; do {device.night_command('$i')}; sleep 0.2; done; sleep 5")
         arrivals("three fast changes", "grey")
 
         # An open dialog with a typed name. And the language of the app is not the one of the phone: it is set again on every screen
@@ -154,7 +155,7 @@ def phone(app, options):
             device.install(options.old_apk, older=True)
             step("the old version", ("grey", THEMES["phone"], 1), look(app))
     finally:
-        device.shell(f"cmd uimode night {before}")
+        device.set_night(before)
     return seen == expected, expected, seen
 
 
@@ -178,7 +179,7 @@ def window(app, options):
     app.fresh(auto_update=False)
     before = device.shell("cmd uimode night").split()[-1]
     screen = (0, 0, *map(int, re.findall(r"\d+", device.shell("wm size"))[-2:]))
-    device.shell("cmd uimode night no")
+    device.set_night("no")
     try:
         for theme in ("light", "amoled", "dark"):
             app.start()
@@ -202,7 +203,7 @@ def window(app, options):
             else:
                 raise Skip(f"the window was never caught, seen: {seen}")
     finally:
-        device.shell(f"cmd uimode night {before}")
+        device.set_night(before)
     old = device.api < 31
     expected = dict.fromkeys(seen, "2c2d24") if old else {"light": "fafafa", "amoled": "000000", "dark": "fafafa"}
     known = CIRCLE.get(device.api)

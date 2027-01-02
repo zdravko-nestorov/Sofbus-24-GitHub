@@ -70,9 +70,9 @@ def change(app, options, home):
     before = app.device.night()
     other = "no" if before == "yes" else "yes"
     try:
-        return slow_start(app, home, lambda: app.device.shell(f"cmd uimode night {other}; sleep 1; {GO}"), "wm_on_create_called", 2)
+        return slow_start(app, home, lambda: app.device.shell(f"{app.device.night_command(other)}; sleep 1; {GO}"), "wm_on_create_called", 2)
     finally:
-        app.device.shell(f"cmd uimode night {before}")
+        app.device.set_night(before)
 
 
 def back(app, options, home):
@@ -256,7 +256,7 @@ def picture(app, options, home):
     before, found, goes = device.shell("cmd uimode night").split()[-1], {}, {}
     try:
         for mode in ("no", "yes"):
-            device.shell(f"cmd uimode night {mode}")
+            device.set_night(mode)
             fresh(app, home)
             go = tap_on_icon(device) if device.api == 31 else ICON
             device.shell("logcat -b events -c")
@@ -272,7 +272,7 @@ def picture(app, options, home):
                 raise Fail(f"the screen {HOME_SCREENS[home]} opens after the start screen", f"the screen is {device.screen()}")
             found[mode] = [(second, kind) for i, (second, kind) in enumerate(seen) if i == 0 or seen[i - 1][1] != kind]
     finally:
-        device.shell(f"rm -f {FILM}; cmd uimode night {before}")
+        device.shell(f"rm -f {FILM}; {device.night_command(before)}")
 
     def empty(changes):
         """How many seconds the screen is empty between the icon and the picture, or the end of the film when no picture comes."""

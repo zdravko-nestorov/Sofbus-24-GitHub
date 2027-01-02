@@ -699,6 +699,31 @@ class OnlyAnEmulator(unittest.TestCase):
             self.assertIn("is not an emulator", str(refused.exception))
 
 
+class TheDarkThemeOfAndroid(unittest.TestCase):
+    """Android 10 refuses the command of the shell and says nothing, so the phone stays light and a check of the dark theme sees nothing."""
+    def switched(self, api, refuses=lambda command: False):
+        """The theme of the phone after set_night("yes")."""
+        device = object.__new__(Device)
+        device.api, phone = api, {"night": "no"}
+
+        def shell(command):
+            word = re.fullmatch(r"(?:su 0 )?cmd uimode night ?(\w*)", command)[1]
+            if word and not refuses(command):
+                phone["night"] = word
+            return f"Night mode: {phone['night']}"
+        device.shell = shell
+        device.set_night("yes")
+        return phone["night"]
+
+    def test_android_10_needs_root(self):
+        self.assertEqual("yes", self.switched(29, lambda command: not command.startswith("su 0 ")))
+        self.assertEqual("yes", self.switched(36))
+
+    def test_a_phone_that_stays_light_is_a_fail(self):
+        with self.assertRaises(Fail):
+            self.switched(36, lambda command: True)
+
+
 class FileOfTheApp(unittest.TestCase):
     """adb can give nothing for a file of the app that is there."""
     def app(self):

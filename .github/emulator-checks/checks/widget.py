@@ -2294,14 +2294,11 @@ def dark(app, site):
     before = device.night()
     seen = {}
     try:
-        device.shell("cmd uimode night no")
+        device.set_night("no")
         add(app)
         expect_minutes(app, SHOWN, "when it is new")
         for theme, night in (("light", "no"), ("dark", "yes"), ("light again", "no")):
-            # The shell of Android 10 may not change the theme ("Night mode locked"), and only root may
-            device.shell(f"{'su 0 ' if device.api == 29 else ''}cmd uimode night {night}")
-            if device.night() != night:
-                raise Skip(f"Android did not change its theme to {theme}")
+            device.set_night(night)
             time.sleep(3)
             if device.api < 31:  # the colours change with the next drawing of the widget, in up to a minute
                 name = next(node["box"] for node in views(app) if node["text"])
@@ -2315,7 +2312,7 @@ def dark(app, site):
             same = set(ground.values())
             seen[theme] = same.pop() if len(same) == 1 else ground, len(rows) > 8, {name: round(value, 1) for name, (_, value) in rows.items() if value < 4.5}
     finally:
-        device.shell(f"{'su 0 ' if device.api == 29 else ''}cmd uimode night {before}")
+        device.set_night(before)
     expected = {"light": ("light", True, {}), "dark": ("dark", True, {}), "light again": ("light", True, {})}
     return seen == expected, f"theme: (background, has texts, texts that are hard to read) {expected}", seen
 

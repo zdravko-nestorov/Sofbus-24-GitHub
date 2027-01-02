@@ -196,6 +196,16 @@ class Device:
             raise Skip(f"API {self.api} has no command for the dark theme, it says: {said[:80] or 'nothing'}")
         return said.split()[-1]
 
+    def night_command(self, night):
+        """The command for the dark theme, "yes" or "no". The shell of Android 10 may not change it ("Night mode locked" in the log), and only root may."""
+        return f"{'su 0 ' if self.api == 29 else ''}cmd uimode night {night}"
+
+    def set_night(self, night):
+        """Android changes its theme, and it has really changed. Android 10 refuses it without a word, and then a check of the dark theme saw only the light one."""
+        self.shell(self.night_command(night))
+        if self.api >= 29 and night in ("yes", "no") and self.night() != night:
+            raise Fail(f"Android changes its dark theme to {night}", f"it stays {self.night()}")
+
     # The screen
 
     def wait(self, condition, limit):

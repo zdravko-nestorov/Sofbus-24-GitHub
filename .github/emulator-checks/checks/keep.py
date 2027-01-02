@@ -74,11 +74,11 @@ def update_dark(app, site):
 
     def during(_):
         now = device.night()
-        device.shell(f"cmd uimode night {'no' if now == 'yes' else 'yes'}")
+        device.set_night("no" if now == "yes" else "yes")
     try:
         return update(during)(app, site)
     finally:
-        device.shell(f"cmd uimode night {before}")
+        device.set_night(before)
 
 
 # Favourites
